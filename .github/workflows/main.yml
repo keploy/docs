@@ -217,28 +217,39 @@ jobs:
           #
           # Compares against the sitemap this run just built rather than a fixed
           # number, so it tests the actual new file.
+          LOCAL_HASH=$(sha256sum build/docs/sitemap.xml | cut -d' ' -f1)
           LOCAL_COUNT=$(grep -o '<loc>' build/docs/sitemap.xml | wc -l | tr -d ' ')
-          echo "freshly built docs sitemap URL count: $LOCAL_COUNT"
+          echo "freshly built docs sitemap: $LOCAL_COUNT URLs, sha256 ${LOCAL_HASH:0:12}"
 
+          # Compare the whole body, not the URL count. An edit that rewrites a
+          # page without changing how many URLs there are would match on count
+          # alone while the edge still served the previous copy.
+          #
           # --compressed is required: the sitemap is served gzipped, and without
           # it curl hands grep raw gzip bytes and the count comes back 0.
           # `grep -o | wc -l` rather than `grep -c`: Docusaurus emits the whole
           # sitemap on one line, so grep -c would count 1 regardless of content.
+          LIVE=$(mktemp)
           COUNT=0
+          FRESH=0
           for attempt in $(seq 1 12); do
-            COUNT=$(curl -sS --compressed --max-time 30 "$GOOGLE_SITEMAP_URL" | grep -o '<loc>' | wc -l | tr -d ' ')
-            if [ "$COUNT" = "$LOCAL_COUNT" ]; then
-              echo "edge is serving the new sitemap ($COUNT URLs) after ${attempt} check(s)"
+            curl -sS --compressed --max-time 30 "$GOOGLE_SITEMAP_URL" -o "$LIVE" || true
+            COUNT=$(grep -o '<loc>' "$LIVE" | wc -l | tr -d ' ')
+            LIVE_HASH=$(sha256sum "$LIVE" | cut -d' ' -f1)
+            if [ "$LIVE_HASH" = "$LOCAL_HASH" ]; then
+              echo "edge is serving this build ($COUNT URLs) after ${attempt} check(s)"
+              FRESH=1
               break
             fi
-            echo "edge still stale (live=$COUNT, built=$LOCAL_COUNT), waiting 15s"
+            echo "edge still stale (live ${LIVE_HASH:0:12} / $COUNT URLs, built ${LOCAL_HASH:0:12} / $LOCAL_COUNT URLs), waiting 15s"
             sleep 15
           done
+          rm -f "$LIVE"
 
-          if [ "$COUNT" != "$LOCAL_COUNT" ]; then
+          if [ "$FRESH" != "1" ]; then
             # Not fatal: Google re-reads registered sitemaps on its own, so the
             # worst case is it picks up the new file on its next pass.
-            echo "::notice::Edge still served $COUNT URLs after 3 minutes (built $LOCAL_COUNT). Submitting anyway."
+            echo "::notice::Edge did not serve this build within 3 minutes (live $COUNT URLs, built $LOCAL_COUNT). Submitting anyway."
           fi
 
           # Guard against submitting a broken build. A truncated sitemap is
