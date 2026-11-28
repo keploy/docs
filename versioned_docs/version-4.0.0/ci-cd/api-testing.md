@@ -10,6 +10,8 @@ description: Run cloud-managed Keploy API test suites in GitHub Actions with app
 Run your cloud-managed Keploy API test suites automatically on every pull request and push using `keploy test-suite`.
 
 > **Supported CI provider:** **GitHub Actions** is supported out of the box. GitLab CI and other providers are **available on request** (pass `--experimental-provider` to preview templates).
+>
+> **Plan requirement:** API Testing CI credentials require a paid Keploy plan.
 
 ## Before Your First Run
 
@@ -32,6 +34,15 @@ API Testing credentials are scoped to the single app with least privilege:
 - `app:read` — read the app's endpoint and auth settings (such as Bearer token or login cURL configuration) needed to execute authenticated API test suites.
 - `testsuite:read`, `atgtestrun:write` and `atgreport:write` — fetch cloud test suites and submit test-run results and reports.
 - `branch:read` and `branch:write` — create and update `ci/<branch>` test-suite branches automatically.
+
+Optional: `--features schema_coverage` adds `atgschema:read` and `atgreport:read` so the run can report schema coverage.
+
+## Modes & Optional Features
+
+| Mode / Feature    | CLI flag                     | Permissions granted                                                                                |
+| ----------------- | ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| Default suite run | _(none)_                     | `app:read`, `testsuite:read`, `atgtestrun:write`, `atgreport:write`, `branch:read`, `branch:write` |
+| Schema coverage   | `--features schema_coverage` | `atgschema:read`, `atgreport:read`                                                                 |
 
 ## Branch Behavior
 

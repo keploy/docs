@@ -9,7 +9,7 @@ description: Run Keploy Integration Tests (Cloud Replay) in GitHub Actions for b
 
 Replay recorded integration test sets against your service on every pull request and push using `keploy cloud replay`.
 
-> **Supported CI provider:** **GitHub Actions** is supported out of the box. GitLab CI and other providers are **available on request** (pass `--experimental-provider` to preview templates).
+> **Supported CI provider:** **GitHub Actions** is supported out of the box. Other providers are **available on request** (pass `--experimental-provider` to preview templates). GitLab CI, Woodpecker CI, CircleCI, and Bitbucket Pipelines have no Integration Tests template yet: their jobs run in containers whose Docker daemon cannot reach the replayed app on `localhost` or bind-mount the test sets, so `keploy ci setup --product t1` refuses them. Use GitHub Actions, or run `keploy cloud replay` on a VM runner.
 >
 > **Plan requirement:** Integration Tests CI credentials require a paid Keploy plan.
 

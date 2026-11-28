@@ -40,6 +40,13 @@ If you prefer the Keploy Console, open **[app.keploy.io/ci-cd](https://app.keplo
   ```
   Runs `KEPLOY_INVOKER=ci keploy ui run --bundle '.keploy/ui-journeys' --base-url 'http://localhost:3000'` without any Keploy API key.
 
+## Modes & Optional Features
+
+| Mode / Feature       | CLI flag      | Permissions granted                         |
+| -------------------- | ------------- | ------------------------------------------- |
+| Default replay       | _(none)_      | `app:view`, `uipayload:read`, `testgen:run` |
+| Read-only inspection | `--mode read` | `app:view`                                  |
+
 ## What the Generated Workflow Does
 
 1. Installs the Enterprise CLI (`>= v3.9.29`).

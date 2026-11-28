@@ -47,6 +47,15 @@ Follow the emitted `run` commands through browser consent and `keploy ci doctor 
    ```
    Replays committed local mocks with `KEPLOY_PROVEN=1 KEPLOY_INVOKER=ci keploy mock replay --local --on-miss fail` — zero Keploy API key required.
 
+## Modes & Optional Features
+
+| Mode / Feature         | CLI flag                       | Permissions granted                                                                          |
+| ---------------------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
+| Default replay (cloud) | _(none)_                       | `app:view`, `mock:read`, `report:write` (optional when held: `mock:listmain`, `branch:read`) |
+| Record mode            | `--mode record`                | adds `mock:write`                                                                            |
+| Branch flow            | `--features branch_flow`       | `branch:read`, `branch:write` (with `--mode record`)                                         |
+| Lock branches          | `--features lock_has_branches` | `branch:read`                                                                                |
+
 ## Generated Workflow Behavior
 
 - Sets `KEPLOY_PROVEN=1` and `KEPLOY_INVOKER=ci`.
