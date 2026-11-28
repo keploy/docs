@@ -303,7 +303,7 @@ All paths are relative to `https://api.keploy.io/client/v1`.
 | ------ | -------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------- |
 | `GET`  | `/apps/{appId}/recording-status` | read  | Get the canonical recording and Argo Rollout handover status (`record:read`, `operationId: getRecordingStatus`). |
 
-Returns `recording_state` (`recording`, `ended_by_rollout`, `waiting_for_rollout`, `restarting_after_rollout`, `rollout_wait_timeout`, `handover_failed`, `idle`, or `stopped`), live `rollout` progress when an Argo Rollout is active, run linkage (`ended_run_id`, `ended_run_test_count`, `next_run_id`), and deterministic `message` / `next_action` guidance. Also exposed to AI agents via the `get_recording_status` MCP tool. See [Rollout Recording Status](/docs/running-keploy/rollout-recording-status/) for the full schema, state table, and examples.
+Returns `recording_state` (`recording`, `ended_by_rollout`, `waiting_for_rollout`, `restarting_after_rollout`, `rollout_wait_timeout`, `handover_failed`, `stale`, `idle`, or `stopped`), live `rollout` progress when an Argo Rollout is active, run linkage (`ended_run_id`, `ended_run_test_count`, `next_run_id`), and deterministic `message` / `next_action` guidance. Also exposed to AI agents via the `get_recording_status` MCP tool. See [Rollout Recording Status](/docs/running-keploy/rollout-recording-status/) for the full schema, state table, and examples.
 
 ### Schema coverage
 

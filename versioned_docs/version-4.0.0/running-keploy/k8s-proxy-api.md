@@ -427,7 +427,7 @@ All paths are relative to the proxy base URL. Unless noted, every route requires
 }
 ```
 
-During Argo Rollouts, `GET /record/active`, `GET /record/status`, and `GET /deployments` (along with `/k8s-proxy/recording-runs`) populate the unified rollout recording-status fields (`recording_state`, `rollout`, `ended_run_id`, `ended_run_test_count`, `next_run_id`, `message`, and `next_action`). See [Rollout Recording Status](/docs/running-keploy/rollout-recording-status/) for all six rollout states, the `rollout` object schema, and Public API v1 / MCP / CLI examples.
+During Argo Rollouts, `GET /record/active`, `GET /record/status`, and `GET /deployments` (along with `/k8s-proxy/recording-runs`) populate the unified rollout recording-status fields (`recording_state`, `rollout`, `ended_run_id`, `ended_run_test_count`, `next_run_id`, `message`, and `next_action`). See [Rollout Recording Status](/docs/running-keploy/rollout-recording-status/) for all recording lifecycle states (including rollout handover states, `stale`, and user stops during handover), the `rollout` object schema, and Public API v1 / MCP / CLI examples.
 
 ### Replay / Test
 

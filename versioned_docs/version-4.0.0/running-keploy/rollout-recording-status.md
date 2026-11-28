@@ -19,6 +19,7 @@ keywords:
   - restarting_after_rollout
   - rollout_wait_timeout
   - handover_failed
+  - stale recording status
   - get_recording_status
   - argo rollouts recording
   - k8s-proxy rollout
@@ -43,18 +44,19 @@ Whenever a `rollout` block is present, every surface renders the server-generate
 
 ## Recording states (`recording_state`)
 
-Every surface reports the same `recording_state` enum. The six active/rollout states apply across all surfaces; `idle` and `stopped` appear on Public API v1 and MCP when no recording or rollout handover is active.
+Every surface reports the same `recording_state` enum. The six active/rollout states apply across all surfaces; `stale` flags an active recording whose proxy heartbeat has expired (non-healthy); `idle` and `stopped` apply when no recording or rollout handover is active (including when a user explicitly calls `/record/stop` during a rollout handover).
 
-| `recording_state`          | Surfaces           | Meaning                                                                                                   | When it occurs                                                                                   | Expected transition                                                                                                        |
-| -------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `recording`                | All                | A recording session is actively capturing traffic.                                                        | Normal capture before a rollout, or after a replacement recording starts on the settled release. | Continues until stopped manually, or transitions to `ended_by_rollout` when a new rollout starts.                          |
-| `ended_by_rollout`         | All                | The prior recording ended because an Argo Rollout started and handover is owed.                           | `k8s-proxy` detects a rollout on the recorded workload and closes the pre-rollout run.           | Transitions automatically to `waiting_for_rollout` as the proxy begins watching the rollout.                               |
-| `waiting_for_rollout`      | All                | Keploy is waiting for an in-progress, paused, or aborting rollout to settle before restarting capture.    | Rollout is stepping through canary weights, paused at a gate, or tearing down after an abort.    | Transitions to `restarting_after_rollout` on settle/abort completion, or to `rollout_wait_timeout` if the deadline passes. |
-| `restarting_after_rollout` | All                | The rollout settled (or aborted cleanly back to the stable revision) and replacement capture is starting. | Rollout reaches `phase: "settled"` or `phase: "aborted"` and `k8s-proxy` launches the next run.  | Transitions to `recording` with `next_run_id` populated, or to `handover_failed` if the replacement start fails.           |
-| `rollout_wait_timeout`     | All                | The rollout did not finish before the handover wait deadline; no replacement recording was started.       | Rollout remained paused or stalled past the configured wait window.                              | Terminal until an operator resolves the rollout and starts a new recording manually.                                       |
-| `handover_failed`          | All                | Handover could not start the replacement recording after the rollout finished.                            | Replacement start was cancelled, rejected, or failed (`rollout_not_restarted`).                  | Terminal until an operator inspects the cause and starts a new recording.                                                  |
-| `idle`                     | Public API v1, MCP | The application has no active recording and no recent rollout handover event.                             | Workload has never been recorded or has no persisted recording state.                            | Transitions to `recording` when a recording is started.                                                                    |
-| `stopped`                  | Public API v1, MCP | Recording ended for a non-rollout reason (reported alongside `stop_reason`).                              | A user, API call, or non-rollout condition stopped recording on a Deployment or Rollout.         | Transitions to `recording` when a new recording is started.                                                                |
+| `recording_state`          | Surfaces                     | Meaning                                                                                                                                                                            | When it occurs                                                                                                                                   | Expected transition                                                                                                                                      |
+| -------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recording`                | All                          | A recording session is actively capturing traffic.                                                                                                                                 | Normal capture before a rollout, or after a replacement recording starts on the settled release.                                                 | Continues until stopped manually, transitions to `ended_by_rollout` when a new rollout starts, or becomes `stale` if proxy heartbeats stop.            |
+| `ended_by_rollout`         | All                          | The prior recording ended because an Argo Rollout started and handover is owed.                                                                                                    | `k8s-proxy` detects a rollout on the recorded workload and closes the pre-rollout run.                                                           | Transitions automatically to `waiting_for_rollout` as the proxy begins watching the rollout.                                                             |
+| `waiting_for_rollout`      | All                          | Keploy is waiting for an in-progress, paused, or aborting rollout to settle before restarting capture.                                                                             | Rollout is stepping through canary weights, paused at a gate, or tearing down after an abort.                                                    | Transitions to `restarting_after_rollout` on settle/abort completion, to `rollout_wait_timeout` if the deadline passes, or to `stopped` on `/record/stop`. |
+| `restarting_after_rollout` | All                          | The rollout settled (or aborted cleanly back to the stable revision) and replacement capture is starting.                                                                          | Rollout reaches `phase: "settled"` or `phase: "aborted"` and `k8s-proxy` launches the next run.                                                  | Transitions to `recording` with `next_run_id` populated, or to `handover_failed` if the replacement start fails.                                         |
+| `rollout_wait_timeout`     | All                          | The rollout did not finish before the handover wait deadline; no replacement recording was started.                                                                                | Rollout remained paused or stalled past the configured wait window.                                                                              | Terminal until an operator resolves the rollout and starts a new recording manually.                                                                     |
+| `handover_failed`          | All                          | Non-user handover failure: the replacement recording could not be started after the rollout finished (`stop_reason: "rollout_not_restarted"`).                                     | Replacement start failed or was rejected for a non-user reason (`rollout_not_restarted`). User `/record/stop` during handover reports `stopped`. | Terminal until an operator inspects rollout and proxy health and starts a new recording manually.                                                        |
+| `stale`                    | Public API v1, MCP, Console, CLI | Active recording row whose proxy heartbeat is older than the staleness window — reported as non-healthy (never as an active/healthy recording).                                | Every `k8s-proxy` replica is gone or the cluster is unreachable and can no longer refresh heartbeats.                                            | Non-healthy until an operator inspects proxy pods and cluster connectivity; recovers once fresh heartbeats resume or transitions to `stopped`/`idle`.    |
+| `idle`                     | Public API v1, MCP           | The application has no active recording and no recent rollout handover event.                                                                                                      | Workload has never been recorded or has no persisted recording state.                                                                            | Transitions to `recording` when a recording is started.                                                                                                  |
+| `stopped`                  | Public API v1, MCP, Console, CLI | Recording ended for a non-rollout reason or was explicitly stopped by `/record/stop` (including during a rollout handover — reported as `stopped`, not `ended_by_rollout` or `handover_failed`). | A user calls `/record/stop` (before or during a rollout handover, cancelling automatic restart) or a non-rollout condition stops recording.      | Transitions to `recording` when a new recording is started manually.                                                                                     |
 
 ---
 
@@ -99,7 +101,7 @@ Every surface reports the same `recording_state` enum. The six active/rollout st
 | `ended_run_test_count` | `int`    | Number of test cases captured in `ended_run_id` before the rollout handover ended it.                                                                   |
 | `next_run_id`          | `string` | Identifier of the replacement recording run started after the rollout settled or aborted. Empty while waiting or after terminal failure/timeout.        |
 | `message`              | `string` | Deterministic one-line summary naming the deployment, target image tag (or revision), live progress (`step X of Y, A/B pods updated`), and next step.   |
-| `next_action`          | `string` | Actionable operator instruction whenever user intervention is needed (paused rollout, `rollout_wait_timeout`, `handover_failed`). Empty when automatic. |
+| `next_action`          | `string` | Actionable operator instruction whenever user intervention is needed (paused rollout, `rollout_wait_timeout`, `handover_failed`, `stale`, or user stop during handover). Empty when automatic. |
 
 ### `rollout` object fields
 
@@ -248,7 +250,9 @@ curl -sS \
 }
 ```
 
-### Example: `handover_failed`
+### Example: `handover_failed` (non-user `rollout_not_restarted`)
+
+When a replacement recording fails to start after a rollout for a non-user reason (`stop_reason: "rollout_not_restarted"`), Keploy reports `handover_failed` with guidance to inspect rollout and proxy health:
 
 ```json
 {
@@ -277,6 +281,60 @@ curl -sS \
   "meta": {
     "request_id": "550e8400-e29b-41d4-a716-446655440003",
     "timestamp": "2026-11-28T09:06:10Z"
+  }
+}
+```
+
+### Example: `stopped` (user `/record/stop` during rollout handover)
+
+If a user explicitly calls `POST /record/stop` while a rollout handover is in progress, Keploy cancels automatic handover and reports `recording_state: "stopped"` — **not** `ended_by_rollout` and **not** `handover_failed`:
+
+```json
+{
+  "data": {
+    "recording_state": "stopped",
+    "rollout": {
+      "kind": "Argo Rollout",
+      "phase": "paused",
+      "stable_revision": "74c8c9f9bd",
+      "new_revision": "5f9b7d6c4a",
+      "stable_image_tag": "v1",
+      "new_image_tag": "v2",
+      "current_step": 2,
+      "total_steps": 5,
+      "updated_ready": 3,
+      "desired": 10,
+      "paused_reason": "CanaryPauseStep",
+      "aborted": false,
+      "started_at": "2026-11-28T09:00:00Z",
+      "status_changed_at": "2026-11-28T09:01:12Z"
+    },
+    "ended_run_id": "run-old-123",
+    "ended_run_test_count": 42,
+    "message": "Recording of orders was stopped by /record/stop during rollout to v2 (paused at step 2 of 5, 3/10 pods updated); automatic handover was cancelled.",
+    "next_action": "Start a new recording manually when ready."
+  },
+  "meta": {
+    "request_id": "550e8400-e29b-41d4-a716-446655440004",
+    "timestamp": "2026-11-28T09:02:00Z"
+  }
+}
+```
+
+### Example: `stale` (proxy heartbeat expired)
+
+When an active recording row's proxy heartbeat is older than the staleness window (for example, every `k8s-proxy` replica is gone or the cluster is unreachable), Keploy reports `recording_state: "stale"` as a non-healthy state rather than reporting an active recording:
+
+```json
+{
+  "data": {
+    "recording_state": "stale",
+    "message": "Recording status stale for orders: proxy heartbeat is older than the staleness window.",
+    "next_action": "Inspect k8s-proxy pods and cluster connectivity, then check recording status again."
+  },
+  "meta": {
+    "request_id": "550e8400-e29b-41d4-a716-446655440005",
+    "timestamp": "2026-11-28T09:15:00Z"
   }
 }
 ```
@@ -344,6 +402,8 @@ AI coding assistants connected to the Keploy MCP server (`https://api.keploy.io/
 - **Surface `message` and `next_action` verbatim:** Read fields under `data` and report `data.message` to explain current rollout progress (`data.rollout.current_step` / `data.rollout.total_steps`, `data.rollout.updated_ready` / `data.rollout.desired`, `data.rollout.new_image_tag`). Whenever `data.next_action` is non-empty (for example, `data.rollout.phase == "paused"`, `rollout_wait_timeout`, or `handover_failed`), present `data.next_action` as the recommended step.
 - **Track continuity across runs:** Use `data.ended_run_id` and `data.ended_run_test_count` to confirm traffic already captured before the rollout, and follow `data.next_run_id` once `data.recording_state` transitions back to `recording`.
 - **Distinguish aborts from failures:** When `data.rollout.aborted` is `true` and `data.rollout.phase` is `aborting` or `aborted`, Keploy is waiting for Argo Rollouts to return to `stable_image_tag` (`stable_revision`) and will automatically resume recording on the stable ReplicaSet.
+- **Treat `stale` as non-healthy:** When `data.recording_state` is `"stale"`, the active recording row's proxy heartbeat is older than the staleness window (every proxy replica may be gone or the cluster unreachable). Never report `"stale"` as an active recording; surface `data.message` and `data.next_action` to inspect proxy pods and cluster connectivity.
+- **Distinguish user stops from handover failures:** If a user calls `/record/stop` during a rollout handover, Keploy reports `recording_state: "stopped"` (cancelling automatic restart), not `"ended_by_rollout"` and not `"handover_failed"`. Only non-user failed handovers (`rollout_not_restarted`) report `"handover_failed"`.
 
 ---
 
@@ -351,10 +411,10 @@ AI coding assistants connected to the Keploy MCP server (`https://api.keploy.io/
 
 The Keploy CLI decodes the canonical contract returned by `k8s-proxy` and renders the server-provided `message` and `next_action` verbatim inside its standard `=== KEPLOY NEXT ===` block:
 
-- `phase:` reports `k8s_recording` for active, waiting, restarting, and terminal rollout recording states.
-- `summary:` renders the server-provided `message` verbatim.
-- `ask:` renders `next_action` whenever user intervention is required (omitted when handover is progressing automatically).
-- `run:` points to `keploy k8s record status --app <ns>.<dep>` while waiting or restarting, and switches to `keploy k8s record start --app <ns>.<dep> --confirm` on terminal failures (`rollout_wait_timeout` or `handover_failed`).
+- `phase:` reports `k8s_recording` for active, waiting, restarting, stale, stopped-during-rollout, and terminal rollout recording states.
+- `summary:` renders the server-provided `message` verbatim. For `stale`, the CLI always surfaces a non-healthy warning label (`Recording status stale`) and never renders `"Recording active"`; for `stopped` with rollout context (user `/record/stop` during rollout handover), it renders the rollout-aware stop summary and never collapses to bare `"Stopped"`.
+- `ask:` renders `next_action` whenever user intervention is required (paused rollout, `rollout_wait_timeout`, `handover_failed`, `stale`, or user stop during handover; omitted when handover is progressing automatically).
+- `run:` points to `keploy k8s record status --app <ns>.<dep>` while waiting, restarting, or re-checking a `stale` session (with `keploy k8s connect` offered in `options` for `stale`), and switches to `keploy k8s record start --app <ns>.<dep> --confirm` on terminal failures (`rollout_wait_timeout`, `handover_failed`) or user stops (`stopped` during handover).
 
 ### Check cluster and workload status
 
@@ -399,6 +459,19 @@ phase:    k8s_recording
 summary:  Rollout wait timed out for orders to v2 (step 2 of 5, 3/10 pods updated); replacement recording was not started.
 ask:      Rollout paused at step 2 of 5 (CanaryPauseStep): promote or abort it in Argo Rollouts. Then start a new recording for orders.
 run:      keploy k8s record start --app prod.orders --confirm
+protocol: This output uses a NEXT block. If it has an `ask`, relay it to the user in your own short words and wait — never answer it yourself: run `run` on yes, or the `options` entry they pick. ...
+===================
+```
+
+Example output if the active recording's proxy heartbeat expires (`stale`):
+
+```text
+=== KEPLOY NEXT ===
+phase:    k8s_recording
+summary:  Recording status stale for orders: proxy heartbeat is older than the staleness window.
+ask:      Inspect k8s-proxy pods and cluster connectivity, then check recording status again.
+run:      keploy k8s record status --app prod.orders
+options:  diagnose proxy connection -> keploy k8s connect
 protocol: This output uses a NEXT block. If it has an `ask`, relay it to the user in your own short words and wait — never answer it yourself: run `run` on yes, or the `options` entry they pick. ...
 ===================
 ```
