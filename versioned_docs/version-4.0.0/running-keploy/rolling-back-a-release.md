@@ -53,7 +53,7 @@ Release retirement is explicit, audited, and reversible.
 
 When you retire a release (for example, `v2`):
 
-1. **Marks live test sets obsolete:** Keploy marks every currently live test set belonging to `(imageName, imageTag)` obsolete and records their IDs in `retiredTestSetIds`. Test sets are preserved as read-only history and are never deleted.
+1. **Marks live test sets obsolete:** Keploy marks every currently live test set belonging to `(imageName, imageTag)` obsolete and records their IDs in `retiredTestSetIds` (unioning with any previously retired IDs if the release was re-recorded and retired again). Test sets are preserved as read-only history and are never deleted.
 2. **Writes an audit entry:** Keploy appends an audit record with the actor, timestamp, reason (`rolled_back`, `deleted`, or `other`), optional note, and affected set count.
 3. **Removes sets from replay:** The retired release leaves both auto-replay and the cloud replay range immediately.
 4. **Recomputes `ReplayBaseline` safely:** Keploy recalculates `ReplayBaseline` across the remaining active releases and atomically increments a monotonic lifecycle `epoch`. In the `v1` → `v2` → retire `v2` flow, `v1` becomes the current release and replay baseline again. The `epoch` guard rejects any stale concurrent baseline advance from before the retirement so the baseline cannot snap back to `v2`. If you retire every active release on an app, Keploy writes a tombstone baseline (incrementing `epoch` with an empty replay range) so stale advances are still rejected.
@@ -63,7 +63,7 @@ When you retire a release (for example, `v2`):
 
 When you re-promote a previously retired release and restore it:
 
-1. **Restores only the retired sets:** Keploy un-obsoletes **only** the set IDs recorded in `retiredTestSetIds` for that retirement. Any test set you manually marked obsolete before retiring stays obsolete.
+1. **Restores only the retired sets:** Keploy un-obsoletes **only** the set IDs recorded in `retiredTestSetIds` for that release. Any test set you manually marked obsolete before retiring stays obsolete.
 2. **Recomputes `ReplayBaseline`:** Keploy recalculates `ReplayBaseline` (advancing `epoch`), bringing the release's test sets back into auto-replay and the cloud replay range and making it the current release again if it has the newest test sets.
 3. **Remains idempotent:** Calling restore on an already-active release with no pending retired sets returns `200 OK` (`alreadyActive: true`, `affectedSetCount: 0`) with no mutation.
 
@@ -73,8 +73,8 @@ If you re-promote a retired tag (for example, `v2`) and record new traffic witho
 
 - Keploy keeps the earlier retired test sets obsolete (`retiredSetCount`) while recording the new sets as live (`activeSetCount`).
 - Release listings report `state: "active"` and `displayState: "active (N earlier sets retired)"`.
-- Calling **Retire** again obsoletes only the newly recorded live sets and records those set IDs in `retiredTestSetIds`.
-- Calling **Restore** restores only the set IDs stored in `retiredTestSetIds`—the original retired sets if you restore before re-retiring, or the newly retired sets if you restore after re-retiring.
+- Calling **Retire** again obsoletes the newly recorded live sets and **unions** their IDs with the previously recorded `retiredTestSetIds`, preserving the earlier retired set IDs alongside the newly retired ones.
+- Calling **Restore** un-obsoletes all test set IDs stored in `retiredTestSetIds`—recovering the original retired sets if you restore before re-retiring, or **both** the earlier and newly retired sets if you restore after re-retiring (while still leaving any test sets you manually marked obsolete untouched).
 
 ### Multi-cluster caveat
 
@@ -346,7 +346,7 @@ keploy release restore \
    - Review the **Active clusters** list in the dialog. If another cluster is still running that release tag, confirm whether you want to retire it app-wide before continuing.
    - Select a **Reason** (**Rolled back**, **Deleted**, or **Other**) and add an optional **Note**.
    - Confirm the action. Keploy marks the release's live test sets obsolete, removes them from auto-replay and cloud replay, and updates the current release, replay baseline, Recordings tree, and Schema Viewer immediately without a page reload.
-4. To bring a retired release back after re-promotion, click **Restore** on that release row and confirm in the Restore dialog. Keploy restores only the test sets retired with that action and recalculates the replay baseline.
+4. To bring a retired release back after re-promotion, click **Restore** on that release row and confirm in the Restore dialog. Keploy restores all test sets retired for that release (recorded in `retiredTestSetIds`) and recalculates the replay baseline.
 
 :::note Permissions
 Only organization **Admins** and application **Editors** (roles with `testcase:update`) see and can trigger **Retire** and **Restore**. **Viewers** can open **Recordings → Releases** to inspect release states and badges, but the action buttons are hidden and write API calls return `403 Forbidden`.
@@ -389,7 +389,7 @@ This setting maps to the `ROLLOUT_AUTO_RETIRE_ROLLED_BACK_RELEASE` environment v
 When set to `true`:
 
 - **Automatic rollback retirement:** After an Argo Rollout settles cleanly on an earlier active release (`v1`), `k8s-proxy` checks `GET /k8s-proxy/releases` and calls `POST /k8s-proxy/releases/{newer}/retire` with `reason: "rolled_back"` and `skipIfOtherClustersActive: true` for each newer active release.
-- **Multi-cluster safety guard:** Because `k8s-proxy` sends `skipIfOtherClustersActive: true`, the API makes **no mutation** if another cluster still reports fresh pods or heartbeats on the newer release tag. Instead, it returns `200 OK` with `{"skipped": true, "skipReason": "other_clusters_running_release", "activeClusters": [...]}` and `k8s-proxy` logs why it skipped the retirement.
+- **Multi-cluster safety guard (fail-closed):** Because `k8s-proxy` sends `skipIfOtherClustersActive: true`, the API makes **no mutation** if another cluster still reports fresh pods or heartbeats on the newer release tag—or is actively recording the workload with an unknown release (fail-closed). Instead, it returns `200 OK` with `{"skipped": true, "skipReason": "other_clusters_running_release", "activeClusters": [...]}` and `k8s-proxy` logs why it skipped the retirement.
 - **Automatic restore on re-promotion:** If the Rollout later re-promotes and settles on a release that was retired with `reason: "rolled_back"`, `k8s-proxy` automatically calls `POST /k8s-proxy/releases/{settled}/restore`. Releases retired with `reason: "deleted"` or `reason: "other"` are **never** auto-restored.
 
 ### 2. Helm (`helm rollback`)
