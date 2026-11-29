@@ -413,7 +413,7 @@ The Keploy CLI decodes the canonical contract returned by `k8s-proxy` and render
 
 - `phase:` reports `k8s_recording` for active, waiting, restarting, stale, stopped-during-rollout, and terminal rollout recording states.
 - `summary:` renders the server-provided `message` verbatim. For `stale`, the summary always says the status is stale (the server message, prefixed with `Recording status stale:` when it does not say so) and never renders `"Recording active"`; for `stopped` with rollout context (user `/record/stop` during rollout handover), it renders the rollout-aware stop summary and never collapses to bare `"Stopped"`.
-- `ask:` renders `next_action` whenever user intervention is required (paused rollout, `rollout_wait_timeout`, `handover_failed`, `stale`, or user stop during handover; omitted when handover is progressing automatically).
+- `ask:` renders the server-provided `next_action` when non-empty (paused rollout, including a user stop while paused, `rollout_wait_timeout`, `handover_failed`, or `stale`). When the server omits `next_action` for a user stop or terminal/stale state (for example, a user stop while the rollout is not paused), the CLI prints its own fallback prompt (such as `"Start a new recording for <ns>/<dep> when ready?"`); `ask:` is omitted when handover is progressing automatically.
 - `run:` points to `keploy k8s record status --app <ns>.<dep>` while waiting, restarting, or re-checking a `stale` session (with `keploy k8s connect` offered in `options` for `stale`), and switches to `keploy k8s record start --app <ns>.<dep> --confirm` on terminal failures (`rollout_wait_timeout`, `handover_failed`) or user stops (`stopped` during handover).
 
 ### Check cluster and workload status
