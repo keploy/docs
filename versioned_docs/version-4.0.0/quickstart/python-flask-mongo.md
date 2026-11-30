@@ -73,12 +73,18 @@ git clone https://github.com/keploy/samples-python.git && cd samples-python/flas
 
 We will be using Docker compose to run the application as well as Mongo on Docker container.
 
+Create the `keploy-network` Docker network that the containers use:
+
+```bash
+docker network create keploy-network
+```
+
 ### Lights, Camera, Record! 🎥
 
 Capture the test-cases-
 
 ```shell
-keploy record -c "docker compose up" --container-name "flask-app" --buildDelay 50
+keploy record -c "docker compose up" --container-name "flask-app" --build-delay 50
 ```
 
 🔥**Make some API calls**. Postman, Hoppscotch or even curl - take your pick!
@@ -113,7 +119,7 @@ curl -X PUT -H "Content-Type: application/json" -d '{"name": "Jane Smith", "age"
 curl -X DELETE http://localhost:6000/students/12345
 ```
 
-And once you are done, you can stop the recording and give yourself a pat on the back! With that simple spell, you've conjured up a test case with a mock! Explore the **keploy** directory and you'll discover your handiwork in `tests` directory and `mocks.yml`.
+And once you are done, you can stop the recording and give yourself a pat on the back! With that simple spell, you've conjured up a test case with a mock! Explore the **keploy** directory and you'll discover your handiwork in `tests` directory and `mocks.yaml`.
 
 Want to see if everything works as expected?
 
@@ -122,7 +128,7 @@ Want to see if everything works as expected?
 Time to put things to the test 🧪
 
 ```shell
-keploy test -c "docker compose up" --container-name "flask-app" --buildDelay 50 --delay 10
+keploy test -c "docker compose up" --container-name "flask-app" --build-delay 50 --delay 10
 ```
 
 > The `--delay` flag? Oh, that's just giving your app a little breather (in seconds) before the test cases come knocking.
@@ -154,7 +160,7 @@ pip install -r requirements.txt
 ## Start the MongoDB container
 
 ```bash
-docker run -p 27017:27017 -d --network backend --name mongo mongo
+docker run -p 27017:27017 -d --name mongo mongo
 ```
 
 > **Since we are using a MongoDB container, we need to update the `client` on line 11 in `app.py`, to `localhost`.**
@@ -195,7 +201,7 @@ curl -X PUT -H "Content-Type: application/json" -d '{"name": "Jane Smith", "age"
 curl -X DELETE http://localhost:6000/students/12345
 ```
 
-And once you are done, you can stop the recording and give yourself a pat on the back! With that simple spell, you've conjured up a test case with a mock! Explore the **keploy** directory and you'll discover your handiwork in `tests` directory and `mocks.yml`.
+And once you are done, you can stop the recording and give yourself a pat on the back! With that simple spell, you've conjured up a test case with a mock! Explore the **keploy** directory and you'll discover your handiwork in `tests` directory and `mocks.yaml`.
 
 ## Run the tests
 
@@ -205,11 +211,11 @@ Now, it's time to put things to the test 🧪
 keploy test -c "python3 app.py" --delay 10
 ```
 
-Now, you can also try different API calls, tweak the DB response in the mocks.yml, or fiddle with the request or response in test-x.yml. Run the tests again and see the magic unfold!
+Now, you can also try different API calls, tweak the DB response in the mocks.yaml, or fiddle with the request or response in test-x.yaml. Run the tests again and see the magic unfold!
 
 ## Check Test Coverage
 
-We have a `test-app.py` where all the unit test cases has been written. Now using Keploy, we can check it's code coverage!!
+We have a `test_app.py` where all the unit test cases has been written. Now using Keploy, we can check it's code coverage!!
 Now to run your unit tests with Keploy, you can run the command given below:
 
 ```bash
