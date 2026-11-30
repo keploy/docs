@@ -77,9 +77,11 @@ Check the following cluster settings that can prevent injection or delivery:
    each recorded JVM sends captured plaintext over a per-pod transport
    (`127.0.0.1:16790` loopback, or a Unix socket in the pod's `/dev/shm` when
    the DaemonSet runs without `CAP_SYS_ADMIN`). Because traffic stays local to
-   the pod, cluster NetworkPolicies do not block it. Port `16790` is reserved on
-   `127.0.0.1` inside recorded JVM pods; if your application binds `16790`,
-   override it with `--set daemonset.jvmAgent.podListener.port=<free-port>`.
+   the pod, cluster NetworkPolicies do not block it. Keploy opens the loopback
+   listener on `127.0.0.1:16790` **before your application starts** (and keeps
+   it bound for the life of the pod's network namespace, so a container restart
+   does not release it); if your application needs port `16790`, set
+   `--set daemonset.jvmAgent.podListener.port=<free-port>`.
 4. **Node-listener fallback and NetworkPolicies:** sandboxed runtimes (such as
    Kata or gVisor) or clusters that set
    `daemonset.jvmAgent.podListener.enabled=false` fall back to sending captured
@@ -91,8 +93,10 @@ Check the following cluster settings that can prevent injection or delivery:
 
 In Sidecar mode with low-latency recording enabled, the `k8s-proxy` admission
 webhook automatically stages `keploy-jsse-agent.jar` into a shared `emptyDir`
-volume and injects `-javaagent` into the application container when recording
-starts. Ensure the pod is not opted out with `keploy.io/jsse-inject: "false"`
+volume and injects `-javaagent` into the application container when it detects a
+JVM workload and recording starts. If your JVM isn't detected (for example,
+behind a custom entrypoint), set `keploy.io/jsse-inject: "true"` on the pod
+template. Ensure the pod is not opted out with `keploy.io/jsse-inject: "false"`
 and that the deployment rolls onto the mutated pod when you start recording.
 
 ---
