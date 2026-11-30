@@ -49,6 +49,11 @@ export const glossaryEntries = {
       link: "/docs/concepts/reference/glossary/component-testing",
       description: "Tests individual parts of the application in isolation",
     },
+    {
+      name: "Continuous Integration",
+      link: "/docs/concepts/reference/glossary/continuous-integration",
+      description: "Merges and tests code changes automatically and often.",
+    },
   ],
   D: [
     {
