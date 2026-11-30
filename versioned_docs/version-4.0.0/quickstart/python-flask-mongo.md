@@ -211,7 +211,7 @@ Now, it's time to put things to the test 🧪
 keploy test -c "python3 app.py" --delay 10
 ```
 
-Now, you can also try different API calls, tweak the DB response in the mocks.yaml, or fiddle with the request or response in test-x.yaml. Run the tests again and see the magic unfold!
+Now, you can also try different API calls, tweak the DB response in the mocks.yaml, or fiddle with the request or response in a test file such as `tests/post-students-1.yaml`. Run the tests again and see the magic unfold!
 
 ## Check Test Coverage
 
