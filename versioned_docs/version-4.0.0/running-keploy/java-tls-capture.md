@@ -124,7 +124,7 @@ already running before Java TLS capture was enabled must be re-recorded:
 Inspect a pod running under an active recording:
 
 ```bash
-kubectl exec -n <app-namespace> <pod-name> -- sh -c '
+kubectl exec -n <app-namespace> <pod-name> -c <app-container> -- sh -c '
   env | grep -E "JAVA_TOOL_OPTIONS|_JAVA_OPTIONS"
   ls -l /keploy-jsse/ /keploy/ 2>/dev/null
 '
