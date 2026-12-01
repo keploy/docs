@@ -130,6 +130,10 @@ kubectl exec -n <app-namespace> <pod-name> -c <app-container> -- sh -c '
 '
 ```
 
+For distroless Java app images (no `sh` inside `<app-container>`), inspect the
+injected environment via `kubectl get pod -n <app-namespace> <pod-name> -o jsonpath='{.spec.containers[?(@.name=="<app-container>")].env}'`
+or attach an ephemeral debug container with `kubectl debug -it -n <app-namespace> <pod-name> --target=<app-container> --image=<debug-image>`.
+
 You should see `-javaagent:...keploy-jsse-agent.jar` in `_JAVA_OPTIONS`
 (admission injection) or `JAVA_TOOL_OPTIONS` (node preload), with
 `keploy-jsse-agent.jar` present in `/keploy-jsse/` or `/keploy/`.
