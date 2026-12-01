@@ -29,7 +29,7 @@ visible={false}
 steps={[
 {
 name: "Install Keploy",
-text: "Install the Keploy CLI on Linux/WSL using the install script from https://keploy.io/install.sh.",
+text: "Install the Keploy CLI: on Linux or macOS (Apple Silicon) with the install script from https://keploy.io/install.sh, or on Windows (x86-64) as keploy.exe from PowerShell (https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). The app runs natively on Linux, macOS and Windows.",
 },
 {
 name: "Clone the sample app",
@@ -74,6 +74,12 @@ npm install
 
 We will be using Docker compose to run the application as well as MongoDb on Docker container.
 
+Since `docker-compose.yml` references an external `keploy-network`, create it before starting the stack:
+
+```bash
+docker network create keploy-network
+```
+
 ### Lights, Camera, Record! 🎥
 
 Fire up the application and mongoDB instance with Keploy. Keep an eye on the two key flags:
@@ -117,7 +123,7 @@ Follow the breadcrumbs... or Make more API Calls
 
 ```bash
 curl --request GET \
---url http://localhost:8080/students
+--url http://localhost:8000/students
 ```
 
 Or simply wander over to your browser and visit `http://localhost:8000/students`.
@@ -146,9 +152,11 @@ Happy coding! ✨👩‍💻👨‍💻✨
 
 <SectionDivider />
 
-## Running App Locally on Linux/WSL 🐧
+## Running App Locally 💻 {#running-app-locally-on-linuxwsl-}
 
 A simple sample CRUD application and see how seamlessly Keploy integrates with Express and MongoDB. Buckle up, it's gonna be a fun ride! 🎢
+
+This runs natively on Linux, macOS (Apple Silicon) and Windows (x86-64) — see [Installing Keploy](/docs/server/installation/).
 
 <InstallReminder />
 
@@ -163,7 +171,7 @@ git clone https://github.com/keploy/samples-typescript && cd samples-typescript/
 npm install
 ```
 
-We'll be running our sample application right on Linux, but just to make things a tad more thrilling, we'll have the database (mongoDB) chill on Docker. Ready? Let's get the party started!🎉
+We'll be running our sample application right on your machine, but just to make things a tad more thrilling, we'll have the database (mongoDB) chill on Docker. Ready? Let's get the party started!🎉
 
 If you are using WSL on windows then use below to start wsl in the user's home directory:
 
@@ -171,7 +179,7 @@ If you are using WSL on windows then use below to start wsl in the user's home d
 wsl ~
 ```
 
-First things first, update the MongoDB URL on line 4, in **`db/connection.js`**, from `mongodb://mongoDb:27017/keploy` to `mongodb://127.0.0.1:27017/keploy`.
+First things first, update the MongoDB URL on line 4, in **`src/db/connection.js`**, from `mongodb://mongoDb:27017/Students` to `mongodb://127.0.0.1:27017/Students`.
 
 #### 🍃 Kickstart MongoDB
 
@@ -194,6 +202,8 @@ Ready, set, record! Here's how:
 ```bash
 sudo -E env PATH=$PATH keploy record -c 'node src/app.js'
 ```
+
+`sudo -E env PATH=$PATH` is needed on Linux (and WSL) only — on macOS and Windows, run `keploy record -c 'node src/app.js'` here, and `keploy test` below, without it.
 
 <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/keploy-mongoose-record-new.png" alt="Sample Keploy Test Result Node MongoDB" width="100%" style={{ borderRadius: '5px' }} />
 
@@ -229,7 +239,8 @@ Now, the real fun begins. Let's weave more spells!
 🚀 Follow the URL road...!
 
 ```bash
-curl --request GET \  --url http://localhost:8000/students
+curl --request GET \
+--url http://localhost:8000/students
 ```
 
 Or simply wander over to your browser and visit `http://localhost:8000/students`.

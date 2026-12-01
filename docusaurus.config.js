@@ -4,16 +4,42 @@ import {themes as prismThemes} from "prism-react-renderer";
 const path = require("path");
 const remarkFaqSchema = require("./src/remark/remarkFaqSchema");
 const {siteGraph} = require("./src/schema/siteEntities");
+const redirects = require("./src/redirects");
 const fs = require("fs");
 const remarkImageSize = require("./src/remark/remarkImageSize");
 import {visit} from "unist-util-visit";
 const FontPreloadPlugin = require("webpack-font-preload-plugin");
+const {withContentLastUpdate} = require("./src/lastUpdate/contentLastUpdate");
 
 // Single source of truth for the "current" docs version. Update this one
 // value when cutting a new docs version -- it drives both the versioning
 // config (lastVersion/versions/onlyIncludeVersions) and docusaurus-plugin-llms's
 // docsDir, which otherwise have to be kept in sync by hand.
 const CURRENT_DOCS_VERSION = "4.0.0";
+
+// LinkedIn Insight Tag (website retargeting + conversion tracking).
+//
+// The Partner ID is a public value (it ships in the HTML of every page), so it
+// lives here like the Meta Pixel ID does. LINKEDIN_PARTNER_ID in the build
+// environment overrides it, so the ad account behind the tag can be swapped in
+// CI without a code change if that is ever needed.
+//
+// The tag is only emitted by `docusaurus build` (NODE_ENV=production), never by
+// `docusaurus start`. Note that `docusaurus serve` serves that production build,
+// so a local serve does send real page views to LinkedIn.
+//
+// LinkedIn's loader silently drops any id that is not all digits, so a stray
+// space or quote in the CI env would give a green build that tracks nothing.
+// Fail the build instead.
+const LINKEDIN_PARTNER_ID = process.env.LINKEDIN_PARTNER_ID || "3176938";
+if (!/^\d+$/.test(LINKEDIN_PARTNER_ID)) {
+  throw new Error(
+    `LINKEDIN_PARTNER_ID must be numeric, got ${JSON.stringify(
+      LINKEDIN_PARTNER_ID
+    )}`
+  );
+}
+const emitLinkedInInsightTag = process.env.NODE_ENV === "production";
 
 // Curated "About Keploy" content (positioning, awards, links) maintained by
 // the content team. Fed into docusaurus-plugin-llms via rootContent/fullRootContent
@@ -83,10 +109,14 @@ module.exports = {
     // Meta Pixel Code — fires eagerly (init + PageView) on load so conversion
     // tracking is accurate from the first paint. Intentionally NOT deferred.
     // SPA route changes re-fire PageView from src/metaPixelRouteTracker.js.
+    // Only loads on keploy.io / www.keploy.io, so localhost, staging and
+    // Vercel previews never send events into the production pixel. Without
+    // fbq, the route tracker no-ops too.
     {
       tagName: "script",
       attributes: {},
-      innerHTML: `!function(f,b,e,v,n,t,s)
+      innerHTML: `if (/^(www\\.)?keploy\\.io$/.test(window.location.hostname)) {
+!function(f,b,e,v,n,t,s)
 {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
 n.callMethod.apply(n,arguments):n.queue.push(arguments)};
 if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
@@ -95,7 +125,8 @@ t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '2006330080011702');
-fbq('track', 'PageView');`,
+fbq('track', 'PageView');
+}`,
     },
     {
       tagName: "noscript",
@@ -103,6 +134,38 @@ fbq('track', 'PageView');`,
       innerHTML: `<img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2006330080011702&ev=PageView&noscript=1" />`,
     },
     // End Meta Pixel Code
+    // LinkedIn Insight Tag — LinkedIn's official snippet, unchanged apart from
+    // the Partner ID. It records the first page load itself; SPA route changes
+    // re-fire from src/metaPixelRouteTracker.js. Production builds only.
+    ...(emitLinkedInInsightTag
+      ? [
+          {
+            tagName: "script",
+            attributes: {},
+            innerHTML: `_linkedin_partner_id = ${JSON.stringify(
+              LINKEDIN_PARTNER_ID
+            )};
+window._linkedin_data_partner_ids = window._linkedin_data_partner_ids || [];
+window._linkedin_data_partner_ids.push(_linkedin_partner_id);
+(function(l) {
+if (!l){window.lintrk = function(a,b){window.lintrk.q.push([a,b])};
+window.lintrk.q=[]}
+var s = document.getElementsByTagName("script")[0];
+var b = document.createElement("script");
+b.type = "text/javascript";b.async = true;
+b.src = "https://snap.licdn.com/li.lms-analytics/insight.min.js";
+s.parentNode.insertBefore(b, s);})(window.lintrk);`,
+          },
+          {
+            tagName: "noscript",
+            attributes: {},
+            innerHTML: `<img height="1" width="1" style="display:none;" alt="" src="https://px.ads.linkedin.com/collect/?pid=${encodeURIComponent(
+              LINKEDIN_PARTNER_ID
+            )}&fmt=gif" />`,
+          },
+        ]
+      : []),
+    // End LinkedIn Insight Tag
   ],
   title: "Keploy Documentation",
   // Plain "|" delimiter for React-page <title>s (about, security, …). The old
@@ -113,7 +176,22 @@ fbq('track', 'PageView');`,
   url: "https://keploy.io",
   baseUrl: "/docs/",
   onBrokenLinks: "throw",
+  // A link to a heading that does not exist fails the build too, as a
+  // broken link does: a page that moves or renames a heading must fix every
+  // link to it.
+  onBrokenAnchors: "throw",
   trailingSlash: true,
+  markdown: {
+    // Date each doc by the last commit that changed its content, not the last
+    // commit that touched the file (version cuts, front-matter sweeps). Feeds
+    // the "Last updated" line, TechArticle dateModified and sitemap <lastmod>.
+    // See src/lastUpdate/contentLastUpdate.js.
+    parseFrontMatter: async (params) =>
+      withContentLastUpdate(
+        params.filePath,
+        await params.defaultParseFrontMatter(params)
+      ),
+  },
   favicon: "img/favicon.png",
   organizationName: "keploy", // Usually your GitHub org/user name.
   projectName: "docs", // Usually your repo name.
@@ -141,13 +219,17 @@ fbq('track', 'PageView');`,
       };
     },
     "docusaurus-tailwindcss-loader",
+    // Old URLs and the pages that replaced them: see src/redirects.js, where
+    // a moved page's old URL is added. scripts/verify-moved-urls.js checks
+    // each one in the built site.
+    ["@docusaurus/plugin-client-redirects", {redirects}],
     [
       "docusaurus-plugin-llms",
       {
         docsDir: `versioned_docs/version-${CURRENT_DOCS_VERSION}`,
         ignoreFiles: ["**/shared/**"],
         description:
-          "Technical documentation for Keploy, an open-source AI-powered testing agent and sandboxing platform that automatically generates test cases, dependency mocks, and production-like sandboxes from real user traffic using eBPF kernel technology. Keploy keeps testing aligned with AI-driven code velocity — achieving 90% test coverage in minutes with zero code changes.",
+          "Technical documentation for Keploy, an AI-powered testing agent and sandboxing platform that automatically generates test cases, dependency mocks, and production-like sandboxes from real user traffic, captured at the network layer (with eBPF on Linux, in user space on macOS and Windows). Keploy keeps testing aligned with AI-driven code velocity — achieving 90% test coverage in minutes with zero code changes.",
         rootContent: llmsRootContent,
         fullRootContent: llmsFullRootContent,
         generateLLMsTxt: true,
@@ -175,7 +257,7 @@ fbq('track', 'PageView');`,
       {
         name: "description",
         content:
-          "Keploy - Open source tool that generates Regression Tests like unit tests with mocks and stubs from API calls.",
+          "Keploy - Tool that generates Regression Tests like unit tests with mocks and stubs from API calls.",
       },
       {
         name: "keywords",
@@ -242,6 +324,14 @@ fbq('track', 'PageView');`,
             {
               label: "API Testing (AI)",
               to: "/running-keploy/api-test-generator",
+            },
+            {
+              label: "Universal Mocker (Service Virtualization)",
+              to: "/universal-mocker/overview",
+            },
+            {
+              label: "UI Testing",
+              to: "/running-keploy/ui-capture",
             },
           ],
         },
@@ -453,6 +543,10 @@ fbq('track', 'PageView');`,
           //cacheTime: 600 * 1000, // 600 sec - cache purge period
           changefreq: "weekly",
           priority: 0.5,
+          // <lastmod> from each doc's last content change (date only, which
+          // is all the precision Google uses). Only accurate with full git
+          // history: CI checks out with fetch-depth: 0.
+          lastmod: "date",
           filename: "sitemap.xml",
           // Differentiate docs sitemap priorities by content type so
           // search engines spend crawl budget proportional to how
@@ -551,6 +645,8 @@ fbq('track', 'PageView');`,
     //   - GA          -> eager via the gtag preset (auto SPA tracking)
     //   - Meta Pixel  -> eager via the inline snippet in headTags; SPA re-fire
     //                    from the client module
+    //   - LinkedIn Insight Tag -> eager via the inline snippet in headTags
+    //                    (production builds only); SPA re-fire from the client module
     //   - Clarity + Apollo -> lazy, on first user interaction (client module)
     //   - Chatwoot    -> lazy, on first click/key/touch (client module);
     //                    deliberately not on scroll, see that module

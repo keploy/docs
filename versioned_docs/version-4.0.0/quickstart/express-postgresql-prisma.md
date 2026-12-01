@@ -30,7 +30,7 @@ visible={false}
 steps={[
 {
 name: "Install Keploy",
-text: "Install the Keploy CLI on Linux/WSL using the install script from https://keploy.io/install.sh.",
+text: "Install the Keploy CLI with the install script from https://keploy.io/install.sh (on Windows x86-64, keploy.exe from PowerShell: https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). Run the app locally on Linux/WSL; on macOS, or on Windows without WSL, use the Docker Compose steps, since natively there Keploy captures PostgreSQL calls only as raw bytes that usually don't replay.",
 },
 {
 name: "Clone the sample app",
@@ -57,9 +57,11 @@ import ProductTier from '@site/src/components/ProductTier';
 
 ## Running App Locally on Linux/WSL
 
-<ProductTier tiers="Open Source, Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
 A sample Task Management application and see how seamlessly Keploy integrates with Express, PostgreSQL and Prisma ORM. Buckle up, it's gonna be a fun ride!
+
+This section runs on Linux or WSL. On macOS, or on Windows without WSL, use the [Docker Compose steps](#running-app-using-docker-compose-) instead — natively there, Keploy captures PostgreSQL calls only as raw bytes, which usually don't replay.
 
 <InstallReminder />
 
@@ -204,7 +206,7 @@ Server is listening at PORT 3000
     API Docs: http://localhost:3000/api/docs
 ```
 
-The above command will start recording the API calls made to the application and will generate a test case in the `testcases/` directory.
+The above command will start recording the API calls made to the application and will generate a test case in the `keploy/` directory.
 
 > 💡 You can use Postman or any other API testing tool to test the API calls. Additionally, the application will run a swagger UI on `http://localhost:3000/api/docs` to visualize the API calls.
 
@@ -218,7 +220,7 @@ keploy test -c "npm start"
 
 ## Running App using Docker Compose 🐳
 
-<ProductTier tiers="Open Source, Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
 A sample Task Management application and see how seamlessly Keploy integrates with Express, PostgreSQL and Prisma ORM. Buckle up, it's gonna be a fun ride!
 
@@ -251,15 +253,15 @@ npm install
 cp .env.example .env
 ```
 
-We will be using Docker compose to run the application as well as PostreSql on Docker container.
+We will be using Docker compose to run the application as well as PostgreSQL on Docker container.
 
 Lights, Camera, Record! 🎥
-Fire up the application and mongoDB instance with Keploy. Keep an eye on the two key flags: -c: Command to run the app (e.g., docker compose up).
+Fire up the application and PostgreSQL instance with Keploy. Keep an eye on the two key flags: -c: Command to run the app (e.g., docker compose up).
 
 --container-name: The container name in the docker-compose.yml for traffic interception.
 
 ```bash
-keploy record -c "docker compose up" --container-name "express-postgresql-prisma-app" --build-delay 50
+keploy record -c "docker compose up" --container-name "express-postgresql-prisma-app-1" --build-delay 50
 ```
 
 **🔥 Challenge time!** Generate some test cases. How? Just make some API calls. Postman, Hoppscotch or even curl - take your pick!
@@ -376,7 +378,7 @@ Using `curl`
 
 ```bash
 curl -X 'PUT' \
-  'http://localhost:3000/api/v1/task/update/2' \
+  'http://localhost:3000/api/v1/task/update/1' \
   -H 'accept: application/json' \
   -H 'Content-Type: application/json' \
   -d '{
@@ -409,7 +411,7 @@ curl -X 'DELETE' \
 ### Test the Application using Keploy
 
 ```bash
-keploy test -c "docker compose up" --container-name "nodeMongoApp" --build-delay 50 --delay 10
+keploy test -c "docker compose up" --container-name "express-postgresql-prisma-app-1" --build-delay 50 --delay 10
 ```
 
 > The **--delay** flag? Oh, that's just giving your app a little breather (in seconds) before the test cases come knocking.
@@ -422,24 +424,22 @@ Node.js v22.7.0
 
  <=========================================>
   COMPLETE TESTRUN SUMMARY.
-        Total tests: 7
-        Total test passed: 7
+        Total tests: 6
+        Total test passed: 6
         Total test failed: 0
         Total time taken: "5.66 s"
 
         Test Suite Name         Total Test      Passed          Failed          Time Taken
 
-        "test-set-0"            7               7               0               "5.66 s"
+        "test-set-0"            6               6               0               "5.66 s"
 <=========================================>
 
-🐰 Keploy: 2024-08-28T10:14:14+05:30    INFO    calculating coverage for the test run and inserting it into the report
-🐰 Keploy: 2024-08-28T10:14:14+05:30    INFO    [Total Coverage Percentage:  86.16%]
 🐰 Keploy: 2024-08-28T10:14:14+05:30    INFO    stopping Keploy {"reason": "replay completed successfully"}
 🐰 Keploy: 2024-08-28T10:14:14+05:30    INFO    proxy stopped...
 🐰 Keploy: 2024-08-28T10:14:17+05:30    INFO    eBPF resources released successfully...
 ```
 
-Voila! 🎉 You have successfully tested the application using Keploy. Keploy also generates coverage reports for the test-suites.
+Voila! 🎉 You have successfully tested the application using Keploy.
 
 ## Related
 

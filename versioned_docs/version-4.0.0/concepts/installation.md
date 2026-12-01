@@ -35,8 +35,10 @@ The install is the same whatever your plan. You need a free Keploy account to re
 On **Linux** and **macOS** (Apple Silicon), install Keploy with:
 
 ```bash
- curl --silent -O -L https://keploy.io/install.sh && source install.sh
+ source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
+
+The script installs Keploy in `~/.keploy/bin`, where it can [update itself](/docs/running-keploy/cli-commands/#update), and adds that folder to your `PATH`. On Linux, an install run as root or in a CI pipeline goes to `/usr/local/bin` instead.
 
 You should see something like this:
 
@@ -79,7 +81,7 @@ On **Windows** (x86-64), Keploy is a single `keploy.exe`, installed from PowerSh
 
 **_Downloading and running Keploy in Docker_**
 
-With this method your application and Keploy's agent run in Docker, but the `keploy` CLI — which starts them both — runs on your machine. Use it when your app runs in containers, or on macOS and Windows when your app depends on services beyond HTTP/HTTPS, MySQL and MongoDB: natively there, calls to other services — PostgreSQL, Redis, Kafka, gRPC and the like — are captured only as raw bytes and usually don't replay.
+With this method your application and Keploy's agent run in Docker, but the `keploy` CLI — which starts them both — runs on your machine. Use it when your app runs in containers, or on macOS and Windows when your app depends on services beyond HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper (on Windows, from Keploy 3.9.19): natively there, calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay.
 
 1. Open up a terminal window.
 
@@ -89,10 +91,10 @@ With this method your application and Keploy's agent run in Docker, but the `kep
 docker network create keploy-network
 ```
 
-3. Install Keploy: on Linux and macOS with the command below, on Windows with [the PowerShell steps](/docs/installation/windows-installation/#option-1-run-keploy-natively). On macOS the CLI is Apple Silicon (arm64) only — on an Intel Mac, run Keploy with [Lima](/docs/installation/macos-installation/#option-2-install-keploy-with-lima) instead.
+3. Install Keploy: on Linux and macOS with the command below, on Windows with [the PowerShell steps](/docs/installation/windows-installation/#option-1-run-keploy-natively). On macOS the CLI is Apple Silicon (arm64) only: Keploy doesn't support Intel Macs.
 
 ```shell
- curl --silent -O -L https://keploy.io/install.sh && source install.sh
+ source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
 #### Examples:
@@ -112,6 +114,13 @@ keploy test --c "docker run -p <appPort>:<hostPort>  --name <containerName> --ne
 </details>
 
 <details>
+<summary>Install using Podman (Linux)</summary>
+
+Keploy also records and tests applications that run in rootful Podman on Linux, started with `podman run` or `podman compose`: see the **Podman** tab under Linux in [Installing Keploy](/docs/server/installation/).
+
+</details>
+
+<details>
 <summary>Install Manually</summary>
 
 **_Downloading the Keploy binary yourself_**
@@ -120,17 +129,26 @@ These download the same `keploy` binary the install command above installs.
 
 #### On Linux
 
-Prerequisite: Linux kernel **5.10 or higher** (`uname -r` shows yours). This picks the build for your architecture:
+Prerequisite: Linux kernel **5.10 or higher** (`uname -r` shows yours), `curl`, `gzip`, and `sha256sum`. This picks the build for your architecture and verifies its SHA-256 checksum before installing:
 
 ```bash
+(
 case "$(uname -m)" in
   x86_64) ARCH=amd64 ;;
   aarch64 | arm64) ARCH=arm64 ;;
   *) echo "unsupported architecture: $(uname -m)" >&2; false ;;
 esac &&
-  curl --fail --silent --show-error --location -o /tmp/keploy \
-    "https://keploy.io/ent/dl/latest/enterprise_linux_${ARCH}" &&
-  sudo install -m 0755 /tmp/keploy /usr/local/bin/keploy
+  VER="$(curl -fsSL https://keploy.io/ent/dl/latest/release.txt | tr -d '[:space:]' | sed 's|^refs/tags/||; s|^v||')" &&
+  ASSET="enterprise_linux_${ARCH}" &&
+  TMP="$(mktemp -d)" &&
+  trap 'rm -rf "$TMP"' EXIT &&
+  curl -fsSL -o "$TMP/${ASSET}.gz" "https://keploy.io/ent/dl/${VER}/${ASSET}.gz" &&
+  curl -fsSL -o "$TMP/checksums.txt" "https://keploy.io/ent/dl/${VER}/enterprise_${VER}_checksums.txt" &&
+  (cd "$TMP" && grep "  ${ASSET}.gz\$" checksums.txt | sha256sum -c -) &&
+  gzip -dc "$TMP/${ASSET}.gz" > "$TMP/${ASSET}" &&
+  (cd "$TMP" && grep "  ${ASSET}\$" checksums.txt | sha256sum -c -) &&
+  sudo install -m 0755 "$TMP/${ASSET}" /usr/local/bin/keploy
+)
 ```
 
 The same steps work inside **WSL** on Windows and inside a **Lima** VM on macOS.
@@ -138,14 +156,24 @@ The same steps work inside **WSL** on Windows and inside a **Lima** VM on macOS.
 #### On macOS (Apple Silicon)
 
 ```bash
-mkdir -p ~/.keploy/bin &&
-  curl --fail --silent --show-error --location -o ~/.keploy/bin/keploy \
-    "https://keploy.io/ent/dl/latest/enterprise_darwin_arm64" &&
-  chmod +x ~/.keploy/bin/keploy
+(
+VER="$(curl -fsSL https://keploy.io/ent/dl/latest/release.txt | tr -d '[:space:]' | sed 's|^refs/tags/||; s|^v||')" &&
+  ASSET="enterprise_darwin_arm64" &&
+  TMP="$(mktemp -d)" &&
+  trap 'rm -rf "$TMP"' EXIT &&
+  mkdir -p ~/.keploy/bin &&
+  curl -fsSL -o "$TMP/${ASSET}.gz" "https://keploy.io/ent/dl/${VER}/${ASSET}.gz" &&
+  curl -fsSL -o "$TMP/checksums.txt" "https://keploy.io/ent/dl/${VER}/enterprise_${VER}_checksums.txt" &&
+  (cd "$TMP" && grep "  ${ASSET}.gz\$" checksums.txt | shasum -a 256 -c -) &&
+  gzip -dc "$TMP/${ASSET}.gz" > "$TMP/${ASSET}" &&
+  (cd "$TMP" && grep "  ${ASSET}\$" checksums.txt | shasum -a 256 -c -) &&
+  chmod +x "$TMP/${ASSET}" &&
+  mv -f "$TMP/${ASSET}" ~/.keploy/bin/keploy
+)
 export PATH="$HOME/.keploy/bin:$PATH"   # add this line to your ~/.zshrc too
 ```
 
-There is no Intel macOS build: on an Intel Mac, use the Linux steps inside [Lima](/docs/installation/macos-installation/#option-2-install-keploy-with-lima).
+There is no Intel macOS build: Keploy doesn't support Intel Macs.
 
 #### On Windows (x86-64)
 

@@ -139,7 +139,7 @@ Make sure your Linux kernel version is **5.10 or higher**.
 ### 1. Install Keploy
 
 ```bash
-curl --silent -O -L https://keploy.io/install.sh && source install.sh
+source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
 ### 2. Once done, you should see something like this:
@@ -183,7 +183,7 @@ Use "keploy [command] --help" for more information about a command.
 2. Install Keploy
 
 ```bash
-curl --silent -O -L https://keploy.io/install.sh && source install.sh
+source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
 🎉 You have successfully set up **Keploy on Linux** using **Docker**.
@@ -197,7 +197,7 @@ curl --silent -O -L https://keploy.io/install.sh && source install.sh
 <br />
 
 :::info
-Keploy runs natively on Apple Silicon Macs: no Lima VM, no Docker and no `sudo`. Natively it understands the HTTP/HTTPS, MySQL and MongoDB calls of Go, Node.js, Python and Java apps; calls to other services — PostgreSQL, Redis, Kafka, gRPC and the like — are captured only as raw bytes and usually don't replay — see [Installing Keploy on macOS](/docs/installation/macos-installation/). For containerized apps or those other dependencies use **Docker**; on an Intel Mac use **Lima**, as the macOS CLI is Apple Silicon (arm64) only.
+Keploy runs natively on Apple Silicon Macs: no Lima VM, no Docker and no `sudo`. Natively it understands the HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper calls of Go, Node.js, Python and Java apps; calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay — see [Installing Keploy on macOS](/docs/installation/macos-installation/). For containerized apps or those other dependencies use **Docker**. The macOS CLI is Apple Silicon (arm64) only: Keploy doesn't support Intel Macs.
 :::
 
 <Tabs>
@@ -206,7 +206,7 @@ Keploy runs natively on Apple Silicon Macs: no Lima VM, no Docker and no `sudo`.
 ### Install Keploy
 
 ```bash
-curl --silent -O -L https://keploy.io/install.sh && source install.sh
+source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
 <StartKeploy platform="macos" />
@@ -246,7 +246,7 @@ limactl shell debian-12
 6. Install Keploy inside Lima, from the VM's own home directory
 
 ```bash
-cd ~ && curl --silent -O -L https://keploy.io/install.sh && source install.sh
+cd ~ && source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
 🎉 You have successfully set up **Keploy on macOS** using **Lima**.
@@ -259,14 +259,14 @@ cd ~ && curl --silent -O -L https://keploy.io/install.sh && source install.sh
 ### Install Keploy with Docker on macOS
 
 :::note Apple Silicon only
-Your application and Keploy's agent run in containers here, but the `keploy` CLI installed in step 2 — which starts them both — runs on your Mac, and is Apple Silicon (arm64) only. On an Intel Mac use the **Lima** tab instead.
+Your application and Keploy's agent run in containers here, but the `keploy` CLI installed in step 2 — which starts them both — runs on your Mac, and is Apple Silicon (arm64) only. Keploy doesn't support Intel Macs.
 :::
 
 1. Make sure Docker Desktop is running on macOS.
 2. Install Keploy
 
 ```bash
-curl --silent -O -L https://keploy.io/install.sh && source install.sh
+source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
 3. Create the Docker network your app's container and Keploy share
@@ -297,16 +297,48 @@ Keploy runs natively on Windows (x86-64) with no WSL, no Docker and no Administr
 Run this in PowerShell (not as Administrator), then open a new terminal:
 
 ```powershell
-$ProgressPreference = 'SilentlyContinue'
-[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-$dir = "$env:USERPROFILE\.keploy\bin"
-New-Item -ItemType Directory -Force $dir | Out-Null
-Invoke-WebRequest -Uri "https://keploy.io/ent/dl/latest/enterprise_windows_amd64.exe" `
-  -OutFile "$dir\keploy.exe"
-Unblock-File "$dir\keploy.exe"
-$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-if ($userPath -notlike "*$dir*") {
-  [Environment]::SetEnvironmentVariable("Path", "$userPath;$dir", "User")
+& {
+  $ErrorActionPreference = 'Stop'
+  $ProgressPreference = 'SilentlyContinue'
+  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+  $dir = "$env:LOCALAPPDATA\.keploy\bin"
+  New-Item -ItemType Directory -Force $dir | Out-Null
+  $ver = ((Invoke-WebRequest -UseBasicParsing "https://keploy.io/ent/dl/latest/release.txt").Content.Trim() -replace '^refs/tags/v?|^v', '')
+  $base = "https://keploy.io/ent/dl/$ver"
+  $gz = "$dir\keploy.exe.gz"
+  $new = "$dir\keploy.exe.new"
+  $in = $gs = $out = $null
+  try {
+    Invoke-WebRequest -UseBasicParsing "$base/enterprise_windows_amd64.exe.gz" -OutFile $gz
+    $sums = (Invoke-WebRequest -UseBasicParsing "$base/enterprise_${ver}_checksums.txt").Content
+    $wantGz = (($sums -split "`r?`n" | Where-Object { $_ -match '\s+enterprise_windows_amd64\.exe\.gz$' } | Select-Object -First 1) -split '\s+')[0]
+    $want = (($sums -split "`r?`n" | Where-Object { $_ -match '\s+enterprise_windows_amd64\.exe$' } | Select-Object -First 1) -split '\s+')[0]
+    if (-not $wantGz -or -not $want) { throw "Missing checksum for enterprise_windows_amd64.exe" }
+    $gotGz = (Get-FileHash -Path $gz -Algorithm SHA256).Hash
+    if ($gotGz -ine $wantGz) { throw "Checksum mismatch for keploy.exe.gz (expected $wantGz, got $gotGz)" }
+    $in = [IO.File]::OpenRead($gz)
+    $gs = New-Object IO.Compression.GZipStream($in, [IO.Compression.CompressionMode]::Decompress)
+    $out = [IO.File]::Create($new)
+    $gs.CopyTo($out)
+    $out.Dispose(); $out = $null
+    $gs.Dispose(); $gs = $null
+    $in.Dispose(); $in = $null
+    $got = (Get-FileHash -Path $new -Algorithm SHA256).Hash
+    if ($got -ine $want) { throw "Checksum mismatch for keploy.exe (expected $want, got $got)" }
+    Unblock-File $new
+    Move-Item -Path $new -Destination "$dir\keploy.exe" -Force
+  } catch {
+    throw "Keploy was not installed or updated: $($_.Exception.Message.TrimEnd('.')). If keploy is running, close it (and VS Code) and run these steps again."
+  } finally {
+    if ($out) { $out.Dispose() }
+    if ($gs) { $gs.Dispose() }
+    if ($in) { $in.Dispose() }
+    Remove-Item $gz, $new -Force -ErrorAction SilentlyContinue
+  }
+  $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+  if ($userPath -notlike "*$dir*") {
+    [Environment]::SetEnvironmentVariable("Path", "$userPath;$dir", "User")
+  }
 }
 ```
 
@@ -328,7 +360,7 @@ wsl --install -d <Distribution Name>
 2. Install Keploy inside WSL
 
 ```shell
-curl --silent -O -L https://keploy.io/install.sh && source install.sh
+source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
 🎉 You have successfully set up **Keploy on Windows** using **WSL**.

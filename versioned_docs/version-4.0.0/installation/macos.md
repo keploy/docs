@@ -16,7 +16,7 @@ keywords:
 
 Keploy now runs **natively on macOS** (Apple Silicon) — you can record and replay an app that runs directly on your Mac, with no Lima VM and no Docker. Native macOS support intercepts traffic in userspace (there is no eBPF on macOS), so it needs no root and installs nothing system-wide.
 
-Native macOS support covers **Go, Node.js, Python and Java** apps, including their HTTPS traffic, and understands their **HTTP/HTTPS, MySQL and MongoDB** calls; calls to other services — PostgreSQL, Redis, Kafka, gRPC and the like — are captured only as raw bytes and usually don't replay. If your app runs in containers, or depends on one of those other services, use [Docker](#option-3-install-keploy-with-docker). On an Intel Mac, use [Lima](#option-2-install-keploy-with-lima).
+Native macOS support covers **Go, Node.js, Python and Java** apps, including their HTTPS traffic, and understands their **HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper** calls; calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay. If your app runs in containers, or depends on one of those other services, use [Docker](#option-3-install-keploy-with-docker). Keploy doesn't support Intel Macs.
 
 :::note Keploy needs a free account
 
@@ -24,7 +24,7 @@ Native macOS support covers **Go, Node.js, Python and Java** apps, including the
 
 - **No browser available** (a remote shell, a container): run with `--manual-login` and paste an API key from your Keploy dashboard when prompted.
 - **CI, or any non-interactive run**: set `KEPLOY_API_KEY` (or pass `--api-key`) and Keploy skips the sign-in prompt entirely.
-- **Offline**: the local mock loop — `keploy mock record --local` and `keploy mock replay --local` — is the one pair that runs without signing in. While you are signed out it logs a harmless `failed to validate user role` line and then runs normally. This is the mock loop, not a replacement for `keploy record` and `keploy test` — see [Mock your tests](/docs/running-keploy/mock-your-tests).
+- **Offline**: the local mock loop — `keploy mock record --local` and `keploy mock replay --local` — is the one pair that runs without signing in. While you are signed out it logs a harmless `failed to validate user role` line and then runs normally. This is the mock loop, not a replacement for `keploy record` and `keploy test` — see [Mock your tests](/docs/universal-mocker/mock-your-tests/).
 
 A free account is enough to record and replay. Free-tier runs are subject to a usage allowance.
 
@@ -40,17 +40,25 @@ A free account is enough to record and replay. Free-tier runs are subject to a u
 
 ## Option 1: Run Keploy natively
 
-:::note Apple Silicon only
+:::note Apple silicon only
 
-The native macOS build is **Apple Silicon (arm64) only**. On an Intel Mac the installer, the Homebrew formula and `keploy update` refuse to install rather than fetch a binary that cannot run there. If one of them sent you here, use [Option 2 (Lima)](#option-2-install-keploy-with-lima), which installs the Linux build inside the VM. [Option 3 (Docker)](#option-3-install-keploy-with-docker) is not an Intel route either: it starts your app and Keploy's agent in containers, but the `keploy` CLI that drives it is the same native build running on your Mac.
+Keploy runs on Macs with **Apple silicon** (arm64). **Keploy doesn't support Intel Macs.** On an Intel Mac the installer, the Homebrew formula and `keploy update` stop rather than fetch a binary that can't run there.
 
 :::
 
 1. **Install Keploy**
 
+   :::tip Using VS Code?
+
+   The [Keploy VS Code extension](/docs/running-keploy/utg-vscode-extension/) downloads this same CLI into this same folder, `~/.keploy/bin`, by itself, so you can skip this step. Installed either way, the extension, your terminals and your coding agent run one `keploy`.
+
+   :::
+
    ```bash
-   curl --silent -O -L https://keploy.io/install.sh && source install.sh
+   source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
    ```
+
+   **Prerequisites:** `curl`, `/usr/bin/gzip`, and `/usr/bin/shasum` (all built into macOS on Apple Silicon; Homebrew also unpacks `.gz` natively, and `keploy update` requires no external tools).
 
 2. **Record your app** — pass the command that starts it, exactly as you run it yourself:
 
@@ -116,7 +124,7 @@ The native macOS build is **Apple Silicon (arm64) only**. On an Intel Mac the in
 6. **Install Keploy inside Lima**, from the VM's own home directory
 
    ```bash
-   cd ~ && curl --silent -O -L https://keploy.io/install.sh && source install.sh
+   cd ~ && source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
    ```
 
    Then `cd` into your project under `/Users/<you>/…` to record it.
@@ -141,7 +149,7 @@ Begin recording your API calls and automatically generate test cases with Keploy
 
 :::note Also Apple Silicon only
 
-With this option your application and Keploy's agent run in containers, but the `keploy` CLI installed in step 3 — which starts them both — is the native macOS build, which is Apple Silicon (arm64) only. On an Intel Mac use [Option 2 (Lima)](#option-2-install-keploy-with-lima) instead.
+With this option your application and Keploy's agent run in containers, but the `keploy` CLI installed in step 3 — which starts them both — is the native macOS build, which is Apple Silicon (arm64) only. Keploy doesn't support Intel Macs.
 
 :::
 
@@ -157,8 +165,10 @@ With this option your application and Keploy's agent run in containers, but the 
 3. **Install Keploy**
 
    ```bash
-   curl --silent -O -L https://keploy.io/install.sh && source install.sh
+   source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
    ```
+
+   **Prerequisites:** `curl`, `/usr/bin/gzip`, and `/usr/bin/shasum` (all built into macOS on Apple Silicon; Homebrew also unpacks `.gz` natively, and `keploy update` requires no external tools).
 
 4. **Verify the installation**
 

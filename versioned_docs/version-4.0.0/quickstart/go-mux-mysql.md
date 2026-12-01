@@ -32,7 +32,7 @@ visible={false}
 steps={[
 {
 name: "Install Keploy",
-text: "Install the Keploy CLI on Linux/WSL using the install script from https://keploy.io/install.sh.",
+text: "Install the Keploy CLI: on Linux or macOS (Apple Silicon) with the install script from https://keploy.io/install.sh, or on Windows (x86-64) as keploy.exe from PowerShell (https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). The app runs natively on Linux, macOS and Windows.",
 },
 {
 name: "Clone the sample app",
@@ -59,7 +59,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 # Using Docker 🐳
 
-<ProductTier tiers="Open Source, Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
 A sample url shortener app to test Keploy integration capabilities using Mux and MySQL.
 
@@ -76,9 +76,17 @@ We will be using Docker compose to run the application as well as MySQL on Docke
 
 ### Start MySQL Instance
 
+Create the `keploy-network` Docker network that both containers use:
+
+```bash
+docker network create keploy-network
+```
+
 ```bash
 docker run -p 3306:3306 --rm --name mysql --network keploy-network -e MYSQL_ROOT_PASSWORD=my-secret-pw -d mysql:latest
 ```
+
+MySQL can take a while to start on its first run. Wait until `docker logs mysql` shows `ready for connections` with `port: 3306` (the earlier `port: 0` line is MySQL's temporary init server) before moving on.
 
 ### Capture the Testcases
 
@@ -88,7 +96,7 @@ Build the Docker image of our application:
 docker build -t url-short .
 ```
 
-Once we have our Docker image ready, this command will start recording API calls using eBPF:
+Once we have our Docker image ready, this command will start recording API calls:
 
 ```shell
 keploy record -c "docker run -p 8080:8080 --name urlshort --rm --network keploy-network url-short:latest"
@@ -111,7 +119,7 @@ curl --request POST \
 }'
 ```
 
-this will return the shortened url. The ts would automatically be ignored during testing because it'll always be different.
+this will return the shortened url.
 
 ```bash
 {
@@ -157,11 +165,13 @@ Happy coding! ✨👩‍💻👨‍💻✨
 
 ---
 
-# Running App Locally on Linux/WSL 🐧
+# Running App Locally 💻 {#running-app-locally-on-linuxwsl-}
 
-<ProductTier tiers="Open Source, Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
 A Sample url shortener app to test Keploy integration capabilities using [Mux](https://github.com/gorilla/mux) and MySql.
+
+This runs natively on Linux, macOS (Apple Silicon) and Windows (x86-64) — see [Installing Keploy](/docs/server/installation/).
 
 <InstallReminder />
 
@@ -188,11 +198,15 @@ export ConnectionString="root:my-secret-pw@tcp(localhost:3306)/mysql"
 go build -o main
 ```
 
+On Windows (PowerShell), set the variable with `$env:ConnectionString="root:my-secret-pw@tcp(localhost:3306)/mysql"`, build with `go build -o main.exe`, and use `.\main.exe` in place of `./main` below.
+
 ### Capture the Testcases
 
 ```zsh
 sudo -E PATH=$PATH keploy record -c "./main"
 ```
+
+`sudo -E PATH=$PATH` is needed on Linux (and WSL) only — on macOS and Windows, run `keploy record` here, and `keploy test` below, without it.
 
 <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/keploy_mux_mysql_record_docs.png" alt="Sample Keploy record header" width="100%" style={{ borderRadius: '5px' }} />
 

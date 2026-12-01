@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, {useState} from "react";
 import Link from "@docusaurus/Link";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import {
@@ -11,6 +11,10 @@ import {
   FaDownload,
   FaCircle,
   FaTerminal,
+  FaMousePointer,
+  FaKey,
+  FaCode,
+  FaStream,
 } from "react-icons/fa";
 
 export const QuickStartTabs = () => {
@@ -47,8 +51,8 @@ export const QuickStartTabs = () => {
         primary: true,
       },
     },
-    oss: {
-      id: "oss",
+    record: {
+      id: "record",
       label: "Record/Replay Quickstart",
       time: "10 min",
       icon: FaVideo,
@@ -72,13 +76,42 @@ export const QuickStartTabs = () => {
         },
       ],
       cta: {
-        label: "Start OSS Quickstart",
+        label: "Start Record/Replay Quickstart",
         link: "/docs/quickstart/quickstart-filter/",
         primary: false,
       },
     },
+    ui: {
+      id: "ui",
+      label: "UI Capture Quickstart",
+      time: "10 min",
+      icon: FaMousePointer,
+      color: "gray",
+      headline: "Quickstart: UI Capture (Beta)",
+      steps: [
+        {
+          icon: FaKey,
+          title: "Create an ingest key",
+          description: "In the dashboard's UI Testing setup card",
+        },
+        {
+          icon: FaCode,
+          title: "Add the SDK to your app",
+          description: "Or run the sample React shop",
+        },
+        {
+          icon: FaStream,
+          title: "See your flows",
+          description: "Each visit's steps and network calls",
+        },
+      ],
+      cta: {
+        label: "Start UI Capture Quickstart",
+        link: "/docs/ui-capture/quickstart-dashboard/",
+        primary: false,
+      },
+    },
   };
-
 
   return (
     <section className="mb-12">
@@ -96,8 +129,8 @@ export const QuickStartTabs = () => {
         </p>
       </div>
 
-      {/* Two Quickstart Tiles */}
-      <div className="grid gap-6 md:grid-cols-2">
+      {/* Quickstart Tiles */}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {Object.values(tabs).map((tab) => {
           const isActive = activeTab === tab.id;
           const Icon = tab.icon;
@@ -145,7 +178,7 @@ export const QuickStartTabs = () => {
               {/* Steps */}
               <div className="mb-6 space-y-3">
                 {tab.steps.map((step, index) => {
-                return (
+                  return (
                     <div key={index} className="flex items-start gap-3">
                       <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center">
                         <span
@@ -173,7 +206,11 @@ export const QuickStartTabs = () => {
 
               {/* CTA Button */}
               <Link
-                to={tab.cta.link.startsWith("http") ? tab.cta.link : useBaseUrl(tab.cta.link)}
+                to={
+                  tab.cta.link.startsWith("http")
+                    ? tab.cta.link
+                    : useBaseUrl(tab.cta.link)
+                }
                 onClick={(e) => e.stopPropagation()}
                 className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition-all duration-200 hover:no-underline ${
                   tab.id === "ai"
@@ -203,4 +240,3 @@ export const QuickStartTabs = () => {
 };
 
 export default QuickStartTabs;
-

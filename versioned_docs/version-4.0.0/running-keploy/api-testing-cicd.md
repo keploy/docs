@@ -19,7 +19,7 @@ keywords:
 
 import ProductTier from '@site/src/components/ProductTier';
 
-<ProductTier tiers="Free, Team, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
 Keploy makes it super simple to run API tests during your CI/CD pipeline on GitHub. Here’s a step-by-step guide to help you set it up in just a few minutes!
 
@@ -46,7 +46,7 @@ Add the following steps to your `.github/workflows/ci.yml` file:
 ```yaml
 - name: Install Keploy CLI
   run: |
-    curl --silent -L https://keploy.io/ent/install.sh | bash
+    source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
 ### Run Keploy API Tests

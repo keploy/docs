@@ -8,6 +8,7 @@ tags:
   - installation
 keywords:
   - linux
+  - podman
   - macos
   - windows
   - ebpf
@@ -46,8 +47,10 @@ Make sure your Linux kernel version is **5.10 or higher**.
 ### 1. Install Keploy CLI
 
 ```bash
-curl --silent -O -L https://keploy.io/install.sh && source install.sh
+source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
+
+**Prerequisites:** `bash`, `curl`, and `sha256sum` (from `coreutils`, or `shasum`, required to verify downloads). `gzip` is recommended for ~64% smaller downloads; when `gzip` is absent, the installer falls back to the SHA-256-verified uncompressed binary. `keploy update` requires no external tools.
 
 ### 2. Once done, you should see something like this:
 
@@ -140,7 +143,7 @@ Use "keploy [command] --help" for more information about a command.
 2. **Install Keploy**
 
 ```bash
-curl --silent -O -L https://keploy.io/install.sh && source install.sh
+source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
 3. **Once done, you should see something like this:**
@@ -224,6 +227,51 @@ Use "keploy [command] --help" for more information about a command.
 ```
 
 </TabItem>
+
+<TabItem value="podman-linux" label="Podman">
+
+## Install Keploy with Podman on Linux
+
+Keploy records and tests applications that run in **rootful** Podman, started with `podman run` (or `podman compose`, below). Its agent loads eBPF, which a rootless Podman can't grant, so Keploy runs as root and drives the rootful Podman. See [Platform requirements](/docs/concepts/platform-requirements/#podman) for the details.
+
+1. **Make sure Podman is installed** on the Linux machine that runs your app. A Podman set up as a podman-remote client isn't supported.
+
+2. **Install Keploy.** Podman needs v3.8.60 or later; re-run this to update an older Keploy.
+
+```bash
+source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
+```
+
+The installer may say Docker isn't found; with Podman, ignore it.
+
+3. **Build or pull your application's image with `sudo podman`**, since images in your rootless Podman aren't visible to Keploy, and create a network:
+
+```bash
+sudo podman build -t <applicationImage> .
+sudo podman network exists keploy-network || sudo podman network create keploy-network
+```
+
+4. **Record and test.** The first `keploy record` asks you to sign in (see [2. Log in to Keploy](#2-log-in-to-keploy) below).
+
+```bash
+keploy record -c "podman run --rm --name <containerName> --network keploy-network -p 8080:8080 <applicationImage>"
+```
+
+```bash
+keploy test -c "podman run --rm --name <containerName> --network keploy-network -p 8080:8080 <applicationImage>" --delay 10
+```
+
+**With compose:** `podman compose` (Podman 4.7 or later; Keploy is tested with Podman 5) works with Docker Compose v2 or later (`docker-compose`) as its compose provider, on a host that runs systemd, which Podman's healthchecks need. Name the application's container, as with Docker Compose:
+
+```bash
+keploy record -c "podman compose up" --container-name "<containerName>"
+```
+
+podman-compose isn't supported.
+
+If the rootful `podman.socket` is enabled (`sudo systemctl enable --now podman.socket`), Keploy uses it; otherwise it starts Podman's API service for the run and stops it when Keploy exits.
+
+</TabItem>
 </Tabs>
 </TabItem>
 
@@ -231,10 +279,10 @@ Use "keploy [command] --help" for more information about a command.
 <br />
 
 :::info
-Keploy runs **natively** on Apple Silicon Macs: no Lima VM, no Docker and no `sudo`. Natively it understands the **HTTP/HTTPS, MySQL and MongoDB** calls of Go, Node.js, Python and Java apps; calls to other services — PostgreSQL, Redis, Kafka, gRPC and the like — are captured only as raw bytes and usually don't replay.
+Keploy runs **natively** on Apple Silicon Macs: no Lima VM, no Docker and no `sudo`. Natively it understands the **HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper** calls of Go, Node.js, Python and Java apps; calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay.
 
 - Your app runs in containers, or depends on one of those other services? Use the **Docker** tab.
-- On an Intel Mac, use the **Lima** tab. The `keploy` CLI for macOS is Apple Silicon (arm64) only, and the Docker tab uses it too.
+- The `keploy` CLI for macOS is Apple Silicon (arm64) only, and the Docker tab uses it too. Keploy doesn't support Intel Macs.
 
 :::
 
@@ -248,10 +296,12 @@ Keploy runs **natively** on Apple Silicon Macs: no Lima VM, no Docker and no `su
 ### 1. Install Keploy CLI
 
 ```bash
-curl --silent -O -L https://keploy.io/install.sh && source install.sh
+source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
 This installs `keploy` into `~/.keploy/bin` for your user — it never asks for `sudo`. Prefer Homebrew? `brew install keploy/tap/keploy` installs the same CLI.
+
+**Prerequisites:** `curl`, `/usr/bin/gzip`, and `/usr/bin/shasum` (all built into macOS on Apple Silicon; Homebrew unpacks `.gz` natively, and `keploy update` requires no external tools).
 
 ### 2. Verify the installation
 
@@ -273,7 +323,7 @@ See [Installing Keploy on macOS](/docs/installation/macos-installation/) for mor
 
 ## Install Keploy with Lima
 
-Lima runs Keploy inside a Linux VM on your Mac. It is the way to run Keploy on an **Intel Mac**; on Apple Silicon, the **Native** tab needs no VM.
+Lima runs Keploy inside a Linux VM on a Mac with Apple Silicon. Keploy doesn't support Intel Macs. The **Native** tab needs no VM.
 
 1. **Check if Lima is installed**: If you already have a Lima instance, make it writable (see step 3) and go to Step 5, using its name in place of `debian-12`.
 
@@ -306,7 +356,7 @@ limactl shell debian-12
 6. **Install Keploy inside Lima**, from the VM's own home directory
 
 ```bash
-cd ~ && curl --silent -O -L https://keploy.io/install.sh && source install.sh
+cd ~ && source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
 Then `cd` into your project under `/Users/<you>/…` to record it.
@@ -398,7 +448,7 @@ Use "keploy [command] --help" for more information about a command.
 ## Install Keploy with Docker on macOS
 
 :::note Apple Silicon only
-Your application and Keploy's agent run in containers here, but the `keploy` CLI installed in step 2 — which starts them both — runs on your Mac, and is Apple Silicon (arm64) only. On an Intel Mac use the **Lima** tab instead.
+Your application and Keploy's agent run in containers here, but the `keploy` CLI installed in step 2 — which starts them both — runs on your Mac, and is Apple Silicon (arm64) only. Keploy doesn't support Intel Macs.
 :::
 
 1. **Make sure Docker is installed**: You’ll need Docker Desktop running on macOS.
@@ -406,7 +456,7 @@ Your application and Keploy's agent run in containers here, but the `keploy` CLI
 2. **Install Keploy**
 
 ```bash
-curl --silent -O -L https://keploy.io/install.sh && source install.sh
+source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
 3. **Create the Docker network** your app's container and Keploy share:
@@ -505,7 +555,7 @@ Use "keploy [command] --help" for more information about a command.
 <br />
 
 :::info
-Keploy runs **natively** on Windows (x86-64): no WSL, no Docker and no Administrator. Natively it understands your app's **HTTP/HTTPS, MySQL and MongoDB** calls; calls to other services — PostgreSQL, Redis, Kafka, gRPC and the like — are captured only as raw bytes and usually don't replay.
+Keploy runs **natively** on Windows (x86-64): no WSL, no Docker and no Administrator. From Keploy 3.9.19, natively it understands your app's **HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper** calls, on Windows 10 or 11 on an x64 PC; calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay.
 
 - Your app runs in containers, or depends on one of those other services? Use the **Docker** tab.
 - On Windows on ARM, use the **WSL** tab.
@@ -520,19 +570,53 @@ Keploy runs **natively** on Windows (x86-64): no WSL, no Docker and no Administr
 
 ### 1. Install Keploy
 
-Run this in **PowerShell** — a normal one; Keploy does not need Administrator. It downloads `keploy.exe` into `%USERPROFILE%\.keploy\bin` and adds that folder to your user `PATH`:
+**Prerequisites:** Windows PowerShell 5.1 or PowerShell 7+ (`pwsh`) on Windows 10/11 or Windows Server 2019/2022 (uses only built-in .NET `GZipStream` and `Get-FileHash`; no external tools needed, and `keploy update` requires no external tools).
+
+Run this in **PowerShell** — a normal one; Keploy does not need Administrator. It downloads `keploy.exe` into `%LOCALAPPDATA%\.keploy\bin`, the folder the [VS Code extension](/docs/running-keploy/utg-vscode-extension/) uses from version 3.1.7, and adds that folder to your user `PATH`. If an earlier install put `keploy.exe` in `%USERPROFILE%\.keploy\bin`, remove it [as the Windows guide shows](/docs/installation/windows-installation/#option-1-run-keploy-natively):
 
 ```powershell
-$ProgressPreference = 'SilentlyContinue'
-[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-$dir = "$env:USERPROFILE\.keploy\bin"
-New-Item -ItemType Directory -Force $dir | Out-Null
-Invoke-WebRequest -Uri "https://keploy.io/ent/dl/latest/enterprise_windows_amd64.exe" `
-  -OutFile "$dir\keploy.exe"
-Unblock-File "$dir\keploy.exe"
-$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-if ($userPath -notlike "*$dir*") {
-  [Environment]::SetEnvironmentVariable("Path", "$userPath;$dir", "User")
+& {
+  $ErrorActionPreference = 'Stop'
+  $ProgressPreference = 'SilentlyContinue'
+  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+  $dir = "$env:LOCALAPPDATA\.keploy\bin"
+  New-Item -ItemType Directory -Force $dir | Out-Null
+  $ver = ((Invoke-WebRequest -UseBasicParsing "https://keploy.io/ent/dl/latest/release.txt").Content.Trim() -replace '^refs/tags/v?|^v', '')
+  $base = "https://keploy.io/ent/dl/$ver"
+  $gz = "$dir\keploy.exe.gz"
+  $new = "$dir\keploy.exe.new"
+  $in = $gs = $out = $null
+  try {
+    Invoke-WebRequest -UseBasicParsing "$base/enterprise_windows_amd64.exe.gz" -OutFile $gz
+    $sums = (Invoke-WebRequest -UseBasicParsing "$base/enterprise_${ver}_checksums.txt").Content
+    $wantGz = (($sums -split "`r?`n" | Where-Object { $_ -match '\s+enterprise_windows_amd64\.exe\.gz$' } | Select-Object -First 1) -split '\s+')[0]
+    $want = (($sums -split "`r?`n" | Where-Object { $_ -match '\s+enterprise_windows_amd64\.exe$' } | Select-Object -First 1) -split '\s+')[0]
+    if (-not $wantGz -or -not $want) { throw "Missing checksum for enterprise_windows_amd64.exe" }
+    $gotGz = (Get-FileHash -Path $gz -Algorithm SHA256).Hash
+    if ($gotGz -ine $wantGz) { throw "Checksum mismatch for keploy.exe.gz (expected $wantGz, got $gotGz)" }
+    $in = [IO.File]::OpenRead($gz)
+    $gs = New-Object IO.Compression.GZipStream($in, [IO.Compression.CompressionMode]::Decompress)
+    $out = [IO.File]::Create($new)
+    $gs.CopyTo($out)
+    $out.Dispose(); $out = $null
+    $gs.Dispose(); $gs = $null
+    $in.Dispose(); $in = $null
+    $got = (Get-FileHash -Path $new -Algorithm SHA256).Hash
+    if ($got -ine $want) { throw "Checksum mismatch for keploy.exe (expected $want, got $got)" }
+    Unblock-File $new
+    Move-Item -Path $new -Destination "$dir\keploy.exe" -Force
+  } catch {
+    throw "Keploy was not installed or updated: $($_.Exception.Message.TrimEnd('.')). If keploy is running, close it (and VS Code) and run these steps again."
+  } finally {
+    if ($out) { $out.Dispose() }
+    if ($gs) { $gs.Dispose() }
+    if ($in) { $in.Dispose() }
+    Remove-Item $gz, $new -Force -ErrorAction SilentlyContinue
+  }
+  $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+  if ($userPath -notlike "*$dir*") {
+    [Environment]::SetEnvironmentVariable("Path", "$userPath;$dir", "User")
+  }
 }
 ```
 
@@ -652,7 +736,7 @@ wsl --install -d <Distribution Name>
    Inside your WSL terminal, run:
 
 ```shell
-curl --silent -O -L https://keploy.io/install.sh && source install.sh
+source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
 3. **Verify Installation**
@@ -846,26 +930,61 @@ Choose the method that fits your setup:
 <Tabs>
 <TabItem value="browser" label="Browser Login (Default)">
 
-Keploy opens a browser window to sign you in automatically:
+Keploy uses OAuth device authorization (RFC 8628) and opens a browser window to approve the sign-in:
 
 ```bash
 keploy login
 ```
 
+If the browser cannot open automatically, Keploy prints a verification link and user code that you can open on any device:
+
+```text
+To sign in to Keploy, open:
+
+  https://app.keploy.io/activate
+
+and enter the code  <USER_CODE>
+
+Approve it only if you started this sign-in yourself. The code expires in <TIME_LEFT>.
+```
+
+### Headless, remote, or AI-agent login (split flow)
+
+On a machine without a browser, or from an AI coding agent whose shell shows command output only after a command exits, split the sign-in into two steps:
+
 ```bash
-Opening browser for authentication...
+# Print the verification link and user code and exit immediately
+keploy login --no-wait
 
-If the browser does not open automatically, please visit:
-https://app.keploy.io/signin/integration/auth?method=code&code=<YOUR_CODE>
+# After approving in the browser, collect the session (waits up to 70 seconds)
+keploy login --finish
+```
 
-Waiting for authentication...
-Logged in successfully!
+- Add `--json` to both commands (`keploy login --no-wait --json` and `keploy login --finish --json`) to emit a single JSON `NEXT` block on stdout for agents and scripts.
+- Re-running `keploy login --no-wait` shows the still-waiting code again. Pass `--new` (`keploy login --no-wait --new`) to discard the waiting sign-in and start a new code.
+
+### Fresh sign-in for sensitive actions
+
+Some actions require a recent sign-in (such as creating API keys or service accounts, or changing members and roles). Pass `--fresh` to force a new browser sign-in even when you are already signed in:
+
+```bash
+keploy login --fresh
+```
+
+`--fresh` also works with `--no-wait`. It is refused while an API key is configured (`KEPLOY_API_KEY` or `~/.keploy/cred.yaml`), because every Keploy command presents an API key before a browser session and an API key can never satisfy a recent-sign-in check. Unset `KEPLOY_API_KEY` or run `keploy logout` first.
+
+### Inspect your current login state
+
+Check which API key (last 4 characters only) and `k8s-proxy` URL Keploy will use here — and where each comes from (flag, environment variable, `keploy.yml`, or `~/.keploy`) — without signing in:
+
+```bash
+keploy login --show
 ```
 
 </TabItem>
 <TabItem value="manual" label="Manual Login">
 
-If a browser cannot open (for example in a remote terminal):
+If you prefer to enter a Keploy API key interactively in the terminal instead of opening a browser:
 
 ```bash
 keploy login --manual-login
@@ -896,21 +1015,55 @@ You are on the Keploy <plan> plan.
 ```
 
 </TabItem>
-<TabItem value="apikey" label="API Key (CI/CD)">
+<TabItem value="apikey" label="CI/CD & Service Account Keys">
 
-For CI/CD environments, authenticate using an API key:
+### Recommended: Create a scoped CI service-account key
+
+For CI/CD pipelines, create a least-privilege service-account key scoped to **one app** and **one role** (`MOCK_READER`, `UI_READER`, `UI_RUNNER`, `ATG_RUNNER`, or `ITG_RUNNER`) instead of using a personal API key.
+
+Run `keploy service-account key create` in your project folder (where `keploy.yml` sets `mock.appId`, or pass `--app <app-id>`):
 
 ```bash
-keploy login --api-key <YOUR_API_KEY>
+# Save directly as a GitHub Actions repository secret via the GitHub CLI (gh)
+keploy service-account key create --role MOCK_READER --to-gh-secret KEPLOY_API_KEY
+
+# Or write to a new owner-only (mode 0600) file for GitLab CI, Jenkins, or other CI systems
+keploy service-account key create --role MOCK_READER --to-file ~/keploy-ci.key
 ```
 
-You can also set it as an environment variable:
+Keploy opens a browser approval page naming the key, app, and role, and asks for a fresh sign-in. **Only an admin of the app's organization can approve it.** The key is written directly to the GitHub secret or `0600` file, is never printed unless you pass `--print-key`, and never reads or overwrites your saved `keploy login` session.
+
+See [`keploy service-account` in CLI Commands](/docs/running-keploy/cli-commands/#service-account) for all roles, flags, agent split-flow (`--no-wait --json` / `--finish --json`), and failure recovery, or [Run the replay in CI](/docs/universal-mocker/guides/ci/) for complete CI workflows.
+
+### Using `KEPLOY_API_KEY` or `--api-key`
+
+In CI jobs, expose your service-account key (or API key) as `KEPLOY_API_KEY`:
 
 ```bash
 export KEPLOY_API_KEY=<YOUR_API_KEY>
 ```
 
-### How to get your API key
+Or verify and save an API key to `~/.keploy/cred.yaml` for subsequent commands:
+
+```bash
+keploy login --api-key <YOUR_API_KEY>
+```
+
+(To override `KEPLOY_API_KEY` for a single non-login command without saving it, pass `--api-key <YOUR_API_KEY>` to that command instead.)
+
+### Self-hosted `k8s-proxy` authentication
+
+For self-hosted clusters without direct internet or `api-server` access, authenticate through your `k8s-proxy` ingress URL:
+
+```bash
+keploy login --k8s-proxy-url https://<k8s-proxy ingress host> --api-key <YOUR_API_KEY>
+```
+
+Keploy verifies the key against the proxy and saves both the URL and key in `~/.keploy/cred.yaml` (mode `0600`) so subsequent commands need neither `KEPLOY_API_KEY` nor `KEPLOY_K8S_PROXY_URL`. See [Log in once on your own machine](/docs/keploy-cloud/cloud-replay/#log-in-once-on-your-own-machine).
+
+### Creating a personal API key in the dashboard
+
+If you need a personal API key instead of a service-account key:
 
 1. Log in to [app.keploy.io](https://app.keploy.io)
 2. Click on your **user profile** at the bottom left
@@ -959,6 +1112,11 @@ You’ve successfully installed **Keploy on Linux**.
 You’ve successfully set up **Keploy on Linux** using **Docker**.
 
 <StartKeployDocker />
+
+</TabItem>
+<TabItem value="podman-linux" label="Podman">
+
+You’ve successfully set up **Keploy on Linux** using **Podman**. Record and test your app with the `keploy record -c "podman run ..."` and `keploy test -c "podman run ..."` commands above.
 
 </TabItem>
 </Tabs>

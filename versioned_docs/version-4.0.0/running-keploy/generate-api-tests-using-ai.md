@@ -7,7 +7,7 @@ description: Learn how to use Keploy’s API Test Generator to generate high-qua
 
 import ProductTier from '@site/src/components/ProductTier';
 
-<ProductTier tiers="Free, Team, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
 This guide will help you generate automated API tests using Keploy's AI-based test engine by providing structured inputs like OpenAPI specs, curl commands, Postman collections, or live endpoints.
 
@@ -34,6 +34,8 @@ If your API is not publicly accessible, Keploy will show a warning when attempti
 | **Windows** | - [Download](https://keploy.io/ent/dl/latest/Keploy%20Agent-windows_amd64.zip) <br /><br /> Extract the zip file and Launch the Keploy Agent. <br />                                                                               |
 
 > ✅ Once installed and running, return to the Keploy Console and hit **Generate API Tests**. The agent will proxy your local API to allow secure test generation.
+
+The Console looks for the agent on its default port, 23900, and on 43900, the default of older agents. To run it on another port, start it with `./keploy-agent --port <port>` and enter that port under **Configure Agent Port** in the Console.
 
 ## BEST Practices for BEST Test Output
 
