@@ -14,7 +14,7 @@ tags:
   - postgres
   - sms
   - twilio
-keyword:
+keywords:
   - FastAPI Framework
   - Twilio
   - SMS
@@ -23,9 +23,42 @@ keyword:
   - Auto case generation
 ---
 
+import HowTo from '@site/src/components/HowTo';
+
+<HowTo
+name="Sample SMS Sending App — record and replay tests with Keploy"
+description="Clone the sample app, run it under Keploy to capture API traffic, then replay the recorded testcases."
+totalTime="PT10M"
+estimatedCost={{currency: "USD", value: "0"}}
+tools={["Keploy CLI", "Docker", "git"]}
+visible={false}
+steps={[
+{
+name: "Install Keploy",
+text: "Install the Keploy CLI: on Linux or macOS (Apple Silicon) with the install script from https://keploy.io/install.sh, or on Windows (x86-64) as keploy.exe from PowerShell (https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). The app runs natively on Linux, macOS and Windows.",
+},
+{
+name: "Clone the sample app",
+text: "Clone the sample repo referenced on this page and install its dependencies.",
+},
+{
+name: "Start dependencies (database, etc.)",
+text: "Bring up any Docker services the app needs (databases, message queues) before recording.",
+},
+{
+name: "Record API calls",
+text: "Run keploy record -c \"CMD_TO_RUN_APP\" and exercise the app's endpoints (curl, Postman) to capture testcases and mocks.",
+},
+{
+name: "Replay tests",
+text: "Run keploy test -c \"CMD_TO_RUN_APP\" --delay 10 to replay the recorded testcases and detect regressions.",
+},
+]}
+/>
+
 ## Using Docker Compose 🐳
 
-<ProductTier tiers="Open Source, Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
 🪄 Dive into the world of SMS Sending Apps and see how seamlessly Keploy can be integrated with FastAPI and Twilio . Buckle up, it's gonna be a fun ride! 🎢
 
@@ -38,22 +71,26 @@ import ProductTier from '@site/src/components/ProductTier';
 
 ## Get Started! 🎬
 
-## Setup the Twilio Account 💬
-
-You can get your Twilio credentials by signing in to Twilio Console.
-Once you get the `Twilio Account SID, Auth Token, and Phone Number`, modify the `.env` file with your credentials.
-
 ## Clone the Sample App 🧪
 
 ```bash
 git clone https://github.com/keploy/samples-python.git && cd samples-python/fastapi-twilio
 ```
 
-We will be using Docker compose to run the application as well as Mongo on Docker container.
+We will be using Docker to run the application.
+
+## Setup the Twilio Account 💬
+
+You can get your Twilio credentials by signing in to Twilio Console.
+Once you get the `Twilio Account SID, Auth Token, and Phone Number`, modify the `.env` file with your credentials.
 
 ### Lights, Camera, Record! 🎥
 
-Create the docker image of the app:
+Create the `keploy-network` Docker network and the docker image of the app:
+
+```bash
+docker network create keploy-network
+```
 
 ```bash
 docker build -t fastapi-twilio:1.0 .
@@ -82,7 +119,7 @@ To generate testcases we just need to **make some API calls.**
      --header 'Content-Type: application/json' \
      --data '{
          "Body": "Test, testtt, testttttttssss :)",
-         "To": "YOUR_REGISTERED_PERSONAL_PHONE_NUMBER",
+         "To": "YOUR_REGISTERED_PERSONAL_PHONE_NUMBER"
      }'
      ```
 
@@ -93,7 +130,7 @@ To generate testcases we just need to **make some API calls.**
      --header 'Content-Type: application/json' \
      --data '{
          "Body": "Test, testtt, testttttttssss :)",
-         "To": "SOME_WRONG_PHONE_NUMBER",
+         "To": "SOME_WRONG_PHONE_NUMBER"
      }'
      ```
 
@@ -240,24 +277,15 @@ Happy coding! ✨👩‍💻👨‍💻✨
 
 <SectionDivider />
 
-## Running App Locally on Linux/WSL 🐧
+## Running App Locally 💻 {#running-app-locally-on-linuxwsl-}
 
-<ProductTier tiers="Open Source, Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
 🪄 Dive into the world of SMS Sending Apps and see how seamlessly Keploy can be integrated with FastAPI and Twilio . Buckle up, it's gonna be a fun ride! 🎢
 
+This runs natively on Linux, macOS (Apple Silicon) and Windows (x86-64) — see [Installing Keploy](/docs/server/installation/).
+
 <InstallReminder />
-
-## Setup the Twilio Account 💬
-
-You can get your Twilio credentials by signing in to Twilio Console.
-Once you get the `Twilio Account SID, Auth Token, and Phone Number`, modify the `.env` file with your credentials.
-
-Install the dependencies using the `requirements.txt` file:
-
-```bash
-pip3 install -r requirements.txt
-```
 
 ## Clone the Sample App 🧪
 
@@ -265,11 +293,24 @@ pip3 install -r requirements.txt
 git clone https://github.com/keploy/samples-python.git && cd samples-python/fastapi-twilio
 ```
 
+## Setup the Twilio Account 💬
+
+You can get your Twilio credentials by signing in to Twilio Console.
+Once you get the `Twilio Account SID, Auth Token, and Phone Number`, modify the `.env` file with your credentials.
+
+Install the dependencies using the `requirements.txt` file (use Python 3.11, as newer versions such as 3.13 cannot build some of the pinned dependencies):
+
+```bash
+pip3 install -r requirements.txt
+```
+
 ### Lights, Camera, Record! 🎥
 
 ```bash
-keploy record -c "uvicorn application.main:app --reload"
+keploy record -c "uvicorn main:app --reload"
 ```
+
+On macOS, install the requirements into a virtualenv built on a Homebrew or uv Python and use its `uvicorn` here and in the test step, e.g. `keploy record -c ".venv/bin/uvicorn main:app --reload"` — Apple's `/usr/bin/python3` and pyenv shims drop Keploy's instrumentation ([details](/docs/installation/macos-installation/#option-1-run-keploy-natively)).
 
 Keep an eye out for the `-c `flag! It's the command charm to run the app.
 
@@ -288,7 +329,7 @@ To generate testcases we just need to **make some API calls.**
      --header 'Content-Type: application/json' \
      --data '{
          "Body": "Test, testtt, testttttttssss :)",
-         "To": "YOUR_REGISTERED_PERSONAL_PHONE_NUMBER",
+         "To": "YOUR_REGISTERED_PERSONAL_PHONE_NUMBER"
      }'
      ```
 
@@ -299,7 +340,7 @@ To generate testcases we just need to **make some API calls.**
      --header 'Content-Type: application/json' \
      --data '{
          "Body": "Test, testtt, testttttttssss :)",
-         "To": "SOME_WRONG_PHONE_NUMBER",
+         "To": "SOME_WRONG_PHONE_NUMBER"
      }'
      ```
 
@@ -431,7 +472,7 @@ Want to see if everything works as expected?
 Time to put things to the test 🧪
 
 ```shell
-keploy test -c "uvicorn application.main:app --reload" --delay 10
+keploy test -c "uvicorn main:app --reload" --delay 10
 ```
 
 > The `--delay` flag? Oh, that's just giving your app a little breather (in seconds) before the test cases come knocking.
@@ -441,3 +482,10 @@ Final thoughts? Dive deeper! Try different API calls, tweak the Twilio response 
 ### Wrapping it up 🎉
 
 Congrats on the journey so far! You've seen Keploy's power, flexed your coding muscles, and had a bit of fun too! Now, go out there and keep exploring, innovating, and creating! Remember, with the right tools and a sprinkle of fun, anything's possible. 😊🚀
+
+## Related
+
+- [Sample Python Apps](/docs/quickstart/python-filter/) — Browse more Python Keploy samples.
+- [Sample Student Data CRUD App](/docs/quickstart/samples-fastapi/) — Another FastAPI sample app.
+- [Sample Task Creation CRUD App](/docs/quickstart/samples-flask/) — Python Flask CRUD sample.
+- [Sample User Data CRUD App (Django)](/docs/quickstart/samples-django/) — Python Django CRUD sample.

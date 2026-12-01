@@ -1,29 +1,35 @@
 ---
 id: integrations-vscode
-title: Integrations & Connected Tools
-sidebar_label: Integrations & Connected Tools
-description: Learn about IDE integrations for Keploy’s AI-powered unit testing.
+title: IDE integrations — VS Code
+sidebar_label: VS Code
+description: Keploy's VS Code extension installs the Keploy CLI, signs you in, and hands the setup of Keploy's dependency mocks to your coding agent.
 tags:
   - integrations
   - vscode
-  - unit testing
+  - mocks
+keywords:
+  - keploy vs code extension
+  - vscode mocks
+  - api mocks
+  - database mocks
 ---
 
-# 🔌 Integrations with IDEs
+# IDE integrations — VS Code
 
-Keploy aims to make AI-powered unit testing as seamless as possible—right inside your favorite tools.
+Keploy's VS Code extension, **Keploy: API Testing, Mocks & Service Virtualization**, sets up the [`keploy mock`](/docs/universal-mocker/mock-your-tests/) loop through the coding agent you already use. Keploy records the real calls your tests make to APIs and databases, then replays your tests with those dependencies switched off. The extension installs the Keploy CLI for you, signs you in, installs Keploy's skill for your project, and hands the setup to Claude Code (its VS Code extension's chat, or the `claude` CLI in an integrated terminal), GitHub Copilot, or Cursor's agent. When both the Claude Code extension and the `claude` CLI are installed, it asks once whether to use **Claude Code (chat)** or **Claude Code (terminal)**; with no Claude Code installed, it asks once per workspace rather than silently handing off to another agent. It then shows what the CLI reports about each test, stages the setup's files for you to commit, and helps wire CI replay for every project and CI system.
 
-## ✅ Currently Supported
+Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=keploy.keployio), then follow the [VS Code walkthrough](/docs/universal-mocker/walkthroughs/vscode/) or the [VS Code extension guide](/docs/running-keploy/utg-vscode-extension/).
 
-**Visual Studio Code (VS Code):**  
- We offer smooth integration with VS Code, so you can generate, view, and manage AI-generated unit tests without leaving your IDE.
+The extension no longer generates unit tests. To generate unit tests, use Keploy's [PR Agent](/docs/running-keploy/utg-pr-agent/).
 
-## 💡 Want Support for Another IDE?
+## Request another editor
 
-Need Keploy in JetBrains, Neovim, or another editor?
+If you need Keploy in JetBrains, Neovim, or another editor, [tell our team](mailto:support@keploy.io).
 
-[Reach out to our team!](mailto:support@keploy.io)
+## Related
 
-Your feedback shapes our roadmap!
-
-More IDE integrations are coming soon—stay tuned.
+- [Keploy VS Code extension](/docs/running-keploy/utg-vscode-extension/) — install, sign in, set up with your agent, and troubleshoot.
+- [Mock your tests](/docs/universal-mocker/mock-your-tests/) — the `keploy mock` commands your agent runs.
+- [SCM Integrations — PR Agent](/docs/keploy-explained/integrations-pr-agent/) — the pull-request integration.
+- [Keploy Troubleshooting Guide](/docs/keploy-explained/common-errors/) — fix common setup issues.
+- [What is Keploy?](/docs/keploy-explained/introduction/) — project overview.

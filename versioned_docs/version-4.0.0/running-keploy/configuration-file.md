@@ -11,7 +11,7 @@ keywords:
 
 import ProductTier from '@site/src/components/ProductTier';
 
-<ProductTier tiers="Open Source" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
 ## Introduction
 
@@ -48,33 +48,44 @@ networkName: ""
 buildDelay: 30
 test:
   selectedTests: {}
+  ignoredTests: {}
   globalNoise:
     global: {}
     test-sets: {}
+  replaceWith:
+    global: {}
+    test-sets: {}
   delay: 5
+  host: "localhost"
+  port: 0
+  grpcPort: 0
   apiTimeout: 5
-  coverage: false
   skipCoverage: false
   coverageReportPath: ""
   ignoreOrdering: true
   mongoPassword: "default@123"
   language: ""
   removeUnusedMocks: false
+  basePath: ""
+  mocking: true
+  disableMockUpload: true
 record:
   recordTimer: 0s
   filters: []
 configPath: ""
 bypassRules: []
+mysqlPorts: []
+disableMysqlAutoDetect: false
 cmdType: "native"
 enableTesting: false
-keployContainer: "keploy-v2"
+keployContainer: "keploy-v3"
 keployNetwork: "keploy-network"
 # Visit [https://keploy.io/docs/running-keploy/configuration-file/] to learn about using keploy through configration file.
 ```
 
 ## Using the Config File
 
-The Keploy-config file eliminates the need to repeatedly specify parameters for each record or test command. The parameters in the file correspond to the flags in the Keploy [CLI Command Docs](http://keploy.io/docs/running-keploy/cli-commands/).Using keploy-config can help to reduce the record and test command to just:
+The Keploy-config file eliminates the need to repeatedly specify parameters for each record or test command. The parameters in the file correspond to the flags in the Keploy [CLI Command Docs](https://keploy.io/docs/running-keploy/cli-commands/).Using keploy-config can help to reduce the record and test command to just:
 
 ### Record Command:
 
@@ -88,7 +99,7 @@ keploy record
 keploy test
 ```
 
-Visit the [CLI Command Docs](http://keploy.io/docs/running-keploy/cli-commands/) to know more about the flags/parameters and their usage.
+Visit the [CLI Command Docs](https://keploy.io/docs/running-keploy/cli-commands/) to know more about the flags/parameters and their usage.
 
 ## Configuration Sections
 
@@ -155,6 +166,42 @@ The `record` section in the Keploy-config file allows you to define parameters f
         port: 0
   ```
 
+- **`mysqlPorts`**: Ports to pin to MySQL. You rarely need this — Keploy detects MySQL automatically on any port. A list replaces the built-in `3306` and `4000`, and an HTTP service on a listed port gets no answer. See [MySQL port detection](#mysql-port-detection).
+
+- **`disableMysqlAutoDetect`**: Turns off automatic MySQL port detection. Default is `false`.
+
+### MySQL port detection
+
+Keploy identifies MySQL on any port, so you do not have to tell it where your database listens. This matters when MySQL, or a MySQL wire-compatible service, runs somewhere other than the usual `3306` — a second instance on `3307`, ProxySQL on `6033`, MaxScale on `4006`, StarRocks on `9030`, or a Cloud SQL Auth Proxy on whatever port you gave it.
+
+Detection works differently in each mode, because each mode has different information available:
+
+- **During Record**, whichever side of the connection speaks first decides. MySQL greets a new connection with a handshake packet before the client sends anything, so when the server speaks first, Keploy identifies the protocol from that greeting and routes the connection to its MySQL parser. When the client speaks first, as an HTTP, gRPC, or PostgreSQL client does, the connection isn't MySQL, and Keploy routes it by the client's bytes.
+
+- **During Test**, no database is running — Keploy serves the Mocks it recorded. It recovers the port from those Mocks, which store the address each connection was recorded against. On `3306` and `4000` the recording decides too: if Keploy recorded an HTTP or gRPC service on that port and no MySQL there, it replays the port as that protocol.
+
+Together this means a port you recorded on is replayed correctly with no configuration. Keploy treats `3306` and `4000` as a hint, not a rule, so an HTTP service on either port, such as a development server on `4000`, records and replays as HTTP.
+
+#### When to set these fields
+
+Both fields are optional and most projects leave them alone.
+
+Set `mysqlPorts` to pin a port to MySQL and skip detection for it. Keploy then waits for a MySQL greeting on every connection to a listed port, so an HTTP service on a port you list gets no answer. List only ports that serve MySQL.
+
+A list replaces the built-in `3306` and `4000`. While detection is on, Keploy still identifies MySQL on those ports the same way it does on any other port.
+
+```yaml
+mysqlPorts: [3307, 6033]
+```
+
+Set `disableMysqlAutoDetect` to `true` to turn detection off entirely and match `mysqlPorts` strictly:
+
+```yaml
+disableMysqlAutoDetect: true
+```
+
+With detection disabled, a MySQL server on a port outside `mysqlPorts` cannot complete its handshake, and your application fails to connect. Only disable detection if you also list every MySQL port your application uses. With detection disabled and `mysqlPorts` empty, Keploy pins `3306` and `4000` to MySQL, so an HTTP service on either port gets no answer.
+
 ### Test Section
 
 The `test` section in the Keploy-config file allows you to define parameters for testing API calls.
@@ -180,7 +227,7 @@ The `test` section in the Keploy-config file allows you to define parameters for
     "test-set-2": []
   ```
 
-- **`globalNoise`**: Noisy fields to be ignored at global/test-set level.
+- **`globalNoise`**: Noisy fields to be ignored at global, Test-Set, or endpoint level.
   Example:
 
   ```yml
@@ -190,11 +237,52 @@ The `test` section in the Keploy-config file allows you to define parameters for
   test-sets: {}
   ```
 
+- **`replaceWith`**: URL or gRPC `:authority` replacements applied during replay. Keploy supports global rules and test-set-specific overrides.
+  Example:
+
+  ```yaml
+  test:
+    replaceWith:
+      global:
+        url:
+          "api.keploy.dev": "localhost"
+          "payments.keploy.dev": "localhost:9001"
+      test-sets:
+        "test-set-1":
+          url:
+            "api.keploy.dev": "staging.internal:8080"
+  ```
+
+  `global.url` applies to every test set. `test-sets.<testSet>.url` overrides the global rule for the same key. Keploy matches by substring and replaces only one matching target.
+
+- **`host`**: Custom host to replace the recorded host during replay. The default is `localhost`. Keploy applies `host` only when no `replaceWith` rule matched.
+
+- **`port`**: Custom HTTP port to replace the replay target port for HTTP test cases.
+
+- **`grpcPort`**: Custom gRPC port to replace the replay target port for gRPC test cases.
+
+- **`basePath`**: Custom base URL or origin for replaying HTTP test cases against an already running application. When this is set, Keploy rewrites the recorded request URL before replay and does not start or instrument the application command.
+
+#### Replay Target Resolution Order
+
+When Keploy replays a testcase, it resolves the final target in this order:
+
+1. If `test.basePath` is set for an HTTP testcase, Keploy rewrites the recorded URL to that base URL first.
+2. Keploy merges `replaceWith.global.url` and `replaceWith.test-sets.<testSet>.url`. If both define the same key, the test-set rule overrides the global rule.
+3. Keploy checks the current URL or gRPC `:authority` against `replaceWith` and applies a single substring replacement.
+4. If the replacement value already contains an explicit port, that port becomes final and later host or port overrides are skipped.
+5. If no `replaceWith` rule matched, `test.host` replaces the host.
+6. Keploy then uses the recorded `app_port` from the testcase when present.
+7. Finally, `test.port` for HTTP or `test.grpcPort` for gRPC overrides the port.
+8. If no port is available after that, Keploy falls back to `80` for HTTP, `443` for HTTPS, and `443` for gRPC.
+
+> **Note:** Do not rely on the order of multiple matching `replaceWith` rules. Keploy stores these rules in a map and stops at the first matching key it encounters. Use non-overlapping match keys whenever possible.
+
 - **`delay`**: Delay in seconds before testing each request. Default is 5 seconds.
 
 - **`apiTimeout`**: Timeout in seconds for API calls during testing. Default is 5 seconds.
 
-- **` bypassRules`**: A bypass for mocking API calls.
+- **`bypassRules`**: A bypass for mocking API calls.
 
   ```yaml
   bypassRules:
@@ -204,7 +292,7 @@ The `test` section in the Keploy-config file allows you to define parameters for
       port: 0
   ```
 
-- **`withCoverage`**: Whether to generate coverage reports during testing. Default is `false`.
+- **`skipCoverage`**: Whether to skip coverage report generation during testing. Default is `false`.
 
 - **`coverageReportPath`**: Path to store the coverage report.
   Example:
@@ -292,9 +380,43 @@ In the provided example:
 - The second bypass rule applies to the port 8081.
 - The third bypass rule applies to the host "dc.services.visual
 
+### Session calls section
+
+When a recording marks the Test-Case that made each HTTP call, Keploy serves each Test-Case only the HTTP calls that it recorded. A Test-Case can make a call that only another Test-Case recorded, such as an auth token that the app fetches once and caches. That call has no recorded response in the Test-Case, and the replay log reports the miss and names the rule to add. With `KEPLOY_PROVEN=1`, the same holds for a call that only the app recorded, before the first Test-Case. Without it, Keploy serves such a recording to every Test-Case.
+
+The top-level `sessionCalls` section declares HTTP and HTTP/2 calls that Keploy serves to every Test-Case, without recording again:
+
+```yaml
+sessionCalls:
+  - host: "auth.example.com"
+    method: "POST"
+    pathPrefix: "/oauth/token"
+  - host: "config.example.com:8443"
+    pathPrefix: "/v1/"
+```
+
+- **`host`** (required): The host that the request names, in its `Host` header or, for HTTP/2, its `:authority`, compared case-insensitively. Without a port, it matches the host on any port. With a port, it matches only that port. A rule without a `host` matches nothing.
+- **`method`**: The HTTP method of the call, compared case-insensitively. Leave it out to match every method.
+- **`pathPrefix`**: The start of the path, without the query, matched on whole path segments: `/oauth` matches `/oauth` and `/oauth/token`, not `/oauthx`. A prefix that ends with `/` matches every path under it. Leave it out to match every path.
+
+Without `KEPLOY_PROVEN=1`, Keploy serves a call that a rule matches to every Test-Case, from any Test-Case's recording of it.
+
+With `KEPLOY_PROVEN=1`, a rule serves every Test-Case only a recording that the app made outside every Test-Case, such as in `TestMain` or at startup, and only of a call that the rule names exactly: its `method`, and its whole path as `pathPrefix`. A recording that a Test-Case made of the call stays that Test-Case's. Exact rules keep Keploy from serving a recording to a call that no rule declared. In the example above, the first rule serves the startup recording of `POST /oauth/token` on `auth.example.com` to every Test-Case. The second rule names no method and only a path prefix, so it serves no startup recording, and a Test-Case that makes one of its calls gets only its own recording of the call.
+
+When a call misses under `KEPLOY_PROVEN=1`, the replay log says why. For a call that no rule names exactly, including one that a rule covers only by a path prefix or with no method, it names the exact rule to add, for example:
+
+```yaml
+sessionCalls:
+  - host: "config.example.com:8443"
+    method: "GET"
+    pathPrefix: "/v1/settings"
+```
+
+For a call that a rule names exactly, it says that only a recording made outside every Test-Case is served, so record again to have the Test-Case record the call itself.
+
 ## Advanced Noise Filtering:
 
-Earlier the only way to add the [noisy fields](http://keploy.io/docs/concepts/general-glossary/#3-noisy-field) was by modifying individual test file (testcase level). Now, With the introduction of config file, users can add the noisy fields at test-set and global level through config file itself.
+Earlier the only way to add the [noisy fields](https://keploy.io/docs/concepts/general-glossary/#3-noisy-field) was by modifying individual test file (testcase level). Now, With the introduction of config file, users can add the noisy fields at test-set and global level through config file itself.
 
 ### Global Noise
 
@@ -346,6 +468,40 @@ test-sets: {test-set-1: {body: {
 - **`body`**: Defines patterns to ignore for the response body within the specified test set.
 - **`header`**: Specifies headers or header values to be ignored for the specified test set. Example: `{"User-Agent": ["PostmanRuntime/7.34.0"]}`
 
+### Endpoint noise
+
+Global noise ignores a field name in every response, and a dotted path wherever the path appears in a response. To ignore a field for one endpoint only, at its exact place in the body, use the `endpoints` subsection of `globalNoise`:
+
+```yml
+test:
+  globalNoise:
+    global: {}
+    test-sets: {}
+    endpoints:
+      - method: GET # optional; leave it out to match any method
+        path: /version # required: the request path; {name} matches one path segment
+        body:
+          version: [] # only the top-level "version" of GET /version
+        header:
+          X-Build-Id: [] # this header name exactly, in any case
+      - path: /apps/{id}/status
+        body:
+          data.heartbeats[].at: ['^\d{4}-\d{2}-\d{2}T'] # ignore it only while both values match
+```
+
+How Keploy reads an endpoint rule:
+
+- **Which Test-Cases it applies to:** a Test-Case whose recorded request has the rule's `path` and, when the rule sets one, its `method` (in any case). `path` is required and case-sensitive. Keploy ignores the host, the query string, and a trailing `/`, and a `{name}` segment matches any one non-empty segment.
+- **Body fields:** a dotted path from the top of a JSON response body, matched exactly except for case. `version` is only the top-level `version`; `data.version` never matches `metadata.version` or `data.versionLabel`. A rule on a field also covers everything under it. A leading `$.` is optional.
+- **Arrays:** `data.items.at` and `data.items[].at` mean the same thing, the `at` of every item. You can't pick one element, so `items[0].at` matches nothing. When the whole response is an array, start from the keys of its elements: for `[{"version": "1.2"}]`, write `version` or `[].version`.
+- **Maps keyed by IDs:** in a body path, `{id}` stands for any key that is an ID: a UUID, a ULID, 16 or more hex characters with at least one digit, or 10 or more digits. For example, `results.{id}.traceId` names `traceId` under every such key of `results`. Write other keys, such as `42` or `user-7`, out in full. `{id}` covers only the IDs in the recorded response, so an ID that appears only in the replayed response is still a difference.
+- **Headers:** the exact header name, in any case. Unlike global header noise, `X-Build` doesn't match `X-Build-Id`.
+- **Values:** `[]` ignores any value. A list of regular expressions ignores the field only when both the recorded and the replayed value match one of them, as for other noise.
+- **Rules that match nothing:** `keploy test` warns about a rule with no path, a path that holds a host, a query, a fragment or a method (such as a pasted URL or `GET /version`), a body field that names one array element, or no fields at all.
+- **Overlaps:** when several rules match a request and name the same field, the first rule in the list decides. Rules that name different fields all apply: a rule on `data` covers `data.version` wherever it is in the list. A Test-Case's own noise for the same field wins over an endpoint rule. An endpoint rule only adds to `global` and `test-sets`, for body fields and headers alike: `version: []` or `X-Build: []` there ignores that field in every response it applies to, whatever an endpoint rule's patterns say. When both give patterns for a field, a value that either one's patterns match is ignored.
+
+Endpoint noise applies to HTTP test responses that aren't streamed. Keploy doesn't apply endpoint rules to streamed responses, such as server-sent events, or to gRPC responses, and endpoint rules don't change how Keploy matches mocks. `keploy cloud replay` adds the endpoint rules saved for the app in the Keploy dashboard after the rules in `keploy.yml`, so your rule decides when both name the same field. With `--trigger`, the replay runs in the cluster with only the rules saved in the dashboard; the rules in `keploy.yml` are not applied.
+
 ## Handling Deeply Nested JSON Fields in Keploy Configuration 🧩
 
 When dealing with deeply nested JSON fields in the response body, it’s important to correctly specify the path to the fields in the Keploy configuration file. Here’s an example to illustrate how to add a nested `token` field to the global noise configuration.
@@ -393,12 +549,19 @@ By specifying the path in this manner, Keploy will correctly identify and handle
 
 ### **Note**:
 
-The `globalNoise` and `test-sets` are optional fields in the config file. If not specified, the default value for both fields is an empty object `{}`. This flexibility allows you to seamlessly integrate advanced noise filtering based on your testing requirements.
+The `global`, `test-sets`, and `endpoints` fields of `globalNoise` are optional. If not specified, `global` and `test-sets` default to an empty object `{}` and `endpoints` to an empty list. This flexibility allows you to seamlessly integrate advanced noise filtering based on your testing requirements.
 
 ## Conclusion
 
 Congratulations! You've now explored the features and configuration options provided by `Keploy-config`.
 
-Now armed with Keploy-config, you are ready to embark on a more organized and productive journey of recording and testing APIs with Keploy. Feel free to explore additional features, customize configurations, and refer to the [CLI Command Docs](http://keploy.io/docs/running-keploy/cli-commands/) for more details on available flags and parameters.
+Now armed with Keploy-config, you are ready to embark on a more organized and productive journey of recording and testing APIs with Keploy. Feel free to explore additional features, customize configurations, and refer to the [CLI Command Docs](https://keploy.io/docs/running-keploy/cli-commands/) for more details on available flags and parameters.
 
 Happy testing and may your APIs always return the expected results! 🚀
+
+## Related
+
+- [Keploy CLI Commands](/docs/running-keploy/cli-commands/) — flags that map to config fields.
+- [Recording Filters](/docs/running-keploy/recording-filters/) — filter traffic during recording.
+- [Keploy Passthrough](/docs/running-keploy/keploy-passthrough/) — bypass rules and pass-through ports.
+- [Adding a custom Mock to the Keploy Mock File](/docs/running-keploy/custom-mocks/) — work with recorded mocks.

@@ -6,18 +6,53 @@ description: The following sample app to test Keploy integration capabilities us
 tags:
   - Typescript
   - Nhost
-keyword:
+keywords:
   - Typescript
   - Nhost
   - API Test generator
   - Auto Testcase generation
 ---
 
-## Running Natively on Linux/WSL
+import HowTo from '@site/src/components/HowTo';
 
-<ProductTier tiers="Open Source, Enterprise" offerings="Self-Hosted, Dedicated" />
+<HowTo
+name="Typescript Sample Application — record and replay tests with Keploy"
+description="Clone the sample app, run it under Keploy to capture API traffic, then replay the recorded testcases."
+totalTime="PT10M"
+estimatedCost={{currency: "USD", value: "0"}}
+tools={["Keploy CLI", "Docker", "git"]}
+visible={false}
+steps={[
+{
+name: "Install Keploy",
+text: "Install the Keploy CLI: on Linux or macOS (Apple Silicon) with the install script from https://keploy.io/install.sh, or on Windows (x86-64) as keploy.exe from PowerShell (https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). The app runs natively on Linux, macOS and Windows.",
+},
+{
+name: "Clone the sample app",
+text: "Clone the sample repo referenced on this page and install its dependencies.",
+},
+{
+name: "Start dependencies (database, etc.)",
+text: "Bring up any Docker services the app needs (databases, message queues) before recording.",
+},
+{
+name: "Record API calls",
+text: "Run keploy record -c \"CMD_TO_RUN_APP\" and exercise the app's endpoints (curl, Postman) to capture testcases and mocks.",
+},
+{
+name: "Replay tests",
+text: "Run keploy test -c \"CMD_TO_RUN_APP\" --delay 10 to replay the recorded testcases and detect regressions.",
+},
+]}
+/>
+
+## Running Natively {#running-natively-on-linuxwsl}
+
+<ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
 This is a sample app to test Keploy integration capabilities using Typescript and Nhost Let's get started without delaying any further! 🎢
+
+This runs natively on Linux, macOS (Apple Silicon) and Windows (x86-64) — see [Installing Keploy](/docs/server/installation/).
 
 import Link from '@docusaurus/Link'
 import InstallReminder from '@site/src/components/InstallReminder';
@@ -49,14 +84,14 @@ Steps on how to generate your HASURA_ADMIN_SECRET and GRAPHQL_ENDPOINT :
 3. Go to Hasura Console and open Hasura (Make sure to save your secret key before going to the next step)
 4. Get the `x-hasura-admin-secret` and `GraphQL Endpoint` and name them as `HASURA_ADMIN_SECRET` and `GRAPHQL_ENDPOINT `respectively in .env
 
-We're about to set up our sample application right on Linux, with a twist—our GraphQL backend will be powered by Hasura through Nhost. And to add a bit of flair, we’ll handle the database management with Nhost’s cloud-based service.
+We're about to set up our sample application right on your machine, with a twist—our GraphQL backend will be powered by Hasura through Nhost. And to add a bit of flair, we’ll handle the database management with Nhost’s cloud-based service.
 
 Ready to dive in? Let’s make this setup as smooth as a breeze! 🌟
 
 ### Start recording tests:
 
 ```bash
-sudo -E env "PATH=$PATH" keploy record -c 'ts-node src/app.ts'
+sudo -E env "PATH=$PATH" keploy record -c 'npx ts-node src/app.ts'
 ```
 
 `sudo -E`: Runs the command with elevated privileges while preserving the user environment.
@@ -65,7 +100,9 @@ sudo -E env "PATH=$PATH" keploy record -c 'ts-node src/app.ts'
 
 `keploy record`: Invokes Keploy in recording mode.
 
-`-c 'ts-node src/app.ts`': Specifies the command to start your application (in this case, using ts-node to execute the TypeScript application entry point).
+`-c 'npx ts-node src/app.ts'`: Specifies the command to start your application (in this case, using `npx ts-node` to run the `ts-node` installed in the project's dev dependencies).
+
+`sudo -E env "PATH=$PATH"` is needed on Linux (and WSL) only — on macOS and Windows, run `keploy record -c 'npx ts-node src/app.ts'` here, and `keploy test` below, without it.
 
 ### Generating the test cases
 
@@ -181,7 +218,7 @@ curl: |-
 Now, let's put things to test and run the keploy in test mode again:-
 
 ```bash
-sudo -E env "PATH=$PATH" keploy test -c 'ts-node src/app.ts' --delay 10
+sudo -E env "PATH=$PATH" keploy test -c 'npx ts-node src/app.ts' --delay 10
 ```
 
 Voila!! Our test cases have passed 🌟
@@ -194,7 +231,7 @@ Now its time for you to experiment further with different API calls and tweak th
 
 ## Running the app using Docker
 
-<ProductTier tiers="Open Source, Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
 This is a sample app to test Keploy integration capabilities using Typescript and Nhost Let's get started without delaying any further! 🎢
 
@@ -231,10 +268,16 @@ We will be using Docker compose to run the application as well as GraphQL on Doc
 
 ### Capture the testcases
 
+The `docker-compose.yml` attaches the app to an external `keploy-network`, so create it once:
+
+```bash
+docker network create keploy-network
+```
+
 We will run the keploy in record mode with docker-compose to start our application:-
 
 ```bash
-keploy record -c "sudo docker compose up" --containerName "ts-nhost"
+keploy record -c "docker compose up" --container-name "ts-nhost"
 ```
 
 <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/Keploy-record-nhost.png" alt="Sample Keploy Record TS Nhost" width="100%" style={{ borderRadius: '5px' }} />
@@ -289,7 +332,7 @@ curl --request POST \
 Let's run our captured test cases
 
 ```bash
-keploy test -c 'sudo docker compose up' --containerName "ts-nhost" --delay 10
+keploy test -c 'docker compose up' --container-name "ts-nhost" --delay 10
 ```
 
 This is what your response should look like!
@@ -303,3 +346,9 @@ This is what your response should look like!
 🎉 **Congratulations on Reaching This Milestone!** 🎉
 
 You've successfully tested the tool and created your mocks and test cases—fantastic work! Now that you've laid a solid foundation, it's time to elevate your achievements even further.
+
+## Related
+
+- [Node.js Express Mongoose Sample](/docs/quickstart/samples-nodejs/) — a related Node/JS sample.
+- [BunJS Sample Application](/docs/quickstart/samples-bunjs/) — TypeScript-friendly Bun runtime.
+- [Sample JavaScript Apps](/docs/quickstart/javascript-filter/) — browse all JS/TS quickstarts.

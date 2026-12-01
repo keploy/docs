@@ -2,6 +2,7 @@
 id: installation
 title: Linux Installation
 sidebar_label: Linux
+description: "Install the Keploy server on Linux — one-click install script and manual installation steps for Ubuntu and other distros."
 tags:
   - hello-world
   - linux
@@ -21,51 +22,43 @@ keywords:
   - server-setup
 ---
 
-Keploy can be installed in two ways:
+import HowTo from '@site/src/components/HowTo';
 
-1. [One-Click Install](#one-click-install-keploy).
-2. [Manual Install](#manual-install)
+<HowTo
+name="Install Keploy on Linux"
+description="Install the Keploy CLI on Linux with the one-click script, then run it natively or with Docker."
+totalTime="PT5M"
+tools={["Linux", "curl", "Keploy CLI"]}
+steps={[
+{name: "One-click install", text: "Run: source /dev/stdin <<<\"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')\""},
+{name: "Verify", text: "Run keploy to confirm the CLI is installed and on your PATH."},
+]}
+visible={false}
+/>
 
-## One click install Keploy.
-
-```shell
- curl --silent -O -L https://keploy.io/install.sh && source install.sh
-```
-
-## Manual Install
-
-There are two ways to use Keploy eBPF in linux, you can use either use:
+Install Keploy with the [one-click install](#one-click-install-keploy), then use it in one of two ways:
 
 1. [Natively in Linux](#linux-native).
 2. Through [Using Docker](#using-docker).
 
+## One click install Keploy.
+
+```shell
+ source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
+```
+
+The installer works on both x86-64 and ARM Linux.
+
+**Prerequisites:** `bash`, `curl`, and `sha256sum` (from `coreutils`, or `shasum`, required to verify downloads). `gzip` is recommended for ~64% smaller downloads; when `gzip` is absent (for example in `ubi9-minimal` or stock `amazonlinux:2023`), the installer automatically falls back to the SHA-256-verified uncompressed binary. `keploy update` uses Go's built-in `compress/gzip` and `crypto/sha256` and requires no external tools.
+
 ## Linux Native
-
-### Download the Keploy Binary
-
-```shell
-curl --silent --location "https://github.com/keploy/keploy/releases/latest/download/keploy_linux_amd64.tar.gz" | tar xz -C /tmp
-
-sudo mkdir -p /usr/local/bin && sudo mv /tmp/keploy /usr/local/bin && keploy
-```
-
-<details>
- <summary> <strong> ARM Architecture </strong> </summary>
-
-```shell
-curl --silent --location "https://github.com/keploy/keploy/releases/latest/download/keploy_linux_arm64.tar.gz" | tar xz -C /tmp
-
-sudo mkdir -p /usr/local/bin && sudo mv /tmp/keploy /usr/local/bin && keploy
-```
-
-</details>
 
 #### Run the Record Mode
 
 Run this command on your terminal to start the recording of API calls:-
 
 ```shell
-sudo -E keploy record -c "CMD_TO_RUN_APP"
+sudo -E env PATH="$PATH" keploy record -c "CMD_TO_RUN_APP"
 ```
 
 Make API Calls using Postman or cURL command.
@@ -78,7 +71,7 @@ mocks into `YAML` format.
 Run this command on your terminal to run the testcases and generate the test coverage report:-
 
 ```shell
-sudo -E keploy test -c "CMD_TO_RUN_APP" --delay 10
+sudo -E env PATH="$PATH" keploy test -c "CMD_TO_RUN_APP" --delay 10
 ```
 
 Voilà! 🧑🏻‍💻 We have the server running!
@@ -102,7 +95,7 @@ docker network create keploy-network
 Now, we will record the testcases.
 
 ```shell
-keploy record -c "docker run -p <appPort>:<hostPort> --name <containerName> --network keploy-network --rm <applicationImage>" --containerName "<containerName>" --delay 10
+keploy record -c "docker run -p <appPort>:<hostPort> --name <containerName> --network keploy-network --rm <applicationImage>" --containerName "<containerName>"
 ```
 
 #### Run the Testcases
