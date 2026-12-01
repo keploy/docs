@@ -1,21 +1,21 @@
 ---
 id: connect-a-cluster
 title: Connect a cluster
-description: Install Keploy's k8s-proxy into a Kubernetes cluster — Keploy Cloud or self-hosted, DaemonSet or sidecar capture, and the Helm values that matter.
+description: Install Keploy's k8s-proxy into a Kubernetes cluster — Keploy Cloud or self-hosted (Enterprise), DaemonSet or sidecar capture, and the Helm values that matter.
 keywords:
   - k8s-proxy helm
   - self-hosted keploy
   - daemonset
   - sidecar
   - kubernetes
+interface_switch: true
 ---
 
 Keploy reaches your services through **k8s-proxy**, a Helm chart you install once per cluster. It captures traffic, runs auto-replay, and serves your tests to CI. Install it from the terminal with `keploy k8s connect`, or with the Helm command the Console gives you.
 
 ## Install k8s-proxy
 
-<Tabs groupId="interface" queryString>
-<TabItem value="cli" label="CLI" default>
+<CLI>
 
 ```bash
 keploy k8s login            # prints a page and a code to approve
@@ -30,16 +30,17 @@ The CLI asks which kube context to use, installs k8s-proxy with Helm, and waits 
 - `--namespace <ns>` installs into one namespace you manage, with no cluster-wide rights.
 - `--allow-production` is required when the context's name looks like production.
 
-Every flag is in the [`keploy k8s` reference](/integration-testing/cli-keploy-k8s/#keploy-k8s-connect). `keploy k8s connect` installs a Keploy Cloud (SaaS) proxy that reaches Keploy over the outbound tunnel. For a self-hosted install or an ingress URL, use the Helm command from the Console (the **Console + Helm** tab) with the values below.
+Every flag is in the [`keploy k8s` reference](/integration-testing/cli-keploy-k8s/#keploy-k8s-connect). `keploy k8s connect` installs a Keploy Cloud (SaaS) proxy that reaches Keploy over the outbound tunnel. For a self-hosted install or an ingress URL, use the Helm command from the Console (switch this page to **Console**) with the values below.
 
-</TabItem>
-<TabItem value="console" label="Console + Helm">
+</CLI>
+
+<Console>
 
 In the Keploy Console, open **Clusters** and click **Connect New Cluster**. The dialog shows the Helm command for the new cluster. **Advanced settings** covers the choices on this page:
 
 - **Cluster Name**, as it appears in Keploy.
 - **How should Keploy reach this cluster?**: an outbound tunnel (the default), or an **Ingress URL**.
-- **Deployment Type**: SaaS (Keploy Cloud) or Self-hosted.
+- **Deployment Type**: SaaS (Keploy Cloud) or Self-hosted (Enterprise plan).
 - **Enable DaemonSet mode**: capture with a node agent instead of a sidecar.
 - **Metadata Backend** for self-hosted installs: MongoDB (the default) or MySQL, with its DSN.
 
@@ -47,8 +48,7 @@ Click **Connect to Cluster**: the Console registers the cluster and copies the c
 
 <Screenshot src="/img/integration-testing/console/connect-cluster.webp" alt="The Connect New Cluster dialog: the agent prompt, the Helm install command with the access key hidden, Advanced settings, and the Connect to Cluster button" width="600" />
 
-</TabItem>
-</Tabs>
+</Console>
 
 The sections below explain these choices as Helm values.
 
@@ -74,9 +74,13 @@ helm upgrade --install k8s-proxy oci://docker.io/keploy/k8s-proxy-chart \
 ```
 
 </TabItem>
-<TabItem value="self-hosted" label="Self-hosted">
+<TabItem value="self-hosted" label="Self-hosted (Enterprise)">
 
-Nothing leaves your network. The proxy stores metadata in a database you run and recordings in your object storage, and your Keploy Console and CI talk to the proxy directly:
+:::note Enterprise plan
+Self-hosted is part of the [Enterprise plan](/integration-testing/plans/#enterprise). [Talk to us](https://calendar.app.google/cXVaj6hbMUjvmrnt9) to set it up.
+:::
+
+Your test data never leaves your network. The proxy stores metadata in a database you run and recordings in your object storage, and the Keploy Console (in your browser) and CI talk to the proxy directly. The proxy itself only signs in and sends heartbeats to Keploy:
 
 ```bash
 helm upgrade --install k8s-proxy oci://docker.io/keploy/k8s-proxy-chart \

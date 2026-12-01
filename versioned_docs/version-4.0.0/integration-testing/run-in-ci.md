@@ -120,7 +120,7 @@ Store the key as a **Secret text** credential, and run the job on an agent with 
 </TabItem>
 </Tabs>
 
-## Self-hosted clusters
+## Self-hosted clusters <Enterprise /> {#self-hosted-clusters}
 
 Set `KEPLOY_K8S_PROXY_URL` to the proxy's ingress URL. The CLI then authenticates through the cluster's proxy and never needs to reach Keploy Cloud. If the proxy's certificate is self-signed, also set `KEPLOY_TLS_SKIP_VERIFY=true`.
 

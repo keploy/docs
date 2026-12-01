@@ -60,6 +60,11 @@ export function Card({title, href, badge, icon, children}) {
   );
 }
 
+// Marks a feature that only one plan includes, e.g. <Enterprise />.
+export function Enterprise({label = "Enterprise"}) {
+  return <span className="kd-badge">{label}</span>;
+}
+
 export function ComingSoon({label = "Coming soon"}) {
   return <span className="kd-badge kd-badge--soon">{label}</span>;
 }
@@ -104,3 +109,4 @@ export function Screenshot({src, alt, caption, width}) {
 }
 
 export {Architecture} from "./Architecture";
+export {InterfaceSwitch, CLI, Console} from "./InterfaceMode";

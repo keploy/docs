@@ -49,10 +49,10 @@ function Zone({x, y, w, h, label, kind = "zone"}) {
   );
 }
 
-function Flow({d, n, at}) {
+function Flow({d, n, at, arrow}) {
   return (
     <g className="kd-arch__flow">
-      <path d={d} markerEnd="url(#kd-arch-arrow)" />
+      <path d={d} markerEnd={`url(#${arrow})`} />
       <circle cx={at[0]} cy={at[1]} r="13" />
       <text x={at[0]} y={at[1] + 5} textAnchor="middle">
         {n}
@@ -61,26 +61,28 @@ function Flow({d, n, at}) {
   );
 }
 
-export function Architecture() {
+export function Architecture({mode = "saas"}) {
+  const selfHosted = mode === "self-hosted";
+  const id = selfHosted ? "kd-arch-sh" : "kd-arch";
   return (
     <div className="kd-arch">
       <svg
         className="kd-arch__wide"
         viewBox="0 0 840 620"
         role="img"
-        aria-labelledby="kd-arch-t kd-arch-d"
+        aria-labelledby={`${id}-t ${id}-d`}
       >
-        <title id="kd-arch-t">How Keploy is built</title>
-        <desc id="kd-arch-d">
-          In your Kubernetes cluster, a Keploy agent in your service&apos;s pod,
-          or a node agent in the keploy namespace, captures traffic for
-          k8s-proxy. k8s-proxy keeps the tests and mocks in sync with Keploy
-          Cloud and runs auto-replay pods. Your CI runner replays the tests
-          against each pull request&apos;s image and reports to Keploy Cloud.
+        <title id={`${id}-t`}>
+          {selfHosted ? "Keploy, self-hosted" : "Keploy with Keploy Cloud"}
+        </title>
+        <desc id={`${id}-d`}>
+          {selfHosted
+            ? "In your Kubernetes cluster, a Keploy agent in your service's pod, or a node agent in the keploy namespace, captures traffic for k8s-proxy. k8s-proxy keeps metadata, branches and reviews in your database and recordings in your object storage, and runs auto-replay pods. It only signs in and sends heartbeats to Keploy Cloud. The Keploy Console and your CI runner reach k8s-proxy at its ingress; CI replays the tests against each pull request's image."
+            : "In your Kubernetes cluster, a Keploy agent in your service's pod, or a node agent in the keploy namespace, captures traffic for k8s-proxy. k8s-proxy keeps the tests and mocks in sync with Keploy Cloud and runs auto-replay pods. Your CI runner replays the tests against each pull request's image and reports to Keploy Cloud."}
         </desc>
         <defs>
           <marker
-            id="kd-arch-arrow"
+            id={`${id}-arrow`}
             viewBox="0 0 10 10"
             refX="9"
             refY="5"
@@ -160,57 +162,154 @@ export function Architecture() {
           lines={["your service + mocks", "learns noise, flags unstable tests"]}
         />
 
-        <Zone x={540} y={8} w={292} h={276} label="Keploy Cloud" kind="cloud" />
-        <Box x={556} y={44} w={260} h={54} title="Keploy Console" />
-        <Box x={556} y={110} w={260} h={54} title="Tests, mocks and reports" />
-        <Box
-          x={556}
-          y={176}
-          w={260}
-          h={92}
-          title="Keploy branches"
-          lines={["and reviews"]}
-        />
+        {selfHosted ? (
+          <>
+            <Zone
+              x={540}
+              y={8}
+              w={292}
+              h={132}
+              label="Keploy Cloud"
+              kind="zone"
+            />
+            <Box
+              x={556}
+              y={44}
+              w={260}
+              h={80}
+              title="Keploy Console"
+              lines={["sign-in and clusters", "your browser → proxy ingress"]}
+            />
+            <Zone
+              x={540}
+              y={156}
+              w={292}
+              h={196}
+              label="Your data stores"
+              kind="cloud"
+            />
+            <Box
+              x={556}
+              y={188}
+              w={260}
+              h={76}
+              title="Database"
+              lines={["MongoDB or MySQL", "metadata, branches, reviews"]}
+            />
+            <Box
+              x={556}
+              y={270}
+              w={260}
+              h={76}
+              title="Object storage"
+              lines={["S3, GCS, Azure or MinIO", "recorded tests and mocks"]}
+            />
+          </>
+        ) : (
+          <>
+            <Zone
+              x={540}
+              y={8}
+              w={292}
+              h={276}
+              label="Keploy Cloud"
+              kind="cloud"
+            />
+            <Box x={556} y={44} w={260} h={54} title="Keploy Console" />
+            <Box
+              x={556}
+              y={110}
+              w={260}
+              h={54}
+              title="Tests, mocks and reports"
+            />
+            <Box
+              x={556}
+              y={176}
+              w={260}
+              h={92}
+              title="Keploy branches"
+              lines={["and reviews"]}
+            />
+          </>
+        )}
 
-        <Zone x={540} y={332} w={292} h={280} label="Your CI runner" />
+        <Zone
+          x={540}
+          y={selfHosted ? 364 : 332}
+          w={292}
+          h={selfHosted ? 248 : 280}
+          label="Your CI runner"
+        />
         <Box
           x={556}
-          y={368}
+          y={selfHosted ? 396 : 368}
           w={260}
-          h={100}
+          h={selfHosted ? 88 : 100}
           title="keploy cloud replay"
           lines={["pull request's image", "+ mocks"]}
           kind="keploy"
         />
         <Box
           x={556}
-          y={490}
+          y={selfHosted ? 502 : 490}
           w={260}
-          h={106}
+          h={selfHosted ? 94 : 106}
           title="Pull request check"
           lines={["pass, wait for review,", "or fail"]}
         />
 
         {/* 1: captured traffic to k8s-proxy, from the sidecar agent... */}
-        <Flow d="M366 170 V264" n="1" at={[366, 212]} />
+        <Flow arrow={`${id}-arrow`} d="M366 170 V264" n="1" at={[366, 212]} />
         {/* ...or from the node agent, which watches the pod with eBPF */}
         <path className="kd-arch__plain kd-arch__dashed" d="M226 266 V184" />
         <path
           className="kd-arch__plain"
           d="M252 341 H266"
-          markerEnd="url(#kd-arch-arrow)"
+          markerEnd={`url(#${id}-arrow)`}
         />
-        {/* 2: k8s-proxy and Keploy Cloud */}
-        <Flow d="M480 310 H526 V137 H554" n="2" at={[526, 222]} />
+        {/* 2: k8s-proxy and where the data is kept */}
+        {selfHosted ? (
+          <>
+            <Flow
+              arrow={`${id}-arrow`}
+              d="M480 310 H532 V226 H554"
+              n="2"
+              at={[506, 310]}
+            />
+            <path
+              className="kd-arch__plain"
+              d="M532 308 H554"
+              markerEnd={`url(#${id}-arrow)`}
+            />
+            {/* sign-in and heartbeat only: no test data goes to Keploy */}
+            <path
+              className="kd-arch__plain kd-arch__dashed"
+              d="M480 284 H518 V100 H538"
+              markerEnd={`url(#${id}-arrow)`}
+            />
+          </>
+        ) : (
+          <Flow
+            arrow={`${id}-arrow`}
+            d="M480 310 H526 V137 H554"
+            n="2"
+            at={[526, 222]}
+          />
+        )}
         {/* 3: auto-replay */}
-        <Flow d="M374 416 V444" n="3" at={[400, 430]} />
-        {/* 4: CI replay and Keploy Cloud */}
-        <Flow d="M686 366 V270" n="4" at={[686, 308]} />
+        <Flow arrow={`${id}-arrow`} d="M374 416 V444" n="3" at={[400, 430]} />
+        {/* 4: CI replay, against Keploy Cloud or the proxy's ingress */}
+        {selfHosted ? (
+          <Flow arrow={`${id}-arrow`} d="M554 410 H482" n="4" at={[518, 410]} />
+        ) : (
+          <Flow arrow={`${id}-arrow`} d="M686 366 V270" n="4" at={[686, 308]} />
+        )}
         {/* CI result to the pull request */}
         <path
           className="kd-arch__plain"
-          d="M686 468 V488"
-          markerEnd="url(#kd-arch-arrow)"
+          d={selfHosted ? "M686 484 V500" : "M686 468 V488"}
+          markerEnd={`url(#${id}-arrow)`}
         />
       </svg>
 
@@ -226,17 +325,40 @@ export function Architecture() {
             run in the <code>keploy</code> namespace.
           </span>
         </li>
-        <li className="kd-arch__card">
-          <strong>Keploy Cloud</strong>
-          <span>
-            The Console, tests, mocks and reports, Keploy branches and reviews.
-          </span>
-        </li>
+        {selfHosted ? (
+          <>
+            <li className="kd-arch__card">
+              <strong>Your data stores</strong>
+              <span>
+                A database (MongoDB or MySQL) for metadata, branches and
+                reviews, and object storage (S3, GCS, Azure or MinIO) for
+                recordings.
+              </span>
+            </li>
+            <li className="kd-arch__card">
+              <strong>Keploy Cloud</strong>
+              <span>
+                The Console at app.keploy.io, for sign-in and your clusters.
+                Your browser loads the data from k8s-proxy&apos;s ingress.
+                k8s-proxy only signs in and sends heartbeats.
+              </span>
+            </li>
+          </>
+        ) : (
+          <li className="kd-arch__card">
+            <strong>Keploy Cloud</strong>
+            <span>
+              The Console, tests, mocks and reports, Keploy branches and
+              reviews.
+            </span>
+          </li>
+        )}
         <li className="kd-arch__card">
           <strong>Your CI runner</strong>
           <span>
             <code>keploy cloud replay</code> runs the pull request&apos;s image
             with mocks and sets the pull request check.
+            {selfHosted ? " It reaches k8s-proxy at its ingress." : ""}
           </span>
         </li>
       </ol>

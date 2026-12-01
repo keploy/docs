@@ -8,6 +8,7 @@ keywords:
   - keploy review
   - pull request
   - regression
+interface_switch: true
 ---
 
 When `keploy cloud replay` fails a pull request, every failing test is one of two things:
@@ -76,8 +77,7 @@ You can edit a recorded test, but we recommend deleting it instead: an edited te
 
 ## For the reviewer
 
-<Tabs groupId="interface" queryString>
-<TabItem value="cli" label="CLI" default>
+<CLI>
 
 ```bash
 keploy cloud review list                                        # branches waiting on you
@@ -89,8 +89,9 @@ keploy cloud review approve --app shop.orders --branch <branch> --head <seq>
 - `review approve --head <seq>` approves the head you actually saw. If the author adds a commit after that, your approval doesn't carry over, and the branch asks for review again.
 - To push back instead, run `keploy cloud review request-changes --app shop.orders --branch <branch> -m "Restore the 404 test; that wording must not change"`.
 
-</TabItem>
-<TabItem value="console" label="Console">
+</CLI>
+
+<Console>
 
 **Branch reviews** lists, under **To review**, the branches waiting on you, each with its pull request, its developer and where your review stands. **Branches** lists every Keploy branch of the app.
 
@@ -106,8 +107,9 @@ Open a branch to review it:
 
 Normally you don't merge from this page: the branch merges into main's tests when its pull request merges and your pipeline's Keploy step runs on main. The panel on the right, **How merging works here**, says the same. The page's merge action is for when CI won't do it.
 
-</TabItem>
-</Tabs>
+</Console>
+
+A branch moves through these states: **open**, **review requested**, then **approved** or **changes requested**, and finally **merged** or **closed**. Keploy creates it the first time a pull request's run fails, and finds it again on later runs by repository and pull-request number.
 
 An author can't approve their own branch or be named as its reviewer; only an org admin may approve their own, and that's recorded as a self-approval. An org admin can also merge without an approval (`keploy cloud branch-merge --bypass-review`), which is recorded on the branch's timeline and the pending reviewers are told.
 

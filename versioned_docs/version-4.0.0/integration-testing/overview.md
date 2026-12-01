@@ -43,7 +43,7 @@ New to Keploy? Read [How it works](/integration-testing/how-it-works/) for the w
     Install the CLI, connect a cluster, record one service and replay its tests against a build.
   </Card>
   <Card title="2. Connect a cluster" href="/integration-testing/connect-a-cluster/">
-    Install k8s-proxy with Helm, on Keploy Cloud or self-hosted.
+    Install k8s-proxy with Helm, on Keploy Cloud or self-hosted (Enterprise).
   </Card>
   <Card title="3. Record traffic" href="/integration-testing/record-traffic/">
     Start, watch and stop a recording of a deployment's live traffic.

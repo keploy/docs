@@ -729,6 +729,86 @@ html[data-theme="dark"]
   color: var(--kd-orange-deep) !important;
 }
 
+/* Page-wide CLI / Console switch (InterfaceMode.js): a slim bar under the
+   title, held under the sticky breadcrumbs (custom.css, about 28px tall)
+   while the steps scroll past. */
+.kd-iface-switch {
+  position: sticky;
+  top: calc(var(--keploy-header-offset, var(--ifm-navbar-height)) + 1.75rem);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1.75rem;
+  padding: 0.6rem 0;
+  background: var(--kd-bg);
+  border-bottom: 1px solid var(--kd-border);
+}
+
+.kd-iface-switch__label {
+  font-size: 13px;
+  color: var(--kd-text-3);
+}
+
+.kd-iface-switch__buttons {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--kd-border);
+  border-radius: 8px;
+  background: var(--kd-surface-2);
+}
+
+.kd-iface-switch__button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.25rem 0.75rem;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--kd-text-2);
+  background: transparent;
+  cursor: pointer;
+}
+
+.kd-iface-switch__button:hover {
+  color: var(--kd-text);
+}
+
+.kd-iface-switch__button[aria-pressed="true"] {
+  color: var(--kd-text);
+  font-weight: 600;
+  background: var(--kd-bg);
+  border-color: var(--kd-border-strong);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.kd-iface-switch__icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kd-iface-switch__button[aria-pressed="true"] .kd-iface-switch__icon {
+  stroke: var(--kd-orange-strong);
+}
+
+.kd-iface-switch__button:focus-visible {
+  outline: 2px solid var(--kd-orange);
+  outline-offset: 2px;
+}
+
+.kd-iface[hidden] {
+  display: none;
+}
+
 /* ------------------------------------------------------------------ */
 /* Components (src/components/docs)                                    */
 /* ------------------------------------------------------------------ */
@@ -840,17 +920,22 @@ a.kd-card:hover .kd-card__arrow {
   margin-left: 0.85rem;
 }
 
-.kd-steps > h3 {
+/* A step only one interface has sits in a <CLI> or <Console> block; a hidden
+   block's heading isn't counted, so the numbers stay in sequence. */
+.kd-steps > h3,
+.kd-steps > .kd-iface > h3 {
   counter-increment: kd-step;
   position: relative;
   margin-top: 2rem !important;
 }
 
-.kd-steps > h3:first-child {
+.kd-steps > h3:first-child,
+.kd-steps > .kd-iface:first-child > h3:first-child {
   margin-top: 0 !important;
 }
 
-.kd-steps > h3::before {
+.kd-steps > h3::before,
+.kd-steps > .kd-iface > h3::before {
   content: counter(kd-step);
   position: absolute;
   left: -3.45rem;

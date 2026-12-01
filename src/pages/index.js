@@ -1,9 +1,10 @@
-import React from "react";
+import React, {useState} from "react";
 import Layout from "@theme/Layout";
 import Head from "@docusaurus/Head";
 import Link from "@docusaurus/Link";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
-import {Community} from "../components";
+import useBaseUrl from "@docusaurus/useBaseUrl";
+import {DemoCta} from "../components";
 import {
   organizationRef,
   websiteRef,
@@ -42,15 +43,6 @@ export const HOME_PATHS = [
   },
 ];
 
-const LOOP = [
-  ["Capture", "k8s-proxy records live traffic from a deployment"],
-  ["Keep as tests", "requests become tests, dependency calls become mocks"],
-  ["Auto-replay", "re-run in the cluster to drop noise"],
-  ["Check the PR", "replay against the pull request's build"],
-  ["Review", "fix regressions, approve intended changes"],
-  ["Merge", "test changes merge with the pull request"],
-];
-
 const PRODUCTS = [
   {
     title: "Integration Testing",
@@ -80,68 +72,99 @@ const PRODUCTS = [
   },
 ];
 
-const GUIDES = [
-  ["Connect a cluster", "/integration-testing/connect-a-cluster/"],
-  ["Review test changes", "/integration-testing/review-test-changes/"],
-  ["Keep tests current", "/integration-testing/keep-tests-current/"],
-  ["Use with coding agents", "/integration-testing/coding-agents/"],
-  ["keploy cloud reference", "/integration-testing/cli-keploy-cloud/"],
-  ["Troubleshooting", "/integration-testing/troubleshooting/"],
-];
-
-function Terminal() {
+function TerminalPane() {
   return (
-    <div
-      className={styles.terminal}
-      aria-label="A pull request check with Keploy"
-    >
-      <div className={styles.terminalBar}>
-        <span />
-        <span />
-        <span />
-        <em>example · pull request #412</em>
+    <pre className={styles.terminalBody}>
+      <code>
+        <span className={styles.prompt}>$</span> keploy k8s record start --app
+        shop.orders
+        {"\n"}
+        <span className={styles.dim}>
+          {" "}
+          recording shop.orders · capturing live traffic
+        </span>
+        {"\n\n"}
+        <span className={styles.prompt}>$</span> keploy k8s record stop --app
+        shop.orders
+        {"\n"}
+        <span className={styles.ok}>
+          {" "}
+          ✓ recorded 214 tests with their mocks
+        </span>
+        {"\n\n"}
+        <span className={styles.prompt}>$</span> keploy cloud replay --app
+        shop.orders
+        {"\n"}
+        <span className={styles.dim}>
+          {" "}
+          replayed 214 tests · dependencies mocked
+        </span>
+        {"\n"}
+        <span className={styles.ok}> ✓ 214 passed</span>
+      </code>
+    </pre>
+  );
+}
+
+// The hero's right side: the CLI and the Console doing the same job; the
+// buttons under it pick which one shows.
+function Showcase() {
+  const consoleShot = useBaseUrl("/img/home/console-deployments.webp");
+  const panes = [
+    {key: "cli", label: "CLI", title: "example · shop.orders"},
+    {key: "console", label: "Console", title: "app.keploy.io"},
+  ];
+  const [active, setActive] = useState(0);
+
+  return (
+    <div className={styles.showcase}>
+      <div className={styles.terminal}>
+        <div className={styles.terminalBar}>
+          <span />
+          <span />
+          <span />
+          <em>{panes[active].title}</em>
+        </div>
+        <div className={styles.showcaseStage}>
+          <div
+            className={styles.showcasePane}
+            data-active={active === 0}
+            aria-hidden={active !== 0}
+          >
+            <TerminalPane />
+          </div>
+          <div
+            className={`${styles.showcasePane} ${styles.showcaseShot}`}
+            data-active={active === 1}
+            aria-hidden={active !== 1}
+          >
+            <img
+              src={consoleShot}
+              width="1452"
+              height="410"
+              alt="The Keploy Console listing the shop/orders deployment with its Record and Replay buttons"
+              loading="eager"
+            />
+          </div>
+        </div>
       </div>
-      <pre className={styles.terminalBody}>
-        <code>
-          <span className={styles.prompt}>$</span> keploy cloud replay --app
-          shop.orders --image shop/orders:pr-412
-          {"\n"}
-          <span className={styles.dim}>
-            {" "}
-            replayed 214 tests against the PR build · dependencies mocked
-          </span>
-          {"\n"}
-          <span className={styles.fail}> ✗ 3 failed</span>
-          <span className={styles.dim}>
-            {" "}
-            → Keploy branch opened for this PR
-          </span>
-          {"\n\n"}
-          <span className={styles.prompt}>$</span> keploy cloud triage --run
-          tr-8f2c --app shop.orders
-          {"\n"}
-          <span className={styles.dim}>
-            {" "}
-            G3fa29c01 · 3 tests · response field{" "}
-          </span>
-          <span className={styles.hl}>status: "shipped" → "dispatched"</span>
-          {"\n"}
-          <span className={styles.dim}> intended or regression?</span>
-          {"\n\n"}
-          <span className={styles.prompt}>$</span> keploy cloud accept --run
-          tr-8f2c --reviewer asha@acme.io
-          {"\n"}
-          <span className={styles.ok}>
-            {" "}
-            ✓ 3 outdated tests deleted on the branch · review requested
-          </span>
-          {"\n"}
-          <span className={styles.ok}>
-            {" "}
-            ✓ approved · check passes · merges with the PR
-          </span>
-        </code>
-      </pre>
+      <div
+        className={styles.showcaseTabs}
+        role="group"
+        aria-label="Show the CLI or the Console"
+      >
+        {panes.map((pane, i) => (
+          <button
+            key={pane.key}
+            type="button"
+            aria-pressed={active === i}
+            className={styles.showcaseTab}
+            onClick={() => setActive(i)}
+          >
+            {pane.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -221,13 +244,18 @@ export default function Home() {
               <p className={styles.heroHook}>
                 Catch regressions before they ship.
               </p>
+              <p className={`${styles.heroLead} ${styles.heroLeadTight}`}>
+                Record real API traffic, along with the database queries and
+                downstream calls from your Kubernetes environments, then replay
+                them deterministically with mocks on your machine or in CI.
+              </p>
+              <p className={`${styles.heroLead} ${styles.heroLeadTight}`}>
+                Mocks make production traffic replayable anywhere, with no
+                environment to set up and zero downstream latency.
+              </p>
               <p className={styles.heroLead}>
-                Get a regression suite in a fraction of the time, without
-                writing a single e2e test. Record real API interactions (and
-                dependencies) from your Kubernetes environments and replay them
-                deterministically with mocks on your machine or in CI. Mocks
-                make production traffic replayable anywhere with no environment
-                to set up and zero downstream latency.
+                Get a regression suite in a fraction of the time without writing
+                a single test.
               </p>
               <div className={styles.heroActions}>
                 <Link
@@ -243,14 +271,8 @@ export default function Home() {
                   How Keploy works
                 </Link>
               </div>
-              <div className={styles.install}>
-                <code>
-                  source /dev/stdin &lt;&lt;&lt;"$(curl -fsSL
-                  https://keploy.io/install.sh)"
-                </code>
-              </div>
             </div>
-            <Terminal />
+            <Showcase />
           </section>
 
           <section className={styles.section}>
@@ -310,24 +332,6 @@ export default function Home() {
 
           <section className={styles.section}>
             <div className={styles.sectionHead}>
-              <h2>The loop</h2>
-              <p>From a recording to a merged pull request.</p>
-            </div>
-            <ol className={styles.loop}>
-              {LOOP.map(([title, text], i) => (
-                <li key={title}>
-                  <span className={styles.loopNum}>
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className={styles.loopTitle}>{title}</span>
-                  <span className={styles.loopText}>{text}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <section className={styles.section}>
-            <div className={styles.sectionHead}>
               <h2>Products</h2>
             </div>
             <div className={styles.products}>
@@ -342,24 +346,9 @@ export default function Home() {
               ))}
             </div>
           </section>
-
-          <section className={styles.section}>
-            <div className={styles.sectionHead}>
-              <h2>Popular guides</h2>
-            </div>
-            <div className={styles.guides}>
-              {GUIDES.map(([title, to]) => (
-                <Link key={to} className={styles.guide} to={to}>
-                  {title}
-                  <span aria-hidden="true">→</span>
-                </Link>
-              ))}
-            </div>
-          </section>
-
-          <section className={styles.section}>
-            <Community />
-          </section>
+          <div className={styles.section}>
+            <DemoCta />
+          </div>
         </main>
       </Layout>
     </div>

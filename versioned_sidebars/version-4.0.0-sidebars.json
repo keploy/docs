@@ -7,8 +7,7 @@
       "className": "sidebar-group",
       "items": [
         "integration-testing/overview",
-        "integration-testing/how-it-works",
-        "integration-testing/concepts"
+        "integration-testing/how-it-works"
       ]
     },
     {
@@ -16,10 +15,7 @@
       "label": "Get started",
       "collapsible": false,
       "className": "sidebar-group",
-      "items": [
-        "integration-testing/quickstart",
-        "integration-testing/plans"
-      ]
+      "items": ["integration-testing/quickstart", "integration-testing/plans"]
     },
     {
       "type": "category",
@@ -60,9 +56,7 @@
       "label": "Coming soon",
       "collapsible": false,
       "className": "sidebar-group",
-      "items": [
-        "integration-testing/e2e-tests-with-mocks"
-      ]
+      "items": ["integration-testing/e2e-tests-with-mocks"]
     },
     {
       "type": "category",
@@ -196,27 +190,21 @@
       "label": "Overview",
       "collapsible": false,
       "className": "sidebar-group",
-      "items": [
-        "ui-testing/overview"
-      ]
+      "items": ["ui-testing/overview"]
     },
     {
       "type": "category",
       "label": "Get started",
       "collapsible": false,
       "className": "sidebar-group",
-      "items": [
-        "running-keploy/ui-capture"
-      ]
+      "items": ["running-keploy/ui-capture"]
     },
     {
       "type": "category",
       "label": "Reference",
       "collapsible": false,
       "className": "sidebar-group",
-      "items": [
-        "ui-capture/errors"
-      ]
+      "items": ["ui-capture/errors"]
     }
   ],
   "unitTesting": [
@@ -225,36 +213,28 @@
       "label": "Overview",
       "collapsible": false,
       "className": "sidebar-group",
-      "items": [
-        "unit-testing/overview"
-      ]
+      "items": ["unit-testing/overview"]
     },
     {
       "type": "category",
       "label": "Get started",
       "collapsible": false,
       "className": "sidebar-group",
-      "items": [
-        "running-keploy/utg-pr-agent"
-      ]
+      "items": ["running-keploy/utg-pr-agent"]
     },
     {
       "type": "category",
       "label": "Reference",
       "collapsible": false,
       "className": "sidebar-group",
-      "items": [
-        "keploy-explained/integrations-pr-agent"
-      ]
+      "items": ["keploy-explained/integrations-pr-agent"]
     },
     {
       "type": "category",
       "label": "Troubleshooting",
       "collapsible": false,
       "className": "sidebar-group",
-      "items": [
-        "keploy-explained/unit-testing-faq"
-      ]
+      "items": ["keploy-explained/unit-testing-faq"]
     }
   ],
   "apiReference": [
@@ -263,19 +243,14 @@
       "label": "Overview",
       "collapsible": false,
       "className": "sidebar-group",
-      "items": [
-        "api-reference/overview"
-      ]
+      "items": ["api-reference/overview"]
     },
     {
       "type": "category",
       "label": "REST APIs",
       "collapsible": false,
       "className": "sidebar-group",
-      "items": [
-        "running-keploy/public-api",
-        "running-keploy/k8s-proxy-api"
-      ]
+      "items": ["running-keploy/public-api", "running-keploy/k8s-proxy-api"]
     }
   ],
   "sidebarContributionGuide": [

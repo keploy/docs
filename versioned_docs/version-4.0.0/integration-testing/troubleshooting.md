@@ -6,6 +6,7 @@ keywords:
   - keploy troubleshooting
   - cloud replay errors
   - k8s-proxy
+interface_switch: true
 ---
 
 Start with the status command for where you are. Both print what is wrong and the next command to run.
@@ -23,7 +24,7 @@ keploy cloud status                                # a pull request's run, branc
 
 **Recording shows no tests.** Make sure the deployment is getting traffic while the recording runs, and that [recording filters](/running-keploy/recording-filters/) don't exclude it. If the app reads or writes through paths eBPF can't see, see [Fix "could not record an app's bytes"](/running-keploy/capture-loss/).
 
-**A test fails in auto-replay every time.** It's marked as failed and left out of pull-request runs. Common causes are a call to a dependency that wasn't captured, and clock-dependent responses when time isn't frozen: recordings started with `keploy k8s record start` auto-replay with the real clock (see [Concepts: time freezing](/integration-testing/concepts/#time-freezing)). Start the recording from the Console to freeze it.
+**A test fails in auto-replay every time.** It's marked as failed and left out of pull-request runs. Common causes are a call to a dependency that wasn't captured, and clock-dependent responses when time isn't frozen: recordings started with `keploy k8s record start` auto-replay with the real clock (see [Time freezing](/integration-testing/auto-replay/#time-freezing)). Start the recording from the Console to freeze it.
 
 ## CI replay
 
@@ -46,8 +47,7 @@ keploy cloud status                                # a pull request's run, branc
 
 ### Reproduce a failure on your machine
 
-<Tabs groupId="interface" queryString>
-<TabItem value="cli" label="CLI" default>
+<CLI>
 
 ```bash
 keploy debug failures --app shop.orders --cluster <cluster-name> \
@@ -56,13 +56,13 @@ keploy debug failures --app shop.orders --cluster <cluster-name> \
 
 This downloads the failing tests, the mocks they matched and the mocks around them. Pass a bare test set ID to download every failing test in it.
 
-</TabItem>
-<TabItem value="console" label="Console">
+</CLI>
+
+<Console>
 
 On a failed test, click **Download Failure Snapshot**, then **Copy debug command**. That copies the `keploy debug failures` command for the test, ready to run. It downloads the failing tests, the mocks they matched and the mocks around them.
 
-</TabItem>
-</Tabs>
+</Console>
 
 ## Debug bundles
 

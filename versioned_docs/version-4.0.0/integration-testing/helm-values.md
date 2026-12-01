@@ -31,7 +31,9 @@ On an installed proxy, `keploy k8s values` lists the settings you can change, wi
 | `keploy.tunnel.enabled`    | `false`                 | Keploy Cloud only: reach the cluster over an outbound tunnel, with no inbound route.                                   |
 | `environment`              | `prod`                  | Which Keploy Console may call the proxy from a browser. Keep `prod` (app.keploy.io) unless Keploy tells you otherwise. |
 
-## Keploy Cloud or self-hosted
+## Keploy Cloud or self-hosted {#keploy-cloud-or-self-hosted}
+
+Self-hosted is part of the [Enterprise plan](/integration-testing/plans/#enterprise).
 
 | Value                                | Default                       | Description                                                                                                                              |
 | ------------------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |

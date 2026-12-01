@@ -24,6 +24,7 @@ import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import {useDocsVersion} from "@docusaurus/plugin-content-docs/client";
 import {KeployCloud} from "@site/src/components/KeployCloud";
 import MarkdownPageActions from "@site/src/components/MarkdownPageActions";
+import {InterfaceSwitch} from "@site/src/components/docs/InterfaceMode";
 import {
   organizationRef,
   websiteRef,
@@ -40,6 +41,7 @@ export default function DocItem(props) {
     hide_table_of_contents: hideTableOfContents,
     toc_min_heading_level: tocMinHeadingLevel,
     toc_max_heading_level: tocMaxHeadingLevel,
+    interface_switch: interfaceSwitch,
   } = frontMatter;
   const {description, title} = metadata;
 
@@ -448,6 +450,8 @@ export default function DocItem(props) {
                   </header>
                 )}
                 {markdownUrl && <MarkdownPageActions mdUrl={markdownUrl} />}
+                {/* One CLI / Console switch for the page, under the title. */}
+                {interfaceSwitch && <InterfaceSwitch />}
                 <MDXContent>
                   <MDXComponent />
                 </MDXContent>

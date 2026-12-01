@@ -136,3 +136,32 @@ export const Community = () => {
     </section>
   );
 };
+
+// The "Book a Demo" box on its own, for pages that don't show the community
+// links (the footer already carries them).
+export const DemoCta = () => (
+  <section>
+    <div className="kd-community__demo p-6">
+      <div className="flex flex-col items-center justify-between gap-5 md:flex-row">
+        <div className="text-center md:text-left">
+          <h3 className="mb-1 text-lg font-bold text-gray-900 dark:text-white">
+            Want to see a demo of Keploy?
+          </h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Share your use-case, workflow—and we'll help with any resources you
+            need.
+          </p>
+        </div>
+        <a
+          href="https://calendar.google.com/calendar/u/0/appointments/schedules/AcZssZ2l-psdTCNCLYAJ-Jt5ESyGP7gi1_U70ySTjtFNr0Kmx5UagNJnyzg7lNjA3NKnaP6qFfpAgcdZ"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="kd-community__cta inline-flex flex-shrink-0 items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold hover:no-underline"
+        >
+          Book a Demo
+          <FaArrowRight className="h-3 w-3" />
+        </a>
+      </div>
+    </div>
+  </section>
+);
