@@ -103,4 +103,4 @@ With just a few lines of YAML, you’ve added **AI-powered API test automation**
 - [Test Suite Settings & Actions](/docs/running-keploy/api-testing-suite-settings/) — configure run-in-CI settings.
 - [Running Selective Test Suites](/docs/running-keploy/api-testing-running-selective/) — run selected suites in CI.
 - [Sharing Reports](/docs/running-keploy/api-testing-sharing-reports/) — share CI results with team.
-- [What is Continuous Integration](https://keploy.io/blog/community/continuous-integration) - how CI works and where API tests fit.
+- [What is Continuous Integration](https://keploy.io/blog/community/continuous-integration) — how CI works and where API tests fit.
