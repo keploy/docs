@@ -173,7 +173,8 @@
             "quickstart/k8s-proxy-llm-workflow",
             "keploy-cloud/smart-set-agent",
             "running-keploy/k8s-proxy-daemonset-architecture",
-            "running-keploy/java-tls-capture"
+            "running-keploy/java-tls-capture",
+            "running-keploy/k8s-proxy-helm-rollback"
           ]
         },
         {
