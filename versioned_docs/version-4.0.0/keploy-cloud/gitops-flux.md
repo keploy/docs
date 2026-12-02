@@ -265,4 +265,4 @@ Your existing application manifests and Flux configurations remain **completely 
 - [Kubernetes Setup](/docs/keploy-cloud/kubernetes/) — prerequisite cluster and k8s-proxy setup.
 - [Kubernetes Local Setup (Kind)](/docs/keploy-cloud/kubernetes-local-setup/) — spin up a local Kind cluster.
 - [Install Keploy](/docs/server/installation/) — install Keploy and sign in.
-- [Roll back k8s-proxy from 3.8.x to 3.6.9–3.7.x](/docs/running-keploy/k8s-proxy-helm-rollback/) — handle Helm `resource-policy: keep` errors when rolling back pre-`v3.8` releases.
+- [Roll back k8s-proxy to v3.7.x or earlier](/docs/running-keploy/k8s-proxy-helm-rollback/) — downgrade without hitting Helm `resource-policy: keep` errors or leaving orphaned resources.
