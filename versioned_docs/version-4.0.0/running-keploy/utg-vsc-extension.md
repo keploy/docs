@@ -45,7 +45,7 @@ Version 3.1.0 replaces the 3.0.0 panel. Setting Keploy up, recording and replayi
 
 :::tip On Windows with an extension older than 3.1.9?
 
-If you are on Windows and see **"Windows support is coming soon"**, **"comes in the next release"**, or **"Keploy runs on Windows from Keploy CLI 3.9.19 … keploy.io could not be reached"**, your extension is older than 3.1.9 (3.1.0–3.1.8). Open **Extensions** (`Ctrl+Shift+X`), select **Keploy**, select **Update** (or **Restart Extensions**), then run **Developer: Reload Window** from the Command Palette. If you are already on 3.1.9 or later and see `keploy.io could not be reached`, check your network or proxy connection to `keploy.io` and select **Retry**.
+If you are on Windows and see **"Windows support is coming soon"**, **"comes in the next release"**, or **"Keploy runs on Windows from Keploy CLI 3.9.19 … keploy.io could not be reached"**, your extension is older than 3.1.9 (3.1.0–3.1.8). Open **Extensions** (`Ctrl+Shift+X`), select **Keploy**, select **Update** (or **Restart Extensions**), then run **Developer: Reload Window** from the Command Palette. If you are already on 3.1.9 or later and see `keploy.io could not be reached`, check your connection to `app.keploy.io` and `api.keploy.io` (and `HTTPS_PROXY`, if you use one), then select **Try again**.
 
 :::
 
