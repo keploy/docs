@@ -62,12 +62,12 @@ This will:
 - Start a PostgreSQL container
 - Build and start the Ruby application container
 - Initialize the database with sample data
-- Expose the API on port 8000
+- Expose the API on host port 18080 (mapped to container port 8000).
 
 ### Verify the Setup
 
 ```bash
-curl http://localhost:8000/health
+curl http://localhost:18080/health
 ```
 
 Expected Response:
@@ -92,19 +92,19 @@ To generate testcases we just need to **make some API calls.**
 #### 1. Get All Books
 
 ```bash
-curl http://localhost:8000/books
+curl http://localhost:18080/books
 ```
 
 #### 2. Get a Specific Book
 
 ```bash
-curl http://localhost:8000/books/1
+curl http://localhost:18080/books/1
 ```
 
 #### 3. Create a New Book
 
 ```bash
-curl -X POST http://localhost:8000/books \
+curl -X POST http://localhost:18080/books \
   -H "Content-Type: application/json" \
   -d '{
     "title": "The Hobbit",
@@ -117,7 +117,7 @@ curl -X POST http://localhost:8000/books \
 #### 4. Update a Book
 
 ```bash
-curl -X PUT http://localhost:8000/books/1 \
+curl -X PUT http://localhost:18080/books/1 \
   -H "Content-Type: application/json" \
   -d '{
     "title": "The Great Gatsby (Updated)",
@@ -130,7 +130,7 @@ curl -X PUT http://localhost:8000/books/1 \
 #### 5. Delete a Book
 
 ```bash
-curl -X DELETE http://localhost:8000/books/1
+curl -X DELETE http://localhost:18080/books/1
 ```
 
 And once you are done, you can stop the recording and give yourself a pat on the back! With that simple spell, you've conjured up test cases with mocks! Explore the **keploy** directory and you'll discover your handiwork in the `tests` directory and `mocks.yml`.
