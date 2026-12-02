@@ -298,7 +298,7 @@ On success the proxy registers the session before it touches the workload, ensur
 curl -N -H "$AUTH" "$PROXY/record/status?record_id=$RECORD_ID"
 ```
 
-This returns newline-delimited JSON—one event per state change. Each line includes the current testcase count, endpoints seen, mock counts, and `static_dedup_stats` when static dedup is enabled.
+While the owner replica holds the active session in memory, this returns newline-delimited JSON—one event per state change. Each line includes the current testcase count, endpoints seen, mock counts, and `static_dedup_stats` when static dedup is enabled. If a non-owner replica cannot forward to the owner, it returns a one-shot `200 OK` JSON snapshot (`"status": "running"`, `"source": "db"`, `"live": false`).
 
 ```json
 {
@@ -319,6 +319,18 @@ This returns newline-delimited JSON—one event per state change. Each line incl
   "started_at": 1712345678
 }
 ```
+
+Immediately after `/record/stop` and before deregistration completes, the owner replica still answers `200 OK` with a terminal NDJSON frame (`"status": "stopped"` or `"failed"`, without `"source": "db"`), so a client polling for `404` may receive that terminal frame first.
+
+After a recording stops and deregisters, `GET /record/status` behaves by `k8s-proxy` version:
+
+- **From `k8s-proxy` `v3.8.35`**:
+  - **Clean stop** (no failure, `capture_warnings`, `capture_notices`, `capture_warnings_omitted`, or `capture_notices_omitted`): returns `404 Not Found` (`{"error":"recording not found"}`).
+  - **Stopped with failure, `capture_warnings`, `capture_notices`, or omitted-count overflow** (including post-stop warnings such as `upload_failed` or stop-drain refusals): returns `200 OK` with a one-shot JSON snapshot (`"source": "db"`, `"live": false`, `"status": "stopped"` or `"failed"`, `"stop_reason"`, `"stopped_at"` on stopped snapshots, `"failure"` / `"failure_reason"` / `"failed_at"` on failed snapshots, and persisted `"capture_warnings"` / `"capture_notices"` / `"capture_warnings_omitted"` / `"capture_notices_omitted"`).
+- **`k8s-proxy` `v3.8.34`**: returns `200 OK` with a one-shot DB snapshot (`"source": "db"`, `"live": false`, `"status": "stopped"` or `"failed"`) for **every** persisted stopped recording, including clean stops.
+- **`k8s-proxy` `v3.8.33` and earlier**: returns `404 Not Found` (`{"error":"recording not found"}`) for any recording no replica holds in memory, including failed recordings and recordings with warnings (no stopped-row DB snapshot).
+
+To check test and mock upload progress directly by workload, call `GET /record/upload-status?namespace=<ns>&deployment=<dep>`. It returns `known` (`false` when no upload is known), `source` (`live` or `history`), `phase` (`idle`, `uploading`, `complete`, `incomplete`, or `failed`), and—from `k8s-proxy` `v3.8.34`—the live or persisted `capture_warnings` / `capture_notices`.
 
 ### 5. Stop the session
 
@@ -403,16 +415,17 @@ All paths are relative to the proxy base URL. Unless noted, every route requires
 
 ### Recording
 
-| Method | Path                                                    | Description                                                                               |
-| ------ | ------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `POST` | `/record/start`                                         | Start a recording session. Body: `RecordRequest`. See quickstart above.                   |
-| `POST` | `/record/stop`                                          | Stop a session. Body: `{"record_id":"..."}`.                                              |
-| `GET`  | `/record/status?record_id=<id>`                         | Stream session status (NDJSON). One line per state change.                                |
-| `GET`  | `/record/active?namespace=<ns>&deployment=<dep>`        | Check whether a session is running for a Deployment. Returns `in_progress` + `record_id`. |
-| `GET`  | `/record/app-status?namespace=<ns>&deployment=<dep>`    | Report agent-injection and Pod-readiness status for the target app.                       |
-| `GET`  | `/record/logs?namespace=<ns>&deployment=<dep>&...`      | Tail recording-session logs. Accepts `stream`, `previous`, `tail_bytes`, `stream_bytes`.  |
-| `GET`  | `/record/logs/check?namespace=<ns>&deployment=<dep>`    | Cheap check: are session logs available?                                                  |
-| `GET`  | `/record/logs/download?namespace=<ns>&deployment=<dep>` | Download recording logs as a ZIP.                                                         |
+| Method | Path                                                    | Description                                                                                                                                                                                                                                                                                                                                                                           |
+| ------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/record/start`                                         | Start a recording session. Body: `RecordRequest`. See quickstart above.                                                                                                                                                                                                                                                                                                               |
+| `POST` | `/record/stop`                                          | Stop a session. Body: `{"record_id":"..."}`.                                                                                                                                                                                                                                                                                                                                          |
+| `GET`  | `/record/status?record_id=<id>`                         | Stream live session status (NDJSON from the owner, or a one-shot `source: "db"` `running` snapshot if a non-owner cannot forward). After deregistration: from `v3.8.35`, `404` on clean stops and a `200` DB snapshot when failure, `capture_warnings`, `capture_notices`, or `*_omitted` were persisted; `v3.8.34` returns `200` for every stop; `v3.8.33` and earlier return `404`. |
+| `GET`  | `/record/upload-status?namespace=<ns>&deployment=<dep>` | Report test and mock upload progress (`known`, `source`: `live`/`history`, `phase`: `idle`/`uploading`/`complete`/`incomplete`/`failed`) and, from `v3.8.34`, live or persisted `capture_warnings` / `capture_notices` for the latest recording.                                                                                                                                      |
+| `GET`  | `/record/active?namespace=<ns>&deployment=<dep>`        | Check whether a session is running for a Deployment. Returns `in_progress` + `record_id`.                                                                                                                                                                                                                                                                                             |
+| `GET`  | `/record/app-status?namespace=<ns>&deployment=<dep>`    | Report agent-injection and Pod-readiness status for the target app.                                                                                                                                                                                                                                                                                                                   |
+| `GET`  | `/record/logs?namespace=<ns>&deployment=<dep>&...`      | Tail recording-session logs. Accepts `stream`, `previous`, `tail_bytes`, `stream_bytes`.                                                                                                                                                                                                                                                                                              |
+| `GET`  | `/record/logs/check?namespace=<ns>&deployment=<dep>`    | Cheap check: are session logs available?                                                                                                                                                                                                                                                                                                                                              |
+| `GET`  | `/record/logs/download?namespace=<ns>&deployment=<dep>` | Download recording logs as a ZIP.                                                                                                                                                                                                                                                                                                                                                     |
 
 **`RecordRequest` body:**
 
