@@ -183,3 +183,4 @@ The next pipeline run that targets main, such as the push that merges the pull r
 - [Edit test cases and mocks](/docs/developer/edit-test-data/): change a test case's expected response, its noise or its mocks on a branch.
 - [Run a manual replay](/docs/developer/manual-replay/): the three ways to run `keploy cloud replay`.
 - [Cloud Replay Command Reference](/docs/keploy-cloud/cloud-replay/): every flag of `keploy cloud replay`.
+- [Continuous Integration](https://keploy.io/blog/community/continuous-integration): what CI is and how a CI pipeline works.
