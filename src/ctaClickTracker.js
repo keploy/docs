@@ -4,10 +4,11 @@
 //   - signup_click:    any other link into the app (app.keploy.io)
 //   - book_call_click: any link to the demo booking calendar
 //
-// One delegated capture-phase listener covers every link, including ones in
-// markdown. It only reads the click (no preventDefault) and swallows its own
-// errors, so it never blocks navigation. gtag only exists on production builds
-// (plugin-google-gtag), so this is a no-op in dev.
+// One delegated capture-phase click listener (plus auxclick for middle-click)
+// covers every link, including ones in markdown. It only reads the click (no
+// preventDefault) and swallows its own errors, so it never blocks navigation.
+// gtag only exists on production builds (plugin-google-gtag), so this is a
+// no-op in dev.
 //
 // Optional markup hooks on (or around) a link:
 //   - data-cta="signin"         marks a sign-in link (existing account)
