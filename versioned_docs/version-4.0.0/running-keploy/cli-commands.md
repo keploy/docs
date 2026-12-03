@@ -661,7 +661,7 @@ The script then prints the command that removes the old binary. To stay in `/usr
 
 A binary in `~/.keploy/bin` isn't on the path `sudo` searches, so `sudo keploy` doesn't find it. Keploy asks for `sudo` itself when a command needs it. To run it as root yourself, use `sudo -E env PATH="$PATH" keploy`.
 
-Keploy never replaces a binary that a run is using. Every run of a command holds a lock beside the binary until it ends, so all the Keploy processes of a run are one version. While a run is under way, other commands on that machine warn and run the version installed, and `keploy update` refuses and says that a run is using the binary. A long `keploy record` holds updates off until it ends. The next command after the last run ends installs the update.
+Keploy never replaces a binary that a run is using. Every run of a command (except read-only status probes, `keploy status` and `keploy mock status`, which start no Keploy children) holds a lock beside the binary until it ends, so all the Keploy processes of a run are one version. While a run is under way, other commands on that machine warn and run the version installed, and `keploy update` refuses and says that a run is using the binary. A long `keploy record` holds updates off until it ends. The next command after the last run ends installs the update.
 
 CI pipelines and service-account keys update the same way as any other run.
 
@@ -682,7 +682,7 @@ Keploy doesn't replace its own binary in these cases:
 
 - **Keploy Docker image:** pull a newer image.
 - **Homebrew, Nix, or Snap:** Keploy prints a warning and runs on the version you have. Update through the package manager.
-- **VS Code extension:** the extension installs and tracks its own binary. Keploy only prints a notice that a newer release is available.
+- **Tool-driven runs (`KEPLOY_INVOKER`, including the VS Code extension and CI workflows that set `KEPLOY_INVOKER=ci`):** the driving tool installs and tracks its own binary, so Keploy skips both the release lookup and automatic install. Run `keploy update` explicitly (or omit `KEPLOY_INVOKER`) when you want Keploy to check for updates itself.
 - **Self-hosted runs:** these runs reach only your k8s-proxy, so Keploy doesn't check for a release. A run is self-hosted when `--k8s-proxy-auth`, `--k8s-proxy-url`, `KEPLOY_K8S_PROXY_AUTH`, `KEPLOY_K8S_PROXY_URL`, `cloud.k8sProxyAuth` or `cloud.k8sProxyUrl` in `keploy.yml`, or a login saved by `keploy login --k8s-proxy-url` turns the mode on.
 - **Builds from an organization's release channel:** a build published under `keploy.io/ent/dl/org/<organization>/` has a version with a suffix, such as `3.8.112-4f2a9c1d`. Keploy never replaces it with a public release, and `keploy update` leaves it alone too. Install new builds from the same channel.
 
