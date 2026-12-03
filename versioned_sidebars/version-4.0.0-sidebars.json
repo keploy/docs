@@ -185,6 +185,11 @@
                   ]
                 }
               ]
+            },
+            {
+              "type": "doc",
+              "id": "running-keploy/java-tls-capture",
+              "label": "Java TLS capture"
             }
           ]
         },

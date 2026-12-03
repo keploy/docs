@@ -39,9 +39,15 @@ The **Keploy VS Code extension** (listed as **Keploy: API Testing, Mocks & Servi
 | Keploy account | A free account. You sign in from the extension.                                                                                                                                                                                                                 |
 | Linux          | x86-64 or arm64, with Linux kernel 5.10 or later **and** glibc 2.34 or later, such as Ubuntu 22.04, Debian 12, or RHEL 9. The CLI doesn't start on older glibc (Ubuntu 20.04, Debian 11, RHEL 8, Amazon Linux 2) or on musl-based distributions such as Alpine. |
 | macOS          | macOS 13 (Ventura) or later, on Apple silicon, or on an Intel Mac from Keploy CLI 3.9.23.                                                                                                                                                                       |
-| Windows        | Windows 10 or 11 on an x64 PC, with extension 3.1.7 or later and Keploy CLI 3.9.19 or later, which the extension installs. Windows on Arm isn't supported yet. See [Run it on Windows](/universal-mocker/vscode/windows/).                                      |
+| Windows        | Windows 10 or 11 on an x64 PC, with extension 3.1.9 or later (current 3.1.14) and Keploy CLI 3.9.26 or later, which the extension installs. Windows on Arm isn't supported yet. See [Run it on Windows](/universal-mocker/vscode/windows/).                     |
 | Project        | A Git repository with tests that call a database or an API.                                                                                                                                                                                                     |
 | Disk           | About 360 MB in your home folder for the CLI.                                                                                                                                                                                                                   |
+
+:::tip On Windows with an extension older than 3.1.9?
+
+If you see **"Windows support is coming soon"**, **"comes in the next release"**, or **"Keploy runs on Windows from Keploy CLI 3.9.19 … keploy.io could not be reached"**, your extension is older than 3.1.9. Open **Extensions** (`Ctrl+Shift+X`), select **Keploy**, select **Update** (or **Restart Extensions**), then run **Developer: Reload Window** from the Command Palette. More in [Run it on Windows](/universal-mocker/vscode/windows/#troubleshooting).
+
+:::
 
 ## Set it up
 

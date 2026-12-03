@@ -10,11 +10,11 @@ keywords:
   - vs code windows
 ---
 
-From extension 3.1.7, the extension sets Keploy up on Windows 10 and 11 on x64 PCs, with Keploy CLI 3.9.19 or later. No step needs an administrator: installing and updating the CLI, recording, replaying and trusting Keploy's certificate all run as you.
+From extension 3.1.9, the extension sets Keploy up on Windows 10 and 11 on x64 PCs, with Keploy CLI 3.9.26 or later. No step needs an administrator: installing and updating the CLI, recording, replaying and trusting Keploy's certificate all run as you.
 
 ## Set it up
 
-1. **Install the extension**, as [the overview](/universal-mocker/vscode/#install-the-extension) shows. It downloads `keploy.exe` into `%LOCALAPPDATA%\.keploy\bin`, checks it against the checksum Keploy publishes, and keeps it at Keploy CLI 3.9.19 or later. `keploy.exe` is signed by **Keploy Inc**.
+1. **Install the extension**, as [the overview](/universal-mocker/vscode/#install-the-extension) shows. It downloads `keploy.exe` into `%LOCALAPPDATA%\.keploy\bin`, checks it against the checksum Keploy publishes, and keeps it at Keploy CLI 3.9.26 or later. `keploy.exe` is signed by **Keploy Inc**.
 2. **Sign in and set up with your agent**, as on any platform.
 3. **Trust Keploy's certificate, once.** See below.
 4. **Record and replay** with **Keploy: Record** and **Keploy: Replay**, or let your agent run them.
@@ -37,7 +37,7 @@ To record and replay your tests' HTTPS calls, Keploy adds its own certificate au
 
 ## Troubleshooting
 
-- **"Keploy runs on Windows from Keploy CLI 3.9.19 … keploy.io could not be reached".** The extension couldn't ask keploy.io for the latest CLI, and no CLI at 3.9.19 or later is on disk. Check your connection, then reload the window.
+- **"Windows support is coming soon", "comes in the next release", or "Keploy runs on Windows from Keploy CLI 3.9.19 … keploy.io could not be reached".** Your extension is older than 3.1.9. Versions 3.1.0 to 3.1.6 didn't include Windows, and 3.1.7 and 3.1.8 block Windows whenever the lookup to `keploy.io` fails. Open **Extensions** (`Ctrl+Shift+X`), select **Keploy**, select **Update** (or **Restart Extensions**), then run **Developer: Reload Window**. If you are already on 3.1.9 or later and still see `keploy.io could not be reached`, check your connection to `app.keploy.io` and `api.keploy.io` (and `HTTPS_PROXY`, if you use one), then select **Try again**.
 - **"keploy.exe is running".** A record or replay is using it. Select **Retry** when the run ends.
 - **"keploy.exe is held open by another program".** An antivirus scan or a backup has it open. Select **Retry** in a moment.
 - **Microsoft Defender or SmartScreen stops `keploy.exe`.** See [Troubleshoot Keploy on Windows](/docs/installation/windows-installation/#troubleshoot-keploy-on-windows).
