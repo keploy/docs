@@ -18,76 +18,73 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
 
-### Pre-requisite 📝
+The Keploy console shows the reports of tests you ran locally in the Keploy web app, and lets you fix the tests from there: mark noisy fields, accept new responses, ignore tests and more. The changes are written to your local test files.
 
-Ensure you have [installed Keploy](/docs/server/installation/).
+## Before you start
 
-### Run Tests Locally ⌛️
+[Install Keploy](/docs/server/install/).
 
-Before starting the console, run test cases locally.
+## Run your tests locally
 
 ```bash
 keploy test -c "<CMD_TO_RUN_APP>"
 ```
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/keploy-cloud/console-test-run.webp" alt="Keploy TestRun" width="2458" height="1312" />
+Keploy prints a summary of the test run with the number of tests that passed and failed.
 
-Let's see what broke and fix it.
+## Start the Keploy console
 
-### Start Keploy Console 📈
+1. Start the console:
 
-- To visualise and edit test-cases basis on test-results, start the console.
-  <br/>
-  ```bash
-  keploy console
-  ```
-    <br/>
-    <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/keploy-cloud/keploy-console-cmd.webp" alt="Keploy Console" width="2424" height="722" />
+   ```bash
+   keploy console
+   ```
 
-<br/>
+   The command keeps running while you use the console. Stop it with Ctrl+C when you are done.
 
-- Select your application on [keploy cloud](https://app.keploy.io) and navigate to the **latest** test-report.
+2. Open your application in [Keploy cloud](https://app.keploy.io) and go to the **latest** test report.
 
-    <br/>
-    <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/keploy-cloud/test-reports.webp" alt="Keploy UI Console" width="2326" height="856" />
+   <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/keploy-cloud/test-reports.webp" alt="Test reports in Keploy cloud" width="2326" height="856" />
 
-- Select the **latest** test report to make edits.
+3. Select the latest test report to make edits.
 
-## Test Report Operations 🛠️
+## Edit tests from a report
 
-Edit test-cases locally using keploy console.
+From the latest test report you can:
 
-- 🎧 Mark Noise Fields
-- 📝 Update Expected Test-Results
-- 🚫 Ignore Tests
-- ♻️ Re-Record Test Suite
-- 🗑️ Delete Test Report
+- Mark noisy fields
+- Update expected test results
+- Ignore tests
+- Re-record the test suite
+- Delete the test report
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/keploy-cloud/test-operations.webp" alt="Keploy Test Menu Dialog" width="2496" height="1048" />
+<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/keploy-cloud/test-operations.webp" alt="Keploy test menu dialog" width="2496" height="1048" />
 
-> ✍️ Note that the changes can be made by editing the latest test report only.
+:::note
+You can make changes only from the latest test report.
+:::
 
-### Add/Remove Noisy Fields
+### Add or remove noisy fields
 
-Noisy fields are ignored for assertion when the test-cases runs. Say, `Date` and `Content-Length` are two headers that are not static and can change with each request. We can mark these fields as noisy.
+Keploy ignores noisy fields when it compares responses. For example, the `Date` and `Content-Length` headers can change with each request, so you can mark them as noisy.
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/keploy-cloud/noise.webp" alt="Noise" width="1102" height="496" />
+<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/keploy-cloud/noise.webp" alt="Mark a field as noise" width="1102" height="496" />
 
-You'd see the changes in the test-case file locally, new noisy fields are added under noise param in the test case.
+The new noisy fields appear under the `noise` field of the test case file on your machine.
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/keploy-cloud/denoise.webp" alt="De-noise" width="1098" height="432" />
+<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/keploy-cloud/denoise.webp" alt="Remove a noisy field" width="1098" height="432" />
 
-### Normalise Test Report or Test Case
+### Normalize a test report or test case
 
-Similarly, if the test case result is the new expected response, we can normalise the test report or a particular test case. This will update the expected result of the test case locally.
+If the new response is the correct one, normalize the test report or a single test case. This updates the expected result of the test case on your machine.
 
 ## Related
 
-- [Install Keploy](/docs/server/installation/) — prerequisite before starting the console.
-- [Keploy Cloud Application Settings Guide](/docs/keploy-cloud/application-settings/) — add an application to the console.
-- [Mock Registry](/docs/keploy-cloud/mock-registry/) — manage mocks used during test runs.
-- [Time Freezing](/docs/keploy-cloud/time-freezing/) — stabilize time-sensitive test results.
+- [Install Keploy](/docs/server/install/): needed before you start the console.
+- [Keploy cloud application settings](/docs/keploy-cloud/application-settings/): add an application.
+- [Fix failing tests](/docs/developer/fix-failing-tests/): fix tests recorded from a Kubernetes cluster in the dashboard.
+- [Time freezing](/docs/keploy-cloud/time-freezing/): stabilize time-sensitive test results.
 
-## Need Help?
+## Get help
 
-If you have any questions or need assistance, our support team is here to help. You can reach out to us through our support portal, Slack or by emailing us.
+Ask in the [Keploy Slack community](https://keploy.io/slack) or email [support@keploy.io](mailto:support@keploy.io).

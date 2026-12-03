@@ -18,7 +18,7 @@ Keploy uses eBPF to intercept API calls on network layer and generates test case
 
 :::tip Using VS Code?
 
-The [Keploy VS Code extension](/docs/running-keploy/utg-vscode-extension/) downloads this same CLI into `~/.keploy/bin` by itself, so you can skip this step. Run as your own user, not as root, the command below installs into that same folder, so the extension, your terminals and your coding agent run one `keploy`. Run as root, it installs into `/usr/local/bin` instead, and the extension keeps its own copy in your home folder.
+The [Keploy VS Code extension](/docs/universal-mocker/vscode/) downloads this same CLI into `~/.keploy/bin` by itself, so you can skip this step. Run as your own user, not as root, the command below installs into that same folder, so the extension, your terminals and your coding agent run one `keploy`. Run as root, it installs into `/usr/local/bin` instead, and the extension keeps its own copy in your home folder.
 
 :::
 
@@ -27,6 +27,8 @@ Run the following command in your terminal:
 ```bash
 source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
+
+**Prerequisites:** `bash`, `curl`, and `sha256sum` (from `coreutils`, or `shasum`, required to verify downloads). `gzip` is recommended for ~64% smaller downloads; when `gzip` is absent (for example in `ubi9-minimal` or stock `amazonlinux:2023`), the installer automatically falls back to the SHA-256-verified uncompressed binary. `keploy update` uses Go's built-in `compress/gzip` and `crypto/sha256` and requires no external tools.
 
 :::note Keploy needs a free account
 
@@ -56,6 +58,6 @@ You’ve successfully installed **Keploy on Linux**.
 
 ## What's Next?
 
-### 🎬 [Start Capturing Test Cases](/docs/server/installation/)
+### 🎬 [Start Capturing Test Cases](/docs/server/install/)
 
 Begin recording your API calls and automatically generate test cases with Keploy.

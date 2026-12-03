@@ -1,5 +1,5 @@
 diff --git a/node_modules/docusaurus-plugin-llms/lib/utils.js b/node_modules/docusaurus-plugin-llms/lib/utils.js
-index ed9850cf..a714772e 100644
+index ed9850c..78a679c 100644
 --- a/node_modules/docusaurus-plugin-llms/lib/utils.js
 +++ b/node_modules/docusaurus-plugin-llms/lib/utils.js
 @@ -466,7 +466,7 @@ async function resolvePartialImports(content, filePath, importChain = new Set())
@@ -23,7 +23,7 @@ index ed9850cf..a714772e 100644
      }
      // Resolve each partial import
      for (const [componentName, importPath] of imports) {
-@@ -555,10 +552,63 @@ function cleanMarkdownContent(content, excludeImports = false, removeDuplicateHe
+@@ -555,10 +552,71 @@ function cleanMarkdownContent(content, excludeImports = false, removeDuplicateHe
          // - import "..."; (side-effect imports)
          cleaned = cleaned.replace(/^\s*import\s+.*?;?\s*$/gm, '');
      }
@@ -77,7 +77,15 @@ index ed9850cf..a714772e 100644
 +    // the document, sometimes many paragraphs later, incorrectly treating
 +    // everything in between (including real tags) as "inside a string".
 +    const masked = cleaned.replace(/"(?:[^"\\]|\\.)*"/g, (q) => q.split('<').join(LT_MASK).split('>').join(GT_MASK));
-+    const stripped = masked
++    // Keep each tab's label as a bold line before its content. Without it, an
++    // agent reading the Markdown sees the Linux, macOS and Windows commands one
++    // after another with nothing to say which is which. The label wins over the
++    // value, as it does on the rendered page.
++    const labelled = masked.replace(/<TabItem\b([^<>]*)>/g, (match, attrs) => {
++        const label = /\blabel=["']([^"']+)["']/.exec(attrs) || /\bvalue=["']([^"']+)["']/.exec(attrs);
++        return label ? `\n**${label[1]}**\n` : match;
++    });
++    const stripped = labelled
 +        .replace(/<([A-Z]\w*)(?:\s+[^<>]*?)?\/>/g, (match, tagName) => isRealComponentName(tagName) ? '' : match)
 +        .replace(/<\/?([A-Z]\w*)(?:\s+[^<>]*?)?>/g, (match, tagName) => isRealComponentName(tagName) ? '' : match);
 +    cleaned = stripped.split(LT_MASK).join('<').split(GT_MASK).join('>');

@@ -1,8 +1,9 @@
 ---
 id: k8s-proxy-daemonset-architecture
-title: K8s Proxy DaemonSet Architecture & Auto-Replay Environments
-sidebar_label: DaemonSet & Auto-Replay
-description: How Keploy's DaemonSet recording works under the hood and the three environments where auto-replay can run—in-cluster, Docker daemon runner, and a separate replay cluster.
+title: "Replay environments: where auto-replay runs"
+sidebar_label: Replay environments
+pagination_label: Replay environments
+description: Where Keploy's auto-replay runs after a recording - in a separate replay cluster, on a Docker host runner, or in the source cluster - and how to set each one up.
 tags:
   - kubernetes
   - k8s proxy
@@ -12,7 +13,7 @@ tags:
 keywords:
   - keploy daemonset
   - eBPF capture
-  - RecordingSession CRD
+  - session ConfigMap
   - auto-replay modes
   - cluster-mode replay
   - replay-runner
@@ -20,93 +21,32 @@ keywords:
 ---
 
 import ProductTier from '@site/src/components/ProductTier';
+import {KubernetesDiagram} from '@site/src/components/KeployDiagrams';
 
 <ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
 
-The Keploy Kubernetes Proxy supports two recording modes—**Sidecar** and **DaemonSet**—and two independent **auto-replay environments** that the same proxy can dispatch to. This page explains the moving parts of DaemonSet recording and then walks through both replay environments end to end.
+This page explains where auto-replay runs after a recording ends, and how to set each environment up. For how Keploy captures traffic, see [DaemonSet vs sidecar](/docs/traffic-replay/connect-cluster/capture-mode/). For install steps, see the [K8s Proxy quickstart](/docs/quickstart/k8s-proxy/). Values below are for `k8s-proxy-chart` 3.8.31; run `keploy k8s values` to see the settings you can change on your cluster.
 
-If you only want the install steps, see [the K8s Proxy quickstart](/docs/quickstart/k8s-proxy/) or [the customer cluster-mode setup guide](/docs/running-keploy/k8s-proxy-api/). This document is the "behind the scenes" reference.
+<KubernetesDiagram />
 
----
+## Auto-replay environments
 
-## Part 1—DaemonSet recording architecture
+When a recording ends (its cooldown window expires or `/record/stop` is called), the proxy auto-replays the new test sets. `autoReplay.mode` sets where that replay runs:
 
-### Why DaemonSet mode
+| `autoReplay.mode` | Replay runs on                          | Pick it when                                                                                   |
+| ----------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `cluster`         | A second Kubernetes cluster you provide | The source cluster must get no replay writes. This is the binary default when `mode` is empty. |
+| `runner`          | A Docker host outside the cluster       | You do not want replay pods scheduled in Kubernetes at all.                                    |
+| `crd`             | The source cluster                      | Legacy in-cluster path, kept for backwards compatibility.                                      |
 
-Sidecar mode injects a `keploy-agent` container into your application Pod via a `MutatingAdmissionWebhook` and rolls the Deployment. That works, but it has two non-trivial requirements:
+Two rules to know:
 
-1. **Write RBAC on the application namespace.** The proxy needs `patch deployments` to add the sidecar.
-2. **An application restart at recording start.** The injected sidecar only takes effect on the next rollout.
+- `recording.readOnly=true` forces `runner`, whatever `autoReplay.mode` says, because read-only RBAC grants none of the pod writes the other modes need.
+- `cluster` mode needs `autoReplay.kubeconfigSecret.name`. If you set `autoReplay.mode=cluster` without it, the chart refuses to render. If `mode` is empty and no kubeconfig is set, the proxy logs a warning and falls back to `crd`, which writes to the source cluster.
 
-In production environments where Keploy must operate under read-only RBAC on the application namespace, the first requirement is not acceptable. DaemonSet mode removes it. The recorded Pods still restart once when a recording starts: the proxy evicts them (respecting PodDisruptionBudgets) so they come back up under capture.
+The mode applies to the whole proxy. To change it, run `helm upgrade` with the new value.
 
-### The three components
-
-```
-┌────────────── Source cluster ──────────────────────────────────────────┐
-│                                                                        │
-│   ┌───────────────┐         ┌─────────────────────────────────────┐    │
-│   │ Application   │         │ k8s-proxy (Deployment)              │    │
-│   │ Pods          │         │  - controller-runtime manager       │    │
-│   │  (unchanged,  │         │  - REST API (/record/start, etc.)   │    │
-│   │   no sidecar) │         │  - persists to MinIO + MongoDB      │    │
-│   └───────┬───────┘         └──────────────┬──────────────────────┘    │
-│           │                                │                            │
-│           │ traffic captured by eBPF       │ creates RecordingSession  │
-│           │                                ▼                            │
-│           │                     ┌────────────────────────────┐          │
-│           │                     │ kube-apiserver / etcd      │          │
-│           │                     │ • RecordingSession CRD     │          │
-│           │                     │ • ReplaySession CRD        │          │
-│           │                     └──────────────┬─────────────┘          │
-│           │                                    │ watch                  │
-│   ┌───────▼─────────────────────────────────┐  │                        │
-│   │ keploy-daemonset (per node)             │◀─┘                        │
-│   │  - controller-runtime watches the CR    │                            │
-│   │  - resolves matching Pods on this node  │                            │
-│   │  - programs target_namespace_pids +     │                            │
-│   │    target_cgroup_ids BPF maps           │                            │
-│   │  - eBPF programs filter by those maps   │                            │
-│   │  - uploads test cases + mocks back to   │                            │
-│   │    k8s-proxy over HTTP                  │                            │
-│   └─────────────────────────────────────────┘                            │
-└────────────────────────────────────────────────────────────────────────┘
-```
-
-The pieces:
-
-1. **k8s-proxy Deployment.** Same single-replica controller you already run for Sidecar mode. It owns the REST API the Console calls (`/record/start`, `/record/stop`, `/test/start`, etc.), persists captured artifacts to MinIO + MongoDB, and dispatches auto-replay (see Part 2).
-2. **`recordingsessions.keploy.io` CRD.** A small Custom Resource the proxy creates at `/record/start`. Each CR is named after the target Deployment and carries a `podSelector`, the list of containers to trace, and the desired mock format. The CRD is the authoritative coordination object between the control plane (k8s-proxy) and the data plane (DaemonSet). Status flows back as a `perNode` array on the CR's `status` subresource.
-3. **`keploy-daemonset` DaemonSet.** One Pod per node, running the same `keploy` binary you ship for Sidecar mode but in agent-only mode. Each Pod loads its eBPF programs, watches the RecordingSession CR via controller-runtime, and is responsible for capturing traffic from the application Pods that landed on its node.
-
-A `replaysessions.keploy.io` CRD ships alongside RecordingSession but is not used by any current replay environment—it exists so the controller-runtime scheme registers cleanly when a future in-cluster served-replay path is wired up.
-
-### What you don't get without the DaemonSet
-
-If `daemonset.enabled=false` in the chart, `/record/start` falls back to the Sidecar path: the proxy injects the agent via the webhook and rolls the application Pod. Both modes drive the same REST API and persist to the same MongoDB schema, so the rest of the Console (Reports, Schema Coverage, Auto-Replay history) does not need to know which mode produced the data.
-
----
-
-## Part 2—Auto-replay environments
-
-When a recording session ends—either because the cooldown window expires or because `/record/stop` was called—the proxy fires an auto-replay against the freshly recorded test sets. Where that replay actually runs is controlled by `KEPLOY_AUTO_REPLAY_MODE`. Two values are supported, deliberately independent of each other:
-
-| Mode      | Replay runs on…                           | Best for                                                                                                               |
-| --------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `runner`  | a Docker daemon outside the cluster       | Customers who don't want any pod scheduling for replay; long-lived runners that pull work over HTTP.                   |
-| `cluster` | a separate Kubernetes cluster you provide | Production with read-only RBAC on the source cluster; replay runs against an isolated Pod in a customer-owned cluster. |
-
-`cluster` is the default in current builds. The mode is process-wide on each k8s-proxy Pod—flipping it requires a Helm upgrade or `kubectl set env` and a rollout.
-
-### How dispatch works
-
-`/record/stop` runs the recording teardown synchronously and then enters a dispatch branch in `pkg/http/handlers.go`. The branch reads `cfg.AutoReplayMode` and routes to the matching handler, which stands up a replay environment from the captured test cases. Both modes eventually drive Keploy's replayer (`go.keploy.io/server/v3/pkg/service/replay`)—what differs is **where the application under test actually runs** during replay.
-
-The default replay-start delay is **10 seconds** in both modes. This gives the replayed application time to bind its port before the replayer fires the first test case. Callers can override it via `auto_replay_config.delay` in the `/record/start` body.
-
----
-
-### Mode A—`runner` (Docker daemon)
+### Mode A: `runner` (Docker host)
 
 ```
 [/record/stop]
@@ -136,46 +76,45 @@ keploy-replay-runner   ─poll──▶  k8s-proxy /replay-jobs/poll
       │ POST /replay-jobs/{jobID}/complete
       ▼
 k8s-proxy
-  • merges the report into Mongo
+  • stores the report
   • surfaces the run on the Console reports dashboard
 ```
 
-The runner is a small standalone binary (`cmd/replay-runner` in the k8s-proxy repo). It is not deployed by the chart—operators install it on whichever machine has the Docker daemon, point it at the proxy with a shared token, and start it as a systemd unit / launchd service / pm2 job.
+The runner is a standalone binary (`keploy-replay-runner`). The chart does not deploy it: install it on a machine with Docker, point it at the proxy with the shared token, and run it as a service (systemd, launchd or similar).
 
-**Configuration on the k8s-proxy side:**
+**Proxy side:**
 
-```yaml
-env:
-  KEPLOY_AUTO_REPLAY_MODE: runner
+```bash
+helm upgrade k8s-proxy oci://docker.io/keploy/k8s-proxy-chart --version <CHART_VERSION> \
+  -n keploy --reuse-values \
+  --set autoReplay.mode=runner
 ```
 
-**Configuration on the runner side** (CLI flags or env):
+**Runner side** (flags, or the matching environment variables):
 
-| Flag             | Env                   | Description                                                                    |
-| ---------------- | --------------------- | ------------------------------------------------------------------------------ |
-| `--platform-url` | `KEPLOY_PLATFORM_URL` | k8s-proxy's externally reachable URL (the same `ingressUrl` the Console uses). |
-| `--shared-token` | `KEPLOY_SHARED_TOKEN` | Bearer token. Read from the k8s-proxy `<release>-shared-token` Secret.         |
-| `--runner-id`    | `KEPLOY_RUNNER_ID`    | Stable identifier for this runner; used for heartbeat + job assignment.        |
-| `--keploy-bin`   | `KEPLOY_BIN`          | Path to the `keploy` binary that drives the replay.                            |
-| `--work-dir`     | `KEPLOY_WORK_DIR`     | Scratch directory for downloaded mocks and reports.                            |
-| `--cluster-name` | `KEPLOY_CLUSTER_NAME` | Optional. When set, the runner only picks up jobs scoped to this cluster.      |
+| Flag             | Env                   | Description                                                                                     |
+| ---------------- | --------------------- | ----------------------------------------------------------------------------------------------- |
+| `--platform-url` | `KEPLOY_PLATFORM_URL` | The proxy's externally reachable URL (its ingress URL). Required.                               |
+| `--shared-token` | `KEPLOY_SHARED_TOKEN` | Bearer token, from the proxy's `<release>-shared-token` Secret. Required.                       |
+| `--runner-id`    | `KEPLOY_RUNNER_ID`    | Stable ID for this runner, used for heartbeats and job assignment. Defaults to the hostname.    |
+| `--keploy-bin`   | `KEPLOY_BIN`          | Path to the `keploy` binary that runs the replay. Required.                                     |
+| `--work-dir`     | (none)                | Scratch folder for downloaded tests, mocks and reports. Default `$TMPDIR/keploy-replay-runner`. |
+| `--cluster-name` | `KEPLOY_CLUSTER_NAME` | Optional. When set, the runner picks up only jobs for this cluster.                             |
 
-The runner heartbeats while a job is in progress and POSTs the final report back to `/replay-jobs/{jobID}/complete`. The k8s-proxy never touches the runner's host—it just exposes the queue.
+The runner sends heartbeats while a job runs and posts the report to `/replay-jobs/{jobID}/complete`. The proxy never connects to the runner's host; it only serves the queue.
 
-**When to use it:** customers who can't (or don't want to) run replay Pods inside a Kubernetes cluster at all—typically when the customer has a dedicated VM for test execution, or when air-gapping the replay environment from production is a hard requirement. The trade-off is one more piece of infrastructure to operate.
+Use it when you have a dedicated VM for test runs, or when the replay environment must be separate from production. The cost is one more machine to operate.
 
----
+### Mode B: `cluster` (separate replay cluster)
 
-### Mode B—`cluster` (separate replay cluster)
-
-This is the **recommended** production mode and is also the default. It keeps the source cluster strictly read-only and runs every replay in a customer-provided second cluster reached through a kubeconfig.
+The source cluster stays read-only. Every replay runs in a second cluster that the proxy reaches through a kubeconfig.
 
 ```
 ┌── Source cluster (read-only RBAC) ────────────────────────────────────┐
 │                                                                       │
 │   [/record/stop] ──▶ k8s-proxy                                        │
 │                       │ reads source Deployment (image, ports, env,   │
-│                       │ ConfigMap/Secret refs)—read-only            │
+│                       │ ConfigMap/Secret refs), read-only           │
 │                       │ rehydrates referenced ConfigMaps + Secrets    │
 │                       │ into the replay namespace                     │
 │                       │                                               │
@@ -199,62 +138,57 @@ This is the **recommended** production mode and is also the default. It keeps th
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
-**Flow on `/record/stop`:**
+**What happens on `/record/stop`:**
 
-1. k8s-proxy reads the source Deployment's `PodTemplateSpec` (read-only).
-2. It rehydrates every `envFrom` / `valueFrom` / volume `ConfigMap` and `Secret` referenced by the Pod template into the replay-cluster's namespace, using the mounted kubeconfig. ServiceAccount-token Secrets are intentionally skipped—they are cluster-bound.
-3. It creates a standalone Pod (`<app>-rpl-<random>`) plus a backing Service and a deny-all-egress NetworkPolicy in the replay cluster. The Pod runs the application image alongside the keploy-agent sidecar.
-4. It opens a SPDY port-forward through the replay cluster's API server to the agent port and the recorded application port. The replayer drives test cases through that local forward—k8s-proxy never needs in-cluster network reachability into the replay cluster.
-5. When replay ends, the proxy deletes the Pod, Service, and NetworkPolicy. ConfigMaps and Secrets are left in place; they're rehydrated again next run if the source spec changed.
+1. The proxy reads the source Deployment's pod template (read-only).
+2. It copies the ConfigMaps and Secrets the pod references (`envFrom`, `valueFrom`, volumes) into the replay namespace. ServiceAccount token Secrets are skipped because they only work in their own cluster.
+3. It creates a standalone pod (`<app>-rpl-<random>`) running the application image with the Keploy agent, plus a Service and a deny-all-egress NetworkPolicy.
+4. It port-forwards through the replay cluster's API server to the agent and app ports, so the proxy needs no network route into the replay cluster.
+5. When the replay ends, the proxy deletes the replay resources.
 
-**What stays the same as `runner` mode:** the replayer, the report shape, the Mongo collections (`testrunReports`, `testsetReports`, `testcaseReports`, `autoReplayMetrics`, `k8sSchemaCoverageReports`), and the Console UI.
-
-**What's different:** every Pod / Service / NetworkPolicy write goes to the replay cluster. The source cluster never sees a write from Keploy.
+Replays write nothing to the source cluster. The report and dashboard views are the same as in `runner` mode.
 
 **Configuration:**
 
-```yaml
-env:
-  KEPLOY_AUTO_REPLAY_MODE: cluster
-  KEPLOY_REPLAY_KUBECONFIG_PATH: /etc/replay/kubeconfig
-  KEPLOY_REPLAY_NAMESPACE: keploy-replay
-  # Optional—pre-existing imagePullSecret in the replay namespace
-  # KEPLOY_REPLAY_IMAGE_PULL_SECRET: my-pull-secret
+1. Create the replay namespace in the replay cluster. The chart cannot create it there.
+2. Store the replay cluster's kubeconfig as a Secret in the `keploy` namespace:
 
-extraVolumes:
-  - name: replay-kubeconfig
-    secret:
-      secretName: replay-kubeconfig
+   ```bash
+   kubectl create secret generic replay-kubeconfig -n keploy \
+     --from-file=kubeconfig=./replay-kubeconfig.yaml
+   ```
 
-extraVolumeMounts:
-  - name: replay-kubeconfig
-    mountPath: /etc/replay
-    readOnly: true
-```
+3. Point the proxy at it:
 
-The kubeconfig in the Secret should grant the proxy `create / update / patch / delete` on Pods, Services, NetworkPolicies, ConfigMaps, and Secrets **in the replay namespace only**, plus `pods/portforward` and `pods/log`. See the customer setup guide for a copy-paste Role + RoleBinding template.
+   ```bash
+   helm upgrade k8s-proxy oci://docker.io/keploy/k8s-proxy-chart --version <CHART_VERSION> \
+     -n keploy --reuse-values \
+     --set autoReplay.mode=cluster \
+     --set autoReplay.kubeconfigSecret.name=replay-kubeconfig \
+     --set autoReplay.namespace=keploy-replay
+   ```
 
-**Graceful fallback:** if `KEPLOY_AUTO_REPLAY_MODE=cluster` is set but `KEPLOY_REPLAY_KUBECONFIG_PATH` is empty or the file is missing, k8s-proxy logs a warning and skips the trailing replay rather than failing the recording session.
+   The chart reads the `kubeconfig` key of the Secret (`autoReplay.kubeconfigSecret.key`) and mounts it at `/etc/keploy/replay` (`autoReplay.kubeconfigSecret.mountPath`). To pull from a private registry, set `autoReplay.imagePullSecrets`.
 
-**When to use it:** any production environment where the source cluster must remain untouched, or where you want hard isolation between recording and replay environments. The trade-off is operating a second Kubernetes cluster; for many teams a small managed cluster (1 or 2 small nodes) is sufficient since replays are short-lived and serialized per `(namespace, deployment)` pair.
+The kubeconfig's account needs, **in the replay namespace only**: `create`, `get`, `list`, `update`, `patch` and `delete` on pods, services, networkpolicies, configmaps and secrets, plus `pods/portforward` and `pods/log`.
 
----
+Use it in production when the source cluster must stay untouched. The cost is a second cluster; a small managed cluster with one or two nodes is usually enough, since replays are short and run one at a time per deployment.
 
-## Picking a combination
+## Pick a combination
 
-Recording mode and replay environment are orthogonal—every combination is valid, and the choice is independent on each side:
+[Capture mode](/docs/traffic-replay/connect-cluster/capture-mode/) and replay environment are independent. Any combination works:
 
-| You want…                                                                                      | Recording mode | Replay environment |
-| ---------------------------------------------------------------------------------------------- | -------------- | ------------------ |
-| Fastest setup, you already have a Docker host outside the cluster                              | Sidecar        | `runner`           |
-| No application restart, you already have a Docker host outside the cluster                     | DaemonSet      | `runner`           |
-| Production with read-only RBAC on the source namespace, second K8s cluster available           | DaemonSet      | `cluster`          |
-| Production with read-only RBAC on the source namespace, no spare K8s cluster but a Docker host | DaemonSet      | `runner`           |
-
-For the operational walkthrough of the cluster-mode setup, see the K8s Proxy REST API guide's setup section.
+| You want                                                                      | Capture mode | Replay environment |
+| ----------------------------------------------------------------------------- | ------------ | ------------------ |
+| The quickest setup, with a Docker host outside the cluster                    | Sidecar      | `runner`           |
+| No pod spec changes, with a Docker host outside the cluster                   | DaemonSet    | `runner`           |
+| Read-only access to the source namespace and a second cluster for replay      | DaemonSet    | `cluster`          |
+| Read-only access to the source namespace, no spare cluster, but a Docker host | DaemonSet    | `runner`           |
 
 ## Related
 
-- [Kubernetes Proxy REST API](/docs/running-keploy/k8s-proxy-api/) — drive recording and replay via REST.
-- [Recording Filters](/docs/running-keploy/recording-filters/) — scope which requests get captured.
-- [Public REST API](/docs/running-keploy/public-api/) — Keploy Cloud control-plane API.
+- [DaemonSet vs sidecar](/docs/traffic-replay/connect-cluster/capture-mode/): the two capture modes, and how each works.
+- [K8s Proxy overview](/docs/quickstart/k8s-proxy-overview/): what the proxy is and how to set it up.
+- [Kubernetes Proxy REST API](/docs/running-keploy/k8s-proxy-api/): drive recording and replay through REST.
+- [Recording Filters](/docs/running-keploy/recording-filters/): choose which requests get captured.
+- [Capture loss](/docs/running-keploy/capture-loss/): warnings when the agent misses traffic.

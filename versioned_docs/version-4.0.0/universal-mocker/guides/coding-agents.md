@@ -37,7 +37,7 @@ Antigravity.
 
 :::tip Using VS Code?
 
-The [Keploy VS Code extension](../walkthroughs/vscode.md#step-4-hand-the-setup-to-your-coding-agent)
+The [Keploy VS Code extension](/docs/universal-mocker/vscode/set-up-with-agent/)
 installs the skill and hands the setup to your agent for you: Claude Code
 (either its VS Code extension's chat or the `claude` CLI in an integrated
 terminal), GitHub Copilot, or Cursor's agent. When both the Claude Code
@@ -269,7 +269,7 @@ regression, and the agent tells you.
 
 ## Related
 
-- [VS Code walkthrough](../walkthroughs/vscode.md): the extension installs the
+- [VS Code walkthrough](/docs/universal-mocker/vscode/): the extension installs the
   skill and hands the setup to your agent.
 - [Mock your tests](../mock-your-tests.md): the commands the agent runs, in
   full.

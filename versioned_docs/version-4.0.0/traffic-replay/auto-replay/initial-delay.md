@@ -1,0 +1,29 @@
+---
+id: initial-delay
+title: Initial delay
+description: "The auto-replay initial delay: how long Keploy waits before a replay starts, so the app has time to come up, and how to set it."
+keywords:
+  - auto replay initial delay
+  - start recording
+---
+
+**Initial delay (seconds)** is how long Keploy waits before an auto-replay starts. It gives the replayed app time to start up before the first test is sent.
+
+## Set it
+
+In **Start Recording**, step **Auto replay**, enter a number of seconds in **Initial delay**. It's **0** by default.
+
+<Screenshot src="/img/traffic-replay/console/record-auto-replay.webp" alt="The Auto replay step of Start Recording: Initial delay, Auto replay interval of 5 minutes, Mock noise detection and Advanced settings" width="560" />
+
+## When to raise it
+
+- **The app is slow to start,** such as a JVM app that warms up, or one that loads data at startup. Early tests then fail because nothing answers yet.
+- **The first tests of each round fail, and later ones pass.** That's the app still starting.
+
+## Keep the interval long enough
+
+Each auto-replay round has to fit in the [interval](/traffic-replay/auto-replay/interval/). The Console checks that the interval is at least the initial delay plus 5 seconds for each recorded pod. If it isn't, starting the recording fails with "Auto replay interval too short", and the minimum it needs.
+
+## Manual replays
+
+The **Replay** dialog has its own **Initial delay (seconds)**, 0 by default. From the CLI, `keploy cloud replay` takes `--delay`; see the [`keploy cloud` reference](/traffic-replay/cli-keploy-cloud/).

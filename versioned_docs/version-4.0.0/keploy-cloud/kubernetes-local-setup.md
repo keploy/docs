@@ -241,4 +241,4 @@ kube-system          coredns-7d764666f9-r82lr                          1/1     R
 - [Kubernetes Setup](/docs/keploy-cloud/kubernetes/) — full cluster setup including ingress and GitOps.
 - [Deploy Keploy with ArgoCD](/docs/keploy-cloud/gitops-argocd/) — deploy the k8s-proxy declaratively with ArgoCD.
 - [Deploy Keploy with Flux CD](/docs/keploy-cloud/gitops-flux/) — deploy the k8s-proxy declaratively with Flux.
-- [Install Keploy](/docs/server/installation/) — install Keploy and sign in.
+- [Install Keploy](/docs/server/install/) — install Keploy and sign in.

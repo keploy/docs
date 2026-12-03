@@ -45,7 +45,7 @@ You need:
   source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
   ```
 
-  For other ways to install it, see [Installation](/docs/server/installation/).
+  For other ways to install it, see [Installation](/docs/server/install/).
 
 ## Step 1: Create the sample app
 

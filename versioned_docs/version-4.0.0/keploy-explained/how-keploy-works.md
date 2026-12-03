@@ -1,8 +1,8 @@
 ---
 id: how-keploy-works
-title: How Keploy Works?
+title: How Keploy works
 sidebar_label: Architecture
-description: Keploy captures real user traffic at the network layer in Record mode (with eBPF on Linux, in user space on macOS and Windows) and replays it in production-like sandboxed environments in Test mode — enabling production behavior replay, dependency virtualization, and continuous validation with automatic regression detection.
+description: "How Keploy works: the CLI, the agent, eBPF and user-space hooks, the proxy and DNS server, the keploy folder, and what goes to Keploy's cloud."
 tags:
   - explanation
   - replay-test-case
@@ -20,56 +20,78 @@ keywords:
   - legacy application testing
 ---
 
-Keploy generates tests by capturing application traffic at the socket level — with eBPF hooks in the kernel on Linux, and in user space on macOS and Windows. In Record mode, it captures every incoming HTTP request and outgoing dependency call — database queries, API calls, message queue interactions — saving them as YAML test cases. In Test mode, it replays those requests in a sandboxed environment that closely mimics production, with all dependencies automatically virtualized and responses compared to detect regressions. This production behavior replay enables continuous validation, migration regression testing, and legacy application testing without code changes.
+import {ArchitectureDiagram, RecordToCIDiagram} from '@site/src/components/KeployDiagrams';
 
-## Keploy architecture
+Keploy captures your app's traffic at the socket level, with eBPF on Linux and in user space on macOS and Windows. `keploy record` saves each incoming request as a test case and each outgoing call (database queries, API calls, message queues) as a mock. `keploy test` replays the requests against your app, answers its outgoing calls from the mocks, and compares the responses to catch regressions. Your app's code doesn't change.
 
-### Goals
+:::tip Ready to try it?
 
-- **Automatic instrumentation:** No code changes required.
-- **Automatic traffic capture:** Both incoming and outgoing traffic is captured and manipulated.
-- **Readable and editable:** Tests and stubs are easy to understand and modify.
-- **TLS support:** Secure connections in HTTPS or databases are supported.
-- **Request matching:** Mocking responses during testing by matching requests.
+[Record and replay your app](/docs/server/install/) in about five minutes: install the CLI, record a few requests, and replay them as tests.
 
-## High-level architecture
+:::
 
-Keploy instruments applications without code changes. On Linux it does this with eBPF; macOS and Windows have no eBPF, so there Keploy hooks the application in user space instead, and the proxy and API server below work the same way. Key components include:
+## Components
 
-- **eBPF hooks loader**
-- **Network Proxy**
-- **API server**
+<ArchitectureDiagram />
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/oss/keploy-arch.webp" alt="Keploy Architecture" width="1920" height="1080" />
+| Component            | What it does                                                                                                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **keploy CLI**       | Runs `record`, `test` and `status`. Starts your app and the Keploy agent, reads and writes the `keploy/` folder, and compares responses.                                                                 |
+| **Keploy agent**     | A separate process the CLI starts and stops, controlled over a local HTTP port on 127.0.0.1. It loads the hooks and runs the proxy (port 16789) and a DNS server (port 26789).                           |
+| **Hooks**            | On Linux, eBPF programs in the kernel. On macOS, a shim library loaded into your app's process; on Windows, user-space hooks. They capture incoming requests and send outgoing connections to the proxy. |
+| **Proxy**            | A transparent proxy for your app's outgoing calls. When recording, it passes them to the real dependency and saves them as mocks. When testing, it answers them from the mocks.                          |
+| **`keploy/` folder** | Test cases (`tests/*.yaml`), mocks (`mocks.yaml`), reports (`reports/`) and settings (`keploy.yml` next to it).                                                                                          |
+| **Kubernetes**       | On a cluster, the `k8s-proxy` runs the agent as a DaemonSet or a sidecar. See [K8s Proxy](/docs/quickstart/k8s-proxy-overview/).                                                                         |
 
-### eBPF hooks loader
+### Hooks
 
-The eBPF hooks loader handles the Ingress and Egress Interceptor logic on Linux. On macOS and Windows, Keploy's user-space hooks fill the same role.
+- **Incoming:** capture each HTTP request your app receives and its response, and save them as a test case.
+- **Outgoing:** redirect TCP (and some UDP) connections to the proxy. Your app doesn't notice.
+- Keploy also takes over DNS resolution for your app while it runs, so a wrong host name in your app's config can fail in ways it wouldn't without Keploy.
 
-- **Ingress Interceptor:** Captures incoming HTTP calls and stores them in YAML format. It intercepts system calls related to incoming HTTP request connections.
-- **Egress Interceptor:** Forwards TCP and certain UDP connections to the proxy for interception. Applications are unaware of this transparent process.
+### Proxy
 
-### Network proxy
+The proxy detects each connection's protocol and uses the matching [integration package](https://github.com/keploy/keploy/tree/main/pkg/agent/proxy/integrations) to turn the bytes into readable YAML.
 
-The Network Proxy acts as a transparent proxy for recording or mocking outgoing network calls. It processes TCP streams, matching the protocol and using the appropriate [integration packages](https://github.com/keploy/keploy/tree/main/pkg/core/proxy/integrations).
+- **Unknown protocols:** recorded as base64 and matched approximately during replay. They usually don't replay as reliably as known ones.
+- **TLS:** for HTTPS and TLS database connections, Keploy places its own certificate between your app and the dependency. How it gets your app to trust it depends on the language and runtime. Apps that pin their own certificates need extra setup.
 
-- **Readability:** To maintain readability in tests and mocks, Keploy converts binary streams from TCP connections into well-structured YAMLs, covering outgoing calls like databases, caches, and API calls
-- **Support for Unknown Dependencies:** Keploy can handle unknown dependencies by recording binary data as base64 in YAML and using fuzzy matching to correlate incoming requests during testing and mocking.
-- **TLS Interception:** For TLS-based connections like HTTPS, Keploy intercepts traffic by inserting a fake certificate chain between the application and itself. The specific method varies with the language and runtime.
+## Record, step by step
 
-### API server
+1. `keploy record -c "<command>"` starts the agent, then starts your app with the hooks attached.
+2. A client sends a request. The hooks capture it; your app handles it and calls its dependencies through the proxy, which records each call.
+3. The response goes back to the client, and Keploy saves the request and response as a test case in `keploy/test-set-N/tests/`, with the calls in `mocks.yaml`.
+4. When you stop recording (Ctrl+C or `--record-timer`), Keploy replays the new test set once to find fields that change on every run, such as timestamps and IDs, and marks them as noise. On a passing run it uploads the mocks to the mock registry, pins their hash in the set's `config.yaml`, uploads the report and prints its link. Skip this replay with `--disableAutoReplay`.
 
-The API server handles start and stop commands and manages resources such as test cases and mocks.
+## Test, step by step
 
-## Example
+1. `keploy test -c "<command>"` starts the agent and your app, and waits `--delay` seconds (5 by default) or for `--health-url` to answer.
+2. Keploy sends each recorded request to your app.
+3. Your app's outgoing calls go to the proxy, which finds the matching mock and answers with the recorded response. No database or other service needs to run.
+4. Keploy compares your app's response with the recorded one, ignoring noise fields, and marks the test passed or failed.
+5. It prints a summary, writes a report to `keploy/reports/`, and ends with a NEXT block (`keploy status` prints it again).
 
-Consider an application server serving HTTP APIs for clients like web/mobile apps, postman, or curl, and depending on a database and another API.
+## From your machine to CI
 
-- **Record Mode:** Keploy hooks the application (with eBPF on Linux, in user space on macOS and Windows) to capture incoming HTTP traffic and redirect outgoing traffic to its proxy server. The proxy server captures packets asynchronously and saves them in YAML files.
-- **Test Mode:** Keploy reads the YAML files for test cases and stubs/mocks. It starts the application, sends recorded HTTP test cases, and mocks responses for outgoing calls. This ensures no side effects due to non-idempotency.
+<RecordToCIDiagram />
+
+## What stays on your machine
+
+Observed with CLI 3.9.31, signed in to a free account:
+
+| Data                        | Where it goes                                                                                                                                                                                      |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Test cases (`tests/*.yaml`) | Your project folder. You commit them.                                                                                                                                                              |
+| Mocks (`mocks.yaml`)        | Your project folder, ignored by git through `keploy/.gitignore`. After a passing replay, also uploaded to the Keploy mock registry, which is where CI downloads them from (with `KEPLOY_API_KEY`). |
+| Test reports                | `keploy/reports/` locally. The replay that `keploy record` runs when you stop it also uploads the report and prints a link to it on app.keploy.io.                                                 |
+| Usage counts                | Tests run and mocks used, sent to Keploy for your plan's usage.                                                                                                                                    |
+| Sign-in                     | Your session and API key are stored in `~/.keploy/`.                                                                                                                                               |
+| Install                     | The install script sends an install event: an installation ID, OS, architecture, Keploy version, whether it runs in CI, and in CI the repository name.                                             |
+
+For how Keploy stores and protects this data, see [Security](/docs/keploy-explained/keploy-security/) and [Privacy](/docs/keploy-explained/keploy-privacy/).
 
 ## Related
 
-- [What is Keploy?](/docs/keploy-explained/introduction/) — start-here overview.
-- [Why Keploy?](/docs/keploy-explained/why-keploy/) — the problems it solves.
-- [How Keploy Uses AI Models for Testing](/docs/keploy-explained/ai-models/) — the AI layer.
+- [Introduction](/docs/keploy-explained/introduction/): what Keploy Integration Testing records and replays.
+- [Why Keploy?](/docs/keploy-explained/why-keploy/): how it compares, and when it isn't a fit.
+- [How Keploy uses AI models](/docs/keploy-explained/ai-models/): the AI layer.

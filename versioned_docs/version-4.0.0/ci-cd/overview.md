@@ -1,0 +1,71 @@
+---
+id: overview
+title: Run Keploy in CI
+sidebar_label: Overview
+pagination_label: Run Keploy in CI
+pagination_prev: server/install
+description: What a CI pipeline needs to replay Keploy tests - the Keploy CLI, a service-account key in KEPLOY_API_KEY, and the committed keploy folder - with links to GitHub Actions, GitLab CI and Jenkins.
+tags:
+  - ci
+  - cd
+  - ci/cd
+keywords:
+  - keploy ci
+  - keploy test in ci
+  - KEPLOY_API_KEY
+  - service account key
+  - github actions
+  - gitlab ci
+  - jenkins
+---
+
+import ProductTier from '@site/src/components/ProductTier';
+import {RecordToCIDiagram} from '@site/src/components/KeployDiagrams';
+
+<ProductTier tiers="Free, Teams, Scale, Enterprise" />
+
+You record tests once on your machine, commit them, and CI replays them on every push or pull request with `keploy test`. This page covers what every pipeline needs. The provider pages show complete pipeline files.
+
+<RecordToCIDiagram />
+
+## How it works
+
+1. You record with `keploy record` and send requests to your app. When you stop, Keploy replays the new tests once to learn noisy fields.
+2. On a green run, Keploy uploads the mocks to the mock registry and writes their hash into the test set's `config.yaml`.
+3. You commit the tests, `config.yaml` and `keploy.yml`. The `mocks.yaml` files and `reports/` stay out of git (`keploy/.gitignore` lists them).
+4. CI runs `keploy test`. It signs in with `KEPLOY_API_KEY`, downloads each test set's mocks by hash, starts your app and replays the tests.
+
+## What CI needs
+
+- **The Keploy CLI**, installed in the job:
+
+  ```bash
+  source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
+  ```
+
+- **A Linux runner.** On Linux, `keploy test` uses eBPF and starts its agent with `sudo`, so the runner needs passwordless `sudo`. Do not start `keploy` itself with `sudo`. Container-based runners need a privileged container.
+- **`KEPLOY_API_KEY`**, stored as a CI secret. Use a service-account key: create one under **Settings > Service Accounts** in the Keploy dashboard, or with `keploy service-account key create`. Keploy refuses the older API key format. A personal access token (`kep_...`) also works, but it belongs to a person, so prefer a service-account key for pipelines.
+- **Your committed `keploy/` folder and `keploy.yml`**, checked out into the job.
+- **Your app's toolchain**, so the job can build and start the app.
+
+## The command
+
+In the folder that holds `keploy/`, run:
+
+```bash
+keploy test -c "<command that starts your app>" --delay 10
+```
+
+`--delay` is how many seconds Keploy waits for the app to start before it sends the first test. The command exits non-zero if any test fails, which fails the job.
+
+To generate a workflow, run `keploy ci setup`. GitHub Actions is supported directly (`--provider github_actions`); GitLab CI, Jenkins and other providers need `--experimental-provider`. `keploy ci doctor` checks a workflow's syntax, secrets and key expiry.
+
+## Set up your provider
+
+- [GitHub Actions](/docs/ci-cd/github/)
+- [GitLab CI](/docs/ci-cd/gitlab/)
+- [Jenkins](/docs/ci-cd/jenkins/)
+
+Each page also shows `keploy cloud replay`, which replays test sets recorded from Kubernetes by the [Keploy K8s proxy](/docs/quickstart/k8s-proxy-overview/).
+
+For pull request gating with Keploy branches and review of test-data changes on Kubernetes apps, see [CI for developers](/docs/developer/ci/).

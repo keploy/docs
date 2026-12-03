@@ -15,7 +15,7 @@ export default function StartKeploy() {
         boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
       }}
     >
-      <h3>🎬 Start Capturing Test Cases</h3>
+      <h3>Record and replay your app</h3>
 
       <Tabs>
         {/* Docker Tab */}

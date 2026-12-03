@@ -1,7 +1,9 @@
 ---
 id: gitops-argocd
 title: Deploy Keploy with ArgoCD
-sidebar_label: ArgoCD
+sidebar_label: Argo CD
+displayed_sidebar: trafficReplay
+sidebar_parent: /traffic-replay/connect-cluster/
 description: "Deploy Keploy k8s-proxy with ArgoCD GitOps on Kubernetes — Helm chart setup with Contour ingress controller."
 tags:
   - explanation
@@ -326,4 +328,4 @@ Your existing application code, manifests, and ArgoCD Applications remain **comp
 - [Deploy Keploy with Flux CD](/docs/keploy-cloud/gitops-flux/) — the same deployment with Flux GitOps.
 - [Kubernetes Setup](/docs/keploy-cloud/kubernetes/) — prerequisite cluster and k8s-proxy setup.
 - [Kubernetes Local Setup (Kind)](/docs/keploy-cloud/kubernetes-local-setup/) — spin up a local Kind cluster.
-- [Install Keploy](/docs/server/installation/) — install Keploy and sign in.
+- [Install Keploy](/docs/server/install/) — install Keploy and sign in.

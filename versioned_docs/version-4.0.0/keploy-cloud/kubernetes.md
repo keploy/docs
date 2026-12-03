@@ -1,7 +1,7 @@
 ---
 id: kubernetes
 title: Kubernetes Setup
-sidebar_label: Kubernetes
+sidebar_label: Try it on a local Kind cluster
 description: "Set up Keploy on Kubernetes — create a Kind cluster and connect it to Keploy for live traffic recording and replay."
 tags:
   - explanation
@@ -27,6 +27,7 @@ keywords:
 ---
 
 import ProductTier from '@site/src/components/ProductTier';
+import {KubernetesDiagram} from '@site/src/components/KeployDiagrams';
 
 <ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
 
@@ -36,15 +37,29 @@ This guide walks you through creating a local **Kind** Kubernetes cluster and co
 This guide covers a **local Kind cluster**. To connect a hosted cluster (through the Keploy tunnel or an ingress URL), see [Set up](/docs/developer/setup/).
 :::
 
+:::tip Faster: let the CLI do it
+
+With the [Keploy CLI](/docs/server/install/) installed and your `kubectl` context pointing at the cluster, one command sets up Keploy on the cluster and records a service:
+
+```bash
+keploy k8s setup
+```
+
+It's also the command to hand an AI coding agent. Related commands: `keploy k8s connect --context kind-<name>`, `keploy k8s apps` (deployments Keploy can record), `keploy k8s status` (where the cluster stands and what to do next). Follow the manual steps below when you need to choose Helm values yourself.
+
+:::
+
 ## How Keploy works on Kubernetes
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/k8s-arch.webp" alt="How Keploy works on Kubernetes architecture overview" width="1536" height="1024" style={{maxWidth:'100%',height:'auto'}} />
+<KubernetesDiagram />
+
+The `k8s-proxy` in the `keploy` namespace records and replays your deployments. It captures traffic in one of two modes: a per-node DaemonSet agent (what `keploy k8s connect` installs by default) or a sidecar injected into each pod (the Helm chart's default, `daemonset.enabled=false`). See [K8s Proxy](/docs/quickstart/k8s-proxy-overview/) for when to pick each.
 
 ---
 
 ## Prerequisites
 
-Ensure you have the following before you begin:
+Before you begin, you need:
 
 1. **Keploy account on the Enterprise plan** (with an access key)
 2. **kubectl** configured to access your Kubernetes cluster
@@ -222,8 +237,9 @@ Common fixes:
 
 - **If you're running Kind inside Docker on the VM**, ensure your Kind config includes the `extraPortMappings` and that `hostPort: 30080` is mapped correctly (as shown in this document).
 
-> [!TIP]
-> If the VM's IP changes or you want the command to fail fast, add `-o ExitOnForwardFailure=yes`.
+:::tip
+If the VM's IP changes or you want the command to fail fast, add `-o ExitOnForwardFailure=yes`.
+:::
 
 ---
 
@@ -240,11 +256,11 @@ You should see Keploy components in the `keploy` namespace, similar to:
 ```text
 NAMESPACE            NAME                                              READY   STATUS    RESTARTS   AGE
 keploy               k8s-proxy-65f4d8fd9-cmbmn                         1/1     Running   0          72s
-keploy               k8s-proxy-minio-74849875b7-4w76s                  1/1     Running   0          72s
-keploy               k8s-proxy-mongodb-6548798d96-2llzt                1/1     Running   0          72s
 kube-system          coredns-7d764666f9-r82lr                          1/1     Running   0          8m7s
 ...
 ```
+
+With the default `selfHosted=false`, the `keploy` namespace runs one `k8s-proxy` pod. With `selfHosted=true`, the chart also runs MongoDB in the cluster.
 
 ---
 
@@ -260,6 +276,21 @@ kube-system          coredns-7d764666f9-r82lr                          1/1     R
 
 ---
 
+## Upgrade or uninstall
+
+To upgrade, run the same `helm upgrade --install` command with a newer `--version`, and pass all your `--set` values again: Helm doesn't keep them from the last install unless you add `--reuse-values`.
+
+To remove Keploy from the cluster:
+
+```bash
+helm uninstall k8s-proxy --namespace keploy
+kubectl delete namespace keploy
+```
+
+Then delete the cluster's entry on the [Clusters page](https://app.keploy.io/clusters). To delete the local Kind cluster itself: `kind delete cluster`.
+
+---
+
 ## GitOps Deployment
 
 If you use a GitOps tool to manage your Kubernetes cluster, you can deploy Keploy's `k8s-proxy` declaratively instead of using `helm upgrade` manually. The sections below cover **ArgoCD** and **Flux CD**. In their manifests, replace `<CHART_VERSION>` with the version that `helm show chart oci://docker.io/keploy/k8s-proxy-chart | grep '^version:'` prints.
@@ -267,6 +298,7 @@ If you use a GitOps tool to manage your Kubernetes cluster, you can deploy Keplo
 The GitOps examples use a Kubernetes Secret for the access key. Create it before proceeding:
 
 ```bash
+kubectl create namespace keploy --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n keploy create secret generic keploy-credentials \
   --from-literal=access-key="<YOUR_ACCESS_KEY>"
 ```
@@ -306,8 +338,9 @@ kubectl patch svc envoy -n projectcontour --type='json' -p='[
 
 This puts the **HTTPS listener on NodePort 30080** (mapped to the host) and the HTTP listener on 30081.
 
-> [!TIP]
-> For cloud clusters (EKS/GKE/AKS), skip this patch. The default LoadBalancer type works—your cloud provider assigns an external IP automatically.
+:::tip
+For cloud clusters (EKS/GKE/AKS), skip this patch. The default LoadBalancer type works: your cloud provider assigns an external IP automatically.
+:::
 
 ### Verify Contour
 
@@ -423,8 +456,6 @@ spec:
           type: ClusterIP
 
         mongodb:
-          enabled: false
-        minio:
           enabled: false
   destination:
     server: https://kubernetes.default.svc
@@ -583,8 +614,6 @@ spec:
 
     mongodb:
       enabled: false
-    minio:
-      enabled: false
 ```
 
 Replace:
@@ -664,5 +693,5 @@ curl -sk https://<YOUR_INGRESS_HOST>:30080/healthz
 ## Related
 
 - [Kubernetes Local Setup (Kind)](/docs/keploy-cloud/kubernetes-local-setup/) — spin up a local Kind cluster.
-- [Install Keploy](/docs/server/installation/) — install Keploy and sign in.
+- [Install Keploy](/docs/server/install/) — install Keploy and sign in.
 - [Deploy Keploy with ArgoCD](/docs/keploy-cloud/gitops-argocd/) — GitOps deployment on the cluster.

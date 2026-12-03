@@ -4,7 +4,7 @@ export const KeployCloud = () => {
   return (
     <section
       id="support"
-      className="my-10 w-full border-y border-white/10 py-4"
+      className="my-10 w-full border-y border-black/10 py-4 dark:border-white/10"
     >
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-3 text-sm text-gray-400">
         <span className="opacity-70">Need help?</span>

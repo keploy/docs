@@ -50,13 +50,15 @@ Keploy runs on Macs with **Apple silicon** (arm64). **Keploy doesn't support Int
 
    :::tip Using VS Code?
 
-   The [Keploy VS Code extension](/docs/running-keploy/utg-vscode-extension/) downloads this same CLI into this same folder, `~/.keploy/bin`, by itself, so you can skip this step. Installed either way, the extension, your terminals and your coding agent run one `keploy`.
+   The [Keploy VS Code extension](/docs/universal-mocker/vscode/) downloads this same CLI into this same folder, `~/.keploy/bin`, by itself, so you can skip this step. Installed either way, the extension, your terminals and your coding agent run one `keploy`.
 
    :::
 
    ```bash
    source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
    ```
+
+   **Prerequisites:** `curl`, `/usr/bin/gzip`, and `/usr/bin/shasum` (all built into macOS on Apple Silicon; Homebrew also unpacks `.gz` natively, and `keploy update` requires no external tools).
 
 2. **Record your app** — pass the command that starts it, exactly as you run it yourself:
 
@@ -137,7 +139,7 @@ Keploy runs on Macs with **Apple silicon** (arm64). **Keploy doesn't support Int
 
 ## What's Next?
 
-### 🎬 [Start Capturing Test Cases](/docs/server/installation/)
+### 🎬 [Start Capturing Test Cases](/docs/server/install/)
 
 Begin recording your API calls and automatically generate test cases with Keploy.
 
@@ -165,6 +167,8 @@ With this option your application and Keploy's agent run in containers, but the 
    ```bash
    source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
    ```
+
+   **Prerequisites:** `curl`, `/usr/bin/gzip`, and `/usr/bin/shasum` (all built into macOS on Apple Silicon; Homebrew also unpacks `.gz` natively, and `keploy update` requires no external tools).
 
 4. **Verify the installation**
 

@@ -25,15 +25,16 @@ off, and the tests still pass.
 
 You don't write any mock code, and the tests don't change.
 
-Every output on this page comes from a real run of Keploy 3.9.4 on Linux. Some
-log lines are left out (`…`), long ones are trimmed, and timestamps are removed.
+Every output on this page comes from a real run of Keploy 3.9.4 on Linux, and
+was checked again with Keploy 3.9.34 on macOS. Some log lines are left out
+(`…`), long ones are trimmed, and timestamps are removed.
 
 ## Before you begin
 
 You need:
 
-- Linux. Keploy's agent runs as root, so Keploy may ask for your `sudo`
-  password.
+- Linux, or macOS 13 or later. On Linux, Keploy's agent runs as root, so Keploy
+  may ask for your `sudo` password. On macOS it needs no `sudo`.
 - [Go](https://go.dev/dl/) 1.21 or newer.
 - [Docker](https://docs.docker.com/get-docker/), to run PostgreSQL.
 - Keploy. To install it, run:
@@ -42,7 +43,7 @@ You need:
   source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
   ```
 
-  For other ways to install it, see [Installation](/docs/server/installation/).
+  For other ways to install it, see [Installation](/docs/server/install/).
 
 ## Step 1: Create the sample package
 
@@ -578,6 +579,6 @@ Delete the `orders` folder when you no longer need it.
   [share recordings with your team](../mock-your-tests.md#proven-team).
   With a Keploy account, recordings live in Keploy Cloud, and the repository
   keeps only `keploy.yml` and `keploy.lock`.
-- [Use the VS Code extension](/docs/running-keploy/utg-vscode-extension/) to
+- [Use the VS Code extension](/docs/universal-mocker/vscode/) to
   record and replay from your editor.
 - [Learn every option of `keploy mock`](../mock-your-tests.md).
