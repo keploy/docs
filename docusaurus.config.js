@@ -537,9 +537,9 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
         // the ad -> site -> docs -> signup journey sits in one property. The
         // plugin loads gtag.js once (for the first ID) and runs one
         // gtag('config') per ID, so each property gets the plugin's page_view
-        // once per load and once per SPA route change. Both web streams also
-        // have "page changes based on browser history events" on, which adds
-        // a second SPA page_view; turn that off in GA4 admin, not here.
+        // once per load and once per SPA route change. "Page changes based on
+        // browser history events" is off on both web streams so GA4 doesn't
+        // send a second SPA page_view; keep it off.
         gtag: {
           trackingID: ["G-LLS95VWZPC", "G-TLL6DW2H6N"],
           // Optional fields.
