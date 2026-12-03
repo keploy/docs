@@ -647,10 +647,15 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
     ],
   ],
 
-  clientModules: [require.resolve("./src/metaPixelRouteTracker.js")],
+  clientModules: [
+    require.resolve("./src/metaPixelRouteTracker.js"),
+    require.resolve("./src/ctaClickTracker.js"),
+  ],
   scripts: [
     // Analytics loading (see src/metaPixelRouteTracker.js for the full strategy):
-    //   - GA          -> eager via the gtag preset (auto SPA tracking)
+    //   - GA          -> eager via the gtag preset (auto SPA tracking), sent to
+    //                    the docs and keploy.io properties; CTA click events
+    //                    from src/ctaClickTracker.js
     //   - Meta Pixel  -> eager via the inline snippet in headTags; SPA re-fire
     //                    from the client module
     //   - LinkedIn Insight Tag -> eager via the inline snippet in headTags

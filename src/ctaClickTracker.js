@@ -1,0 +1,55 @@
+// GA4 funnel events for docs visitors, with the same names and params as
+// keploy.io, so a docs click lands in the same journey:
+//   - signin_click:    a sign-in link into the app (returning users)
+//   - signup_click:    any other link into the app (app.keploy.io)
+//   - book_call_click: any link to the demo booking calendar
+//
+// One delegated capture-phase listener covers every link, including ones in
+// markdown. It only reads the click (no preventDefault) and swallows its own
+// errors, so it never blocks navigation. gtag only exists on production builds
+// (plugin-google-gtag), so this is a no-op in dev.
+//
+// Optional markup hooks on (or around) a link:
+//   - data-cta="signin"         marks a sign-in link (existing account)
+//   - data-cta="none"           opts a link out of tracking
+//   - data-cta-placement="..."  stable placement ID sent as cta_placement
+import {classifyCta, ctaText, getCtaClickParams} from "./ctaClickClassify";
+
+function onClick(e) {
+  try {
+    // auxclick fires for non-primary buttons; only middle-click (opens a new
+    // tab) is relevant.
+    if (e.type === "auxclick" && e.button !== 1) return;
+    if (typeof window.gtag !== "function") return;
+    const link = e.target?.closest?.("a[href]");
+    if (!link) return;
+    const text = ctaText(link.getAttribute("aria-label") || link.textContent);
+    const event = classifyCta({
+      href: link.href,
+      text: text ?? "",
+      marker: link.closest("[data-cta]")?.getAttribute("data-cta"),
+    });
+    if (!event) return;
+
+    const placement =
+      link
+        .closest("[data-cta-placement]")
+        ?.getAttribute("data-cta-placement") ?? undefined;
+    window.gtag("event", event, {
+      link_url: link.href,
+      ...getCtaClickParams({
+        text,
+        placement,
+        pathname: window.location.pathname,
+        search: window.location.search,
+      }),
+    });
+  } catch {
+    // Analytics must never break a click.
+  }
+}
+
+if (typeof document !== "undefined") {
+  document.addEventListener("click", onClick, true);
+  document.addEventListener("auxclick", onClick, true);
+}
