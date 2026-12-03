@@ -61,16 +61,29 @@ capture and admission preload are enabled in your Helm release:
 helm upgrade <release> keploy/k8s-proxy -n <keploy-namespace> \
   --reuse-values \
   --set daemonset.jvmAgent.enabled=true \
+  --set daemonset.jvmAgent.preload=auto \
   --set daemonset.scheduling.webhook.install=true
 ```
 
 Check the following cluster settings that can prevent injection or delivery:
 
-1. **Admission preload disabled:** admission injection stays off when
-   `daemonset.namespaced=true`, `rbac.create=false`, `recording.readOnly=true`,
-   `daemonset.scheduling.webhook.install=false`, or
-   `daemonset.jvmAgent.enabled=false`, or if `KEPLOY_DS_JVM_PRELOAD=false` is
-   set on the `k8s-proxy` control-plane Deployment.
+1. **Admission preload disabled:** admission preload is controlled by
+   `daemonset.jvmAgent.preload` (`auto`, `on`, or `off`; default `auto`,
+   `k8s-proxy` `v3.8.33+`). It is off when `daemonset.jvmAgent.preload=off`, or,
+   under the default `preload: auto`, when `daemonset.namespaced=true`,
+   `rbac.create=false`, `recording.readOnly=true`,
+   `daemonset.jvmAgent.enabled=false`, or the chart neither installs the
+   admission webhook (`daemonset.scheduling.webhook.install=false`) nor knows an
+   external one exists (`daemonset.scheduling.enabled=true`), or if
+   `KEPLOY_DS_JVM_PRELOAD=false` is set on the `k8s-proxy` control-plane
+   Deployment. Namespace-scoped (`daemonset.namespaced=true`) or
+   external-webhook (`daemonset.scheduling.webhook.install=false`) installs can
+   opt in with `--set daemonset.jvmAgent.preload=on` (note: `preload=on` fails
+   at render time if `recording.readOnly=true`,
+   `daemonset.jvmAgent.enabled=false`, `daemonset.namespaced=true` while
+   `daemonset.scheduling.webhook.install=true`, or
+   `daemonset.scheduling.webhook.install=false` without external webhook
+   certificates or `daemonset.scheduling.webhook.caFromControlPlane=true`).
 2. **Per-pod opt-out annotation:** remove `keploy.io/jsse-inject: "false"` from
    any pod template whose Java HTTPS traffic you want recorded.
 3. **Loopback port conflict:** by default (`daemonset.jvmAgent.podListener.enabled: true`),
@@ -131,8 +144,8 @@ kubectl exec -n <app-namespace> <pod-name> -- sh -c '
 ```
 
 You should see `-javaagent:...keploy-jsse-agent.jar` in `_JAVA_OPTIONS`
-(admission injection) or `JAVA_TOOL_OPTIONS` (node preload), with
-`keploy-jsse-agent.jar` present in `/keploy-jsse/` or `/keploy/`.
+(admission injection) or `JAVA_TOOL_OPTIONS` (node preload or Sidecar mode),
+with `keploy-jsse-agent.jar` present in `/keploy-jsse/` or `/keploy/`.
 
 ### 2. Check the DaemonSet agent logs
 
