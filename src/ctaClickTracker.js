@@ -27,15 +27,14 @@ function onClick(e) {
     const text = ctaText(link.getAttribute("aria-label") || link.textContent);
     const event = classifyCta({
       href: link.href,
-      text: text ?? "",
+      text,
       marker: link.closest("[data-cta]")?.getAttribute("data-cta"),
     });
     if (!event) return;
 
-    const placement =
-      link
-        .closest("[data-cta-placement]")
-        ?.getAttribute("data-cta-placement") ?? undefined;
+    const placement = link
+      .closest("[data-cta-placement]")
+      ?.getAttribute("data-cta-placement");
     window.gtag("event", event, {
       link_url: link.href,
       ...getCtaClickParams({
