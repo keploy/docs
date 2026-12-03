@@ -1,0 +1,56 @@
+// Pure helpers for the GA4 funnel CTA events (signin_click, signup_click,
+// book_call_click). Mirrors the keploy.io tracker (landing repo:
+// components/layout/CtaClickTracker.tsx and getCtaClickParams in lib/track.ts)
+// so docs clicks join the same funnel. No DOM access, so it runs under plain
+// node too. Wired up by src/ctaClickTracker.js.
+
+// Every app.keploy.io link counts as signup_click unless marked
+// data-cta="signin" (existing account) or data-cta="none" (informational).
+export const APP_HOST = "app.keploy.io";
+// Only the demo booking calendar; other calendars are excluded.
+export const BOOKING_LINK = "https://calendar.app.google/cXVaj6hbMUjvmrnt9";
+const BOOKING_HOST_PATH = BOOKING_LINK.replace(/^https?:\/\//, "");
+// Fallback for sign-in links that lack data-cta="signin".
+const SIGNIN_TEXT = /^(sign|log)\s?in$/i;
+export const MAX_TEXT = 60;
+
+// href must be absolute (an anchor's resolved .href). marker is the nearest
+// data-cta value, if any.
+export function classifyCta({href, text = "", marker}) {
+  let url;
+  try {
+    url = new URL(href);
+  } catch {
+    return null;
+  }
+  if (marker === "none") return null;
+  if (url.hostname === APP_HOST) {
+    return marker === "signin" || SIGNIN_TEXT.test(text)
+      ? "signin_click"
+      : "signup_click";
+  }
+  if (`${url.hostname}${url.pathname}`.startsWith(BOOKING_HOST_PATH)) {
+    return "book_call_click";
+  }
+  return null;
+}
+
+// Visible label of the CTA (aria-label wins over text content). Long text (a
+// link wrapping a whole card) is dropped rather than sent as a
+// high-cardinality junk value.
+export function ctaText(label) {
+  const text = (label || "").replace(/\s+/g, " ").trim();
+  return text && text.length <= MAX_TEXT ? text : undefined;
+}
+
+// Shared params for the funnel CTA events. cta_text and cta_placement are sent
+// only when known; ref is the internal placement param on the current URL.
+export function getCtaClickParams({text, placement, pathname, search}) {
+  const ref = new URLSearchParams(search || "").get("ref") || "";
+  return {
+    ...(text ? {cta_text: text} : {}),
+    ...(placement ? {cta_placement: placement} : {}),
+    page_path: pathname,
+    ...(ref ? {ref} : {}),
+  };
+}
