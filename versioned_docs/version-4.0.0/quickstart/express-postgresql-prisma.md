@@ -30,7 +30,7 @@ visible={false}
 steps={[
 {
 name: "Install Keploy",
-text: "Install the Keploy CLI with the install script from https://keploy.io/install.sh (on Windows x86-64, keploy.exe from PowerShell: https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). Run the app locally on Linux/WSL; on macOS, or on Windows without WSL, use the Docker Compose steps, since natively there Keploy captures PostgreSQL calls only as raw bytes that usually don't replay.",
+text: "Install the Keploy CLI with the install script from https://keploy.io/install.sh (on Windows x86-64, keploy.exe from PowerShell: https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). Run the app locally on Linux/WSL; on macOS, or on Windows without WSL, use the Docker Compose steps.",
 },
 {
 name: "Clone the sample app",
@@ -61,7 +61,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 A sample Task Management application and see how seamlessly Keploy integrates with Express, PostgreSQL and Prisma ORM. Buckle up, it's gonna be a fun ride!
 
-This section runs on Linux or WSL. On macOS, or on Windows without WSL, use the [Docker Compose steps](#running-app-using-docker-compose-) instead — natively there, Keploy captures PostgreSQL calls only as raw bytes, which usually don't replay.
+This section runs on Linux or WSL. On macOS, or on Windows without WSL, use the [Docker Compose steps](#running-app-using-docker-compose-) instead.
 
 <InstallReminder />
 
