@@ -2,15 +2,13 @@ import React from "react";
 import Head from "@docusaurus/Head";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import {HOME_PRODUCTS} from "./DocsHome";
-import {
-  organizationRef,
-  websiteRef,
-  breadcrumbList,
-} from "../schema/siteEntities";
+import {organizationRef, websiteRef} from "../schema/siteEntities";
 
 // JSON-LD for the docs home (/docs/), moved here from src/pages/index.js when
 // the home became the "Overview" doc so it renders with the docs sidebar.
 // CollectionPage, not Article: the page is an index of the docs.
+// No BreadcrumbList here: the docs theme already emits one for the page, and
+// a second one disagreed with it on the trailing slash.
 export default function DocsHomeSchema({title, description}) {
   const {siteConfig = {}} = useDocusaurusContext();
   const abs = (url) => {
@@ -20,7 +18,6 @@ export default function DocsHomeSchema({title, description}) {
     return `${base}${url.startsWith("/") ? url : `/${url}`}`;
   };
   const docsUrl = abs(siteConfig.baseUrl);
-  const breadcrumbSchema = breadcrumbList();
   const collectionPageSchema = docsUrl
     ? {
         "@context": "https://schema.org",
@@ -46,11 +43,6 @@ export default function DocsHomeSchema({title, description}) {
     : null;
   return (
     <Head>
-      {breadcrumbSchema && (
-        <script type="application/ld+json">
-          {JSON.stringify(breadcrumbSchema)}
-        </script>
-      )}
       {collectionPageSchema && (
         <script type="application/ld+json">
           {JSON.stringify(collectionPageSchema)}

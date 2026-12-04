@@ -40,8 +40,8 @@ Leave a field blank to use its default.
 
 | Setting                     | Default                | What it does                                                                                                         |
 | --------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **API timeout (seconds)**   | 30                     | How long the replay waits for the app to answer each test                                                            |
-| **Initial delay (seconds)** | 0                      | How long it waits before the first test, for the app to start                                                        |
+| **API timeout (seconds)**   | 10                     | How long the replay waits for the app to answer each test. The empty field hints at 30, but a blank field uses 10    |
+| **Initial delay (seconds)** | 10                     | How long it waits before the first test, for the app to start. The field shows 0, and 0 means 10 seconds             |
 | **Mongo password**          | Blank                  | Supply it when you use your own Mongo instance                                                                       |
 | **Debug Logs**              | Off                    | Runs the agent with `--debug` for this replay                                                                        |
 | **Strict mock noise**       | Off                    | Fails the replay on request-body fields that drift and aren't already learned noise                                  |

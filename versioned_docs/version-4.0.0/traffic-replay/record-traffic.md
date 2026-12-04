@@ -47,8 +47,6 @@ It skips system namespaces such as `kube-system` and `keploy`, and prints the `r
 
 Open **Clusters**, then your cluster. On the **Deployments** tab, click **Record** next to the deployment.
 
-<Screenshot src="/img/traffic-replay/console/cluster-deployments.webp" alt="A cluster's Deployments tab in the Keploy Console, with Record and Replay buttons on each deployment" />
-
 </Console>
 
 Start with a service that gets steady traffic and has real dependencies, such as a database or another service. Those calls become the mocks.
@@ -57,7 +55,7 @@ Start with a service that gets steady traffic and has real dependencies, such as
 
 <CLI>
 
-The CLI has no flags for these. It records with Keploy's defaults until you stop it. To set them, start the recording from the Console.
+The CLI has no flags for these. It records **every pod** of the deployment, including pods an autoscaler adds later, until you stop it. So every replica restarts when the recording starts. The Console records 1 pod by default. To record fewer pods, or to set an auto-stop, start the recording from the Console.
 
 </CLI>
 
@@ -79,7 +77,7 @@ The **Pods** step of **Start Recording**:
 
 <CLI>
 
-A CLI recording uses Keploy's defaults for filters, deduplication and auto-replay. Two flags cover the rest:
+A CLI recording starts from the record settings saved with the deployment, the ones last set in the Console. When nothing is saved, it turns static deduplication on and leaves everything else at its default. Two flags cover the rest:
 
 - `--container <name>` picks your app's container in a pod with several. In DaemonSet mode Keploy won't guess.
 - `--low-latency` turns on [Low Latency Mode](/traffic-replay/record-traffic/record-config/#low-latency-mode).

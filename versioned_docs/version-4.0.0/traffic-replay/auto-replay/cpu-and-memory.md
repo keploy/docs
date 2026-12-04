@@ -37,7 +37,7 @@ Switch **Override** off to go back to the recording's values.
 | ---------- | ----------------------------------------------------------------------- | -------------------------------------- |
 | What it is | Keploy's agent, while it records                                        | The pod that replays the tests         |
 | Set in     | **Record config**, **Advanced settings**                                | **Auto replay**, **Advanced settings** |
-| Defaults   | 600 MB memory, 1 core                                                   | Same as the recording                  |
+| Defaults   | 512 MiB memory request, 1 GiB limit, 1 core                             | Same as the recording                  |
 | Page       | [Agent CPU and memory](/traffic-replay/record-traffic/agent-resources/) | This page                              |
 
 **Unrestricted Mode**, in Record config, applies to recording only. Auto-replay still uses limits.

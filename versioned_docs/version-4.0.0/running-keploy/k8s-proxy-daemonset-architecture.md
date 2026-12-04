@@ -25,7 +25,7 @@ import {KubernetesDiagram} from '@site/src/components/KeployDiagrams';
 
 <ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
 
-This page explains where auto-replay runs after a recording ends, and how to set each environment up. For how Keploy captures traffic, see [DaemonSet vs sidecar](/docs/traffic-replay/connect-cluster/capture-mode/). For install steps, see the [K8s Proxy quickstart](/docs/quickstart/k8s-proxy/). Values below are for `k8s-proxy-chart` 3.8.31; run `keploy k8s values` to see the settings you can change on your cluster.
+This page explains where auto-replay runs after a recording ends, and how to set each environment up. For how Keploy captures traffic, see [DaemonSet vs sidecar](/docs/traffic-replay/connect-cluster/capture-mode/). For install steps, see the [K8s Proxy quickstart](/docs/quickstart/k8s-proxy/). Values below are for `k8s-proxy-chart` 3.8.36; run `keploy k8s values` to see the settings you can change on your cluster.
 
 <KubernetesDiagram />
 
@@ -33,11 +33,11 @@ This page explains where auto-replay runs after a recording ends, and how to set
 
 When a recording ends (its cooldown window expires or `/record/stop` is called), the proxy auto-replays the new test sets. `autoReplay.mode` sets where that replay runs:
 
-| `autoReplay.mode` | Replay runs on                          | Pick it when                                                                                   |
-| ----------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `cluster`         | A second Kubernetes cluster you provide | The source cluster must get no replay writes. This is the binary default when `mode` is empty. |
-| `runner`          | A Docker host outside the cluster       | You do not want replay pods scheduled in Kubernetes at all.                                    |
-| `crd`             | The source cluster                      | Legacy in-cluster path, kept for backwards compatibility.                                      |
+| `autoReplay.mode` | Replay runs on                          | Pick it when                                                                                                                 |
+| ----------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `cluster`         | A second Kubernetes cluster you provide | The source cluster must get no replay writes. This is the binary default when `mode` is empty.                               |
+| `runner`          | A Docker host outside the cluster       | You do not want replay pods scheduled in Kubernetes at all. **Not available yet**, see [Mode A](#mode-a-runner-docker-host). |
+| `crd`             | The source cluster                      | Legacy in-cluster path, kept for backwards compatibility.                                                                    |
 
 Two rules to know:
 
@@ -46,7 +46,13 @@ Two rules to know:
 
 The mode applies to the whole proxy. To change it, run `helm upgrade` with the new value.
 
+The default replay-start delay is **10 seconds** in every mode. This gives the replayed application time to bind its port before the replayer fires the first test case. Callers can override it via `auto_replay_config.delay` in the `/record/start` body; a value of 0 is read as 10.
+
 ### Mode A: `runner` (Docker host)
+
+:::caution Not available yet
+The `keploy-replay-runner` binary isn't published for download yet, so you can't set this mode up today. Use `cluster` mode, or the default in-cluster replay. This section describes how the mode works, for when the runner ships. The runner will also need a route to the proxy's ingress URL: the Keploy tunnel doesn't carry `/replay-jobs`.
+:::
 
 ```
 [/record/stop]
@@ -176,7 +182,7 @@ Use it in production when the source cluster must stay untouched. The cost is a 
 
 ## Pick a combination
 
-[Capture mode](/docs/traffic-replay/connect-cluster/capture-mode/) and replay environment are independent. Any combination works:
+[Capture mode](/docs/traffic-replay/connect-cluster/capture-mode/) and replay environment are independent. Any combination works. The `runner` rows apply once the runner is available:
 
 | You want                                                                      | Capture mode | Replay environment |
 | ----------------------------------------------------------------------------- | ------------ | ------------------ |

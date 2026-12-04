@@ -46,6 +46,14 @@ Additive response schema change detected. Passing testcase by default because on
 - `STATUS_CODE_CHANGED`: the HTTP status code differs from the recorded one.
 - `HEADER_CHANGED`: one or more headers differ.
 
+A test can also fail before the responses are compared. These categories say why:
+
+- `APP_CONNECTION_ERROR`: the replay could not connect to the app.
+- `APP_TIMEOUT`: the app did not answer in time.
+- `DEPENDENCY_MISSING`: a dependency call recorded for the test was not made during the replay.
+- `CALL_UNMATCHED`: the app made an outgoing call that no recorded mock answered.
+- `INTERNAL_FAILURE`: Keploy could not compare the responses.
+
 ## How Keploy assigns risk
 
 1. **Find the failure:** Keploy runs the tests as usual. When a response does not match, it analyzes the difference.

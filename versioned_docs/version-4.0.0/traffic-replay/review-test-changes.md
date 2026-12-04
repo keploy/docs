@@ -96,15 +96,11 @@ keploy cloud review approve --app shop.orders --branch <branch> --head <seq>
 
 **Branch reviews** lists, under **To review**, the branches waiting on you, each with its pull request, its developer and where your review stands. **Branches** lists every Keploy branch of the app.
 
-<Screenshot src="/img/traffic-replay/console/branch-reviews.webp" alt="The Branch reviews page: branches waiting on your review, each linked to its pull request, with the developer and a Review pending status" />
-
 Open a branch to review it:
 
 - **Conversation** shows its commits and review requests, what it's waiting on (a reviewer, a rebase onto main, uncommitted changes), the pull request it belongs to, and the reviewers.
 - **View changes**, at the top, shows what the branch changes against main. **Commits** lists its commits, each with how many tests it changes.
 - **Approve** approves the branch's current head. A reviewer can also request changes or leave a comment, and an author can re-request review or **Rebase on main**.
-
-<Screenshot src="/img/traffic-replay/console/branch-review.webp" alt="A Keploy branch in the Console: review requested, linked to pull request #34, waiting on the reviewer, no conflicts with main, all changes committed, and the Approve button" />
 
 Normally you don't merge from this page: the branch merges into main's tests when its pull request merges and your pipeline's Keploy step runs on main. The panel on the right, **How merging works here**, says the same. The page's merge action is for when CI won't do it.
 

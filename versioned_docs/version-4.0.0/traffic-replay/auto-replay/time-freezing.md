@@ -18,11 +18,13 @@ Leave it on. With it off, a replay uses the real clock, so tests can fail on dat
 ## When it's on
 
 - **Recordings and replays you start in the Console:** the **Freeze time** switch, on by default.
+- **Recordings you start with `keploy k8s record start`:** their auto-replay uses the **Freeze time** setting saved with the deployment, and freezes time when nothing is saved.
+- **In-cluster replays you start with `keploy cloud replay --trigger`:** they run on the deployment's saved auto-replay settings, so the same switch applies.
 - **`keploy cloud replay`** in CI or on your machine.
 
 ## Runs that use the real clock
 
-- Recordings started with `keploy k8s record start`, and in-cluster replays started with `keploy cloud replay --trigger`.
+- Any run after you switch **Freeze time** off for the deployment.
 - For a Go app whose pod spec sets no `command:` (it starts from the image's `ENTRYPOINT`): in-cluster replays (auto-replay or the Console's **Replay**) after k8s-proxy has restarted or been upgraded since the deployment was last recorded, until you record it again.
 - Go apps in the cluster, if you override the agent image with an untagged image or one older than 3.7.22.
 

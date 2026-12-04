@@ -24,7 +24,7 @@ keploy cloud status                                # a pull request's run, branc
 
 **Recording shows no tests.** Make sure the deployment is getting traffic while the recording runs, and that [recording filters](/running-keploy/recording-filters/) don't exclude it. If the app reads or writes through paths eBPF can't see, see [Fix "could not record an app's bytes"](/running-keploy/capture-loss/).
 
-**A test fails in auto-replay every time.** It's marked as failed and left out of pull-request runs. Common causes are a call to a dependency that wasn't captured, and clock-dependent responses when time isn't frozen: recordings started with `keploy k8s record start` auto-replay with the real clock (see [Time freezing](/traffic-replay/auto-replay/time-freezing/)). Start the recording from the Console to freeze it.
+**A test fails in auto-replay every time.** It's marked as failed and left out of pull-request runs. Common causes are a call to a dependency that wasn't captured, and clock-dependent responses when time isn't frozen. Time is frozen by default, from the Console and from the CLI alike, so check that **Freeze time** hasn't been switched off for the deployment (see [Time freezing](/traffic-replay/auto-replay/time-freezing/)).
 
 ## CI replay
 
@@ -72,7 +72,7 @@ A debug bundle holds what Keploy support needs to look into a failure: a snapsho
 - **From the Recordings page.** A test set with bundles shows a bug icon (**View debug bundles**). A recording's ⋮ menu has **Download debug bundles** when one of its test sets has a bundle. Bundles that belong to no test set are listed under **Debug bundles without a test set**.
 - **From a failed test.** Its **Why did this test fail?** panel has a **Debug Bundle** button.
 - **On every auto-replay.** When you start a recording, turn on **Debug Bundle** under **Advanced settings** in the **Record config** step to build one each auto-replay interval. On a self-hosted cluster the bundles stay in your cluster; otherwise they're sent to Keploy support.
-- **From CI.** Every `keploy cloud replay` run captures a debug-level log and uploads a bundle when it exits. Turn that off with `--disable-debug-bundle`.
+- **From CI.** `keploy cloud replay` builds no bundle unless you ask for one. `--save-debug-bundle` saves a bundle as a zip in `--debug-bundle-dir` (`~/.keploy/debug-bundles` by default). `--share-debug-bundle` saves it and also sends it to Keploy. `--disable-debug-bundle` collects no debug evidence at all.
 
 To hand a bundle to Keploy, open it and click **Share with Keploy** (you need write access), or send support its bundle ID. A bundle still being built can't be downloaded yet, and old bundles expire and are cleaned up.
 

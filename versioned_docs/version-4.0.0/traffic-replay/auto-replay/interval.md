@@ -26,7 +26,7 @@ In **Start Recording**, step **Auto replay**, enter a whole number of minutes in
 
 ## The minimum
 
-A round has to fit its [initial delay](/traffic-replay/auto-replay/initial-delay/) and 5 seconds for each recorded pod. If the interval is shorter, starting the recording fails with:
+A round has to fit its [initial delay](/traffic-replay/auto-replay/initial-delay/), which is 10 seconds unless you raised it, and 5 seconds for each recorded pod. If the interval is shorter, starting the recording fails with:
 
 > Auto replay interval too short: needs at least N min (delay Xs + 5s × P pods). Increase the interval.
 

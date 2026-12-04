@@ -21,7 +21,7 @@ Run them from the Command Palette. Each starts with **Keploy:**.
 | **Sign in to a self-hosted Keploy**                  | Signs in to a self-hosted Keploy with its k8s-proxy URL and an API key.                                                                    |
 | **Hand the setup to my agent**                       | Installs Keploy's skill for this project and hands the setup task to the workspace's agent.                                                |
 | **Hand the setup to another agent**                  | The same, letting you choose a different agent and remembering it.                                                                         |
-| **Record**                                           | Runs `keploy mock record --lock keploy.lock`, on a work branch.                                                                            |
+| **Record**                                           | Runs `keploy mock record --lock keploy.lock` with `KEPLOY_PROVEN=1`, on a work branch.                                                     |
 | **Replay**                                           | Runs `keploy mock replay`.                                                                                                                 |
 | **Refresh status**                                   | Reads the CLI's status again.                                                                                                              |
 | **Stage keploy.yml, keploy.lock and the test edits** | Stages the setup's files in Source Control for you to review and commit.                                                                   |

@@ -36,15 +36,15 @@ You set them in the **Auto replay** step of **Start Recording**. The Console sav
 
 <Screenshot src="/img/traffic-replay/console/record-auto-replay.webp" alt="The Auto replay step of Start Recording: initial delay, auto replay interval, mock noise detection and advanced settings" width="560" />
 
-| Setting                                                    | Default               | Page                                                                      |
-| ---------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------- |
-| **Initial delay** (seconds)                                | 0                     | [Initial delay](/traffic-replay/auto-replay/initial-delay/)               |
-| **Auto replay interval** (minutes)                         | 5                     | [Interval](/traffic-replay/auto-replay/interval/)                         |
-| **Mock noise detection**                                   | Off                   | [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/) |
-| **Freeze time**                                            | On                    | [Time freezing](/traffic-replay/auto-replay/time-freezing/)               |
-| **API timeout** (seconds)                                  | 10                    | [API timeout](/traffic-replay/auto-replay/api-timeout/)                   |
-| **CPU and memory**                                         | Same as the recording | [CPU and memory](/traffic-replay/auto-replay/cpu-and-memory/)             |
-| Mongo password, replay image, environment variables, noise | See the page          | [Advanced settings](/traffic-replay/auto-replay/advanced-settings/)       |
+| Setting                                                    | Default                | Page                                                                      |
+| ---------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------- |
+| **Initial delay** (seconds)                                | 10 (the field shows 0) | [Initial delay](/traffic-replay/auto-replay/initial-delay/)               |
+| **Auto replay interval** (minutes)                         | 5                      | [Interval](/traffic-replay/auto-replay/interval/)                         |
+| **Mock noise detection**                                   | Off                    | [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/) |
+| **Freeze time**                                            | On                     | [Time freezing](/traffic-replay/auto-replay/time-freezing/)               |
+| **API timeout** (seconds)                                  | 10                     | [API timeout](/traffic-replay/auto-replay/api-timeout/)                   |
+| **CPU and memory**                                         | Same as the recording  | [CPU and memory](/traffic-replay/auto-replay/cpu-and-memory/)             |
+| Mongo password, replay image, environment variables, noise | See the page           | [Advanced settings](/traffic-replay/auto-replay/advanced-settings/)       |
 
 ## See the results
 

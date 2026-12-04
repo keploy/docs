@@ -11,18 +11,20 @@ keywords:
   - enterprise
 ---
 
-By default, tests, mocks and reports are stored in [Keploy Cloud](/traffic-replay/connect-cluster/#choose-where-the-data-lives). A **self-hosted** install keeps them in your network: the proxy stores metadata in a database you run and recordings in your object storage. The Keploy Console (in your browser) and CI talk to the proxy directly, and the proxy itself only signs in and sends heartbeats to Keploy.
+By default, tests, mocks and reports are stored in [Keploy Cloud](/traffic-replay/connect-cluster/#choose-where-the-data-lives). A **self-hosted** install keeps them in your network: the proxy stores metadata in a database you run and recordings in your object storage. The Keploy Console (in your browser) and CI talk to the proxy directly.
+
+**What still goes to Keploy.** The proxy sends three things: its sign-in, its heartbeats, and a daily bug summary (bug counts and pull request hash keys, no test data). To turn the summary off, set `bugSummary.enabled=false` in the chart.
 
 :::note Enterprise plan
 Self-hosted is part of the [Enterprise plan](/traffic-replay/plans/#enterprise). [Talk to us](https://calendar.app.google/cXVaj6hbMUjvmrnt9) to set it up.
 :::
 
-|                          | Keploy Cloud (default)               | Self-hosted                             |
-| ------------------------ | ------------------------------------ | --------------------------------------- |
-| Tests, mocks, reports    | In Keploy Cloud                      | In your database and object storage     |
-| Reaching the cluster     | Keploy tunnel or ingress URL         | Ingress URL only                        |
-| Install with             | `keploy k8s connect`, or the Console | The Console's Helm command              |
-| What leaves your network | Recorded test data                   | Only the proxy's sign-in and heartbeats |
+|                          | Keploy Cloud (default)               | Self-hosted                                                                                           |
+| ------------------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Tests, mocks, reports    | In Keploy Cloud                      | In your database and object storage                                                                   |
+| Reaching the cluster     | Keploy tunnel or ingress URL         | Ingress URL only                                                                                      |
+| Install with             | `keploy k8s connect`, or the Console | The Console's Helm command                                                                            |
+| What leaves your network | Recorded test data                   | The proxy's sign-in and heartbeats, and a daily bug summary unless you set `bugSummary.enabled=false` |
 
 ## Set it up in the Console
 

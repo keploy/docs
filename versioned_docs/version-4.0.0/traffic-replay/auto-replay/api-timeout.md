@@ -15,7 +15,7 @@ It isn't about how long the app takes to start. That's the [initial delay](/traf
 
 | Setting           | Waits for                               | Default    |
 | ----------------- | --------------------------------------- | ---------- |
-| **Initial delay** | The app to start, before the first test | 0          |
+| **Initial delay** | The app to start, before the first test | 10 seconds |
 | **API timeout**   | The app's answer to one test            | 10 seconds |
 
 ## When to raise it

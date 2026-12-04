@@ -5,7 +5,6 @@ displayed_sidebar: trafficReplay
 sidebar_parent: /traffic-replay/overview/
 description: Let Claude Code, Cursor, Codex or another coding agent connect a cluster, triage a failed pull request, accept intended changes and review Keploy branches.
 keywords:
-  - keploy mcp
   - claude code
   - cursor
   - codex
@@ -18,11 +17,10 @@ Every Keploy command an agent needs prints a **NEXT** block: what happened, and 
 
 ```bash
 keploy skill install       # Keploy's skills, for every agent found on this machine
-keploy mcp-install --all   # Keploy's MCP server, for every agent found on this machine
 ```
 
 - `keploy skill install` supports Claude Code, Cursor, Codex, Antigravity and GitHub Copilot. Use `--agent claude-code,cursor` to pick agents, and `--project` to install into the current repository instead of your home directory.
-- `keploy mcp-install` creates a personal access token and writes it into each agent's MCP config. Use `--editor <name>` for one agent. GitHub Copilot isn't detected automatically; wire it with `--editor github-copilot`.
+- The skills teach the agent to follow the **NEXT** block each Keploy command prints, so it needs no other wiring.
 
 ## Prompts that work
 

@@ -73,10 +73,6 @@ record:
 
 When recording stops, the `recording complete` log line shows `tcs_suppressed_total`: the number of requests static deduplication dropped.
 
-:::note
-In a test with CLI 3.9.31 on macOS, with the app running natively, `--static-dedup` kept all 10 of 10 requests (`tcs_suppressed_total: 0`), including repeats of the same request. If you see the same, check `tcs_suppressed_total` and use the Kubernetes flow below.
-:::
-
 ### Kubernetes Proxy
 
 When you start recordings through the Kubernetes Proxy REST API, set `static_dedup: true` in the `record_config` block of `POST /record/start`:

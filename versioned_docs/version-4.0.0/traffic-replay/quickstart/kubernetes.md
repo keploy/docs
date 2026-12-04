@@ -78,7 +78,7 @@ keploy k8s connect
 The CLI asks which kube context to use (or pass `--context`), installs k8s-proxy with Helm into the `keploy` namespace, and waits for its first heartbeat, for up to 5 minutes. It usually takes under a minute, and ends with:
 
 ```text
-summary:  Cluster "kind-keploy" is connected to Keploy (tunnel, proxy 3.8.34).
+summary:  Cluster "kind-keploy" is connected to Keploy (tunnel, proxy 3.8.36).
 run:      keploy k8s apps --context kind-keploy
 ```
 
@@ -145,6 +145,12 @@ keploy k8s record start --app shop.orders --confirm
 
 Starting a recording recreates the deployment's pods once, so Keploy can attach to them: as many at a time as the rollout allows, so a single-replica service is briefly unavailable. `--confirm` agrees to that; without it, the command only asks. If the deployment has several containers, pick the app's with `--container <name>`.
 
+:::warning From the CLI, every pod is recorded
+
+`keploy k8s record start` records **every** pod of the deployment, so every replica restarts, and pods an autoscaler adds later are recorded too. Run it on staging first. To record a single pod, start the recording from the Console, where the default is 1 pod.
+
+:::
+
 Let real traffic flow for a while. On a staging cluster that may already be happening; on a local cluster, send a few requests yourself, for example through `kubectl port-forward -n shop svc/orders 8080:8080`. Then see what has been captured:
 
 ```bash
@@ -160,8 +166,6 @@ summary:  Recording shop/orders: running, 10 test case(s) and 14 mock(s) capture
 <Console>
 
 1. Open the cluster and, on the **Deployments** tab, click **Record** next to the deployment.
-
-<Screenshot src="/img/traffic-replay/console/cluster-deployments.webp" alt="A cluster's page in the Keploy Console, listing its deployments with Record and Replay buttons on each" />
 
 2. Work through the three steps: **Pods** (how many replicas to record, and an optional auto-stop), **Record config** (filters and deduplication) and **Auto replay** (when the auto-replays run). The defaults suit a first recording.
 3. Click **Start Recording**. The pods restart once so the agent can attach, and the Console opens the live recording, with its captured tests counting up.

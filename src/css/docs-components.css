@@ -11,6 +11,13 @@
   --kd-orange-deep: #c2410c;
   --kd-orange-tint: #fff4ec;
   --kd-orange-tint-2: #ffe8d6;
+  /* Gradient text, orange running to red. Each end is checked against the
+     page background: the heading pair is 3.5:1 or better (large text needs
+     3:1), the text pair is 5:1 or better (body text needs 4.5:1). */
+  --kd-grad-heading-from: #ea580c;
+  --kd-grad-heading-to: #dc2626;
+  --kd-grad-text-from: #c2410c;
+  --kd-grad-text-to: #b91c1c;
   --kd-bg: #ffffff;
   --kd-surface: #fafafa;
   --kd-surface-2: #f4f4f5;
@@ -30,6 +37,10 @@ html[data-theme="dark"] {
   --kd-orange-deep: #fdba74;
   --kd-orange-tint: rgba(255, 145, 77, 0.1);
   --kd-orange-tint-2: rgba(255, 145, 77, 0.2);
+  --kd-grad-heading-from: #ff914d;
+  --kd-grad-heading-to: #f87171;
+  --kd-grad-text-from: #fb923c;
+  --kd-grad-text-to: #f87171;
   --kd-bg: #18181b;
   --kd-surface: #1f1f23;
   --kd-surface-2: #26262b;
@@ -527,7 +538,7 @@ html[data-theme="dark"] .kd-arch__warn {
   font-size: 0.68rem;
   font-weight: 600;
   line-height: 18px;
-  color: var(--kd-text-3);
+  color: var(--kd-text-2);
   background: var(--kd-surface-2);
 }
 
@@ -577,8 +588,12 @@ html .theme-doc-markdown .kd-home h1.kd-home__title {
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.025em;
-  color: #f27f2c;
-  background: linear-gradient(90deg, #f5822b 0%, #e8504c 100%);
+  color: var(--kd-grad-heading-from);
+  background: linear-gradient(
+    90deg,
+    var(--kd-grad-heading-from) 0%,
+    var(--kd-grad-heading-to) 100%
+  );
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -697,11 +712,15 @@ html .theme-doc-markdown .kd-home h1.kd-home__title {
 .kd-prompt__body a,
 html .theme-doc-markdown .kd-home .kd-prompt__body a {
   font-weight: 600;
-  color: #f27f2c;
+  color: var(--kd-grad-text-from);
   text-decoration: underline;
   text-decoration-color: var(--kd-orange-tint-2);
   text-underline-offset: 3px;
-  background: linear-gradient(90deg, #f5822b 0%, #e8504c 100%);
+  background: linear-gradient(
+    90deg,
+    var(--kd-grad-text-from) 0%,
+    var(--kd-grad-text-to) 100%
+  );
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -851,8 +870,12 @@ html[data-theme="dark"] .kd-home__product {
   font-weight: 600;
   /* The heading's gradient on the words; the arrow is an icon, not text,
      so it takes the gradient's end colour. */
-  color: #e8504c;
-  background: linear-gradient(90deg, #f5822b 0%, #e8504c 100%);
+  color: var(--kd-grad-text-to);
+  background: linear-gradient(
+    90deg,
+    var(--kd-grad-text-from) 0%,
+    var(--kd-grad-text-to) 100%
+  );
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -963,7 +986,8 @@ ul.table-of-contents .table-of-contents__link:hover {
    reflows as you scroll. */
 ul.table-of-contents .table-of-contents__link--active,
 ul.table-of-contents .table-of-contents__link--active:hover {
-  color: var(--kd-orange-strong) !important;
+  /* --kd-orange-deep, not -strong: 5.2:1 on white, where -strong is 3.6:1. */
+  color: var(--kd-orange-deep) !important;
   border-left-color: var(--kd-orange) !important;
 }
 /* Once the script has placed the marker, it draws the orange and the link's
@@ -1295,8 +1319,10 @@ html[data-theme="dark"]
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  /* 24px, the minimum touch target, and side by side: overlapping icons
+     would shrink each one's target below it. */
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 1px solid var(--kd-border);
   border-radius: 999px;
@@ -1310,7 +1336,7 @@ html[data-theme="dark"]
     box-shadow 0.16s var(--kd-ease);
 }
 .kd-ask__item + .kd-ask__item {
-  margin-left: -5px;
+  margin-left: 4px;
 }
 .kd-ask__item:hover,
 .kd-ask__item:focus-visible,
@@ -1840,4 +1866,22 @@ html[data-theme="dark"] .theme-admonition-danger {
 .theme-admonition a:hover {
   color: var(--kd-orange-strong);
   text-decoration-color: currentColor;
+}
+
+/* ------------------------------------------------------------------ */
+/* The active product tab in the navbar. Light: the deep orange, 5.2:1   */
+/* on white (the brand orange is 2.2:1). Dark: the brand orange, which   */
+/* the other tabs don't use, so the active one stands apart. A bar under */
+/* the label marks it too, so colour isn't the only signal.              */
+/* ------------------------------------------------------------------ */
+.navbar .navbar__items .navbar__link.navbar__link--active {
+  color: var(--kd-orange-deep);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 currentColor;
+}
+html[data-theme="dark"]
+  .navbar
+  .navbar__items
+  .navbar__link.navbar__link--active {
+  color: var(--kd-orange);
 }

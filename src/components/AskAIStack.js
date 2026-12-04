@@ -110,7 +110,7 @@ export default function AskAIStack({mdUrl}) {
           }
           href={url(q)}
           target="_blank"
-          rel="noopener noreferrer"
+          rel="noopener noreferrer nofollow"
           aria-label={`Ask ${name} about this page (opens in a new tab)`}
           onClick={alsoCopy ? () => copy(prompt, key) : undefined}
         >

@@ -81,7 +81,7 @@ With Helm, the same switch is `daemonset.enabled=true` or `false`. Both modes us
 
 ## What depends on the mode
 
-- **Low Latency Mode** is available in sidecar mode only. It's a recording setting, in beta and on by default, that adds less latency to your app's requests. It needs an agent memory limit of at least 288 MB. See [Record config](/traffic-replay/record-traffic/record-config/#low-latency-mode).
+- **Low Latency Mode** is available in sidecar mode only. It's a recording setting, in beta, that adds less latency to your app's requests. It's on by default in the Console for a deployment with no saved settings, and off from the CLI when nothing is saved. It needs an agent memory limit of at least 288 MB. See [Record config](/traffic-replay/record-traffic/record-config/#low-latency-mode).
 - **Read-only recording** (`recording.readOnly=true`), for clusters that refuse write access to a third-party workload, needs DaemonSet mode.
 - **Where auto-replay runs** doesn't depend on the mode. See [Replay environments](/running-keploy/k8s-proxy-daemonset-architecture/).
 
@@ -100,7 +100,7 @@ In **DaemonSet mode**, one Keploy agent runs on each node and captures traffic f
 2. **Session ConfigMaps.** On `/record/start`, the proxy writes a labelled ConfigMap per active recording in the release namespace. It names the target deployment and the containers to capture. Do not create or edit these by hand.
 3. **`k8s-proxy-daemonset` DaemonSet.** One agent pod per node. Each agent loads its eBPF programs once at startup, watches the session ConfigMaps, captures traffic from the named containers on its node, and sends test cases and mocks back to the proxy.
 
-The agent pod runs with the `BPF`, `PERFMON`, `NET_ADMIN`, `SYS_PTRACE`, `SYS_RESOURCE` and `DAC_READ_SEARCH` capabilities. Your application pods get no extra capabilities. With DaemonSet mode on, the chart stops installing the sidecar-injection webhook.
+The agent pod runs with the `BPF`, `PERFMON`, `NET_ADMIN`, `SYS_PTRACE`, `SYS_RESOURCE` and `DAC_READ_SEARCH` capabilities, and with `SYS_ADMIN` unless you set `daemonset.includeSysAdmin=false` (the chart adds it by default). Your application pods get no extra capabilities. With DaemonSet mode on, the chart stops installing the sidecar-injection webhook.
 
 To see active recording sessions:
 
@@ -116,7 +116,7 @@ kubectl get configmaps -n keploy \
 - By default an agent runs on every Linux node. If you limit the agents to some nodes (`daemonset.nodeSelector`, `daemonset.tolerations`, `daemonset.affinity`), a recorded pod that lands on a node without an agent produces an **empty recording** with no warning on the record path. Use `daemonset.scheduling` to steer recorded pods onto agent nodes.
 
 :::note Upgrading from an older chart
-Older charts coordinated sessions through `RecordingSession` and `ReplaySession` custom resources. Chart 3.8.31 no longer uses them and ignores `daemonset.crds.*`. If an older chart left the CRD behind, delete it with `kubectl delete crd recordingsessions.keploy.io`.
+Older charts coordinated sessions through `RecordingSession` and `ReplaySession` custom resources. Charts from 3.8.31 on no longer use them and ignore `daemonset.crds.*`. If an older chart left the CRD behind, delete it with `kubectl delete crd recordingsessions.keploy.io`.
 :::
 
 </TabItem>
@@ -150,7 +150,7 @@ A single-replica service is briefly unavailable at each restart.
 </TabItem>
 </Tabs>
 
-Values on this page are for `k8s-proxy-chart` 3.8.31. Run `keploy k8s values` to see the settings you can change on your cluster.
+Values on this page are for `k8s-proxy-chart` 3.8.36. Run `keploy k8s values` to see the settings you can change on your cluster.
 
 ## Troubleshooting
 

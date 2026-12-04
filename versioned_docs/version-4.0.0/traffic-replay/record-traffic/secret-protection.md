@@ -12,20 +12,20 @@ keywords:
 
 Live traffic carries API keys, tokens and passwords, in headers, bodies and URLs. Keploy can keep them out of your recorded tests in two ways. **Only one can be on.**
 
-|              | Secret Protection                                                   | Encrypt Secrets                                                                              |
-| ------------ | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| What it does | Detects secrets and **obfuscates** them in the recorded data        | Detects secrets and **encrypts** them with AES-256-GCM, keys managed by Keploy's key service |
-| At replay    | The obfuscated value is compared                                    | The secret is decrypted, so responses are compared for real                                  |
-| Default      | Off in the Console's dialog; on for recordings started from the CLI | Off                                                                                          |
+|              | Secret Protection                                                         | Encrypt Secrets                                                                                                           |
+| ------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| What it does | Detects secrets and **obfuscates** them in the recorded data              | Detects secrets and **encrypts** them with AES-256-GCM, keys managed by Keploy's key service                              |
+| At replay    | The obfuscated value is compared                                          | The secret is decrypted, so responses are compared for real                                                               |
+| Default      | On for clusters on Keploy Cloud, when nothing is saved for the deployment | On for self-hosted clusters with a key service (the chart's `encryption: true`), when nothing is saved for the deployment |
 
 ## Which one
 
 - **Secret Protection** when you only need the secrets hidden. The real value is gone from the recording.
 - **Encrypt Secrets** when a replay has to compare the real value, and the recording must still not hold it in plain text.
 
-## Turn it on
+## Change it
 
-In **Start Recording**, step **Record config**, open **Advanced settings**. Switch on **Secret Protection** or **Encrypt Secrets**.
+In **Start Recording**, step **Record config**, open **Advanced settings**. Switch **Secret Protection** or **Encrypt Secrets** on or off. The Console saves your choice with the deployment, and the defaults above no longer apply.
 
 ## Custom rules
 

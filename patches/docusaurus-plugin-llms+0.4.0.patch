@@ -1,8 +1,8 @@
 diff --git a/node_modules/docusaurus-plugin-llms/lib/utils.js b/node_modules/docusaurus-plugin-llms/lib/utils.js
-index ed9850c..78a679c 100644
+index ed9850c..1819119 100644
 --- a/node_modules/docusaurus-plugin-llms/lib/utils.js
 +++ b/node_modules/docusaurus-plugin-llms/lib/utils.js
-@@ -466,7 +466,7 @@ async function resolvePartialImports(content, filePath, importChain = new Set())
+@@ -466,7 +466,7 @@
      // Pattern 1: import PartialName from './_partial.mdx'
      // Pattern 2: import { PartialName } from './_partial.mdx'
      // Create a fresh regex for each invocation to avoid lastIndex state leakage
@@ -11,7 +11,7 @@ index ed9850c..78a679c 100644
      const imports = new Map();
      // First pass: collect all imports
      let match;
-@@ -474,10 +474,7 @@ async function resolvePartialImports(content, filePath, importChain = new Set())
+@@ -474,10 +474,7 @@
      while ((match = importRegex.exec(content)) !== null) {
          const componentName = match[1] || match[2];
          const importPath = match[3];
@@ -23,7 +23,7 @@ index ed9850c..78a679c 100644
      }
      // Resolve each partial import
      for (const [componentName, importPath] of imports) {
-@@ -555,10 +552,71 @@ function cleanMarkdownContent(content, excludeImports = false, removeDuplicateHe
+@@ -555,10 +552,86 @@
          // - import "..."; (side-effect imports)
          cleaned = cleaned.replace(/^\s*import\s+.*?;?\s*$/gm, '');
      }
@@ -85,7 +85,22 @@ index ed9850c..78a679c 100644
 +        const label = /\blabel=["']([^"']+)["']/.exec(attrs) || /\bvalue=["']([^"']+)["']/.exec(attrs);
 +        return label ? `\n**${label[1]}**\n` : match;
 +    });
-+    const stripped = labelled
++    // The interface switch shows one of <CLI>, <Console>, <VSCode>, <TestSuite> or
++    // <RunningApp> at a time on the page. The Markdown holds all of them, so each
++    // block gets a bold label, as each tab does, or a reader can't tell the
++    // Console steps from the CLI steps. "CLI" has no lowercase letter, so the
++    // placeholder rule above would otherwise leave its tags in the text.
++    const INTERFACE_LABELS = {
++        CLI: 'CLI',
++        Console: 'Console',
++        VSCode: 'VS Code',
++        TestSuite: 'API Testing, Mocks & Service Virtualization',
++        RunningApp: 'Record my running app',
++    };
++    const interfaced = labelled
++        .replace(/<(CLI|Console|VSCode|TestSuite|RunningApp)>/g, (_match, name) => `\n**${INTERFACE_LABELS[name]}**\n`)
++        .replace(/<\/(?:CLI|Console|VSCode|TestSuite|RunningApp)>/g, '');
++    const stripped = interfaced
 +        .replace(/<([A-Z]\w*)(?:\s+[^<>]*?)?\/>/g, (match, tagName) => isRealComponentName(tagName) ? '' : match)
 +        .replace(/<\/?([A-Z]\w*)(?:\s+[^<>]*?)?>/g, (match, tagName) => isRealComponentName(tagName) ? '' : match);
 +    cleaned = stripped.split(LT_MASK).join('<').split(GT_MASK).join('>');

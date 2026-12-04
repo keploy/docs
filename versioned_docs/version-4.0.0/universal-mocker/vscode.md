@@ -113,7 +113,7 @@ Your agent records once during the setup. Record again yourself whenever you add
 
    <Screenshot src="/img/universal-mocker/vscode/31-work-branch.webp" alt="The extension offering to create a keploy work branch before it records" />
 
-4. The record runs `keploy mock record --lock keploy.lock` in a terminal. When it ends, the checklist says **Recorded: _n_ tests in Keploy Cloud**.
+4. The extension runs `KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock` in a terminal. It sets `KEPLOY_PROVEN=1` for you: the `--lock` flag exists only with it, so typing the command without that variable fails. When the record ends, the checklist says **Recorded: _n_ tests in Keploy Cloud**.
 
    <Screenshot src="/img/universal-mocker/vscode/31-recorded.webp" alt="The Set up checklist after a record, showing the tests recorded in Keploy Cloud" />
 

@@ -70,7 +70,7 @@ What it means for you:
 Self-hosted is part of the [Enterprise plan](/traffic-replay/plans/#enterprise). [Talk to us](https://calendar.app.google/cXVaj6hbMUjvmrnt9) to set it up.
 :::
 
-Your test data never leaves your network. The proxy stores metadata in a database you run and recordings in your object storage. The Keploy Console (in your browser) and CI talk to the proxy directly, and the proxy itself only signs in and sends heartbeats to Keploy.
+Your tests, mocks and reports stay in your network. The proxy stores metadata in a database you run and recordings in your object storage. The Keploy Console (in your browser) and CI talk to the proxy directly. The proxy itself sends Keploy three things: its sign-in, its heartbeats, and a daily bug summary (bug counts and pull request hash keys, no test data). To turn the summary off, set `bugSummary.enabled=false` in the chart.
 
 - **What you run:** k8s-proxy, a database for metadata (MongoDB or MySQL) and object storage for recordings (S3, GCS, Azure or MinIO).
 - **How Keploy reaches it:** an ingress URL you expose. A self-hosted proxy has no tunnel.
@@ -81,12 +81,12 @@ The full setup, with the Helm command and every value it takes, is in [Self-host
 </TabItem>
 </Tabs>
 
-|                          | Keploy Cloud                         | Self-hosted                             |
-| ------------------------ | ------------------------------------ | --------------------------------------- |
-| Tests, mocks, reports    | In Keploy Cloud                      | In your database and object storage     |
-| Reaching the cluster     | Keploy tunnel or ingress URL         | Ingress URL only                        |
-| Install with             | `keploy k8s connect`, or the Console | The Console's Helm command              |
-| What leaves your network | Recorded test data                   | Only the proxy's sign-in and heartbeats |
+|                          | Keploy Cloud                         | Self-hosted                                                                                           |
+| ------------------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Tests, mocks, reports    | In Keploy Cloud                      | In your database and object storage                                                                   |
+| Reaching the cluster     | Keploy tunnel or ingress URL         | Ingress URL only                                                                                      |
+| Install with             | `keploy k8s connect`, or the Console | The Console's Helm command                                                                            |
+| What leaves your network | Recorded test data                   | The proxy's sign-in and heartbeats, and a daily bug summary unless you set `bugSummary.enabled=false` |
 
 :::tip Keep the access key out of your values file
 For GitOps (Argo CD, Flux), create a Secret yourself and point the chart at it with `keploy.existingSecret=<secret-name>`. The key name defaults to `access-key`; change it with `keploy.existingSecretKey`.
@@ -195,7 +195,7 @@ keploy k8s connect --context <context> --name orders-staging
 It registers the cluster, installs the chart into the `keploy` namespace, and waits for the first heartbeat. That usually takes under a minute.
 
 ```text
-summary:  Cluster "kind-keploy" is connected to Keploy (tunnel, proxy 3.8.34).
+summary:  Cluster "kind-keploy" is connected to Keploy (tunnel, proxy 3.8.36).
 run:      keploy k8s apps --context kind-keploy
 ```
 
@@ -255,7 +255,7 @@ NAME                         READY   STATUS    RESTARTS   AGE
 k8s-proxy-8499f465dd-nf6d8   1/1     Running   0          30s
 k8s-proxy-daemonset-8v428    1/1     Running   0          30s
 
-summary:  Cluster "kind-keploy" is connected to Keploy (tunnel, proxy 3.8.34).
+summary:  Cluster "kind-keploy" is connected to Keploy (tunnel, proxy 3.8.36).
 run:      keploy k8s apps --context kind-keploy
 ```
 
@@ -274,9 +274,7 @@ The cluster's page shows its status next to its name:
 | **Active**        | The last heartbeat is less than 2 minutes old.                                                   |
 | **Inactive**      | The last heartbeat is 2 minutes old or more.                                                     |
 
-The first heartbeat usually arrives within a minute of the proxy's pods being ready. The page checks for 2 minutes, then stops: click **Check now** to look again. Once the cluster is **Active**, the page lists the deployments you can record:
-
-<Screenshot src="/img/traffic-replay/console/cluster-deployments.webp" alt="A connected cluster's page in the Keploy Console: Active, last heartbeat, Keploy tunnel, and its deployments with Record and Replay buttons" />
+The first heartbeat usually arrives within a minute of the proxy's pods being ready. The page checks for 2 minutes, then stops: click **Check now** to look again. Once the cluster is **Active**, the page lists the deployments you can record, each with a **Record** and a **Replay** button.
 
 </Console>
 

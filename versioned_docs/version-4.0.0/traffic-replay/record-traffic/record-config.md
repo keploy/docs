@@ -15,13 +15,15 @@ interface_switch: true
 
 The second step of **Start Recording** decides **what Keploy keeps** from the traffic, and **how its agent runs** while it records. The defaults suit a first recording; change them when a recording misses traffic, keeps too much, or holds secrets.
 
-The Console saves these settings with the deployment, so the next recording starts from them. A recording started from the CLI uses Keploy's defaults instead. Either way, **View configuration** on the **Active recording** page shows the settings a recording runs with.
+The Console saves these settings with the deployment, so the next recording starts from them. A recording started from the CLI starts from the same saved settings. When nothing is saved, it turns static deduplication on and leaves the rest at the defaults. Either way, **View configuration** on the **Active recording** page shows the settings a recording runs with.
 
 <Screenshot src="/img/traffic-replay/console/record-config.webp" alt="The Record config step of Start Recording: filters, static deduplication switched on, dynamic deduplication, smart test set and advanced settings" width="640" />
 
 ## Low Latency Mode
 
-**On by default.** In beta. Runs the recording agent in a mode that adds less latency to your app's requests.
+In beta. Runs the recording agent in a mode that adds less latency to your app's requests.
+
+**Default.** On in the Console, for a deployment with no saved settings. Off for a recording started from the CLI when nothing is saved; turn it on there with `--low-latency`.
 
 - Shown only in sidecar mode. In DaemonSet mode the node agents capture the app as it runs, so the setting doesn't apply.
 - It needs an agent memory limit of at least 288 MB (see [Agent resources](/traffic-replay/record-traffic/agent-resources/)).

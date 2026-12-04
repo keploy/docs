@@ -11,7 +11,9 @@ keywords:
 
 ## Set it
 
-In **Start Recording**, step **Auto replay**, enter a number of seconds in **Initial delay**. It's **0** by default.
+In **Start Recording**, step **Auto replay**, enter a number of seconds in **Initial delay**. It's **10 seconds** by default.
+
+The field shows 0, and Keploy treats 0 as 10 seconds. So a replay always waits before its first test: you can raise the delay, but you can't turn it off.
 
 <Screenshot src="/img/traffic-replay/console/record-auto-replay.webp" alt="The Auto replay step of Start Recording: Initial delay, Auto replay interval of 5 minutes, Mock noise detection and Advanced settings" width="560" />
 
@@ -22,8 +24,8 @@ In **Start Recording**, step **Auto replay**, enter a number of seconds in **Ini
 
 ## Keep the interval long enough
 
-Each auto-replay round has to fit in the [interval](/traffic-replay/auto-replay/interval/). The Console checks that the interval is at least the initial delay plus 5 seconds for each recorded pod. If it isn't, starting the recording fails with "Auto replay interval too short", and the minimum it needs.
+Each auto-replay round has to fit in the [interval](/traffic-replay/auto-replay/interval/). The Console checks that the interval is at least the initial delay (10 seconds when the field is left at 0) plus 5 seconds for each recorded pod. If it isn't, starting the recording fails with "Auto replay interval too short", and the minimum it needs.
 
 ## Manual replays
 
-The **Replay** dialog has its own **Initial delay (seconds)**, 0 by default. From the CLI, `keploy cloud replay` takes `--delay`; see the [`keploy cloud` reference](/traffic-replay/cli-keploy-cloud/).
+The **Replay** dialog has its own **Initial delay (seconds)**. It works the same way: the field shows 0, and the replay waits 10 seconds. From the CLI, `keploy cloud replay` takes `--delay`; see the [`keploy cloud` reference](/traffic-replay/cli-keploy-cloud/).
