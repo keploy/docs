@@ -20,11 +20,13 @@ keywords:
 
 import ProductTier from '@site/src/components/ProductTier';
 
-<ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
 <div className="developer-doc" hidden />
 
 Run `keploy cloud replay` in your CI pipeline to replay your recorded tests against every pull request. When a pull request changes your app's behavior on purpose, some tests fail as expected. Keploy then creates a Keploy branch for the pull request, where you delete or edit those tests and get the change reviewed. When the pull request merges, Keploy merges the branch into main, so main's tests match the new behavior.
+
+Every Keploy plan includes CI replay; the Free plan includes 10,000 tests run plus mocks used a month.
 
 ## Add Keploy to your pipeline
 
