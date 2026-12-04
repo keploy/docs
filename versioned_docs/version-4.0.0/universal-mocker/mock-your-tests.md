@@ -390,26 +390,23 @@ test.afterEach(({}, testInfo) => post("/agent/scope/end", testInfo.title));
 | **Windows** (x64)         | Native, Windows 10 or 11, Keploy 3.9.19 or later — the same command, in PowerShell or Command Prompt. Userspace interception, so no administrator. Windows on Arm isn't supported yet. |
 | **macOS** (Apple Silicon) | Native — same command. Userspace interception, so no `sudo`. Without `KEPLOY_PROVEN=1`, `-c "docker compose run tests"` also works.                                                    |
 
-Natively on macOS, Keploy 3.9.4 understands HTTP/HTTPS (HTTP/2 included), gRPC,
-PostgreSQL, MySQL, MongoDB, Amazon DynamoDB, Aerospike, Couchbase, Memcached,
-Apache HBase and Apache ZooKeeper calls. Calls to Redis, Kafka, Apache Pulsar
-and other services are captured only as raw bytes and usually don't replay.
-Amazon SQS calls are recorded as plain HTTPS calls, without the SQS matching
-Keploy has on Linux, so they still need Linux or Docker. If your tests depend
-on one of those, run them in a container (as above) or on Linux. The
-[dependency table](./overview.md#check-what-it-supports) lists each one. On
-macOS, also
+Natively on macOS, from Keploy 3.9.25 (earlier protocols from 3.9.4), Keploy
+understands the same services as Linux: HTTP/HTTPS (HTTP/2 included), GraphQL,
+gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Amazon DynamoDB, Amazon SQS,
+Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar and Apache
+ZooKeeper. Calls to other unlisted services are captured only as raw bytes and
+usually don't replay. The [dependency table](./overview.md#check-what-it-supports)
+lists each one. On macOS, also
 start the test runner itself rather than through a launcher such as `npm test` or
 a wrapper script, and use a Homebrew or uv Python (or a virtualenv built on one),
 not Apple's `/usr/bin/python3` — see
 [running natively on macOS](/docs/installation/macos-installation/#option-1-run-keploy-natively).
 Keploy doesn't support Intel Macs.
 
-Natively on Windows, Keploy 3.9.19 and later understands the same calls as on
-macOS. Calls to Redis, Kafka, Apache Pulsar and other services are captured
-only as raw bytes there too, and Amazon SQS calls as plain HTTPS calls; the
-[dependency table](./overview.md#check-what-it-supports) lists each one. If
-your tests depend on one of those, run them on Linux or in
+Natively on Windows, from Keploy 3.9.25 (earlier protocols from 3.9.19), Keploy
+understands the same services as Linux and macOS; the
+[dependency table](./overview.md#check-what-it-supports) lists each one. For
+containerized test suites, run them with Docker or in
 [WSL](/docs/installation/windows-installation/#option-2-install-keploy-with-wsl).
 The commands on this page set `KEPLOY_PROVEN=1` the way bash does; in
 PowerShell, set it with `$env:KEPLOY_PROVEN = "1"`, and in Command Prompt with

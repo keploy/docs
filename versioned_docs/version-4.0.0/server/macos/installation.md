@@ -53,7 +53,7 @@ There are two ways to install Keploy on macOS:
 1. **Recommended:** [One-click install](#one-click-install-keploy).
 2. [Install with Homebrew](#install-with-homebrew).
 
-Natively on macOS, Keploy understands HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper calls; calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay. If your app runs in containers or depends on one of those other services, a [manual setup with Docker Desktop or Colima](#manual-setup) is also available.
+Natively on macOS (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS), Keploy understands the same services as Linux: HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper. Calls to other unlisted services are captured only as raw bytes and usually don't replay. If your app runs in containers, a [manual setup with Docker Desktop or Colima](#manual-setup) is also available.
 
 :::note Apple Silicon only
 

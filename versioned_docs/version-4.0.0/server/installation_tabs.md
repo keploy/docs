@@ -279,9 +279,9 @@ If the rootful `podman.socket` is enabled (`sudo systemctl enable --now podman.s
 <br />
 
 :::info
-Keploy runs **natively** on Apple Silicon Macs: no Lima VM, no Docker and no `sudo`. Natively it understands the **HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper** calls of Go, Node.js, Python and Java apps; calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay.
+Keploy runs **natively** on Apple Silicon Macs: no Lima VM, no Docker and no `sudo`. From Keploy 3.9.25, natively it understands the same services as Linux — **HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper** — for Go, Node.js, Python and Java apps; calls to other unlisted services are captured only as raw bytes and usually don't replay.
 
-- Your app runs in containers, or depends on one of those other services? Use the **Docker** tab.
+- Your app runs in containers? Use the **Docker** tab.
 - The `keploy` CLI for macOS is Apple Silicon (arm64) only, and the Docker tab uses it too. Keploy doesn't support Intel Macs.
 
 :::
@@ -555,9 +555,9 @@ Use "keploy [command] --help" for more information about a command.
 <br />
 
 :::info
-Keploy runs **natively** on Windows (x86-64): no WSL, no Docker and no Administrator. From Keploy 3.9.19, natively it understands your app's **HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper** calls, on Windows 10 or 11 on an x64 PC; calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay.
+Keploy runs **natively** on Windows (x86-64): no WSL, no Docker and no Administrator. From Keploy 3.9.25 (earlier protocols from 3.9.19), natively it understands the same services as Linux and macOS — **HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper** — on Windows 10 or 11 on an x64 PC; calls to other unlisted services are captured only as raw bytes and usually don't replay.
 
-- Your app runs in containers, or depends on one of those other services? Use the **Docker** tab.
+- Your app runs in containers? Use the **Docker** tab.
 - On Windows on ARM, use the **WSL** tab.
 
 :::

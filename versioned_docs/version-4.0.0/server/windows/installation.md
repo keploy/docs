@@ -39,7 +39,7 @@ Keploy runs **natively on Windows (x86-64)** — no WSL, no Docker and no Admini
 
 1. [Natively on Windows](#windows-native) (recommended).
 2. [Inside WSL](#inside-wsl) — also the route on Windows on ARM.
-3. By [Using Docker](#using-docker) — for apps that run in containers, or that depend on services other than HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper (Keploy 3.9.19 and later): natively on Windows, calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay.
+3. By [Using Docker](#using-docker) — for apps that run in containers. Natively on Windows (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS; earlier protocols from 3.9.19), Keploy understands the same services as Linux and macOS: HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper; calls to other unlisted services are captured only as raw bytes and usually don't replay.
 
 ## Windows Native
 
