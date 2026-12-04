@@ -26,10 +26,11 @@ When dealing with large mock files during tests, committing them to git reposito
 
 ### Disabling Mock Upload
 
-Mock are `uploaded to cloud by default` and can be disabled using CLI or keploy config.
+Mock are `uploaded to cloud by default` and can be disabled using a CLI flag, keploy config, or an environment variable.
 
 1. [Disable using CLI flag](#disable-using-cli-flag)
 2. [Disable using keploy config file](#disable-using-keploy-config-file)
+3. [Disable using environment variable](#disable-using-environment-variable)
 
 ### Disable using CLI flag
 
@@ -47,6 +48,21 @@ Set the mock upload preference in the configuration file to enable or disable mo
 # keploy.yaml
 disableMockUpload: true
 ```
+
+### Disable using environment variable
+
+To suppress all automatic cloud mock uploads across `keploy record`, `keploy test`, `keploy mock record`, `keploy mock judge`, `keploy mock replay` (its automatic Keploy main listing on default-branch CI, including `--list-main on` / `KEPLOY_LIST_MAIN=on`), and `keploy sandbox` (for example in CI pipelines), set `KEPLOY_DISABLE_MOCK_UPLOAD` (or its Viper spelling `KEPLOY_DISABLEMOCKUPLOAD`) to a truthy value (`1`, `t`, `T`, `true`, `TRUE`, `True`, or `yes` in any case):
+
+```bash
+export KEPLOY_DISABLE_MOCK_UPLOAD=1
+```
+
+When either variable is set to a truthy value:
+
+- It takes precedence over `--disableMockUpload=false` and `disableMockUpload: false` in `keploy.yml`.
+- Automatic mock uploads are skipped while keeping mocks locally; usage metrics and non-mock sandbox payloads remain unaffected.
+- Judged `keploy mock record` runs keep each unpublished stage under `.keploy-run/staging/` (with a `keploy mock publish --from ...` command to publish later); on persistent CI workspaces, periodically prune `.keploy-run/staging/` if stages are not published.
+- Explicit user commands (`keploy mock upload`, `keploy mock publish`, `keploy mock register`, `keploy mock pin`, `keploy upload test-set`, and `keploy mock patch`) remain enabled so intentional uploads still work.
 
 ## Mock Registry Behavior
 
