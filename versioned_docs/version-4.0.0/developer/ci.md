@@ -53,7 +53,7 @@ jobs:
         run: keploy cloud replay --app "<namespace>.<deployment>" --cluster "<cluster>" --image "<image>:<tag>"
 ```
 
-- **API key:** create one under **Settings** → **API Keys** and store it as a CI secret. To merge pull requests' branches into main, the key needs the `branch:merge` permission on the app. A key that belongs to a CI account or a service account can create branches and replay, but it can't update a branch with main's changes, and it merges only approved branches.
+- **API key:** create one under **Settings** → **API Keys** and store it as a CI secret. To merge pull requests' branches into main, the key needs the `branch:merge` permission on the app. A key that belongs to a CI account or a service account can create branches and replay, but it can't update a branch with main's changes, and it merges only approved branches. On the Free plan, use your own API key: a service account that can run `keploy cloud replay` needs a paid plan.
 - **Image:** pass the image your pipeline built with `--image`, so the replay tests the pull request's code. To replay in the cluster instead of on the CI runner, add `--trigger`; the cluster must be able to pull the image. See [Run a manual replay](/docs/developer/manual-replay/#choose-how-to-replay).
 - **Full history:** check out with full history (`fetch-depth: 0` on GitHub Actions). After a pull request merges, Keploy reads the git history to find it.
 
