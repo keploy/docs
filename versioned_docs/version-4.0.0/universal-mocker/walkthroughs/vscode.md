@@ -399,7 +399,11 @@ unreadable CLI, Wire CI does not open the recipe and instead offers **Clear pin
 and update** (when `keploy.cli.version` pins an older version) or **Update
 CLI**, while every other extension command keeps working on older pinned CLIs.
 The [Other CI systems](../guides/ci.md#other-ci-systems) section shows the
-recipe.
+recipe. Docker and Podman test commands aren't supported in this version of the
+extension: the CLI requires `KEPLOY_PROVEN=1` for `--lock` and refuses
+`KEPLOY_PROVEN=1` for container commands, so Record, Replay, agent setup, and
+Wire CI all refuse them. Set `mock.command` to the command that runs your tests
+on the host.
 The checklist's **CI replays keploy.lock** row is done once a CI config at the
 repository's root or in the project's folder runs `keploy mock replay`. Steps
 that omit `--on-miss fail` count too, because failing on an unrecorded call is
