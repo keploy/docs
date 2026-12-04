@@ -1,7 +1,7 @@
 // GA4 funnel events for docs visitors, with the same names and params as
 // keploy.io, so a docs click lands in the same journey:
 //   - signin_click:    a sign-in link into the app (returning users)
-//   - signup_click:    any other link into the app (app.keploy.io)
+//   - signup_click:    any other link to the app entry page (app.keploy.io)
 //   - book_call_click: any link to the demo booking calendar
 //
 // One delegated capture-phase click listener (plus auxclick for middle-click)

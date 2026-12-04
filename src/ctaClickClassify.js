@@ -4,9 +4,13 @@
 // so docs clicks join the same funnel. No DOM access, so it runs under plain
 // node too. Wired up by src/ctaClickTracker.js.
 
-// Every app.keploy.io link counts as signup_click unless marked
+// A link to the app's entry page counts as signup_click unless marked
 // data-cta="signin" (existing account) or data-cta="none" (informational).
+// Unlike keploy.io, the docs mostly link deep into the app (recordings, test
+// reports, settings) for existing users, so those links send no event and
+// can't inflate the signup_click key event.
 export const APP_HOST = "app.keploy.io";
+const APP_ENTRY_PATHS = ["/", "/signin"];
 // Only the demo booking calendar; other calendars are excluded.
 export const BOOKING_LINK = "https://calendar.app.google/cXVaj6hbMUjvmrnt9";
 const BOOKING_HOST_PATH = BOOKING_LINK.replace(/^https?:\/\//, "");
@@ -25,6 +29,9 @@ export function classifyCta({href, text = "", marker}) {
   }
   if (marker === "none") return null;
   if (url.hostname === APP_HOST) {
+    if (!APP_ENTRY_PATHS.includes(url.pathname.replace(/(.)\/$/, "$1"))) {
+      return null;
+    }
     return marker === "signin" || SIGNIN_TEXT.test(text)
       ? "signin_click"
       : "signup_click";
