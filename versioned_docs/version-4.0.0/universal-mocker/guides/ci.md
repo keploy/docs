@@ -443,8 +443,10 @@ Every job takes the same steps:
    - Python: `pip install -r requirements.txt` (`pip install -e ".[test]"`, `poetry install`, `uv sync --frozen`)
    - Java with Maven: `mvn -B -ntp test -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false`: it compiles the tests and fetches the test runner's provider (which `mvn dependency:go-offline` leaves out), and runs no test
 3. **Install Keploy.** `keploy mock ci` pins the install line to the release
-   you run, and the job sets `KEPLOY_DISABLE_AUTO_UPDATE=1`: without it Keploy
-   brings itself to the latest release when a command starts. The job runs on
+   you run and sets `KEPLOY_INVOKER=ci` and `KEPLOY_DISABLE_AUTO_UPDATE=1`, so
+   the job stays on the version its install step put there (without either
+   variable Keploy brings itself to the latest release when a command starts).
+   The job runs on
    Linux as root or with passwordless `sudo`: Keploy starts its eBPF agent with
    `sudo` unless the job runs as root. A job that runs in a container needs a
    privileged one. Without root or passwordless `sudo`, the install fails:
