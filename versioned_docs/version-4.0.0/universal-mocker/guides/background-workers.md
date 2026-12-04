@@ -118,9 +118,9 @@ Keploy 3.9.4 handles two kinds of poll for you, with `KEPLOY_PROVEN=1`:
 - [Redis](./dependencies.md#redis): the blocking pop a worker was still
   waiting on when the recording ended stands for at most one pop at replay, in
   whichever test it comes.
-- [Amazon SQS](./dependencies.md#amazon-sqs), on Linux: a poll after every
-  recorded one is answered as a poll that found no message, and no test fails
-  because the consumer polled fewer times.
+- [Amazon SQS](./dependencies.md#amazon-sqs): a poll after every recorded one
+  is answered as a poll that found no message, and no test fails because the
+  consumer polled fewer times.
 
 ## See also
 

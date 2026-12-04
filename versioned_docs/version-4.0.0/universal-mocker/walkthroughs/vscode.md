@@ -40,8 +40,9 @@ page and your agent's chat. Each box says what the screen shows.
 
 You need:
 
-- VS Code 1.125 or later, on Linux (x86-64 or arm64), on a Mac with Apple
-  silicon, or on Windows 10 or 11 on an x64 PC with extension 3.1.9 or later.
+- VS Code 1.125 or later, on Linux (x86-64 or arm64), on macOS (Apple silicon,
+  or Intel with CLI 3.9.23 or later), or on Windows 10 or 11 on an x64 PC with
+  extension 3.1.9 or later.
   The [requirements](/docs/running-keploy/utg-vscode-extension/#requirements)
   list the Linux versions that work.
 - Claude Code (its VS Code extension or the `claude` CLI) or GitHub Copilot in

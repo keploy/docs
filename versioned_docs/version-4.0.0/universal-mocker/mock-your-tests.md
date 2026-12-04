@@ -106,7 +106,7 @@ with no real dependency behind it.
 
 ### Requirements {#proven-requirements}
 
-- **Linux, macOS on Apple silicon, or Windows 10 or 11 on x64.** On Linux,
+- **Linux, macOS (Apple Silicon, and Intel from Keploy 3.9.23), or Windows 10 or 11 on x64.** On Linux,
   Keploy's agent runs as root, so Keploy starts it with `sudo` unless you run
   Keploy as root. Where nobody can type a password, such as a CI runner, that
   `sudo` must work without one, as it does on GitHub-hosted runners. macOS needs
@@ -384,27 +384,28 @@ test.afterEach(({}, testInfo) => post("/agent/scope/end", testInfo.title));
 
 ## Platforms
 
-| Platform                  | How to run                                                                                                                                                                             |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Linux**                 | Native — `keploy mock record -c "pytest"` (uses eBPF; needs root).                                                                                                                     |
-| **Windows** (x64)         | Native, Windows 10 or 11, Keploy 3.9.19 or later — the same command, in PowerShell or Command Prompt. Userspace interception, so no administrator. Windows on Arm isn't supported yet. |
-| **macOS** (Apple Silicon) | Native — same command. Userspace interception, so no `sudo`. Without `KEPLOY_PROVEN=1`, `-c "docker compose run tests"` also works.                                                    |
+| Platform          | How to run                                                                                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Linux**         | Native — `keploy mock record -c "pytest"` (uses eBPF; needs root).                                                                                                                                            |
+| **Windows** (x64) | Native, Windows 10 or 11, Keploy 3.9.19 or later — the same command, in PowerShell or Command Prompt. Userspace interception, so no administrator. Windows on Arm isn't supported yet.                        |
+| **macOS**         | Native — same command (Apple Silicon, and Intel Macs from Keploy 3.9.23 via the install script). Userspace interception, so no `sudo`. Without `KEPLOY_PROVEN=1`, `-c "docker compose run tests"` also works. |
 
-Natively on macOS, from Keploy 3.9.25 (earlier protocols from 3.9.4), Keploy
-understands the same services as Linux: HTTP/HTTPS (HTTP/2 included), GraphQL,
-gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Amazon DynamoDB, Amazon SQS,
-Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar and Apache
-ZooKeeper. Calls to other unlisted services are captured only as raw bytes and
-usually don't replay. The [dependency table](./overview.md#check-what-it-supports)
-lists each one. On macOS, also
-start the test runner itself rather than through a launcher such as `npm test` or
-a wrapper script, and use a Homebrew or uv Python (or a virtualenv built on one),
-not Apple's `/usr/bin/python3` — see
+Natively on macOS (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon
+SQS), Keploy understands the same services as Linux: HTTP/HTTPS (HTTP/2
+included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Amazon
+DynamoDB, Amazon SQS, Aerospike, Couchbase, Memcached, Apache HBase, Apache
+Pulsar and Apache ZooKeeper. Calls to any other service are captured only as raw
+bytes and usually don't replay. The
+[dependency table](./overview.md#check-what-it-supports) lists each one. On
+macOS, also start the test runner itself rather than through a launcher such as
+`npm test` or a wrapper script, and use a Homebrew or uv Python (or a virtualenv
+built on one), not Apple's `/usr/bin/python3` — see
 [running natively on macOS](/docs/installation/macos-installation/#option-1-run-keploy-natively).
-Keploy doesn't support Intel Macs.
+On Intel Macs, install via `keploy.io/install.sh` (CLI 3.9.23 or later); the
+Homebrew formula is Apple silicon (arm64) only.
 
-Natively on Windows, from Keploy 3.9.25 (earlier protocols from 3.9.19), Keploy
-understands the same services as Linux and macOS; the
+Natively on Windows (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and
+Amazon SQS), Keploy understands the same services as Linux and macOS; the
 [dependency table](./overview.md#check-what-it-supports) lists each one. For
 containerized test suites, run them with Docker or in
 [WSL](/docs/installation/windows-installation/#option-2-install-keploy-with-wsl).

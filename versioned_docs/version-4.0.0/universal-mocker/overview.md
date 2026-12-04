@@ -96,16 +96,17 @@ and ends:
 
 **Platforms.**
 
-| Platform              | Record and replay | Per-test checks (`KEPLOY_PROVEN=1`) | Notes                                                                                                  |
-| --------------------- | ----------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Linux                 | Yes               | Yes                                 | Keploy's agent runs as root; Keploy starts it with sudo.                                               |
-| macOS (Apple silicon) | Yes               | Yes                                 | No sudo or admin rights needed.                                                                        |
-| Docker                | Yes               | Not yet                             | Pass a `docker run` or `docker compose` command.                                                       |
-| Windows (x64)         | Yes               | Yes                                 | Windows 10 or 11, Keploy 3.9.19 or later. No administrator needed. Windows on Arm isn't supported yet. |
+| Platform      | Record and replay | Per-test checks (`KEPLOY_PROVEN=1`) | Notes                                                                                                                                     |
+| ------------- | ----------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Linux         | Yes               | Yes                                 | Keploy's agent runs as root; Keploy starts it with sudo.                                                                                  |
+| macOS         | Yes               | Yes                                 | Apple silicon, and Intel Macs from Keploy 3.9.23 via the install script (Homebrew is Apple silicon only). No sudo or admin rights needed. |
+| Docker        | Yes               | Not yet                             | Pass a `docker run` or `docker compose` command.                                                                                          |
+| Windows (x64) | Yes               | Yes                                 | Windows 10 or 11, Keploy 3.9.19 or later. No administrator needed. Windows on Arm isn't supported yet.                                    |
 
-**Dependencies** in Keploy 3.9.25 and later (all three platforms support the
-same list; earlier macOS builds supported Aerospike through ZooKeeper from
-3.9.4, and earlier Windows builds from 3.9.19).
+**Dependencies** in Keploy 3.9.25 and later, the same on all three platforms.
+Before 3.9.25, Redis, Kafka, Apache Pulsar and Amazon SQS need Linux: on macOS
+and Windows, those versions save Redis, Kafka and Pulsar calls as raw bytes, and
+SQS calls as plain HTTPS calls.
 
 | Dependency             | Linux | macOS | Windows |
 | ---------------------- | ----- | ----- | ------- |
