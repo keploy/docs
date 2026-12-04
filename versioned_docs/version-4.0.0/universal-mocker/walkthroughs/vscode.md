@@ -106,17 +106,19 @@ download again.
    and select **Connect**: your browser hands the sign-in back to VS Code (your
    browser may ask before opening the editor), with no code to copy. VS Code
    shows **Signed in as _your email_** (with a **Not you?** button), and the
-   checklist ticks **Signed in to Keploy**. If the browser does not return, VS
-   Code shows **Sign-in didn't finish.** with **Try again** and **Use a code
-   instead**.
+   checklist ticks **Signed in to Keploy**. If the browser does not return,
+   select **Keploy: Sign in** in the status bar to open the browser again, copy
+   the link, or (after a minute) **Use a code instead**. The link expires after
+   15 minutes at most; VS Code then shows **The sign-in link expired.** with
+   **Sign in again**.
 
-3. In web editors, Linux sessions without an `x-scheme-handler` for the editor,
-   or a CLI pinned below 3.9.26, VS Code falls back to the device-code flow: it
-   asks to open `https://app.keploy.io/activate`, shows a **Keploy sign-in**
-   notification with a code (`XXXX-XXXX`), and waits while you type and approve
-   that code in your browser. Approve only a sign-in you started yourself. When
-   approved, VS Code says **Keploy: you are signed in.** and ticks **Signed in
-   to Keploy**.
+3. In web editors, local Linux sessions without an `x-scheme-handler` for the
+   editor, or a CLI pinned below 3.9.26, VS Code falls back to the device-code
+   flow: it asks to open `https://app.keploy.io/activate`, shows a **Keploy
+   sign-in** notification with a code (`XXXX-XXXX`), and waits while you type
+   and approve that code in your browser. Approve only a sign-in you started
+   yourself. When approved, VS Code says **Keploy: you are signed in.** and
+   ticks **Signed in to Keploy**.
 
    <img src="/docs/img/universal-mocker/vscode/03-signin-open.png" alt="VS Code asking whether to open https://app.keploy.io/activate, with Configure Trusted Domains, Copy, Cancel and Open buttons" width="452" />
 
