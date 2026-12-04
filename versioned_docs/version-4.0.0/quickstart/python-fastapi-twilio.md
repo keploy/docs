@@ -2,7 +2,7 @@
 id: samples-fastapi-twilio
 title: Sample SMS Sending App
 sidebar_label: FastAPI + Twilio
-description: The following sample app showcases how to use the FastAPI framework with Twilio's SMS Service and the Keploy Platform.
+description: Record and replay tests for a FastAPI app that sends SMS through Twilio, with the Twilio API calls captured as Keploy mocks.
 tags:
   - python
   - quickstart
@@ -11,7 +11,6 @@ tags:
   - tutorial
   - python-framework
   - fast-api-framework
-  - postgres
   - sms
   - twilio
 keywords:
@@ -26,11 +25,11 @@ keywords:
 import HowTo from '@site/src/components/HowTo';
 
 <HowTo
-name="Sample SMS Sending App — record and replay tests with Keploy"
-description="Clone the sample app, run it under Keploy to capture API traffic, then replay the recorded testcases."
+name="Sample SMS Sending App: record and replay tests with Keploy"
+description="Clone the sample app, run it under Keploy to capture API traffic and Twilio calls, then replay the recorded test cases."
 totalTime="PT10M"
 estimatedCost={{currency: "USD", value: "0"}}
-tools={["Keploy CLI", "Docker", "git"]}
+tools={["Keploy CLI", "Python 3.11", "Docker", "git"]}
 visible={false}
 steps={[
 {
@@ -39,453 +38,146 @@ text: "Install the Keploy CLI: on Linux or macOS (Apple Silicon) with the instal
 },
 {
 name: "Clone the sample app",
-text: "Clone the sample repo referenced on this page and install its dependencies.",
-},
-{
-name: "Start dependencies (database, etc.)",
-text: "Bring up any Docker services the app needs (databases, message queues) before recording.",
+text: "Clone keploy/samples-python, cd into fastapi-twilio and fill in .env with your Twilio credentials.",
 },
 {
 name: "Record API calls",
-text: "Run keploy record -c \"CMD_TO_RUN_APP\" and exercise the app's endpoints (curl, Postman) to capture testcases and mocks.",
+text: "Run keploy record -c \".venv/bin/uvicorn main:app\" (without --reload) and send POST /send-sms/ requests with curl.",
 },
 {
 name: "Replay tests",
-text: "Run keploy test -c \"CMD_TO_RUN_APP\" --delay 10 to replay the recorded testcases and detect regressions.",
+text: "Run keploy test -c \".venv/bin/uvicorn main:app\" --delay 10 to replay the recorded test cases with Twilio mocked.",
 },
 ]}
 />
 
-## Using Docker Compose 🐳
+import InstallReminder from '@site/src/components/InstallReminder';
+import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
-🪄 Dive into the world of SMS Sending Apps and see how seamlessly Keploy can be integrated with FastAPI and Twilio . Buckle up, it's gonna be a fun ride! 🎢
-
-import Link from '@docusaurus/Link'
-import InstallReminder from '@site/src/components/InstallReminder';
-import SectionDivider from '@site/src/components/SectionDivider';
-import ProductTier from '@site/src/components/ProductTier';
+In this quickstart you record and replay tests for a FastAPI app that sends SMS through Twilio. Keploy saves each API call as a test and each call to the Twilio API as a mock, so the replay never contacts Twilio. You can run the app in Docker or natively on Linux, macOS (Apple Silicon) and Windows (x86-64).
 
 <InstallReminder />
 
-## Get Started! 🎬
+## Prerequisites
 
-## Clone the Sample App 🧪
+- A Twilio account (Account SID, Auth Token and a Twilio phone number) for real SMS. Without one you can still follow along: see the note below.
+- Docker for the Docker path, or Python 3.11 for the native path
+
+## Clone the sample app
 
 ```bash
 git clone https://github.com/keploy/samples-python.git && cd samples-python/fastapi-twilio
 ```
 
-We will be using Docker to run the application.
+## Add your Twilio credentials
 
-## Setup the Twilio Account 💬
+Sign in to the Twilio Console, copy your Account SID, Auth Token and phone number, and put them in the `.env` file in this folder.
 
-You can get your Twilio credentials by signing in to Twilio Console.
-Once you get the `Twilio Account SID, Auth Token, and Phone Number`, modify the `.env` file with your credentials.
+:::note No Twilio account?
+If you leave the placeholder values in `.env`, the app still calls Twilio, gets an error back, and responds with `{"message":"Failed to send SMS. Please check the provided phone number."}`. Keploy records that call as a mock, so you can still record and replay the tests.
+:::
 
-### Lights, Camera, Record! 🎥
+## Run with Docker {#using-docker-compose-}
 
-Create the `keploy-network` Docker network and the docker image of the app:
+### Record test cases
+
+Create the `keploy-network` Docker network, build the image, and start the app under Keploy:
 
 ```bash
 docker network create keploy-network
-```
-
-```bash
 docker build -t fastapi-twilio:1.0 .
+keploy record -c "docker run -p 8000:8000 --rm --name fastapi-twilio --network keploy-network fastapi-twilio:1.0"
 ```
 
-Capture the test-cases-
+### Send requests
 
-```shell
-keploy record -c "docker run -p 8000:8000 --name fastapi-twilio --network keploy-network fastapi-twilio:1.0"
-```
+In a second terminal, send two SMS requests. In the first, replace `YOUR_REGISTERED_PERSONAL_PHONE_NUMBER` with the number you verified in Twilio. In the second, use any wrong number:
 
-🔥**Make some API calls**. Postman, Hoppscotch or even curl - take your pick!
-
-Let's make URLs short and sweet:
-
-### Generate testcases
-
-To generate testcases we just need to **make some API calls.**
-
-**Make the POST requests**
-
-    1. Replace the place holder below i.e. `YOUR_REGISTERED_PERSONAL_PHONE_NUMBER` with your registered personal phone number that you linked with Twilio.
-
-     ```bash
-     curl --location 'http://127.0.0.1:8000/send-sms/' \
-     --header 'Content-Type: application/json' \
-     --data '{
-         "Body": "Test, testtt, testttttttssss :)",
-         "To": "YOUR_REGISTERED_PERSONAL_PHONE_NUMBER"
-     }'
-     ```
-
-    2. Replace the place holder below i.e. `SOME_WRONG_PHONE_NUMBER` with any wrong phone number and make the request.
-
-     ```bash
-     curl --location 'http://127.0.0.1:8000/send-sms/' \
-     --header 'Content-Type: application/json' \
-     --data '{
-         "Body": "Test, testtt, testttttttssss :)",
-         "To": "SOME_WRONG_PHONE_NUMBER"
-     }'
-     ```
-
-Give yourself a pat on the back! With that simple spell, you've conjured up a test case with a mock! Explore the **Keploy directory** and you'll discover your handiwork in `test-1.yml` and `mocks.yml`.
-
-```yaml
-version: api.keploy.io/v1beta1
-kind: Http
-name: test-1
-spec:
-  metadata: {}
-  req:
-    method: POST
-    proto_major: 1
-    proto_minor: 1
-    url: http://127.0.0.1:8000/send-sms/
-    header:
-      Accept: "*/*"
-      Accept-Encoding: gzip, deflate, br
-      Connection: keep-alive
-      Content-Length: "75"
-      Content-Type: application/json
-      Host: 127.0.0.1:8000
-      Postman-Token: c871b715-7aae-46b6-8e0d-1341aa426624
-      User-Agent: PostmanRuntime/7.34.0
-    body: |-
-      {
-          "Body": "Test, testtt, testttttttssss :)",
-          "To": "+91700004379"
-      }
-    body_type: ""
-    timestamp: 2023-11-14T14:56:25.800517709+05:30
-  resp:
-    status_code: 200
-    header:
-      Content-Length: "73"
-      Content-Type: application/json
-      Date: Tue, 14 Nov 2023 09:26:25 GMT
-      Server: uvicorn
-    body: '{"message":"Failed to send SMS. Please check the provided phone number."}'
-    body_type: ""
-    status_message: ""
-    proto_major: 0
-    proto_minor: 0
-    timestamp: 2023-11-14T14:56:32.013566624+05:30
-  objects: []
-  assertions:
-    noise:
-      header.Date: []
-  created: 1699953992
-curl: |-
-  curl --request POST \
-  --url http://127.0.0.1:8000/send-sms/ \
-  --header 'User-Agent: PostmanRuntime/7.34.0' \
-  --header 'Accept: */*' \
-  --header 'Postman-Token: c871b715-7aae-46b6-8e0d-1341aa426624' \
-  --header 'Host: 127.0.0.1:8000' \
-  --header 'Accept-Encoding: gzip, deflate, br' \
-  --header 'Connection: keep-alive' \
+```bash
+curl --location 'http://127.0.0.1:8000/send-sms/' \
   --header 'Content-Type: application/json' \
-  --data '{
-      "Body": "Test, testtt, testttttttssss :)",
-      "To": "+91700004379"
-  }'
-```
+  --data '{"Body": "Test message", "To": "YOUR_REGISTERED_PERSONAL_PHONE_NUMBER"}'
 
-This is how `mocks.yml` generated would look like:-
-
-```yaml
-version: api.keploy.io/v1beta1
-kind: Http
-name: mocks
-spec:
-  metadata:
-    name: Http
-    operation: POST
-    type: HTTP_CLIENT
-  req:
-    method: POST
-    proto_major: 1
-    proto_minor: 1
-    url: /2010-04-01/Accounts/AC19413687d9ce28c80cda944730f8b286/Messages.json
-    header:
-      Accept: "*/*"
-      Accept-Encoding: gzip, deflate
-      Authorization: Basic QUMxOTQxMzY4N2Q5Y2UyOGM4MGNkYTk0NDczMGY4YjI4NjpjMTc0MDc5YzU2NTA0N2FmYWJmNDk5MWI2ZGQ1MmFiYg==
-      Connection: keep-alive
-      Content-Length: "81"
-      Content-Type: application/x-www-form-urlencoded
-      User-Agent: python-requests/2.31.0
-    body: Body=Test%2C+testtt%2C+testttttttssss+%3A%29&From=%2B16413324066&To=%2B9170000437
-    body_type: ""
-    timestamp: 0001-01-01T00:00:00Z
-  resp:
-    status_code: 400
-    header:
-      Access-Control-Allow-Credentials: "true"
-      Access-Control-Allow-Headers: Accept, Authorization, Content-Type, If-Match, If-Modified-Since, If-None-Match, If-Unmodified-Since, Idempotency-Key
-      Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS
-      Access-Control-Allow-Origin: "*"
-      Access-Control-Expose-Headers: ETag
-      Connection: keep-alive
-      Content-Length: 335,335
-      Content-Type: application/json
-      Date: Tue, 14 Nov 2023 09:27:21 GMT
-      Twilio-Concurrent-Requests: "1"
-      Twilio-Request-Duration: "0.080"
-      Twilio-Request-Id: RQb54d7f05d29e83bc89889cc136bcd99d
-      X-Api-Domain: api.twilio.com
-      X-Home-Region: us1
-      X-Powered-By: AT-5000
-      X-Shenanigans: none
-    body: '{"code": 21608, "message": "The number +917000XXXX is unverified. Trial accounts cannot send messages to unverified numbers; verify +917000XXXX at twilio.com/user/account/phone-numbers/verified, or purchase a Twilio number to send messages to unverified numbers", "more_info": "https://www.twilio.com/docs/errors/21608", "status": 400}'
-    body_type: ""
-    status_message: ""
-    proto_major: 0
-    proto_minor: 0
-    timestamp: 0001-01-01T00:00:00Z
-  objects: []
-  created: 1699954041
-  reqTimestampMock: 2023-11-14T14:57:20.914415283+05:30
-  resTimestampMock: 2023-11-14T14:57:21.298027703+05:30
-```
-
-Want to see if everything works as expected?
-
-### Run Tests
-
-Time to put things to the test 🧪
-
-```shell
-keploy test -c "docker run -p 8000:8000 --name fastapi-twilio --network keploy-network fastapi-twilio:1.0" --delay 10
-```
-
-> The `--delay` flag? Oh, that's just giving your app a little breather (in seconds) before the test cases come knocking.
-
-Final thoughts? Dive deeper! Try different API calls, tweak the Twilio response in the `mocks.yml`, or fiddle with the request or response in `test-x.yml`. Run the tests again and see the magic unfold!✨👩‍💻👨‍💻✨
-
-### Wrapping it up 🎉
-
-Congrats on the journey so far! You've seen Keploy's power, flexed your coding muscles, and had a bit of fun too! Now, go out there and keep exploring, innovating, and creating! Remember, with the right tools and a sprinkle of fun, anything's possible.😊🚀
-
-Happy coding! ✨👩‍💻👨‍💻✨
-
-<SectionDivider />
-
-## Running App Locally 💻 {#running-app-locally-on-linuxwsl-}
-
-<ProductTier tiers="Free, Teams, Scale, Enterprise" />
-
-🪄 Dive into the world of SMS Sending Apps and see how seamlessly Keploy can be integrated with FastAPI and Twilio . Buckle up, it's gonna be a fun ride! 🎢
-
-This runs natively on Linux, macOS (Apple Silicon) and Windows (x86-64) — see [Installing Keploy](/docs/server/installation/).
-
-<InstallReminder />
-
-## Clone the Sample App 🧪
-
-```bash
-git clone https://github.com/keploy/samples-python.git && cd samples-python/fastapi-twilio
-```
-
-## Setup the Twilio Account 💬
-
-You can get your Twilio credentials by signing in to Twilio Console.
-Once you get the `Twilio Account SID, Auth Token, and Phone Number`, modify the `.env` file with your credentials.
-
-Install the dependencies using the `requirements.txt` file (use Python 3.11, as newer versions such as 3.13 cannot build some of the pinned dependencies):
-
-```bash
-pip3 install -r requirements.txt
-```
-
-### Lights, Camera, Record! 🎥
-
-```bash
-keploy record -c "uvicorn main:app --reload"
-```
-
-On macOS, install the requirements into a virtualenv built on a Homebrew or uv Python and use its `uvicorn` here and in the test step, e.g. `keploy record -c ".venv/bin/uvicorn main:app --reload"` — Apple's `/usr/bin/python3` and pyenv shims drop Keploy's instrumentation ([details](/docs/installation/macos-installation/#option-1-run-keploy-natively)).
-
-Keep an eye out for the `-c `flag! It's the command charm to run the app.
-
-Alright, magician! With the app alive and kicking, let's weave some test cases. The spell? Making some API calls! Postman, Hoppscotch, or the classic curl - pick your wand.
-
-### Generate testcases
-
-To generate testcases we just need to **make some API calls.**
-
-**Make the POST requests**
-
-    1. Replace the place holder below i.e. `YOUR_REGISTERED_PERSONAL_PHONE_NUMBER` with your registered personal phone number that you linked with Twilio.
-
-     ```bash
-     curl --location 'http://127.0.0.1:8000/send-sms/' \
-     --header 'Content-Type: application/json' \
-     --data '{
-         "Body": "Test, testtt, testttttttssss :)",
-         "To": "YOUR_REGISTERED_PERSONAL_PHONE_NUMBER"
-     }'
-     ```
-
-    2. Replace the place holder below i.e. `SOME_WRONG_PHONE_NUMBER` with any wrong phone number and make the request.
-
-     ```bash
-     curl --location 'http://127.0.0.1:8000/send-sms/' \
-     --header 'Content-Type: application/json' \
-     --data '{
-         "Body": "Test, testtt, testttttttssss :)",
-         "To": "SOME_WRONG_PHONE_NUMBER"
-     }'
-     ```
-
-Give yourself a pat on the back! With that simple spell, you've conjured up a test case with a mock! Explore the **Keploy directory** and you'll discover your handiwork in `test-1.yml` and `mocks.yml`.
-
-```yaml
-version: api.keploy.io/v1beta1
-kind: Http
-name: test-1
-spec:
-  metadata: {}
-  req:
-    method: POST
-    proto_major: 1
-    proto_minor: 1
-    url: http://127.0.0.1:8000/send-sms/
-    header:
-      Accept: "*/*"
-      Accept-Encoding: gzip, deflate, br
-      Connection: keep-alive
-      Content-Length: "75"
-      Content-Type: application/json
-      Host: 127.0.0.1:8000
-      Postman-Token: c871b715-7aae-46b6-8e0d-1341aa426624
-      User-Agent: PostmanRuntime/7.34.0
-    body: |-
-      {
-          "Body": "Test, testtt, testttttttssss :)",
-          "To": "+91700004379"
-      }
-    body_type: ""
-    timestamp: 2023-11-14T14:56:25.800517709+05:30
-  resp:
-    status_code: 200
-    header:
-      Content-Length: "73"
-      Content-Type: application/json
-      Date: Tue, 14 Nov 2023 09:26:25 GMT
-      Server: uvicorn
-    body: '{"message":"Failed to send SMS. Please check the provided phone number."}'
-    body_type: ""
-    status_message: ""
-    proto_major: 0
-    proto_minor: 0
-    timestamp: 2023-11-14T14:56:32.013566624+05:30
-  objects: []
-  assertions:
-    noise:
-      header.Date: []
-  created: 1699953992
-curl: |-
-  curl --request POST \
-  --url http://127.0.0.1:8000/send-sms/ \
-  --header 'User-Agent: PostmanRuntime/7.34.0' \
-  --header 'Accept: */*' \
-  --header 'Postman-Token: c871b715-7aae-46b6-8e0d-1341aa426624' \
-  --header 'Host: 127.0.0.1:8000' \
-  --header 'Accept-Encoding: gzip, deflate, br' \
-  --header 'Connection: keep-alive' \
+curl --location 'http://127.0.0.1:8000/send-sms/' \
   --header 'Content-Type: application/json' \
-  --data '{
-      "Body": "Test, testtt, testttttttssss :)",
-      "To": "+91700004379"
-  }'
+  --data '{"Body": "Test message", "To": "SOME_WRONG_PHONE_NUMBER"}'
 ```
 
-This is how `mocks.yml` generated would look like:-
+Keploy writes each request to `keploy/test-set-0/tests/<name>.yaml` and the Twilio calls to `keploy/test-set-0/mocks.yaml`. Press `Ctrl+C` to stop recording.
 
-```yaml
-version: api.keploy.io/v1beta1
-kind: Http
-name: mocks
-spec:
-  metadata:
-    name: Http
-    operation: POST
-    type: HTTP_CLIENT
-  req:
-    method: POST
-    proto_major: 1
-    proto_minor: 1
-    url: /2010-04-01/Accounts/AC19413687d9ce28c80cda944730f8b286/Messages.json
-    header:
-      Accept: "*/*"
-      Accept-Encoding: gzip, deflate
-      Authorization: Basic QUMxOTQxMzY4N2Q5Y2UyOGM4MGNkYTk0NDczMGY4YjI4NjpjMTc0MDc5YzU2NTA0N2FmYWJmNDk5MWI2ZGQ1MmFiYg==
-      Connection: keep-alive
-      Content-Length: "81"
-      Content-Type: application/x-www-form-urlencoded
-      User-Agent: python-requests/2.31.0
-    body: Body=Test%2C+testtt%2C+testttttttssss+%3A%29&From=%2B16413324066&To=%2B9170000437
-    body_type: ""
-    timestamp: 0001-01-01T00:00:00Z
-  resp:
-    status_code: 400
-    header:
-      Access-Control-Allow-Credentials: "true"
-      Access-Control-Allow-Headers: Accept, Authorization, Content-Type, If-Match, If-Modified-Since, If-None-Match, If-Unmodified-Since, Idempotency-Key
-      Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS
-      Access-Control-Allow-Origin: "*"
-      Access-Control-Expose-Headers: ETag
-      Connection: keep-alive
-      Content-Length: 335,335
-      Content-Type: application/json
-      Date: Tue, 14 Nov 2023 09:27:21 GMT
-      Twilio-Concurrent-Requests: "1"
-      Twilio-Request-Duration: "0.080"
-      Twilio-Request-Id: RQb54d7f05d29e83bc89889cc136bcd99d
-      X-Api-Domain: api.twilio.com
-      X-Home-Region: us1
-      X-Powered-By: AT-5000
-      X-Shenanigans: none
-    body: '{"code": 21608, "message": "The number +917000XXXX is unverified. Trial accounts cannot send messages to unverified numbers; verify +917000XXXX at twilio.com/user/account/phone-numbers/verified, or purchase a Twilio number to send messages to unverified numbers", "more_info": "https://www.twilio.com/docs/errors/21608", "status": 400}'
-    body_type: ""
-    status_message: ""
-    proto_major: 0
-    proto_minor: 0
-    timestamp: 0001-01-01T00:00:00Z
-  objects: []
-  created: 1699954041
-  reqTimestampMock: 2023-11-14T14:57:20.914415283+05:30
-  resTimestampMock: 2023-11-14T14:57:21.298027703+05:30
+### Replay the tests
+
+```bash
+keploy test -c "docker run -p 8000:8000 --rm --name fastapi-twilio --network keploy-network fastapi-twilio:1.0" --delay 10
 ```
 
-Want to see if everything works as expected?
+`--delay` is the number of seconds Keploy waits for the app to start before it sends the first test. Keploy prints a test run summary with the number of tests that passed.
 
-### Run Tests
+## Run natively {#running-app-locally-on-linuxwsl-}
 
-Time to put things to the test 🧪
+### Install the dependencies
 
-```shell
-keploy test -c "uvicorn main:app --reload" --delay 10
+Use Python 3.11: newer versions such as 3.13 cannot build some of the pinned dependencies. Create a virtual environment and install the requirements into it:
+
+```bash
+python3.11 -m venv .venv
+.venv/bin/pip install -r requirements.txt
 ```
 
-> The `--delay` flag? Oh, that's just giving your app a little breather (in seconds) before the test cases come knocking.
+On macOS, build the virtual environment on a Homebrew or uv Python. Apple's `/usr/bin/python3` and pyenv shims drop Keploy's instrumentation ([details](/docs/installation/macos-installation/#option-1-run-keploy-natively)).
 
-Final thoughts? Dive deeper! Try different API calls, tweak the Twilio response in the `mocks.yml`, or fiddle with the request or response in `test-x.yml`. Run the tests again and see the magic unfold!✨👩‍💻👨‍💻✨
+### Record test cases
 
-### Wrapping it up 🎉
+```bash
+keploy record -c ".venv/bin/uvicorn main:app"
+```
 
-Congrats on the journey so far! You've seen Keploy's power, flexed your coding muscles, and had a bit of fun too! Now, go out there and keep exploring, innovating, and creating! Remember, with the right tools and a sprinkle of fun, anything's possible. 😊🚀
+:::warning Do not use `--reload`
+With `uvicorn --reload`, Keploy does not capture the app's port: in a run on macOS, uvicorn came up on a different port, requests to port `8000` failed, and Keploy recorded 0 tests. Run uvicorn without `--reload` when you record and replay.
+:::
+
+On Linux, Keploy asks for `sudo` itself when it needs it.
+
+### Send requests
+
+In a second terminal, send the same two requests as in the Docker section:
+
+```bash
+curl --location 'http://127.0.0.1:8000/send-sms/' \
+  --header 'Content-Type: application/json' \
+  --data '{"Body": "Test message", "To": "YOUR_REGISTERED_PERSONAL_PHONE_NUMBER"}'
+
+curl --location 'http://127.0.0.1:8000/send-sms/' \
+  --header 'Content-Type: application/json' \
+  --data '{"Body": "Test message", "To": "SOME_WRONG_PHONE_NUMBER"}'
+```
+
+Keploy saves the tests `post-send-sms-1` and `post-send-sms-2` in `keploy/test-set-0/tests/` and the Twilio calls in `keploy/test-set-0/mocks.yaml`. Press `Ctrl+C` to stop recording.
+
+### Replay the tests
+
+```bash
+keploy test -c ".venv/bin/uvicorn main:app" --delay 10
+```
+
+Keploy answers the Twilio calls from `mocks.yaml`. A run on macOS with Keploy 3.9.31 (placeholder Twilio credentials) printed:
+
+```text
+Testrun passed for testcase with id: "post-send-sms-1"
+Testrun passed for testcase with id: "post-send-sms-2"
+  TESTRUN SUMMARY. For test-set: "test-set-0"
+        Total tests:        2
+        Total test passed:  2
+        Total test failed:  0
+```
+
+To experiment, edit the Twilio response in `mocks.yaml` or a request in a test file, then run `keploy test` again.
 
 ## Related
 
-- [Sample Python Apps](/docs/quickstart/python-filter/) — Browse more Python Keploy samples.
-- [Sample Student Data CRUD App](/docs/quickstart/samples-fastapi/) — Another FastAPI sample app.
-- [Sample Task Creation CRUD App](/docs/quickstart/samples-flask/) — Python Flask CRUD sample.
-- [Sample User Data CRUD App (Django)](/docs/quickstart/samples-django/) — Python Django CRUD sample.
+- [Sample Python Apps](/docs/quickstart/python-filter/): browse more Python Keploy samples.
+- [Sample Student Data CRUD App](/docs/quickstart/samples-fastapi/): another FastAPI sample app.
+- [Sample Task Creation CRUD App](/docs/quickstart/samples-flask/): Python Flask CRUD sample.
+- [Sample User Data CRUD App (Django)](/docs/quickstart/samples-django/): Python Django CRUD sample.

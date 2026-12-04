@@ -2,71 +2,61 @@
 id: integration-testing-faq
 title: Integration Testing FAQ
 sidebar_label: FAQs
-description: "Frequently asked questions about Keploy integration testing — how it works, mocking support, CI/CD integration, and microservices."
+description: "Answers to common questions about Keploy integration testing: prerequisites, supported platforms and protocols, sign-in, where tests and mocks are stored, CI and code changes."
 tags:
   - explanation
   - faq
 ---
 
-# Integration Testing FAQ
+Short answers to common questions about recording and replaying integration tests with Keploy. For how it works end to end, see [How Keploy Works](/docs/keploy-explained/how-keploy-works/).
 
-Frequently asked questions about Keploy’s integration testing platform.
+### What do I need to use Keploy?
 
-### 1. What is Keploy?
+- An app that serves an API: HTTP (REST or GraphQL), gRPC, or server-sent events.
+- A supported platform: Linux, macOS, or Windows (natively, with WSL, or with Docker). On Linux, Keploy uses eBPF. See [Install Keploy](/docs/server/install/).
+- Docker, if your app runs in containers.
+- A free Keploy account. `keploy record` and `keploy test` sign you in before they run.
 
-Keploy is a testing platform designed to automatically generate test cases from existing API traffic. It allows users to record, replay, and compare API interactions, making it easier to write and maintain test suites.
+You do not need a Keploy SDK. Recording and replay work without any Keploy package in your app.
 
-### 2. How does Keploy work?
+### Does Keploy require code changes?
 
-Keploy works by recording incoming API calls during normal operations. It then replays these interactions in a test environment and compares the results to the initial responses to detect regressions or unexpected behavior in the code.
+No. Keploy records and replays without changes to your code. Keploy's language packages are only for [code coverage](/docs/quickstart/code-coverage/) and, for Java, dynamic deduplication. They do not control recording.
 
-### 3. Does Keploy support mocking?
+### Does Keploy mock databases and other dependencies?
 
-Yes, Keploy allows mocking external dependencies like databases and third-party services during test execution to ensure that tests run in isolation without relying on external systems.
+Yes. While recording, Keploy captures your app's outgoing calls (databases, caches, queues, other services) as mocks. During replay it serves those mocks, so tests run without the real dependencies.
 
-### 4. What are the prerequisites for using Keploy?
+### Which protocols does Keploy support?
 
-To use Keploy, you need:
+HTTP and HTTPS (REST and GraphQL), gRPC, and server-sent events for incoming requests, plus common databases and services for mocks. `keploy test` has `--grpc-port`, `--proto-file` and `--proto-dir` for gRPC, and `--sse-port` for server-sent events. Support for dependencies differs by platform; see the [installation pages](/docs/server/install/).
 
-- A service or application that exposes APIs (e.g., REST or GraphQL).
-- Keploy supports programming languages like Go, Node.js, Python, and Java, so the appropriate SDK for your environment should be installed.
+### Where are my tests and mocks stored?
 
-### 5. Is Keploy suitable for microservices architecture?
+In a `keploy/` folder in your project. Each test set has a `tests/` folder and a `mocks.yaml` file. After a green run, Keploy uploads the mocks to the Keploy mock registry and stores their hash in the test set's `config.yaml`. Commit `keploy/` (without `mocks.yaml` and `reports/`, which `keploy/.gitignore` excludes) and `keploy.yml`.
 
-Yes, Keploy is designed to work in microservices-based environments. It can record and replay API calls across services, making it ideal for testing distributed systems.
+### How do I configure Keploy?
 
-### 6. Does Keploy require code changes to integrate?
+With `keploy.yml` in your project, or with flags on each command. Run `keploy config defaults` to print every setting with its default. See [Configuration file](/docs/running-keploy/configuration-file/).
 
-Keploy can be integrated without any changes to the application code. However, adding Keploy SDKs may offer more fine-grained control for specific use cases.
+### Can I run Keploy in CI?
 
-### 7. Can Keploy help with CI/CD pipelines?
+Yes. CI runs `keploy test` with a service-account key in the `KEPLOY_API_KEY` variable. See [Run Keploy in CI](/docs/ci-cd/overview/).
 
-Yes, Keploy integrates with CI/CD pipelines to run automated tests on every commit or code change. This ensures that any regressions are detected early in the development process.
+### Does Keploy work with microservices and Kubernetes?
 
-### 8. Is Keploy scalable for large projects?
+Yes. Record each service on its own, or install the [Keploy K8s proxy](/docs/quickstart/k8s-proxy-overview/) to record live traffic from services in a Kubernetes cluster (Enterprise).
 
-Keploy is designed to be scalable. It can handle high traffic volumes and complex services in large-scale distributed systems. It is efficient for generating and managing test cases across services.
+### Can I test legacy apps?
 
-### 9. Does Keploy support testing legacy applications?
+Yes, as long as the app serves an API. Keploy records and replays its traffic without changes to the code.
 
-Yes, Keploy can be used to test legacy systems, especially if they expose APIs. It can record traffic and replay calls without needing to modify the legacy codebase.
+### Is Keploy free?
 
-### 10. Can Keploy be used with databases?
-
-Yes, Keploy can mock database responses during test replay. This helps isolate tests and ensures consistency during test execution.
-
-### 11. Is Keploy free to use?
-
-Yes. Keploy is free to use with a free Keploy account; free-tier runs are subject to a usage allowance, and paid plans add more features — see [pricing](https://keploy.io/pricing). The project is developed in the open on [GitHub](https://github.com/keploy/keploy), where you can also contribute.
-
-### 12. Can I customize Keploy's behavior for specific APIs?
-
-Yes, Keploy provides configuration options to customize recording, replay, and comparison logic for specific APIs, giving users control over how their APIs are tested.
-
-Hope this helps you out, if you still have any questions, reach out to us .
+Yes. Keploy works with a free account; free-tier runs have a usage allowance, and paid plans add more features. See [pricing](https://keploy.io/pricing). The project is developed in the open on [GitHub](https://github.com/keploy/keploy).
 
 ## Related
 
-- [API Testing — Frequently Asked Questions](/docs/keploy-explained/api-testing-faq/) — API testing FAQ.
-- [Unit Testing FAQ](/docs/keploy-explained/unit-testing-faq/) — unit testing FAQ.
-- [How Keploy Works?](/docs/keploy-explained/how-keploy-works/) — how integration tests are captured.
+- [API Testing FAQ](/docs/keploy-explained/api-testing-faq/)
+- [Unit Testing FAQ](/docs/keploy-explained/unit-testing-faq/)
+- [Troubleshooting](/docs/keploy-explained/common-errors/)

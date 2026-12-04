@@ -1,354 +1,255 @@
 ---
 id: k8s-proxy
-title: K8s Record Replay
-description: Record and replay API tests inside a Kubernetes cluster using the Keploy proxy — capture live traffic and rerun it as tests with no code changes.
+title: Kubernetes Live Record and Replay
+sidebar_label: "Live record and replay"
+description: Deploy a sample app to a local kind cluster, connect it to Keploy with the CLI or Helm, then record live traffic as tests with no code changes.
 tags:
   - K8s
   - Microservices
-  - Postgres
 keywords:
   - Kubernetes
   - Record Replay
   - API Test generator
   - Auto Testcase generation
+  - keploy k8s setup
+  - keploy k8s connect
 ---
 
 import HowTo from '@site/src/components/HowTo';
+import ProductTier from '@site/src/components/ProductTier';
 
 <HowTo
-name="Kubernetes Live Record & Replay with Keploy Proxy — record and replay tests with Keploy"
-description="Deploy a sample app to a local Kind cluster, connect it to the Keploy Dashboard, install the Keploy Proxy via Helm, then record live Kubernetes traffic and generate tests with AI."
+name="Kubernetes live record and replay with the Keploy proxy"
+description="Deploy a sample app to a local kind cluster, connect the cluster to Keploy with keploy k8s connect or the dashboard Helm command, then record live Kubernetes traffic as tests."
 totalTime="PT15M"
 estimatedCost={{currency: "USD", value: "0"}}
-tools={["Docker", "Kind", "kubectl", "Helm", "git"]}
+tools={["Docker", "kind", "kubectl", "Helm", "Keploy CLI", "git"]}
 visible={false}
 steps={[
 {
 name: "Install prerequisites and clone the sample app",
-text: "Install Docker, Kind, kubectl, and Helm, then clone the ecommerce sample app and check out the k8s branch (git checkout k8s).",
+text: "Install Docker, kind, kubectl, Helm and the Keploy CLI, then clone the ecommerce sample app and check out the k8s branch (git checkout k8s).",
 },
 {
-name: "Create a Kind cluster",
-text: "Create a local Kubernetes cluster with kind create cluster --name ecommerce.",
+name: "Create a kind cluster and deploy the app",
+text: "Create a cluster with kind create cluster --name ecommerce, build and load the four service images, apply the manifests with kubectl apply -f k8s/, and port-forward the API gateway.",
 },
 {
-name: "Build and load Docker images",
-text: "Build the service images locally and load them into the Kind cluster with kind load docker-image, since the manifests use imagePullPolicy: Never.",
-},
-{
-name: "Deploy the application",
-text: "Apply the Kubernetes manifests with kubectl apply -f k8s/, wait until all pods are Running, then port-forward the API gateway (kubectl port-forward service/apigateway 8083:8083).",
-},
-{
-name: "Connect your cluster in the Keploy Dashboard",
-text: "In app.keploy.io, open Integration Testing → Clusters, add the cluster, and provide its name and ingress URL so the proxy can observe live traffic.",
-},
-{
-name: "Install the Keploy Proxy via Helm",
-text: "Run the Helm command shown in the dashboard to install the Keploy Proxy into the keploy namespace, then port-forward svc/k8s-proxy (kubectl port-forward -n keploy svc/k8s-proxy 8080:8080).",
+name: "Connect the cluster to Keploy",
+text: "Run keploy k8s connect (DaemonSet mode by default), or run the Helm command from Clusters > Connect New Cluster in the Keploy dashboard (Sidecar mode by default).",
 },
 {
 name: "Record live traffic",
-text: "Click Start Recording in the dashboard for the apigateway pod and send requests to capture live Kubernetes traffic as testcases and mocks.",
+text: "Start a recording for the apigateway deployment from the dashboard or with keploy k8s record start --app default.apigateway --confirm, send requests, then stop the recording.",
 },
 {
-name: "Generate tests with AI",
-text: "Use \"Use AI for Tests\" in the dashboard to expand coverage from the recorded traffic, then review the accepted, buggy, and rejected test suites.",
+name: "Generate more tests with AI",
+text: "Use \"Use AI for Tests\" in the dashboard to add tests from the recorded traffic, then review the accepted, buggy and rejected test suites.",
 },
 ]}
 />
 
-# Kubernetes Live Record & Replay using Keploy Proxy
-
-import ProductTier from '@site/src/components/ProductTier';
-
 <ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
 
-This guide demonstrates how to use **Keploy Proxy** to perform **live traffic recording and replay in a Kubernetes environment**.
+This quickstart deploys an e-commerce sample app to a local kind cluster, connects the cluster to Keploy, and records the app's live traffic as tests and mocks. The same steps work on any Kubernetes cluster. For what the proxy is and how it works, see the [K8s Proxy overview](/docs/quickstart/k8s-proxy-overview/).
 
-## Get the Sample Application
+## Before you start
 
-Start by cloning the e-commerce sample application repository and switching to the Kubernetes setup branch.
+- **Docker**, **kind**, **kubectl** and **Helm**
+- The **Keploy CLI**, if you want to connect and record from the terminal ([install it](/docs/server/install/))
+- A Keploy Enterprise account at [app.keploy.io](https://app.keploy.io)
+- Several GB of free memory for Docker: the sample runs four services, three MySQL databases and LocalStack
 
-```bash
-git clone https://github.com/keploy/ecommerce_sample_app.git
-cd ecommerce_sample_app
-git checkout k8s
-```
-
-This branch contains all Kubernetes manifests and configurations required for this guide.
-
-## Prerequisites
-
-Make sure you have the following installed:
-
-- **Docker**
-- **Kind**
-- **kubectl**
-- **Helm**
-
-Verify installations:
+Check the tools:
 
 ```bash
 docker --version
 kind --version
 kubectl version --client
 helm version
+keploy --version
 ```
 
-## Deployment Steps
+## Deploy the sample app
 
-You can use the **Keploy Kubernetes proxy** with any Kubernetes cluster, whether it is running in production or in a local environment. For this quickstart, we use a local Kind cluster to provide an overview of how the Keploy Kubernetes proxy works.
+If you already have a cluster with your own app, skip to [Pick a capture mode](#pick-a-capture-mode).
 
-We’ll use an **e-commerce sample application** deployed on a local Kubernetes cluster (Kind) to demonstrate Keploy’s live record and replay capabilities with real microservices traffic.
+1. Clone the sample app and switch to the Kubernetes branch, which holds the manifests in `k8s/`:
 
-Note: If you already have a Kubernetes cluster running, you can skip the deployment steps.
+   ```bash
+   git clone https://github.com/keploy/ecommerce_sample_app.git
+   cd ecommerce_sample_app
+   git checkout k8s
+   ```
 
-### 1. Create a Kind Cluster
+2. Create a kind cluster named `ecommerce`:
 
-Create a local Kubernetes cluster named `ecommerce`:
+   ```bash
+   kind create cluster --name ecommerce
+   ```
 
-```bash
-kind create cluster --name ecommerce
-```
+3. Build the four service images:
 
-### 2. Build Docker Images Locally
+   ```bash
+   docker build -t user-service:latest ./user_service
+   docker build -t product-service:latest ./product_service
+   docker build -t order-service:latest ./order_service
+   docker build -t apigateway:latest ./apigateway
+   ```
 
-The application consists of multiple services.
-Build the Docker images locally so they can be used inside the Kind cluster.
+4. Load the images into kind. The manifests use `imagePullPolicy: Never`, so the cluster cannot pull them:
 
-```bash
-docker build -t user-service:latest ./user_service
-docker build -t product-service:latest ./product_service
-docker build -t order-service:latest ./order_service
-docker build -t apigateway:latest ./apigateway
-```
+   ```bash
+   kind load docker-image user-service:latest --name ecommerce
+   kind load docker-image product-service:latest --name ecommerce
+   kind load docker-image order-service:latest --name ecommerce
+   kind load docker-image apigateway:latest --name ecommerce
+   ```
 
-### 3. Load Images into Kind
+   :::note
+   kind pulls `mysql:8.0` and `localstack/localstack:3.3` on its own. Load them with `kind load docker-image` too if you want the pods to start faster.
+   :::
 
-Since the Kubernetes manifests use `imagePullPolicy: Never`, the images must be manually loaded into the Kind cluster.
+5. Deploy the app and wait until every pod is `Running`:
 
-```bash
-kind load docker-image user-service:latest --name ecommerce
-kind load docker-image product-service:latest --name ecommerce
-kind load docker-image order-service:latest --name ecommerce
-kind load docker-image apigateway:latest --name ecommerce
-```
+   ```bash
+   kubectl apply -f k8s/
+   kubectl get pods
+   ```
 
-> **Note**
->
-> The `mysql:8.0` and `localstack/localstack:3.3` images will be pulled automatically by Kind if not present locally.
-> You may also load them manually to speed up cluster startup.
+   <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/k8s_pods.png" alt="kubectl get pods output with the sample app's services, MySQL and LocalStack pods Running" width="100%" style={{ borderRadius: '5px' }}/>
 
-### 4. Deploy the Application
+6. Forward the API gateway port. The app is then at `http://localhost:8083`:
 
-Apply all Kubernetes manifests:
+   ```bash
+   kubectl port-forward service/apigateway 8083:8083
+   ```
 
-```bash
-kubectl apply -f k8s/
-```
+## Pick a capture mode
 
-Check the status of pods:
+The Keploy proxy captures traffic in one of two modes. Both use the same dashboard and CLI commands.
 
-```bash
-kubectl get pods
-```
+|                                 | **DaemonSet mode**                                                                                                        | **Sidecar mode**                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Default for                     | `keploy k8s connect`                                                                                                      | The Helm chart (`daemonset.enabled=false`), so the dashboard Helm command       |
+| How traffic is captured         | One `k8s-proxy-daemonset` agent pod per node captures traffic with eBPF. No sidecar.                                      | An admission webhook injects a Keploy agent container into the pods you record. |
+| What happens on Start Recording | The proxy writes a labelled session ConfigMap in the `keploy` namespace. The node agents pick it up and capture the pods. | The proxy restarts the recorded pods with the agent injected.                   |
+| Changes to your pod spec        | None                                                                                                                      | An agent container is added to recorded pods                                    |
+| Pods restart at recording start | Yes, once per recording                                                                                                   | Yes, on every recording start                                                   |
+| Node kernel                     | Linux 5.10 or later on x86-64, 6.4 or later on arm64                                                                      | Linux 5.10 or later. Low-latency mode needs 6.4 or later on arm64.              |
+| Pick it when                    | You want no sidecar and no pod spec changes                                                                               | Your cluster refuses privileged node agents                                     |
 
-Wait until all pods are in the **Running** state.
+To switch an installed cluster, run `keploy k8s connect --mode sidecar` (or `--mode daemonset`) with `--confirm`.
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/k8s_pods.png" alt="Sample Keploy K8s proxy" width="100%" style={{ borderRadius: '5px' }}/>
+## Connect the cluster to Keploy
 
-### 5. Access the Application
+Use the CLI or the dashboard. Both install the `k8s-proxy` chart into the `keploy` namespace.
 
-The API Gateway is exposed via a **NodePort** service.
+### Option 1: Connect from the CLI
 
-For local environments use port-forwarding:
+1. Sign in. `keploy k8s login` works from any device: it shows a page and a code, then you run `keploy k8s login --finish`.
 
-```bash
-kubectl port-forward service/apigateway 8083:8083
-```
+   ```bash
+   keploy login
+   ```
 
-Access the application at:
+2. Connect the cluster. For a local kind cluster, add `--local`: the CLI tells you what to install or create first.
 
-```
-http://localhost:8083
-```
+   ```bash
+   keploy k8s connect --context kind-ecommerce --name ecommerce
+   ```
 
-At this point, your e-commerce application is live and ready to receive traffic.
+   This installs the proxy in DaemonSet mode and waits for the first heartbeat (up to 5 minutes, `--timeout`). Add `--mode sidecar` for Sidecar mode.
 
----
+`keploy k8s setup` runs the whole flow in one command: it connects the cluster and records a service. Pass `--app default.apigateway` if you already know the service. It is also the command to hand a coding agent.
 
-## Enable Live Record & Replay with Keploy Proxy
+### Option 2: Connect from the dashboard with Helm
 
-### Pick a recording mode
+1. In [app.keploy.io](https://app.keploy.io), open **Clusters** and click **Connect New Cluster**.
+2. Enter a cluster name, such as `ecommerce`, and choose how Keploy reaches the cluster.
+3. Copy the **Installation Command** and run it. It holds your cluster's access key, so do not share it. It looks like this:
 
-The Keploy Proxy supports two ways to capture traffic from your application Pods. Both modes drive the **same Console UI and REST API**—the rest of this guide works identically in either case. Pick whichever fits your environment.
+   ```bash
+   helm upgrade --install k8s-proxy oci://docker.io/keploy/k8s-proxy-chart --version <CHART_VERSION> \
+     --namespace keploy --create-namespace \
+     --set keploy.accessKey="<YOUR_ACCESS_KEY>" \
+     --set keploy.clusterName="ecommerce" \
+     --set keploy.ingressUrl="<INGRESS_URL>"
+   ```
 
-|                                           | **Sidecar mode (default)**                                                                                                                                        | **DaemonSet mode**                                                                                                                                                                                                                        |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| How traffic is captured                   | A `keploy-agent` sidecar container is injected into your application Pod via a `MutatingAdmissionWebhook`. The agent intercepts traffic alongside your container. | A `keploy-daemonset` Pod runs on each node and captures traffic from application Pods using **eBPF**—no sidecar.                                                                                                                          |
-| What happens on `Start Recording`         | The proxy restarts the recorded Pods with the agent injected.                                                                                                     | The proxy creates a `RecordingSession` Custom Resource. The DaemonSet picks it up and programs its BPF target maps to capture matching Pods on each node, and the proxy evicts the recorded Pods once so they come back up under capture. |
-| Pod mutation on the application namespace | Required (`patch` on Deployments).                                                                                                                                | **Not required.** Keploy never changes the application Pod spec.                                                                                                                                                                          |
-| Application restart at recording start    | Yes, on every recording start.                                                                                                                                    | Yes, once per recording: the recorded Pods are evicted (respecting PodDisruptionBudgets) so they restart under capture.                                                                                                                   |
-| Node kernel                               | Linux 5.10 or later. Low-latency mode needs 6.4 or later on arm64.                                                                                                | Linux 5.10 or later on x86-64, 6.4 or later on arm64.                                                                                                                                                                                     |
-| Best for                                  | Dev/staging, teams happy to grant write RBAC to Keploy on the application namespace.                                                                              | Production with read-only RBAC on the application namespace, or when you want cluster-mode auto-replay (replay runs in a separate cluster you provide).                                                                                   |
+   To print the current chart version, run `helm show chart oci://docker.io/keploy/k8s-proxy-chart | grep '^version:'`.
 
-The screenshots below show the **Sidecar** flow because that is the default. To use **DaemonSet** mode instead, set the daemonset values when you run the Helm command in step 4 below—every other step is identical.
+4. For DaemonSet mode, add `--set daemonset.enabled=true` to the command. The `keploy` namespace must allow privileged pods (see [Set up](/docs/developer/setup/)). For all settings you can change, run `keploy k8s values`.
 
-### 1. Open Keploy Dashboard
-
-Visit:
-
-```
-https://app.keploy.io
-```
-
-### 2. Add Your Kubernetes Cluster
-
-- Navigate to **Integration Testing**
-- Click on **Clusters**
-- Connect a new cluster
-
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/connect_cluster.png
-" alt="Sample Keploy K8s proxy" width="100%" style={{ borderRadius: '5px' }}/>
-
-### 3. Configure Cluster Details
-
-Provide the following information:
-
-- **Cluster Name**: `ecommerce`
-- **Ingress URL**:
-
-  ```
-  http://localhost:8080
-  ```
-
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/cluster_config.png" alt="Sample Keploy K8s proxy" width="100%" style={{ borderRadius: '5px' }}/>
-
-This allows the Keploy Proxy to observe and record live traffic from your Kubernetes application.
-
-Note: For this quickstart, I am running it locally. If you are running your application in production, provide the necessary ingress URL.
-
-### 4. Install the Keploy Proxy in your k8s Cluster
-
-Once you have provided the cluster details, you can install the Keploy Proxy in your Kubernetes cluster using Helm.
-
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/k8s_helm_command.png" alt="Sample Keploy K8s proxy" width="100%" style={{ borderRadius: '5px' }}/>
-
-#### DaemonSet mode (optional)
-
-If you want to use **DaemonSet mode** instead of the default Sidecar mode, append the daemonset values to the Helm command shown in the dashboard. The Helm chart installs the `recordingsessions.keploy.io` and `replaysessions.keploy.io` Custom Resource Definitions, and the per-node DaemonSet that performs the eBPF capture.
-
-```bash
-# add these flags to the Helm command from the dashboard:
-  --set daemonset.enabled=true \
-  --set daemonset.crds.install=true
-```
-
-The DaemonSet's eBPF capture needs a node kernel of 5.10 or later on x86-64, and 6.4 or later on arm64. On arm64 nodes with an older kernel, use Sidecar mode without low-latency mode.
-
-After install you should see a per-node `k8s-proxy-daemonset-*` Pod alongside the regular proxy Deployment:
-
-```bash
-kubectl get pods -n keploy
-# NAME                                 READY   STATUS    RESTARTS   AGE
-# k8s-proxy-xxxxxxxxxx-xxxxx           1/1     Running   0          1m
-# k8s-proxy-daemonset-xxxxx            1/1     Running   0          1m   ← per node
-# k8s-proxy-daemonset-yyyyy            1/1     Running   0          1m
-# k8s-proxy-mongodb-xxxxxxxxxx-xxxxx   1/1     Running   0          1m
-# k8s-proxy-minio-xxxxxxxxxx-xxxxx     1/1     Running   0          1m
-```
-
-Verify the CRDs registered:
-
-```bash
-kubectl get crd | grep keploy.io
-# recordingsessions.keploy.io   <date>
-# replaysessions.keploy.io      <date>
-```
-
-The rest of this quickstart proceeds identically—the Console **Start Recording** button creates a `RecordingSession` CR which the DaemonSet picks up; you do not need to interact with the CR yourself.
-
-### 5. Verify the Installation
-
-Paste the Helm command into the terminal. Once the installation is complete, verify that the Keploy Proxy is running.
-
-Note: The Keploy Proxy will be installed in the `keploy` namespace.
+## Check the installation
 
 ```bash
 kubectl get pods -n keploy
 ```
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_proxy.png" alt="Sample Keploy K8s proxy" width="100%" style={{ borderRadius: '5px' }}/>
+With the default `selfHosted=false`, you see one `k8s-proxy-*` pod. In DaemonSet mode you also see one `k8s-proxy-daemonset-*` pod per node. A self-hosted install (`selfHosted=true`) also runs MongoDB and object storage pods in the cluster.
 
-Note: You need to port-forward the Keploy Proxy when running this setup on a local machine.
+If you set an ingress URL that points at your machine, forward the proxy port:
 
 ```bash
 kubectl port-forward -n keploy svc/k8s-proxy 8080:8080
 ```
 
-### 6. Your Keploy Proxy is ready to record live traffic
+To see where the cluster and a service are and what to do next, run:
 
-Once the Keploy Proxy is installed, you can view the list of running pods in the dashboard.
+```bash
+keploy k8s status --app default.apigateway
+```
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_list_pods.png" alt="Sample Keploy K8s proxy" width="100%" style={{ borderRadius: '5px' }}/>
+## Record live traffic
 
-### 7. Start Recording
+1. Open the cluster in the dashboard. Keploy lists the deployments it can record (`keploy k8s apps` prints the same list).
 
-You can start recording live traffic from any of your pods by clicking Start Recording. For this quickstart, the `apigateway` pod is used.
+   <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_list_pods.png" alt="Cluster page in the Keploy dashboard listing the sample app's deployments" width="100%" style={{ borderRadius: '5px' }}/>
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_start_recording.png" alt="Sample Keploy K8s proxy" width="100%" style={{ borderRadius: '5px' }}/>
+2. Click **Start Recording** on the `apigateway` deployment. The pods restart once with capture on.
 
-### 8. Keploy is ready to Capture Live Traffic
+   <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_start_recording.png" alt="Start Recording button on the apigateway deployment" width="100%" style={{ borderRadius: '5px' }}/>
 
-Send a request to your API Gateway pod, and Keploy will capture the traffic.
+   From the CLI:
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_live_capturing.png" alt="Sample Keploy K8s proxy" width="100%" style={{ borderRadius: '5px' }}/>
+   ```bash
+   keploy k8s record start --app default.apigateway --confirm
+   ```
 
-### 9. Record Live Traffic
+3. Send requests to `http://localhost:8083`. Keploy shows the captured calls as they arrive (`keploy k8s record status --app default.apigateway` from the CLI).
 
-Once you have sent a request to your API Gateway pod, you can see the live traffic being captured.
+   <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_live_capturing.png" alt="Dashboard waiting for live traffic on the apigateway deployment" width="100%" style={{ borderRadius: '5px' }}/>
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_record_live_traffic.png" alt="Sample Keploy K8s proxy" width="100%" style={{ borderRadius: '5px' }}/>
+   <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_record_live_traffic.png" alt="Captured requests listed in the dashboard during a recording" width="100%" style={{ borderRadius: '5px' }}/>
 
-### 10. Stop Recording
+4. Click **Stop Recording**, or run `keploy k8s record stop --app default.apigateway`. Keploy then auto-replays the captured tests. Open the recordings page to see what was captured.
 
-Once you have sent a request to your API Gateway pod, you can stop recording by clicking Stop Recording. To view the list of recordings, navigate to the recordings page, where you can see the captured traffic.
+   <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_recordings_total.png" alt="Recordings page with the captured test cases" width="100%" style={{ borderRadius: '5px' }}/>
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_recordings_total.png" alt="Sample Keploy K8s proxy" width="100%" style={{ borderRadius: '5px' }}/>
+For where auto-replay runs and how to configure it, see [Replay environments](/docs/running-keploy/k8s-proxy-daemonset-architecture/).
 
-### 11. Generate Tests using AI
+## Generate more tests with AI
 
-Did you notice something interesting in the dashboard? Once you have recorded a test, you can use AI to increase coverage. To generate additional tests, click **Use AI for Tests**.
+1. On a recording, click **Use AI for Tests**. Check the generation settings and start the run. Keploy uses the recorded traffic as input for new test cases.
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_recording_dashboard.png" alt="Sample Keploy K8s proxy" width="100%" style={{ borderRadius: '5px' }}/>
+   <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_recording_dashboard.png" alt="Recording page with the Use AI for Tests button" width="100%" style={{ borderRadius: '5px' }}/>
 
-### 12. Verify the Generation settings
+2. When generation finishes, review the test suites, grouped as accepted, buggy and rejected.
 
-Once you click **Use AI for Tests**, you can view the generation settings.
+   <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_k8s_reports.png" alt="Generated test suites grouped as accepted, buggy and rejected" width="100%" style={{ borderRadius: '5px' }}/>
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_k8s_atg.png" alt="Sample Keploy K8s proxy" width="100%" style={{ borderRadius: '5px' }}/>
+## Clean up
 
-### 13. Verify the Generation
+```bash
+helm uninstall k8s-proxy -n keploy
+kind delete cluster --name ecommerce
+```
 
-Once initiated, you can see the AI start generating test cases from the recorded traffic. The recorded traffic is used as input to create additional test cases.
+## Next steps
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_k8s_generation.png" alt="Sample Keploy K8s proxy" width="100%" style={{ borderRadius: '5px' }}/>
-
-### 14. View the Test Cases
-
-After test generation, you can view the total number of test suites categorized as accepted, buggy, and rejected.
-
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/k8s-proxy/keploy_k8s_reports.png" alt="Sample Keploy K8s proxy" width="100%" style={{ borderRadius: '5px' }}/>
-
-### Conclusion
-
-In this quickstart, we demonstrated how to use the Keploy Proxy in Kubernetes to record live traffic and generate tests using AI—all without writing manual tests. This is only a quickstart; you can follow the same steps to record real, production-like traffic and generate tests using AI.
-
-Happy Testing with Keploy
-
-## Related
-
-- [Developer Workflow with Keploy Proxy](/docs/quickstart/k8s-proxy-developer-workflow/) — branch, replay, and gate PRs.
-- [Developer + LLM Workflow with Keploy Proxy](/docs/quickstart/k8s-proxy-llm-workflow/) — the same flow driven by an LLM.
-- [E-commerce Microservices](/docs/quickstart/samples-microservices/) — multi-service app to record.
+- [Developer Workflow with Keploy Proxy](/docs/quickstart/k8s-proxy-developer-workflow/): branch, replay and gate PRs.
+- [Developer + LLM Workflow with Keploy Proxy](/docs/quickstart/k8s-proxy-llm-workflow/): the same flow driven by a coding agent.
+- [DaemonSet vs sidecar](/docs/traffic-replay/connect-cluster/capture-mode/): the two capture modes in depth.
+- [Replay environments](/docs/running-keploy/k8s-proxy-daemonset-architecture/): where auto-replay runs.
+- [E-commerce Microservices](/docs/quickstart/samples-microservices/): a multi-service app to record.

@@ -2,7 +2,7 @@
 id: capture-loss
 title: Fix "could not record an app's bytes" warnings
 sidebar_label: Capture loss warnings
-description: Fix the Keploy warning that it could not record an app's bytes — sendfile, splice, io_uring, MSG_TRUNC, missed call ends, calls over 16 MiB — and what to change.
+description: Fix the Keploy warning that it could not record an app's bytes (sendfile, splice, io_uring, MSG_TRUNC, missed call ends, calls over 16 MiB, a full ring buffer) and what to change.
 tags:
   - troubleshooting
   - recording
@@ -82,6 +82,7 @@ Find the words your warning uses, and go to that section:
 | "their page was not resident to the capture hook"               | [Report a page-not-resident error](#read-fault)                             |
 | "the capture's hooks missed them"                               | [Keep Keploy's hooks from missing TCP bytes](#unseen)                       |
 | "more than 16 MiB"                                              | [Split sends and receives of more than 16 MiB](#too-large)                  |
+| "the capture ring buffer was full when the hook ran"            | [Give the capture ring buffer more room](#ringbuf-drop)                     |
 | "Failed to attach do_splice_direct and do_splice", at startup   | [Check for unmarked losses at startup](#unmarked)                           |
 | "Failed to attach sock_splice_read", at startup                 | [Check for unmarked losses at startup](#unmarked)                           |
 
@@ -231,6 +232,22 @@ then what it sent. A blocking write of a large buffer is a single call,
 however long it waits. For the traffic Keploy records, write and read such
 payloads in parts of at most 16 MiB each.
 
+### Give the capture ring buffer more room {#ringbuf-drop}
+
+Keploy's hooks pass captured bytes to the agent through an eBPF ring buffer.
+The buffer was full when the hook ran, so those bytes were dropped. This is
+about load, not about how the app moved its bytes. Do one of these:
+
+- Raise the ring buffer size with the `KEPLOY_RINGBUF_SIZE_MB` environment
+  variable of the agent.
+- In the Kubernetes DaemonSet agent, set `daemonset.ringbufSizeMB` in the
+  Helm chart, which sets `KEPLOY_RINGBUF_SIZE_MB` for you. Left unset, the
+  agent uses 256 MiB and caps it to a safe share of its memory limit (a
+  1 GiB agent gets 64 MiB). A value you set is kept as is, so raise
+  `daemonset.resources.limits.memory` with it.
+- Reduce the capture load on the node, for example by recording fewer
+  services on it at the same time.
+
 ## Check for unmarked losses at startup {#unmarked}
 
 Keploy marks sendfile and splice losses through hooks on the kernel's sendfile
@@ -270,5 +287,5 @@ which connection, and says so instead of recording a stream with silent holes.
 ## Related
 
 - [Troubleshooting guide](../keploy-explained/common-errors.md)
-- [DaemonSet recording architecture](k8s-proxy-daemonset-architecture.md)
+- [DaemonSet vs sidecar](../traffic-replay/connect-cluster/capture-mode.md)
 - [Platform requirements](../concepts/platform-requirements.md)

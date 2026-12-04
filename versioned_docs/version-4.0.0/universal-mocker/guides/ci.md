@@ -1,7 +1,8 @@
 ---
 id: ci
 title: Run the replay in CI
-sidebar_label: CI setup
+sidebar_label: Run in CI
+pagination_label: Run the replay in CI
 description: Replay your tests on every pull request and every push to main with no database or service running. The GitHub Actions workflow, the read-only CI key, caching the recordings, the pull request comment, what fails the job, other CI systems and re-recording. Every output is from Keploy 3.9.4.
 tags:
   - mocks
@@ -97,7 +98,7 @@ replay can't sign in.
 
 ## Step 3: Add the workflow
 
-With the [VS Code extension](../walkthroughs/vscode.md#step-9-replay-in-ci),
+With the [VS Code extension](/docs/universal-mocker/vscode/wire-ci/),
 run **Keploy: Wire CI**. It writes
 `.github/workflows/keploy.yml` for a Go or Node project that has a
 `keploy.lock`, and never over a file that is already there. For a project in a

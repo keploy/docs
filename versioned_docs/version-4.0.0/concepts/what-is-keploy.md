@@ -2,7 +2,7 @@
 id: what-is-keploy
 title: What is Keploy?
 sidebar_label: Introduction to Keploy
-description: Keploy is an AI-powered testing agent and sandboxing platform that captures real user traffic at the network layer to automatically generate test cases, dependency mocks (service virtualization), and production-like sandboxes — requiring zero code changes. It keeps testing aligned with AI-driven code velocity.
+description: "Keploy Integration Testing records the requests your app serves and the calls it makes, then replays them as tests with those calls mocked. No code changes."
 tags:
   - explanation
   - introduction
@@ -31,46 +31,73 @@ keywords:
   - AI Generated Tests
 ---
 
-Keploy is an AI-powered testing agent and sandboxing platform that automatically generates test cases, dependency mocks, and [production-like sandboxes](https://keploy.io/blog/community/sandbox-testing) from real user traffic. It records live API calls at the socket level — with eBPF in the kernel on Linux, and in user space on macOS and Windows — and replays them as deterministic tests, requiring zero code changes and scaling test coverage with AI-driven code velocity. On Linux, and with Docker, it works with any programming language or framework; natively on macOS and Windows it covers Go, Node.js, Python and Java apps — see [Installing Keploy](/docs/server/installation/) for what each platform supports. Keploy enables production behavior replay, dependency virtualization ([service virtualization](https://keploy.io/blog/community/service-virtualization)) for databases and external APIs, legacy application testing without code changes, and migration regression testing against production baselines.
+import {RecordDiagram, ReplayDiagram, RecordToCIDiagram} from '@site/src/components/KeployDiagrams';
+import NextSteps from '@site/src/components/NextSteps';
 
-Keploy creates backend **API tests with built-in-mocks** or stubs **by recording your application network calls** making
-your testing process not only faster than unit tests but also incredibly efficient.
+Keploy Integration Testing turns real API traffic into tests. It records the requests your app serves and the calls your app makes to databases and other services, then replays them as tests with those calls mocked. You change no code: Keploy captures traffic with eBPF on Linux and in user space on macOS and Windows.
 
-<img src="/docs/gif/record-tc.gif" alt="Test Case Generator" width="80%" height="150" />
+:::tip Ready to try it?
 
-Keploy acts a proxy in your application that captures and replays all network interaction served to application from any
-source.
+[Record and replay your app](/docs/server/install/) in about five minutes: install the CLI, record a few requests, and replay them as tests.
 
-### Step 1 : Record Unique Network Interactions as Test Case
+:::
 
-Once you start the application in record mode to capture API calls as test cases.
+Looking for a different kind of testing? The [Overview](/docs/) lists every Keploy product.
 
-Now, when the application serves an API, all the unique network interactions are stored within Keploy server as a
-test-case.
+## How it works
 
-<div style={{backgroundColor:'white', padding:'10px', display:'inline-block', borderRadius:'8px'}}>
-  <video autoPlay loop muted playsInline width="562" height="356" style={{maxWidth:'100%',height:'auto'}} aria-label="Test Case Generator" poster="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/gif/how-keploy-works-poster.webp"><source src="/docs/gif/how-keploy-works.mp4" type="video/mp4" /></video>
-</div>
+### Step 1: Record your app's traffic
 
-### Step 2 : Replay Test-Cases
+Start your app through `keploy record` and use it as usual, with curl, Postman or your frontend. Keploy saves each request and its response as a test case, and each call your app makes to answer it (a database query, an HTTP call to another service) as a mock. Both are YAML files in your project's `keploy/` folder.
 
-Let's say you developed new application version(v2). To test locally, start the Keploy in test mode to replay all
-recorded API calls/test-cases previously captured in record-mode.
+<RecordDiagram />
 
-Now, when the application starts:
+When you stop recording with Ctrl+C, Keploy replays what it just recorded once, to learn which fields change on every run (timestamps, generated IDs) so they don't fail later runs. It then prints a summary and a link to the report on [app.keploy.io](https://app.keploy.io).
 
-- Keploy will download all the previously recorded test-cases/API calls with a 5 sec delay(configurable application
-  build time).
-- When the application will try to talk to any dependencies like DBs, Routers, vendor services, Keploy will intercept
-  and provide the previously recorded dependency response.
+### Step 2: Replay it as tests
 
-> **Note:** _You didn't need to setup test-environment here. 🙅🏻‍♀️_
+After you change your code, run `keploy test`. Keploy:
 
-- Keploy will compare the API response to the previously captured response and a report will be generated on the Keploy
-  console.
+1. starts your app and waits for it (`--delay`, 5 seconds by default, or `--health-url`),
+2. sends each recorded request to it,
+3. answers your app's calls to databases and other services from the recorded mocks, so none of them needs to be running,
+4. compares each response with the recorded one, ignoring the fields it learned change on every run.
 
-You can test with Keploy locally or can integrate Keploy with popular testing-frameworks and existing CI pipelines.
+<ReplayDiagram />
 
-> **Note:** You can generate test cases from any environment which has all the infrastructure dependencies setup. Please consider using this to generate tests from low-traffic environments first. The deduplication feature necessary for high-traffic environments is currently experimental.
+It prints each test's result and a summary, and writes the report to `keploy/reports/`. You run the same tests on your machine or in CI.
 
-Hope this helps you out, if you still have any questions, reach out to us.
+### Step 3: Commit and run in CI
+
+Commit the tests and each test set's `config.yaml`. When a replay passes, Keploy uploads the mocks to your Keploy account and pins them by hash, so a teammate's machine or a CI job replays against exactly the same mocks.
+
+<RecordToCIDiagram />
+
+## Key features
+
+- **[No code changes](/docs/concepts/what-are-keploy-features/#no-code-changes):** no SDK, no annotations, no test code to write.
+- **[Multi-step flows](/docs/concepts/what-are-keploy-features/#multi-step-flows):** login, create, read back; every call recorded in order, including writes.
+- **[Noise detection](/docs/concepts/what-are-keploy-features/#noise-detection):** timestamps and generated IDs are learned and ignored.
+- **[Time freezing](/docs/concepts/what-are-keploy-features/#time-freezing):** tokens recorded yesterday still pass today.
+- **[Same mocks everywhere](/docs/concepts/what-are-keploy-features/#same-mocks-everywhere):** local runs, teammates and CI replay the same pinned mocks.
+- **[Combined coverage](/docs/concepts/what-are-keploy-features/#combined-coverage):** Keploy's coverage merged with your unit tests.
+- **[Live traffic from Kubernetes](/docs/concepts/what-are-keploy-features/#kubernetes):** record a deployment, replay it anywhere.
+
+[See all key features](/docs/concepts/what-are-keploy-features/), with how each one works.
+
+## What you need
+
+- **A Keploy account.** `keploy record` and `keploy test` ask you to sign in the first time; in CI you set `KEPLOY_API_KEY`. Signing up is free.
+- **A supported platform.** Linux (kernel 5.10 or later) for any language, natively or with Docker or Podman. macOS on Apple Silicon and Windows on x86-64 natively for Go, Node.js, Python and Java apps, and with Docker for the rest. Intel Macs aren't supported. [Platform requirements](/docs/concepts/platform-requirements/) has the details.
+- **Your app's dependencies, while you record.** Recording calls the real database and services; replay doesn't need them.
+
+:::tip
+Record from an environment with low traffic first. For a busy environment, see [Deduplication](/docs/keploy-cloud/deduplication/).
+:::
+
+<NextSteps items={[
+{title: "Record and replay", description: "Install the CLI, record an app and replay it in about 5 minutes.", href: "/docs/server/install/"},
+{title: "Architecture", description: "The CLI, the agent, the ports it uses, and what goes to Keploy's cloud.", href: "/docs/keploy-explained/how-keploy-works/"},
+{title: "Why Keploy", description: "Where it fits next to unit tests and mocks, and when it isn't a fit.", href: "/docs/keploy-explained/why-keploy/"},
+{title: "Kubernetes", description: "Record live traffic from a cluster with the K8s proxy.", href: "/docs/quickstart/k8s-proxy-overview/"},
+]} />

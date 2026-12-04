@@ -1,8 +1,8 @@
 ---
 id: cloud-replay
-title: Cloud Replay Command Reference
-sidebar_label: Cloud Replay
-description: Complete reference for every flag of the keploy cloud replay command — app and cluster selection, self-hosted vs SaaS targeting, the --k8s-proxy-url ingress override, release-tag and branch selection, mapping flags, and trigger vs local replay, with examples.
+title: Cloud replay command reference
+sidebar_label: Cloud replay command
+description: "Reference for the main flags of the keploy cloud replay command: app and cluster selection, self-hosted vs SaaS targeting, the --k8s-proxy-url ingress override, release-tag and branch selection, mapping flags, and trigger vs local replay, with examples."
 tags:
   - K8s
   - cloud replay
@@ -20,15 +20,13 @@ keywords:
   - self-hosted replay
 ---
 
-# Cloud Replay Command Reference
-
 import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
 
 ## Overview
 
-`keploy cloud replay` runs an application's cloud-stored test cases against a running deployment and reports pass/fail per test set. It is the command CI pipelines use to gate pull requests and the command developers use to validate a [Keploy branch](/docs/quickstart/k8s-proxy-developer-workflow/) before opening one.
+`keploy cloud replay` runs an application's cloud-stored test cases against a running deployment and reports pass or fail per test set. This page covers its main flags; run `keploy cloud replay --help` for all of them. It is the command CI pipelines use to gate pull requests and the command developers use to validate a [Keploy branch](/docs/quickstart/k8s-proxy-developer-workflow/) before opening one.
 
 ```bash
 keploy cloud replay --app <namespace>.<deployment> [flags]
@@ -36,9 +34,9 @@ keploy cloud replay --app <namespace>.<deployment> [flags]
 
 Three axes determine how a run behaves:
 
-- **Where the replay executes** — locally on your machine (the default) or inside the cluster (`--trigger`). See [Trigger vs local replay](#trigger-vs-local-replay).
-- **Where the test data and cluster live** — Keploy **SaaS** (test assets fetched from the api-server) or **self-hosted** (test assets fetched from your in-cluster k8s-proxy ingress). Keploy detects this from the selected cluster's `deployment_type`; some flags (notably [`--k8s-proxy-url`](#--k8s-proxy-url)) apply only to self-hosted clusters.
-- **How the CLI authenticates** — directly against the api-server (the default), or **through the k8s-proxy** for offline/air-gapped self-hosted CI (set `--k8s-proxy-url`, which turns this mode on). See [Authenticating through the k8s-proxy](#authenticating-through-the-k8s-proxy).
+- **Where the replay runs:** locally on your machine (the default) or inside the cluster (`--trigger`). See [Trigger vs local replay](#trigger-vs-local-replay).
+- **Where the test data and cluster live:** Keploy **SaaS** (test assets fetched from the api-server) or **self-hosted** (test assets fetched from your in-cluster k8s-proxy ingress). Keploy detects this from the selected cluster's `deployment_type`; some flags (notably [`--k8s-proxy-url`](#--k8s-proxy-url)) apply only to self-hosted clusters.
+- **How the CLI authenticates:** directly against the api-server (the default), or **through the k8s-proxy** for offline/air-gapped self-hosted CI (set `--k8s-proxy-url`, which turns this mode on). See [Authenticating through the k8s-proxy](#authenticating-through-the-k8s-proxy).
 
 :::tip
 Every flag is also available via `keploy cloud replay --help`. Run with `--debug` to see which ingress URL, cluster, and branch a run resolved to.
@@ -57,7 +55,7 @@ keploy cloud replay --app prod.orders --branch-name "$(git rev-parse --abbrev-re
 keploy cloud replay --app prod.orders --release-tag docker.io/acme/orders:1.4.2
 
 # Self-hosted via the k8s-proxy: --k8s-proxy-url targets an explicit ingress AND
-# authenticates through the proxy (no direct api-server needed) — no --k8s-proxy-auth required
+# authenticates through the proxy (no direct api-server needed), so no --k8s-proxy-auth is required
 export KEPLOY_API_KEY=kep_xxxxxxxx
 keploy cloud replay --app prod.orders --cluster my-cluster \
   --k8s-proxy-url https://keploy-proxy.my-cluster.internal
@@ -72,18 +70,18 @@ keploy cloud replay --app prod.orders --cluster my-cluster --trigger --replay-so
 
 | Flag           | Default              | Required    | Description                                                                                                                                                                                                |
 | -------------- | -------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--app`        | —                    | **Yes**     | App identity. Use `namespace.deployment` for k8s/proxy apps (e.g. `prod.orders`). When `--namespace`/`--deployment` are omitted they are derived from this value.                                          |
-| `--cluster`    | —                    | Conditional | Name of the Keploy-registered k8s cluster. Optional when exactly one cluster is actively heart-beating; **required** when more than one active cluster exists or when none is heart-beating (self-hosted). |
+| `--app`        | none                 | **Yes**     | App identity. Use `namespace.deployment` for k8s/proxy apps (e.g. `prod.orders`). When `--namespace`/`--deployment` are omitted they are derived from this value.                                          |
+| `--cluster`    | none                 | Conditional | Name of the Keploy-registered k8s cluster. Optional when exactly one cluster is actively heart-beating; **required** when more than one active cluster exists or when none is heart-beating (self-hosted). |
 | `--namespace`  | derived from `--app` | Conditional | Kubernetes namespace. Required when `--trigger` is set and it can't be derived from `--app`.                                                                                                               |
 | `--deployment` | derived from `--app` | No          | Kubernetes deployment name. Derived from `--app` when omitted.                                                                                                                                             |
 
 The `--app` value `prod.orders` is split on the first `.`: `prod` is the namespace and `orders` is the deployment. Pass `--namespace`/`--deployment` explicitly when your names contain dots or when you want to override the derivation.
 
 ```bash
-# Shorthand — namespace and deployment are derived from --app
+# Shorthand: namespace and deployment are derived from --app
 keploy cloud replay --app prod.orders
 
-# Whole identity spelled out — use when a name contains a dot, or to be explicit under --trigger
+# Whole identity spelled out: use when a name contains a dot, or to be explicit under --trigger
 keploy cloud replay --app prod.orders --namespace prod --deployment orders --cluster my-cluster
 ```
 
@@ -101,10 +99,10 @@ keploy cloud replay --app prod.orders --cluster my-cluster \
 ```
 
 :::note
-Setting `--k8s-proxy-url` also switches the run into **auth-through-proxy mode** — the CLI authenticates your PAT through the proxy and skips direct api-server calls. You therefore don't pass `--k8s-proxy-auth` separately (the URL turns it on). See [Authenticating through the k8s-proxy](#authenticating-through-the-k8s-proxy) for what that entails (PAT required, `--cluster` name, RBAC, TLS).
+Setting `--k8s-proxy-url` also switches the run into **auth-through-proxy mode**: the CLI authenticates your PAT through the proxy and skips direct api-server calls. You therefore don't pass `--k8s-proxy-auth` separately (the URL turns it on). See [Authenticating through the k8s-proxy](#authenticating-through-the-k8s-proxy) for what that entails (PAT required, `--cluster` name, RBAC, TLS).
 :::
 
-By default, a self-hosted cloud replay discovers the k8s-proxy ingress from the selected cluster's **latest heartbeat**. `--k8s-proxy-url` makes that endpoint explicit and overridable: when set, it **overrides** the heartbeat-inferred ingress URL for every k8s-proxy call the run makes (fetching test sets, mocks and mappings, and — under `--trigger` — starting the in-cluster replay and streaming its status).
+By default, a self-hosted cloud replay discovers the k8s-proxy ingress from the selected cluster's **latest heartbeat**. `--k8s-proxy-url` makes that endpoint explicit and overridable: when set, it **overrides** the heartbeat-inferred ingress URL for every k8s-proxy call the run makes (fetching test sets, mocks and mappings, and, under `--trigger`, starting the in-cluster replay and streaming its status).
 
 Reach for it when:
 
@@ -115,7 +113,7 @@ Rules and behaviour:
 
 - Must be an **absolute `http://` or `https://` URL with a host**. Malformed values are rejected up front, before any cluster work, with a clear error. A trailing slash is trimmed automatically.
 - Applies to **self-hosted clusters only**. For a SaaS cluster the value is ignored (replay talks to the api-server directly) and the CLI logs a warning so the flag is never silently dropped.
-- Because it enters auth-through-proxy mode, the run **skips the cluster-list lookup** and talks to the proxy directly — so the cluster need not be actively heart-beating, but it must still be **registered**: pass the `--cluster` name the app was recorded under.
+- Because it enters auth-through-proxy mode, the run **skips the cluster-list lookup** and talks to the proxy directly, so the cluster need not be actively heart-beating, but it must still be **registered**: pass the `--cluster` name the app was recorded under.
 - Can also be set in `keploy.yml` as `cloud.k8sProxyUrl`.
 
 ```yaml
@@ -128,9 +126,9 @@ cloud:
 
 ## Authenticating through the k8s-proxy
 
-**Self-hosted only.** An additive, opt-in authentication mode for CI runners and boxes that can reach **only** the k8s-proxy — no direct route to the Keploy api-server and no internet. When enabled, the CLI authenticates your API key **through** the k8s-proxy (which validates it against the api-server on your behalf) and then skips every other direct api-server call for the rest of the run.
+**Self-hosted only.** An additive, opt-in authentication mode for CI runners and boxes that can reach **only** the k8s-proxy, with no direct route to the Keploy api-server and no internet. When enabled, the CLI authenticates your API key **through** the k8s-proxy (which validates it against the api-server on your behalf) and then skips every other direct api-server call for the rest of the run.
 
-The two are related but conceptually distinct: [`--k8s-proxy-url`](#--k8s-proxy-url) chooses _which ingress the data plane targets_, while auth mode changes _how the CLI authenticates and which control-plane calls it makes_. In practice you just set the URL and auth mode comes on with it — you rarely pass `--k8s-proxy-auth` yourself.
+The two are related but conceptually distinct: [`--k8s-proxy-url`](#--k8s-proxy-url) chooses _which ingress the data plane targets_, while auth mode changes _how the CLI authenticates and which control-plane calls it makes_. In practice you just set the URL and auth mode comes on with it, so you rarely pass `--k8s-proxy-auth` yourself.
 
 ### Log in once on your own machine
 
@@ -155,36 +153,36 @@ Keep the environment variables in CI: a runner has no saved login, and the varia
 | Input                         | Flag               | Environment variable         | keploy.yml                 |
 | ----------------------------- | ------------------ | ---------------------------- | -------------------------- |
 | k8s-proxy ingress URL         | `--k8s-proxy-url`  | `KEPLOY_K8S_PROXY_URL`       | `cloud.k8sProxyUrl`        |
-| API key (PAT)                 | `--api-key`        | `KEPLOY_API_KEY`             | —                          |
+| API key (PAT)                 | `--api-key`        | `KEPLOY_API_KEY`             | none                       |
 | Turn the mode on _(optional)_ | `--k8s-proxy-auth` | `KEPLOY_K8S_PROXY_AUTH=true` | `cloud.k8sProxyAuth: true` |
 
 A [saved login](#log-in-once-on-your-own-machine) gives both the URL and the API key. When more than one source gives a value, the flag wins, then the environment variable, then `keploy.yml`, then the saved login.
 
-Only two inputs are required — a proxy URL to reach and a PAT to authenticate. **Setting the proxy URL enables the mode automatically**, so `--k8s-proxy-auth` is optional; pass it (or `KEPLOY_K8S_PROXY_AUTH=true`) only to be explicit. Generate the PAT from **Settings → API Keys** in the dashboard.
+Only two inputs are required: a proxy URL to reach and a PAT to authenticate. **Setting the proxy URL enables the mode automatically**, so `--k8s-proxy-auth` is optional; pass it (or `KEPLOY_K8S_PROXY_AUTH=true`) only to be explicit. Generate the PAT from **Settings → API Keys** in the dashboard.
 
 ```bash
 export KEPLOY_API_KEY=kep_xxxxxxxx
 export KEPLOY_TLS_SKIP_VERIFY=true
-    keploy cloud replay \
+keploy cloud replay \
   --k8s-proxy-url https://localhost:8085 \
-  --app travelcard.travel-card-api \
-  --cluster aditya-selfhosted \
-  --test-sets test-set-fc5c588bc-travel-card-api-fc5c588bc-xgfbn \
+  --app <namespace>.<deployment> \
+  --cluster <cluster> \
+  --test-sets <test-set> \
   --delay 10
 ```
 
 Notice there is no `--k8s-proxy-auth` flag here: **setting `--k8s-proxy-url` turns k8s-proxy-auth mode on automatically**, so the URL alone enables it. `KEPLOY_API_KEY` (the PAT) and `KEPLOY_TLS_SKIP_VERIFY` (needed when the proxy serves a [self-signed cert](#tls-to-a-self-signed-proxy)) are set as **environment variables**, while `--k8s-proxy-url` and the rest are passed as **flags**. Each input has both a flag and an environment-variable form (see the table above); when both are set, the flag wins.
 
-The proxy URL can also be supplied as an environment variable — `KEPLOY_K8S_PROXY_URL` — which is handy in CI where it sits alongside the other secrets and config:
+The proxy URL can also be supplied as an environment variable, `KEPLOY_K8S_PROXY_URL`, which is handy in CI where it sits alongside the other secrets and config:
 
 ```bash
 export KEPLOY_API_KEY=kep_xxxxxxxx
 export KEPLOY_TLS_SKIP_VERIFY=true
 export KEPLOY_K8S_PROXY_URL=https://localhost:8085
-    keploy cloud replay \
-  --app travelcard.travel-card-api \
-  --cluster aditya-selfhosted \
-  --test-sets test-set-fc5c588bc-travel-card-api-fc5c588bc-xgfbn \
+keploy cloud replay \
+  --app <namespace>.<deployment> \
+  --cluster <cluster> \
+  --test-sets <test-set> \
   --delay 10
 ```
 
@@ -192,7 +190,7 @@ To be explicit you can still pass `--k8s-proxy-auth` (or `KEPLOY_K8S_PROXY_AUTH=
 
 ### What it does
 
-- Authenticates by sending your PAT to the proxy's `/relay-auth` endpoint, which relays it to the api-server's `/auth/apikey` and returns only the verdict — the CLI never contacts the api-server directly.
+- Authenticates by sending your PAT to the proxy's `/relay-auth` endpoint, which relays it to the api-server's `/auth/apikey` and returns only the verdict; the CLI never contacts the api-server directly.
 - Forces the run into **self-hosted** mode: it skips the cluster-list lookup and targets the proxy ingress directly. Because of this, a `--cluster` name is needed (see below).
 - **Skips** every direct api-server step that would otherwise hang offline: the api-key exchange, role/plan checks, IT-usage check, update check, and the end-of-run debug-bundle upload (which targets the api-server). Authorization is still enforced server-side by the proxy's RBAC on every request.
 
@@ -201,10 +199,10 @@ To be explicit you can still pass `--k8s-proxy-auth` (or `KEPLOY_K8S_PROXY_AUTH=
 Self-hosted proxies commonly serve a self-signed certificate. Every call `keploy cloud replay` makes to the proxy verifies its certificate: the auth preflight, the in-cluster replay start, the test-case, mock and mapping downloads, the test report upload and, when the run authenticates through the proxy, the usage reports. A self-hosted run on a normal login sends its downloads and its report to the proxy too, so these settings apply to it as well. If any of them fails with `certificate signed by unknown authority`, trust the proxy's CA or skip verification:
 
 ```bash
-# Option A — keep verification on by trusting the proxy's CA
+# Option A: keep verification on by trusting the proxy's CA
 export KEPLOY_K8S_PROXY_CA_PATH=/path/to/proxy-ca.pem
 
-# Option B — skip verification for the proxy
+# Option B: skip verification for the proxy
 export KEPLOY_K8S_PROXY_INSECURE_SKIP_VERIFY=true
 ```
 
@@ -221,7 +219,7 @@ Since the mode skips the cluster-list lookup, pass `--cluster <name>` where `<na
 
 ### Permissions
 
-- **Local replay** (no `--trigger`) needs a key with **read + write** — enough to fetch tests and upload the report.
+- **Local replay** (no `--trigger`) needs a key with **read + write**, enough to fetch tests and upload the report.
 - **In-cluster replay** (`--trigger`) starts an orchestrated replay via the proxy's `/test/start`, which requires the admin-tier `replay:start` permission (or the `ci` scope). Under `KEPLOY_RBAC_MODE=enforce`, a key without it is rejected.
 
 ---
@@ -230,12 +228,14 @@ Since the mode skips the cluster-list lookup, pass `--cluster <name>` where `<na
 
 ### `--trigger`
 
-| Flag        | Default | Description                                                                                                                                                                                                                                                                              |
-| ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--trigger` | `false` | When set, the replay runs **inside the cluster**: the CLI calls the k8s-proxy to start an in-cluster replay job and streams its status. When unset (default), the replay runs **locally** — test cases and mocks are downloaded and replayed from your machine against the deployed app. |
+| Flag        | Default | Description                                                                                                                                                                                                                                                                             |
+| ----------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--trigger` | `false` | When set, the replay runs **inside the cluster**: the CLI calls the k8s-proxy to start an in-cluster replay job and streams its status. When unset (default), the replay runs **locally**: test cases and mocks are downloaded and replayed from your machine against the deployed app. |
 
-- **Local replay (default)** — best for developer pre-PR validation and CI gating. Supports branch-scoped runs ([`--branch-name`](#branch-overlay-selection) etc.).
-- **In-cluster replay (`--trigger`)** — runs the replay as a job in the cluster, reusing the deployment's own networking. Branch flags are **not** supported with `--trigger` (the in-cluster path does not thread branch context); combining them is rejected with an actionable error. Drop `--trigger` to validate a branch locally.
+- **Local replay (default):** best for developer pre-PR validation and CI gating. Supports branch-scoped runs ([`--branch-name`](#branch-overlay-selection) etc.).
+- **In-cluster replay (`--trigger`):** runs the replay as a job in the cluster, reusing the deployment's own networking. `--branch-name` replays a Keploy branch in the cluster; this needs a recent k8s-proxy, and an older one refuses the run and says so. To validate a branch on your machine instead, drop `--trigger`.
+
+A `--trigger` run uses the deployment's saved auto-replay settings, the same ones a local cloud replay reads. Only `--delay`, `--api-timeout`, `--mongo-password`, `--envs`, `--freezeTime` and `--channel-binding-shim` given on the command line replace a saved value, for that run only. The same settings given through a `KEPLOY_` variable or `keploy.yml` do not.
 
 ---
 
@@ -244,7 +244,7 @@ Since the mode skips the cluster-list lookup, pass `--cluster <name>` where `<na
 | Flag                | Default          | Description                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--replay-source`   | `latest-release` | Which test cases to replay: `latest-release` (legacy per-release sets) or `smart-set` (the deduped history of every unique flow). `smart-set` requires `EnableSmartTestSet=true` on the app. Invalid values are rejected.                                                                                                                                                                                         |
-| `--release-tag`     | —                | Replay only the test sets recorded for a specific release, given as the container image reference (e.g. `docker.io/org/app:1.2.3`, matched on image **and** tag). A bare tag like `1.2.3` matches **every** image carrying that tag (their union), so prefer the full reference when the app has more than one image. When set, only that release's test sets are downloaded and the smart-set source is skipped. |
+| `--release-tag`     | none             | Replay only the test sets recorded for a specific release, given as the container image reference (e.g. `docker.io/org/app:1.2.3`, matched on image **and** tag). A bare tag like `1.2.3` matches **every** image carrying that tag (their union), so prefer the full reference when the app has more than one image. When set, only that release's test sets are downloaded and the smart-set source is skipped. |
 | `--test-sets`, `-t` | all              | Restrict the run to specific test sets, e.g. `--test-sets "test-set-1, test-set-2"`. Supports selective test cases with the colon syntax: `--test-sets "test-set-1:testCaseA testCaseB"`. Ignored on the `--trigger` smart-set path (the smart set is the unit of replay there).                                                                                                                                  |
 | `--useLocalTests`   | `false`          | Use the local test sets, tests, and mocks already on disk instead of fetching them from the cloud.                                                                                                                                                                                                                                                                                                                |
 | `--useLocalMock`    | `false`          | Use existing local mocks instead of downloading them from the cloud (test cases are still fetched).                                                                                                                                                                                                                                                                                                               |
@@ -253,18 +253,42 @@ Since the mode skips the cluster-list lookup, pass `--cluster <name>` where `<na
 
 ## Branch overlay selection
 
-Cloud replay can run against a [Keploy branch overlay](/docs/quickstart/k8s-proxy-developer-workflow/) instead of `main`. The three **overlay** flags — `--branch-name`, `--branch-id`, and `--create-branch` — are **mutually exclusive**; pass at most one. `--branch` is separate: it is the legacy CI-derived test-data branch name (auto-detected from the CI environment), and `--branch-name` overrides it when both are present. With no overlay flag set, the run targets `main` (the default). Overlay flags are **not** compatible with `--trigger`.
+Cloud replay can run against a [Keploy branch overlay](/docs/quickstart/k8s-proxy-developer-workflow/) instead of `main`. The three **overlay** flags, `--branch-name`, `--branch-id` and `--create-branch`, are **mutually exclusive**; pass at most one. `--branch` is separate: it is the legacy CI-derived test-data branch name (auto-detected from the CI environment), and `--branch-name` overrides it when both are present. With no overlay flag set, the run targets `main` (the default). With `--trigger`, branch flags need a recent k8s-proxy (see [Trigger vs local replay](#trigger-vs-local-replay)).
 
-| Flag              | Default               | Description                                                                                                                                                       |
-| ----------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--branch-name`   | —                     | Keploy branch **name** to scope the replay to. The CLI resolves the name to its branch ID internally. The common CI/developer choice — pass your git branch name. |
-| `--branch-id`     | —                     | Keploy branch **UUID** to scope the replay to. Use when you already have the ID.                                                                                  |
-| `--create-branch` | —                     | Create a new Keploy branch with this name and scope the replay to it. Tip: pass your current git branch name.                                                     |
-| `--branch`        | auto-detected from CI | Legacy test-data branch name. Auto-detected from the CI environment when omitted; `--branch-name` overrides it when both are present.                             |
+| Flag              | Default               | Description                                                                                                                                                          |
+| ----------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--branch-name`   | none                  | Keploy branch **name** to scope the replay to. The CLI resolves the name to its branch ID internally. The common CI and developer choice: pass your git branch name. |
+| `--branch-id`     | none                  | Keploy branch **UUID** to scope the replay to. Use when you already have the ID.                                                                                     |
+| `--create-branch` | none                  | Create a new Keploy branch with this name and scope the replay to it. Tip: pass your current git branch name.                                                        |
+| `--branch`        | auto-detected from CI | Legacy test-data branch name. Auto-detected from the CI environment when omitted; `--branch-name` overrides it when both are present.                                |
 
 ```bash
 keploy cloud replay --app prod.orders --branch-name "$(git rev-parse --abbrev-ref HEAD)"
 ```
+
+---
+
+## Pull request pipelines
+
+In a pull-request pipeline, cloud replay finds or creates the pull request's own Keploy branch when you pass no branch flag. See [Replay in CI](/docs/developer/ci/) for the whole flow.
+
+| Flag                   | Default | Description                                                                                                                                  |
+| ---------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--no-auto-branch`     | `false` | Replay on `main` instead of the pull request's own Keploy branch. `KEPLOY_AUTO_BRANCH=false` sets the same default.                          |
+| `--no-branch-catchup`  | `false` | Skip merging into `main` the Keploy branches of pull requests the checkout shows as merged.                                                  |
+| `--require-approval`   | `false` | Fail at once when the pull request's Keploy branch passes but is not approved. By default the run waits for approval (`--approval-timeout`). |
+| `--approval-timeout`   | `30m`   | How long a passing run waits for its Keploy branch to be approved before it fails. `KEPLOY_APPROVAL_TIMEOUT` sets the same default.          |
+| `--base-branch`        | `main`  | Branch the pull request merges into. Cloud replay warns when the working tree is behind it.                                                  |
+| `--allow-stale-base`   | `false` | Don't print the warning when the working tree is behind `--base-branch`.                                                                     |
+| `--allow-stale-branch` | `false` | Exit 0 even when the Keploy branch is behind `main`. The divergence is still reported.                                                       |
+
+## Other useful flags
+
+| Flag                 | Description                                                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--clear-failed`     | Remove the auto-replay "failed" mark from the test cases picked with `--test-sets`, so this replay runs them. Changes the test cases on the server. Needs `--test-sets`. |
+| `--replay-namespace` | Namespace to run the replay in, in the same cluster. Default: the same as `--namespace`.                                                                                 |
+| `--node-timezone`    | Time zone the cluster's nodes run, as an IANA name such as `Asia/Kolkata`.                                                                                               |
 
 ---
 
@@ -282,10 +306,10 @@ keploy cloud replay --app prod.orders --branch-name "$(git rev-parse --abbrev-re
 | Flag                      | Default                  | Description                                                                                                                                                                                                                                                       |
 | ------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--delay`, `-d`           | `5`                      | Seconds to wait for the application to start before sending requests.                                                                                                                                                                                             |
-| `--api-timeout`           | —                        | Per-request timeout (seconds) when calling the application under test.                                                                                                                                                                                            |
-| `--mongo-password`        | —                        | Authentication password used when mocking MongoDB connections.                                                                                                                                                                                                    |
+| `--api-timeout`           | none                     | Per-request timeout (seconds) when calling the application under test.                                                                                                                                                                                            |
+| `--mongo-password`        | none                     | Authentication password used when mocking MongoDB connections.                                                                                                                                                                                                    |
 | `--image`                 | from deployment manifest | Application docker image (with tag) to replay against. Falls back to the image in the K8s deployment manifest when omitted.                                                                                                                                       |
-| `--envs`                  | —                        | Add or override environment variables for the replay session, e.g. `--envs "GEN_AI=true,DB_URL=postgres://localhost:5432"`.                                                                                                                                       |
+| `--envs`                  | none                     | Add or override environment variables for the replay session, e.g. `--envs "GEN_AI=true,DB_URL=postgres://localhost:5432"`.                                                                                                                                       |
 | `--freezeTime`            | `true`                   | Freeze time during the replay run so time-sensitive responses match. Cloud replay enables this by default.                                                                                                                                                        |
 | `--channel-binding-shim`  | from record config       | Enable the eBPF channel-binding shim: on replay it downgrades libpq `channel_binding=require`→`disable` so SCRAM-SHA-256-PLUS apps replay against trust-mode mocks. Needs a Keploy agent image that has cbshim. Mirrors `keploy.yml` `record.channelBindingShim`. |
 | `--dedup`                 | `false`                  | Deduplicate the replay run.                                                                                                                                                                                                                                       |
@@ -295,11 +319,14 @@ keploy cloud replay --app prod.orders --branch-name "$(git rev-parse --abbrev-re
 
 ## Uploads and reporting
 
-| Flag                     | Default (cloud replay) | Description                                                                                                                                                                           |
-| ------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--disableMockUpload`    | `true`                 | Disable uploading mocks back to the cloud. Cloud replay defaults this on (replay consumes mocks, it doesn't re-record them).                                                          |
-| `--disableReportUpload`  | `false`                | Disable uploading the test report to the server. Defaults off so runs appear in the dashboard; OAuth sessions default it on unless the flag is set explicitly.                        |
-| `--disable-debug-bundle` | `false`                | Disable the automatic debug-bundle assembly and upload at the end of the run. By default every run captures a debug-level log and uploads a support bundle to the api-server on exit. |
+| Flag                     | Default (cloud replay)    | Description                                                                                                                                                    |
+| ------------------------ | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--disableMockUpload`    | `true`                    | Disable uploading mocks back to the cloud. Cloud replay defaults this on (replay consumes mocks, it doesn't re-record them).                                   |
+| `--disableReportUpload`  | `false`                   | Disable uploading the test report to the server. Defaults off so runs appear in the dashboard; OAuth sessions default it on unless the flag is set explicitly. |
+| `--disable-debug-bundle` | `false`                   | Collect no debug evidence at all: no `<keploy>/cloud-debug.log` and no debug bundle. Can't be combined with `--save-debug-bundle` or `--share-debug-bundle`.   |
+| `--save-debug-bundle`    | `false`                   | At the end of the run, save a debug bundle (the keploy folder, the run's debug log and app logs, a masked `keploy.yml`) as a zip in `--debug-bundle-dir`.      |
+| `--share-debug-bundle`   | `false`                   | Save a debug bundle as `--save-debug-bundle` does, and send it to Keploy.                                                                                      |
+| `--debug-bundle-dir`     | `~/.keploy/debug-bundles` | Where the debug bundle is saved. Must be outside the keploy folder.                                                                                            |
 
 If the test report upload still fails after its retries, `keploy cloud replay` exits with a non-zero code, on SaaS and self-hosted alike, even when every test passed: a run whose report is lost would otherwise read as a pass that nobody can see on the dashboard. The error starts with `the test report of this run was not uploaded to Keploy` and names the cause. Check the network path to Keploy (or to the k8s-proxy on a self-hosted run), your API key, and, for a proxy with a self-signed certificate, [its TLS settings](#tls-to-a-self-signed-proxy), then rerun the command. A run with `--disableReportUpload` sends no report, so its exit code is its tests' verdict alone.
 
@@ -325,25 +352,25 @@ These take precedence over values auto-detected from the CI provider's environme
 
 ## General flags
 
-| Flag                  | Default           | Description                                                                                       |
-| --------------------- | ----------------- | ------------------------------------------------------------------------------------------------- |
-| `--api-key`           | `$KEPLOY_API_KEY` | Keploy API key for this invocation. Overrides the `KEPLOY_API_KEY` environment variable.          |
-| `--path`, `-p`        | `.`               | Path to the local directory where test cases, mocks, and reports are stored/downloaded.           |
-| `--config-path`, `-c` | `.`               | Path to the directory containing `keploy.yml`.                                                    |
-| `--debug`             | `false`           | Verbose debug logging. Useful to confirm the resolved ingress URL, cluster, and branch for a run. |
+| Flag            | Default           | Description                                                                                       |
+| --------------- | ----------------- | ------------------------------------------------------------------------------------------------- |
+| `--api-key`     | `$KEPLOY_API_KEY` | Keploy API key for this invocation. Overrides the `KEPLOY_API_KEY` environment variable.          |
+| `--path`, `-p`  | `.`               | Path to the local directory where test cases, mocks, and reports are stored/downloaded.           |
+| `--config-path` | `.`               | Path to the directory containing `keploy.yml`.                                                    |
+| `--debug`       | `false`           | Verbose debug logging. Useful to confirm the resolved ingress URL, cluster, and branch for a run. |
 
 ---
 
 ## SaaS vs self-hosted at a glance
 
-| Concern                     | SaaS                                           | Self-hosted (k8s-proxy)                                                           |
-| --------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------- |
-| Where test assets come from | Keploy api-server                              | In-cluster k8s-proxy ingress                                                      |
-| `--cluster`                 | Optional (single active cluster auto-selected) | Recommended/required; cluster must be registered and active                       |
-| `--k8s-proxy-url`           | Ignored (warned)                               | **Honored** — overrides the ingress URL _and_ switches on auth-through-proxy mode |
-| `--k8s-proxy-auth`          | N/A                                            | Optional — implied by `--k8s-proxy-url`; pass only to be explicit                 |
-| Auth to the data plane      | api-server token                               | User PAT validated by the k8s-proxy                                               |
-| Test report upload          | api-server                                     | k8s-proxy ingress (proxy DB), authenticated with the PAT                          |
+| Concern                     | SaaS                                           | Self-hosted (k8s-proxy)                                                          |
+| --------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------- |
+| Where test assets come from | Keploy api-server                              | In-cluster k8s-proxy ingress                                                     |
+| `--cluster`                 | Optional (single active cluster auto-selected) | Recommended/required; cluster must be registered and active                      |
+| `--k8s-proxy-url`           | Ignored (warned)                               | **Honored**: overrides the ingress URL _and_ switches on auth-through-proxy mode |
+| `--k8s-proxy-auth`          | N/A                                            | Optional, implied by `--k8s-proxy-url`; pass only to be explicit                 |
+| Auth to the data plane      | api-server token                               | User PAT validated by the k8s-proxy                                              |
+| Test report upload          | api-server                                     | k8s-proxy ingress (proxy DB), authenticated with the PAT                         |
 
 ---
 
@@ -365,13 +392,13 @@ Local (non-`--trigger`) self-hosted replay boots the app **and** the Keploy eBPF
 | `no matching mock found for POST /v1/logs` (or similar)          | The app exports OpenTelemetry/telemetry to a collector that wasn't mocked                                        | Disable telemetry export for the replay, add the endpoint to `test.globalNoise`, or re-record                                                                                       |
 
 :::tip
-For a cluster-deployed app, in-cluster replay (`--trigger --namespace <ns>`) sidesteps the local docker/image/eBPF prerequisites entirely — it replays where the app and its dependencies already run. It needs a key with `replay:start` (admin-tier or the `ci` scope).
+For a cluster-deployed app, in-cluster replay (`--trigger --namespace <ns>`) sidesteps the local docker/image/eBPF prerequisites entirely: it replays where the app and its dependencies already run. It needs a key with `replay:start` (admin-tier or the `ci` scope).
 :::
 
 ---
 
 ## Related pages
 
-- [Developer Workflow with Keploy Proxy](/docs/quickstart/k8s-proxy-developer-workflow/) — branches, local validation, and CI gating with cloud replay.
-- [Kubernetes setup](/docs/keploy-cloud/kubernetes/) — registering a cluster and installing the k8s-proxy.
-- [Smart Test Sets](/docs/keploy-cloud/deduplication/) — what `--replay-source smart-set` replays.
+- [Developer Workflow with Keploy Proxy](/docs/quickstart/k8s-proxy-developer-workflow/): branches, local validation, and CI gating with cloud replay.
+- [Kubernetes setup](/docs/keploy-cloud/kubernetes/): registering a cluster and installing the k8s-proxy.
+- [Smart Test Sets](/docs/keploy-cloud/deduplication/): what `--replay-source smart-set` replays.

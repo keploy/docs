@@ -2,7 +2,7 @@
 id: k8s-proxy-llm-workflow
 title: Developer + LLM Workflow with Keploy Proxy
 sidebar_label: LLM Workflow
-description: Wire up Keploy's MCP server, paste a single autonomous playbook into your editor, and run the whole Keploy workflow with two routine prompts (failing-replay analyze-and-fix; add-tests-for-my-changes)—the LLM does everything else.
+description: Connect your coding agent to Keploy's MCP server, install the Keploy playbook as a skill, and run the branch workflow with two prompts.
 tags:
   - K8s
   - Developer Workflow
@@ -14,6 +14,7 @@ tags:
   - Branches
 keywords:
   - Keploy MCP
+  - keploy mcp-install
   - Claude Code
   - Cursor MCP
   - Windsurf MCP
@@ -21,56 +22,45 @@ keywords:
   - Keploy branches
   - cloud replay
   - branch-merge
-  - autonomous agent
 ---
-
-# Developer + LLM Workflow with Keploy Proxy
 
 import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
 
-The [Developer Workflow](/docs/quickstart/k8s-proxy-developer-workflow) page walks through the manual flow end-to-end — creating a branch, editing mocks and test cases, replaying changes, opening a PR, merging. Every step has an MCP tool behind it. This page goes one step further: install the playbook below as an **agent skill** (Cursor, Claude Code, or any Skills-aware editor) and you only ever say **one of two things** to the agent. It handles the rest.
+This page sets up a coding agent (Claude Code, Cursor, Windsurf and others) to run the [Developer Workflow](/docs/quickstart/k8s-proxy-developer-workflow/) for you. After setup you give the agent one of two prompts:
 
-The two routine prompts are:
-
-1. **"my keploy cloud replay is failing, please analyze and fix it."** — for a local replay that came back red (agent fetches the latest report from the api-server). Say **"the keploy cloud replay pipeline is failing, please analyze and fix it."** when the failure was in CI — agent extracts the `test_run_id` from your CI log instead. Same diagnose-and-fix routine either way.
+1. **"my keploy cloud replay is failing, please analyze and fix it."** For a failure in CI, say **"the keploy cloud replay pipeline is failing, please analyze and fix it."** and paste the CI log or dashboard URL.
 2. **"Add new keploy tests for my changes."**
 
-The agent discovers the app, resolves the Keploy branch, finds the failing run, reads the diff, decides whether the tests need updating or the app has regressed, applies the fix (a code change to the handler, or a test update on the Keploy branch), re-runs replay, and reports back — without follow-up questions. CI still owns the merge.
+The agent finds the app and the Keploy branch, reads the failing run, decides whether the app regressed or the test data is out of date, applies the fix (a code change, or a test data change on the Keploy branch), replays, and reports back. CI still owns the merge.
 
-This page has three parts:
-
-1. **[Before you start](#before-you-start)** — prerequisites.
-2. **[Step 1 — Wire up the Keploy MCP server](#step-1--wire-up-the-keploy-mcp-server)** — one-time JSON config in your editor.
-3. **[Step 2 — Install the playbook](#step-2--install-the-playbook)** — paste a single block into your agent's Skills directory; it loads automatically whenever the agent sees a Keploy-related prompt.
-
-This page picks up after two one-time setups are already done: the application is [recording in your cluster](/docs/quickstart/k8s-proxy), and the [CI pipeline](/docs/quickstart/k8s-proxy-developer-workflow#wiring-up-your-ci-pipeline) (replay on PR open, branch-merge on PR merge) is wired into your repo as instructed on the Developer Workflow page. The agent only drives the dev-side loop — it never touches CI.
-
----
+:::tip Connecting a cluster with an agent
+To have an agent connect a cluster and start recording, hand it `keploy k8s setup`. This page is for the developer loop after the cluster records.
+:::
 
 ## Before you start
 
-- A **Keploy PAT** — Dashboard → Settings → API Keys. Copy the `kep_...` value (shown only once).
-- A **Skills-aware editor**: Cursor (cursor-agent CLI / Cursor IDE), Claude Code, Windsurf, Antigravity, or any agent that loads `.../skills/<name>/SKILL.md` on demand. Older `.cursorrules` / `.windsurfrules` always-on rules files work too but bill the full ~9k-token playbook on every editor interaction — Skills are the modern, on-demand path and what this page recommends.
+- The app is [recording in your cluster](/docs/quickstart/k8s-proxy/).
+- The [CI pipeline](/docs/quickstart/k8s-proxy-developer-workflow/#set-up-ci) (replay on pull request, branch-merge on merge) is in your repo. The agent drives only the developer loop and never changes CI.
+- The Keploy CLI is installed and you are signed in (`keploy login`).
+- An editor that loads skills on demand (`.../skills/<name>/SKILL.md`): Claude Code, Cursor, Windsurf, Antigravity or similar.
 
----
+## Step 1: Connect the Keploy MCP server
 
-## Step 1 — Wire up the Keploy MCP server
+Run `keploy mcp-install` with your editor's name. It creates a personal access token (`kep_...`) and writes it into the editor's MCP config:
 
-All MCP-aware editors accept the exact same JSON config; only the config file path differs.
+```bash
+keploy mcp-install --editor claude-code
+```
 
-### MCP config path per editor
+Supported editors: `claude-code`, `cursor`, `windsurf`, `claude-desktop`, `codex`, `antigravity`, `github-copilot`. Use `--all` to set up every agent found on your machine, and `--scope project` to write the config into the current repo instead of your user settings.
 
-| Editor                      | Config file path                                                                                                                        |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **Claude Code**             | `~/.claude.json` (global)                                                                                                               |
-| **Cursor IDE**              | `.cursor/mcp.json` in the repo (per-repo, committed) **or** `~/.cursor/mcp.json` (global)                                               |
-| **cursor-agent CLI**        | `~/.cursor/mcp.json` (CLI reads the global path)                                                                                        |
-| **Windsurf / Antigravity**  | `~/.codeium/windsurf/mcp_config.json` or the editor's documented equivalent                                                             |
-| **Other MCP-aware editors** | See [MCP Client Configuration](/docs/running-keploy/agent-test-generation#mcp-client-configuration) — same JSON shape works everywhere. |
+Fully quit and reopen the editor afterwards. MCP clients read their config only at startup.
 
-### The JSON config (same for every editor)
+### Manual setup
+
+If you cannot run `keploy mcp-install`, create a personal access token under **Settings > API Keys** in the dashboard (the `kep_...` value is shown once) and add this to your editor's MCP config:
 
 ```json
 {
@@ -84,48 +74,52 @@ All MCP-aware editors accept the exact same JSON config; only the config file pa
 }
 ```
 
-Two things to swap for your environment:
+| Editor                      | Config file                                                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Claude Code**             | `~/.claude.json` (global)                                                                                                            |
+| **Cursor IDE**              | `.cursor/mcp.json` in the repo, or `~/.cursor/mcp.json` (global)                                                                     |
+| **cursor-agent CLI**        | `~/.cursor/mcp.json`                                                                                                                 |
+| **Windsurf / Antigravity**  | `~/.codeium/windsurf/mcp_config.json` or the editor's documented equivalent                                                          |
+| **Other MCP-aware editors** | See [MCP Client Configuration](/docs/running-keploy/agent-test-generation#mcp-client-configuration). The same JSON works everywhere. |
 
-- **`url`** — `https://api.keploy.io/client/v1/mcp` is the hosted Keploy endpoint. For **self-hosted** deployments use your api-server's URL (commonly `http://localhost:8083/client/v1/mcp` for a local dev install).
-- **`kep_...`** — paste your PAT from Dashboard → Settings → API Keys (shown only once on creation; regenerate if you've lost it).
+For a self-hosted install, set `url` to your api-server's `/client/v1/mcp` URL.
 
-Fully quit and reopen your editor after editing the config — MCP clients only re-read config on startup.
+### Check the connection
 
-### Verify the MCP wiring (do this BEFORE Step 2)
+After restarting the editor, ask the agent: _"List your available tools. Do you see any prefixed `keploy-` or `mcp__keploy`?"_
 
-After restarting your editor, ask the agent:
+You see either the full Keploy tool catalog (`listApps`, `getApp`, `listTestReports`, `getTestReportFull`, `getMock`, `getTestCase`, `updateTestCase` and more) or, when tool-search mode is on, a few meta-tools (`search_tools`, `get_tool_schema`, `invoke_tool`, `get_auth_status`, `get_setup_instructions`). Both work.
 
-> _"List your available tools — do you see any prefixed `keploy-` or `mcp__keploy`?"_
+If you see no Keploy tools:
 
-You should see Keploy MCP tools. Depending on the server version you'll see **either** the full catalog (~100 tools: `listApps`, `getApp`, `listTestReports`, `getTestReportFull`, `getMock`, `getTestCase`, `updateTestCase`, etc.) **or** — when **tool-search mode** is on (the default on newer servers) — just the handful of meta-tools (`search_tools`, `get_tool_schema`, `invoke_tool`, `get_auth_status`, `get_setup_instructions`). **Either is fine**: the playbook's Hard rule 0 handles both and reaches the full catalog by name. Only if you see **zero** keploy tools did the config fail to load — check:
+- Check that the config file is at the path your editor reads.
+- Check that the token in `Bearer kep_...` has no extra quotes or spaces.
+- Run `curl -i <url>`. HTTP 401 means the server is reachable; a refused connection means the URL is wrong.
 
-- The file path matches your editor's expected location (see the table above).
-- The PAT in `Bearer kep_...` has no quotes / trailing whitespace issues.
-- The `url` is reachable from your machine: `curl -i <url>` should return **HTTP 401** (auth required), NOT connection-refused. A 401 means the server is up; a connection-refused means the URL is wrong (often the host or port).
+:::warning
+Do not go on to Step 2 until the agent sees Keploy tools. Without them, the agent falls back to raw HTTP calls from the shell, which are slower and cost more context.
+:::
 
-> ⚠ **Do NOT proceed to Step 2 if Keploy MCP tools aren't visible.** Without native MCP, the agent silently falls back to shell HTTP calls (`python3 -c 'import urllib.request; ...'` heredocs hitting the api-server endpoint directly). The skill below assumes native MCP and the fallback inflates per-turn token cost by ~55K (3× the native-MCP cost) because the JSON-RPC envelope + auth token + every response becomes new context bytes instead of structured tool envelopes the cache can reuse. Diagnosed empirically against the validation harness (2026-06-08).
+## Step 2: Install the playbook
 
----
+The playbook tells the agent how to run both routines without asking you questions. Save it as a skill so the editor loads it only when a prompt mentions Keploy.
 
-## Step 2 — Install the playbook
+| Editor                                           | Path                                                                                                                                       |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Cursor**                                       | `.cursor/skills/keploy/SKILL.md` in the repo. Avoid always-on rule files (`.cursorrules`, `.cursor/rules/*.mdc` with `alwaysApply: true`). |
+| **Claude Code**                                  | `.claude/skills/keploy/SKILL.md` in the repo, or `~/.claude/skills/keploy/SKILL.md` (global).                                              |
+| **Windsurf / Antigravity / other Skills agents** | The agent's `skills/<name>/SKILL.md` path. Avoid always-on placements such as `.windsurfrules`.                                            |
 
-The playbook below teaches your agent to run the whole workflow autonomously from the two routine prompts. Without it, the agent has to rediscover the workflow on every call by reading each tool's individual description — slower and prone to skipping the branch-resolution step.
+Commit the file if you want every teammate's agent to follow the same playbook. Restart the editor after saving.
 
-The exact same block works on every Skills-aware editor; only the file path changes. Skills are loaded on demand when the user's prompt matches the skill's `description` — so the playbook only enters your context when actually needed, not on every editor interaction.
+:::note
+`keploy skill install` installs Keploy's general skills for local record and replay, mocking, UI tests and CI. It does not include this Kubernetes playbook, so copy the block below.
+:::
 
-### Where the playbook goes
+Open the block, copy it with the copy button, and paste it into the file. Keep the front matter between the first two `---` lines: editors use its `description` to decide when to load the skill.
 
-| Editor                                           | Install path                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Cursor**                                       | `.cursor/skills/keploy/SKILL.md` in the repo (committed). Do **not** use the always-on rule formats (`.cursorrules` legacy single-file, or `.cursor/rules/*.mdc` with `alwaysApply: true`) — they bill the full ~9k-token playbook on every editor turn even for conversations that aren't keploy-related. The skill path loads on-demand only when the user's prompt matches the skill's `description`. |
-| **Claude Code**                                  | `.claude/skills/keploy/SKILL.md` in the repo (committed) **or** `~/.claude/skills/keploy/SKILL.md` (global). Auto-loaded when the dev's prompt matches the skill's `description`.                                                                                                                                                                                                                        |
-| **Windsurf / Antigravity / other Skills agents** | The agent's equivalent `skills/<name>/SKILL.md` path. Avoid global / always-on placements (`.windsurfrules`, etc.) for the same token-cost reason.                                                                                                                                                                                                                                                       |
-
-Commit the file when you want every teammate's agent to follow the same playbook. After saving, **fully restart the editor** — every editor reads skills only at startup.
-
-### The playbook
-
-Use the copy button on the block below and paste it into the file at the path you picked above. The first `---`-delimited section is the YAML frontmatter Skills-aware editors read to decide when to auto-load the skill; keep it intact.
+<details>
+<summary>Keploy Kubernetes playbook (SKILL.md)</summary>
 
 ````markdown
 ---
@@ -503,112 +497,57 @@ Everything else—what failed and why, which mock to update, what test-set name 
 - **Reading `keploy/cloud-debug.log`, `keploy-logs.txt`, or any file under the local `keploy/` cache directory.** That dir is throwaway state wiped on every replay; the cloud-debug.log alone is ~25k tokens. Use `getTestReportFull` for structured failure data — never inspect the raw debug log.
 ````
 
-Save the file and fully restart your editor so the skill is available in your next session.
+</details>
 
----
+## Step 3: Use the two prompts
 
-## Step 3 — Use the two prompts
-
-That's it. From now on, you only ever type one of:
+From now on, type one of:
 
 > **"my keploy cloud replay is failing, please analyze and fix it."**
 
-_or, when the failure was in CI:_
-
-> **"the keploy cloud replay pipeline is failing, please analyze and fix it."**
-
-or
+> **"the keploy cloud replay pipeline is failing, please analyze and fix it."** (for a CI failure)
 
 > **"Add new keploy tests for my changes."**
 
-What happens behind the scenes for each:
+### What the agent does for a failing replay
 
-### Prompt A — analyze and fix a failing replay (local or CI)
+| Phase | What the agent does                                                                                                                                                                                                                                                                             |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A0    | Finds the app (`listApps`), the Keploy branch for your git branch (`create_branch`), and the cluster (`getApp`).                                                                                                                                                                                |
+| A1    | Gets the failing run: the newest failed report (`listTestReports`), or the `test_run_id` from the CI log or URL you pasted.                                                                                                                                                                     |
+| A2    | Reads the report with `getTestReportFull`, asking only for the fields it needs, and the mismatched mocks when needed.                                                                                                                                                                           |
+| A3    | Decides per failing test: **Case 1**, the app has a bug; or **Case 2**, the app changed on purpose and the recorded test data is out of date (2a: noise or response edit; 2b: mock patch or re-record). It uses `git status`, `git diff`, commit messages and the report, not questions to you. |
+| A4    | Fixes it. Case 1: edits the code, rebuilds the image and replays. Case 2a: `updateTestCase`. Case 2b: `keploy mock patch`, or, only when a patch cannot fix it, `keploy record`, `keploy upload test-set` and then `delete_recording`. Then replays with `keploy cloud replay`.                 |
+| A5    | Reports the diagnosis per test, the fixes, your next step, the branch diff URL and the run report URL.                                                                                                                                                                                          |
 
-| Phase | What the agent does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A0    | Discovery — resolve `app_id` from `basename $(pwd)` + `listApps`, `branch_id` from `git rev-parse --abbrev-ref HEAD` + `create_branch`, and cluster identity from `getApp` (cached for the session so `keploy cloud replay --cluster <name>` resolves without an active heartbeat).                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| A1    | Get a `test_run_id`. Local form → `listTestReports({appId, branch_id, status: "FAILED", limit: 5})` exactly once, take the newest id. CI form → extract `test_run_id` from the CI log or dashboard URL the dev pasted (falls back to the local lookup if nothing was pasted).                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| A2    | Fetch the full report via `getTestReportFull` with a `fields=[...]` projection (full report is ~34k tokens; projection brings it to ~5k). Read status, per-test-case `oss_report.req`/`.result`/`.failure_info`, and — for Case-2b mock work — a second projected call with `mock_mismatches_only=true` to surface the affected mock IDs.                                                                                                                                                                                                                                                                                                                                                                      |
-| A3    | Per failing test case, decide **Case 1** (bug in the app — uncommitted edit or recent commit broke it; baseline still correct) or **Case 2** (app behavior drifted intentionally — recorded baseline is stale, with sub-actions **2a noise** / **2a response edit** / **2b mock patch** / **2b recapture**). Decision uses `git status` + `git diff` + commit-message check + the report's `mock_mismatches` — never a dev question.                                                                                                                                                                                                                                                                           |
-| A4    | Apply the fix. **Case 1**: announce file:line, edit the handler code, rebuild the docker image (`docker build -t <tag> <ctx>`), then replay. **Case 2a**: `updateTestCase` MCP — either add the noisy JSONPath to the case's `noise` map, or update the recorded response body. **Case 2b-patch**: `keploy mock patch` CLI — the CLI re-derives `sql_ast_hash` from `sql_normalized` via `libpg_query` before sending, which is mandatory for PostgresV3 mocks. **Case 2b-recapture**: only when patching can't fix it — `keploy record` + `keploy upload test-set` + `delete_recording`, in that order. Re-run `keploy cloud replay --cluster <name> --disableReportUpload=false --strict-failure` to verify. |
-| A5    | Report: diagnosis table (case per failing test) + fixes applied + next-step-for-you + branch-diff URL + run-report URL.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+### What the agent does to add tests
 
-### Prompt B — author new keploy tests
+| Phase | What the agent does                                                                                                                                                                                                                         |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B0    | Same discovery as A0.                                                                                                                                                                                                                       |
+| B1    | Finds changed handlers with `git diff origin/main...HEAD --name-only` and lists the new or changed endpoints.                                                                                                                               |
+| B2    | Finds your run command (Makefile, docker-compose.yml, Procfile, package.json, README), checks the app serves traffic, then runs `keploy record -c "<run command>" --sync --disable-mapping=false` and sends a request to each new endpoint. |
+| B3    | Uploads the test set to your Keploy branch with `keploy upload test-set`.                                                                                                                                                                   |
+| B4    | Replays with `keploy cloud replay --branch-name <git branch>`. On failure it switches to the failing-replay routine from A2.                                                                                                                |
+| B5    | Reports the captured endpoints, the replay result, your next step and the URLs.                                                                                                                                                             |
 
-| Phase | What the agent does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| B0    | Discovery (same as A0).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| B1    | `git diff origin/main...HEAD --name-only` to find handler files that changed; extract added/modified endpoints with method + path.                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| B2    | Pre-flight: discover the dev's run command from the repo (Makefile → docker-compose.yml → Procfile → package.json → README), start the app, curl any 200-returning endpoint to confirm it's serving traffic, stop it cleanly. Then run `keploy record -c "<foreground run cmd>" --sync --disable-mapping=false`, drive a realistic curl per new endpoint, send SIGINT to flush. The `--disable-mapping=false` flag is mandatory — without it the uploaded bundle lands in mongo with no `mapping_audits` doc and replay can't link cases to mocks. |
-| B3    | `keploy upload test-set --app <ns.deployment> --branch <git branch> --test-set keploy/test-set-N --name <descriptive-name>` to land the bundle on the Keploy branch.                                                                                                                                                                                                                                                                                                                                                                               |
-| B4    | `keploy cloud replay --app <ns.deployment> --branch-name <git branch> --cluster <name> --disableReportUpload=false` to validate. On failure, drop into Routine A from Phase A2.                                                                                                                                                                                                                                                                                                                                                                    |
-| B5    | Report: captured endpoints table + replay result + next-step (open PR) + branch-diff URL + run-report URL.                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+For anything outside these two prompts (inspecting test data, editing one mock by hand, listing recordings), use the [Developer Workflow](/docs/quickstart/k8s-proxy-developer-workflow/) directly.
 
-For everything not covered by these two prompts — manually inspecting test data, editing one mock by hand, listing recordings — use the manual flow on the [Developer Workflow](/docs/quickstart/k8s-proxy-developer-workflow) page directly. The two-prompt workflow handles the 90% case; the manual flow is the escape hatch.
+## Examples
 
----
+| You changed                                     | Agent's decision       | Fix                                                      |
+| ----------------------------------------------- | ---------------------- | -------------------------------------------------------- |
+| A refactor broke the total on `/orders/{id}`    | Case 1, app bug        | Edits the code, rebuilds, replays                        |
+| Renamed `username` to `display_name` on purpose | Case 2a, response edit | `updateTestCase` with the new field name                 |
+| Nothing; `$.created_at` differs on every run    | Case 2a, noise         | Adds `$.created_at` to the test's noise                  |
+| Added a column to a `SELECT`                    | Case 2b, mock patch    | `keploy mock patch` on the database mock                 |
+| Replaced a gRPC client with HTTP                | Case 2b, re-record     | `keploy record`, upload, then delete the stale recording |
+| Added `POST /coupons/redeem`                    | Add tests              | Records the endpoint, uploads it, replays                |
 
-## Putting it together
-
-Here are the typical scenarios the agent handles — one per case it decides between. Every one starts with the same two-prompt UX and ends with the dev pushing once CI catches up. The variable bit is what the agent does in the middle.
-
-### Scenario 1 — App regression (Case 1)
-
-You merged a refactor that accidentally broke the price calculation on `/orders/{id}`. The test still expects the right total.
-
-> _"my keploy cloud replay is failing, please analyze and fix it."_
-
-A0 → A1 (latest failed run) → A2 (report shows `total_amount: 0` vs expected `99.99`). A3 sees your recent commit on the price-calc helper, no uncommitted edits, and the test's authored response is still correct → **Case 1**. A4 announces the edit at `pkg/order/calc.go:42` — restoring the line-item subtotal branch — applies the fix, rebuilds the image, and re-runs replay (green). A5 reports the edit + URLs.
-
-### Scenario 2 — Test data drift on the response (Case 2a, response edit)
-
-You renamed a response field from `username` to `display_name` on `/users/{id}` on purpose. CI replay now fails because the recorded response still says `username`.
-
-> _"the keploy cloud replay pipeline is failing, please analyze and fix it."_
-
-A3 sees the rename commit and the recorded baseline pinned to `username` → **Case 2a**. A4 calls `updateTestCase` to swap the field name on the recorded response, re-runs replay (green). A5 reports the test edit + URLs.
-
-### Scenario 3 — Test data drift, non-deterministic field (Case 2a, noise)
-
-The replay started failing on `$.created_at` — a timestamp that differs each run. No code changes near it.
-
-> _"my keploy cloud replay is failing, please analyze and fix it."_
-
-A3 sees the diverging field is genuinely time-varying with no related commit → **Case 2a (noise)**. A4 calls `updateTestCase` to add `$.created_at` to that step's noise list; replay re-runs green.
-
-### Scenario 4 — Mock drift from a DB query change (Case 2b, patch)
-
-You added a `discount_percent` column to the orders table and updated the `SELECT` to return it. The handler emits the new field, the test expects it, but the recorded mock for the DB call still has the old shape.
-
-> _"my keploy cloud replay is failing, please analyze and fix it."_
-
-A3 sees the schema-change commit and `mock_mismatches` on the SELECT row → **Case 2b-patch**. A4 calls `keploy mock patch --app <appUUID> --branch-id <branchUUID> --test-set-id <ts> --mock-id <name> --mock-yaml-file <path>` — the CLI re-derives `sql_ast_hash` from the patched `sql_normalized` before sending, which is the only safe write path for PostgresV3 mocks (the hash is what the matcher keys on). Replay re-runs green.
-
-### Scenario 5 — Mock too far gone, full re-record (Case 2b, recapture)
-
-A downstream gRPC client was swapped for HTTP; the recorded mocks are protobuf bytes that no longer apply.
-
-> _"my keploy cloud replay is failing, please analyze and fix it."_
-
-A3 → **Case 2b**. A4 tries one or two `keploy mock patch` edits — they don't pass because the call graph itself moved, not just field values. The agent falls back to **2b-recapture**: `keploy record -c "<run cmd>" --sync --disable-mapping=false`, drive the curls, `keploy upload test-set --branch <git branch>`, **then** `delete_recording` on the stale set (in that order — delete-first would leave the branch at zero coverage and the next replay would "pass" trivially). Replay re-runs green.
-
-### Scenario 6 — Adding tests for a new endpoint (Routine B)
-
-You added `POST /coupons/redeem`.
-
-> _"Add new keploy tests for my changes."_
-
-B0 → B1 (`git diff origin/main...HEAD --name-only` surfaces the new route). B2 pre-flight: agent finds `make run` in the Makefile, brings the app up, `curl /health` returns 200, stops it. Then `keploy record -c "make run" --sync --disable-mapping=false`, curls `POST /coupons/redeem` with a realistic body, sends SIGINT to flush. B3 uploads via `keploy upload test-set --app <ns.deployment> --branch <git branch> --name coupons-redeem`. B4 replay returns 1/1 passed. B5 reports the captured endpoint + URLs.
-
----
-
-Across every scenario, you only ever spoke one of two sentences. You push your code change (and, for Case 1, the agent's app-side edit). CI replays the branch on the PR; merge runs `keploy cloud branch-merge` and the test data lands on main.
-
-For the same flow done manually (CLI / dashboard, no agent), see [Developer Workflow with Keploy Proxy](/docs/quickstart/k8s-proxy-developer-workflow).
+In every case you push your code change. CI replays the branch on the pull request and `keploy cloud branch-merge` lands the test data on `main` when it merges.
 
 ## Related
 
-- [K8s Record Replay](/docs/quickstart/k8s-proxy/) — record and replay in Kubernetes.
-- [Developer Workflow with Keploy Proxy](/docs/quickstart/k8s-proxy-developer-workflow/) — the same flow done manually.
-- [E-commerce Microservices](/docs/quickstart/samples-microservices/) — multi-service app to record.
+- [K8s Record Replay](/docs/quickstart/k8s-proxy/): record and replay in Kubernetes.
+- [Developer Workflow with Keploy Proxy](/docs/quickstart/k8s-proxy-developer-workflow/): the same flow done by hand.
+- [Smart Test Set Agent](/docs/keploy-cloud/smart-set-agent/): the playbook for smart test sets.

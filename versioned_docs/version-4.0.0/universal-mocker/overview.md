@@ -2,6 +2,7 @@
 id: overview
 title: Universal Mocker — service virtualization for the tests you already have
 sidebar_label: Overview
+pagination_label: Universal Mocker overview
 description: Keploy's Universal Mocker records the database, queue and API calls your own test suite makes, then replays them so go test, pytest, Jest, JUnit or Playwright runs with those dependencies switched off. Service virtualization with no mock code to write.
 tags:
   - universal mocker
@@ -135,7 +136,7 @@ some of them.
 
 ## Use it from VS Code
 
-The [Keploy VS Code extension](/docs/running-keploy/utg-vscode-extension/)
+The [Keploy VS Code extension](/docs/universal-mocker/vscode/)
 installs the Keploy CLI, signs you in, and hands the project setup to your
 coding agent (Claude Code's extension or `claude` CLI, GitHub Copilot, or
 Cursor's agent). Then you record, replay, review, and wire CI from the editor:
@@ -143,7 +144,7 @@ Cursor's agent). Then you record, replay, review, and wire CI from the editor:
 Keploy's CI recipe (`keploy mock ci`, Keploy CLI 3.9.13 or later) for every
 other language and CI system (GitLab CI, Jenkins, Bitbucket, CircleCI, Azure,
 and the rest). The
-[VS Code walkthrough](./walkthroughs/vscode.md) shows each step.
+[VS Code walkthrough](/docs/universal-mocker/vscode/) shows each step.
 
 Not on VS Code? Install Keploy's mocking skill for your coding agent with
 `keploy skill install mock`, and ask the agent to set it up:
@@ -164,9 +165,9 @@ Not on VS Code? Install Keploy's mocking skill for your coding agent with
 - [Docker Compose quickstart](./quickstarts/docker-compose.md): record the
   PostgreSQL and Redis calls of a `pytest` suite, then run it with the compose
   stack down.
-- [VS Code quickstart](./quickstarts/vscode.md): record and replay a Go test
+- [VS Code quickstart](/docs/universal-mocker/vscode/): record and replay a Go test
   suite from the VS Code extension.
-- [VS Code walkthrough](./walkthroughs/vscode.md): install the extension, let
+- [VS Code walkthrough](/docs/universal-mocker/vscode/): install the extension, let
   your coding agent set the project up, then replay, see a red test, and wire
   CI.
 - [Keploy Cloud walkthrough](./walkthroughs/dashboard.md): find a branch's

@@ -1,7 +1,7 @@
 ---
 id: java-tls-capture
 title: Enable Java TLS Capture in Kubernetes
-sidebar_label: Java TLS Capture
+sidebar_label: Java TLS capture
 description: Why Java HTTPS calls need Keploy's in-JVM JSSE agent in Kubernetes, how to enable it in the k8s-proxy Helm chart, how to re-record in the dashboard, and how to verify capture.
 tags:
   - kubernetes
@@ -175,5 +175,6 @@ Send HTTPS requests through the recorded Java service and verify that:
 ## Related
 
 - [Kubernetes Live Record & Replay using Keploy Proxy](/docs/quickstart/k8s-proxy/)
-- [K8s Proxy DaemonSet Architecture & Auto-Replay Environments](/docs/running-keploy/k8s-proxy-daemonset-architecture/)
+- [DaemonSet vs sidecar](/docs/traffic-replay/connect-cluster/capture-mode/): the two capture modes, and how each works.
+- [Replay environments](/docs/running-keploy/k8s-proxy-daemonset-architecture/): where auto-replay runs.
 - [Fix "could not record an app's bytes" warnings](/docs/running-keploy/capture-loss/)

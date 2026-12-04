@@ -24,4 +24,23 @@ module.exports = [
     from: "/running-keploy/mock-your-tests/",
     to: "/universal-mocker/mock-your-tests/",
   },
+  // "All install options" (server/installation) merged into the Record and
+  // replay page. The old #1-install-the-cli and #2-sign-in anchors are kept
+  // there as hidden anchors.
+  {from: "/server/installation/", to: "/server/install/"},
+  // The four VS Code pages merged into one section, /universal-mocker/vscode/.
+  // The extension itself links to /running-keploy/utg-vscode-extension/#requirements;
+  // the overview keeps that anchor.
+  {
+    from: "/running-keploy/utg-vscode-extension/",
+    to: "/universal-mocker/vscode/",
+  },
+  {
+    from: "/universal-mocker/quickstarts/vscode/",
+    to: "/universal-mocker/vscode/",
+  },
+  {
+    from: "/universal-mocker/walkthroughs/vscode/",
+    to: "/universal-mocker/vscode/",
+  },
 ];

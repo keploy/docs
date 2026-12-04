@@ -2,6 +2,8 @@
 id: gitops-flux
 title: Deploy Keploy with Flux CD
 sidebar_label: Flux CD
+displayed_sidebar: trafficReplay
+sidebar_parent: /traffic-replay/connect-cluster/
 description: "Deploy Keploy k8s-proxy with Flux CD GitOps on Kubernetes — HelmRelease setup with Contour ingress controller."
 tags:
   - explanation
@@ -264,4 +266,4 @@ Your existing application manifests and Flux configurations remain **completely 
 - [Deploy Keploy with ArgoCD](/docs/keploy-cloud/gitops-argocd/) — the same deployment with ArgoCD GitOps.
 - [Kubernetes Setup](/docs/keploy-cloud/kubernetes/) — prerequisite cluster and k8s-proxy setup.
 - [Kubernetes Local Setup (Kind)](/docs/keploy-cloud/kubernetes-local-setup/) — spin up a local Kind cluster.
-- [Install Keploy](/docs/server/installation/) — install Keploy and sign in.
+- [Install Keploy](/docs/server/install/) — install Keploy and sign in.

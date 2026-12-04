@@ -50,7 +50,7 @@ Keploy runs on Macs with **Apple silicon** (arm64). **Keploy doesn't support Int
 
    :::tip Using VS Code?
 
-   The [Keploy VS Code extension](/docs/running-keploy/utg-vscode-extension/) downloads this same CLI into this same folder, `~/.keploy/bin`, by itself, so you can skip this step. Installed either way, the extension, your terminals and your coding agent run one `keploy`.
+   The [Keploy VS Code extension](/docs/universal-mocker/vscode/) downloads this same CLI into this same folder, `~/.keploy/bin`, by itself, so you can skip this step. Installed either way, the extension, your terminals and your coding agent run one `keploy`.
 
    :::
 
@@ -139,7 +139,7 @@ Keploy runs on Macs with **Apple silicon** (arm64). **Keploy doesn't support Int
 
 ## What's Next?
 
-### 🎬 [Start Capturing Test Cases](/docs/server/installation/)
+### 🎬 [Start Capturing Test Cases](/docs/server/install/)
 
 Begin recording your API calls and automatically generate test cases with Keploy.
 

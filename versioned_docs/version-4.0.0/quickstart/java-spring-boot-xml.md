@@ -2,7 +2,7 @@
 id: java-spring-boot-xml
 title: Sample REST API with Spring-Boot and XML
 sidebar_label: XML API App
-description: This CRUD Application demonstrates REST API endpoints that serve XML responses using Spring Boot.
+description: Record and replay tests for a Spring Boot REST API that serves XML responses, using Keploy.
 tags:
   - java
   - spring-boot
@@ -26,11 +26,11 @@ keywords:
 import HowTo from '@site/src/components/HowTo';
 
 <HowTo
-name="Sample REST API with Spring-Boot and XML — record and replay tests with Keploy"
-description="Clone the sample app, run it under Keploy to capture API traffic, then replay the recorded testcases."
+name="Sample REST API with Spring-Boot and XML: record and replay tests with Keploy"
+description="Build the sample app, run it under Keploy to capture API traffic, then replay the recorded test cases."
 totalTime="PT10M"
 estimatedCost={{currency: "USD", value: "0"}}
-tools={["Keploy CLI", "Docker", "git"]}
+tools={["Keploy CLI", "Java 17", "Maven", "git"]}
 visible={false}
 steps={[
 {
@@ -38,20 +38,16 @@ name: "Install Keploy",
 text: "Install the Keploy CLI: on Linux or macOS (Apple Silicon) with the install script from https://keploy.io/install.sh, or on Windows (x86-64) as keploy.exe from PowerShell (https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). The app runs natively on Linux, macOS and Windows.",
 },
 {
-name: "Clone the sample app",
-text: "Clone the sample repo referenced on this page and install its dependencies.",
-},
-{
-name: "Start dependencies (database, etc.)",
-text: "Bring up any Docker services the app needs (databases, message queues) before recording.",
+name: "Clone and build the sample app",
+text: "Clone keploy/samples-java, cd into spring-boot-xml/naive-spring-boot and run mvn clean install.",
 },
 {
 name: "Record API calls",
-text: "Run keploy record -c \"CMD_TO_RUN_APP\" and exercise the app's endpoints (curl, Postman) to capture testcases and mocks.",
+text: "Run keploy record -c \"java -jar target/XML-0.0.1-SNAPSHOT.jar\" and call /api/user, /api/users and /api/people with curl.",
 },
 {
 name: "Replay tests",
-text: "Run keploy test -c \"CMD_TO_RUN_APP\" --delay 10 to replay the recorded testcases and detect regressions.",
+text: "Run keploy test -c \"java -jar target/XML-0.0.1-SNAPSHOT.jar\" --delay 10 to replay the recorded test cases.",
 },
 ]}
 />
@@ -60,23 +56,18 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
-Explore creating REST APIs with XML responses using Spring-Boot. Discover the ease of integrating XML serialization through JAXB. Let's dive right in!
+In this quickstart you record and replay tests for a small Spring Boot API that returns XML (serialized with JAXB). It runs natively on Linux, macOS (Apple Silicon) and Windows (x86-64).
 
 import InstallReminder from '@site/src/components/InstallReminder';
 
 <InstallReminder />
 
-## Pre-Requisite 🛠️
+## Prerequisites
 
-- Install Java 17 and set JAVA_HOME environment variable.
-- Install Maven
-- Install Docker (optional)
+- Java 17, with `JAVA_HOME` set
+- Maven
 
-## Get Started! 🎬
-
-This runs natively on Linux, macOS (Apple Silicon) and Windows (x86-64) — see [Installing Keploy](/docs/server/installation/).
-
-### Clone and Build the Application
+## Clone and build the app
 
 ```bash
 git clone https://github.com/keploy/samples-java.git
@@ -84,106 +75,56 @@ cd samples-java/spring-boot-xml/naive-spring-boot
 mvn clean install
 ```
 
-### Run the Application
+The build creates `target/XML-0.0.1-SNAPSHOT.jar`.
 
-Start the Spring Boot application with:
-
-```bash
-mvn spring-boot:run
-```
-
-Once you have confirmed the application starts, stop it (`Ctrl+C`) so that port `8080` is free for Keploy to record on.
-
-### Record Test Cases
+## Record test cases
 
 ```bash
 keploy record -c "java -jar target/XML-0.0.1-SNAPSHOT.jar"
 ```
 
-On macOS, use your JDK's own `java` rather than Apple's `/usr/bin/java`, which records nothing — here and in `keploy test` below: `keploy record -c "${JAVA_HOME:-$(/usr/libexec/java_home)}/bin/java -jar target/XML-0.0.1-SNAPSHOT.jar"` ([details](/docs/installation/macos-installation/#option-1-run-keploy-natively)).
+On macOS, use your JDK's own `java` rather than Apple's `/usr/bin/java`, which records nothing. Use it here and in `keploy test` below: `keploy record -c "${JAVA_HOME:-$(/usr/libexec/java_home)}/bin/java -jar target/XML-0.0.1-SNAPSHOT.jar"` ([details](/docs/installation/macos-installation/#option-1-run-keploy-natively)). On Linux, Keploy asks for `sudo` itself when it needs it.
 
-Then, invoke the API using `curl` or your favorite API testing tool.
+## Send requests
 
-## API Endpoints 📡
-
-### Get User Data (XML)
-
-- **Endpoint**: `GET /api/user`
-
-Make a request using `curl`:
+The app listens on port `8080`. In a second terminal, call each endpoint:
 
 ```bash
-curl -X GET -H "Accept: application/xml" http://localhost:8080/api/user
+curl -H "Accept: application/xml" http://localhost:8080/api/user
+curl -H "Accept: application/xml" http://localhost:8080/api/users
+curl -H "Accept: application/xml" http://localhost:8080/api/people
 ```
 
-- **Endpoint**: `GET /api/users`
-
-Make a request using `curl`:
-
-```bash
-curl -X GET http://localhost:8080/api/users -H "Accept: application/xml"
-```
-
-- **Endpoint**: `GET /api/people`
-
-Make a request using `curl`:
-
-```bash
-curl -X GET http://localhost:8080/api/people -H "Accept: application/xml"
-```
-
-### Example XML Response
+`GET /api/user` returns:
 
 ```xml
-<User>
-    <name>John Doe</name>
-    <age>30</age>
-    <phone>0101233333</phone>
-</User>
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><User><name>John Doe</name><age>30</age><mobile>0101233333</mobile></User>
 ```
 
-### Run Generated Tests
+Keploy saves one test per request in `keploy/test-set-0/tests/`, named after the route, for example `get-api-user-1.yaml`. No `mocks.yaml` is created for this sample: the app makes no outbound calls (no database or external API), so there is nothing to mock.
 
-Execute recorded tests:
+Press `Ctrl+C` to stop recording.
+
+## Replay the tests
 
 ```bash
 keploy test -c "java -jar target/XML-0.0.1-SNAPSHOT.jar" --delay 10
 ```
 
-Review generated test reports in `keploy/reports`.
+Keploy starts the app, sends the recorded requests and compares the responses. A run on macOS with Keploy 3.9.31 that recorded four requests ended with:
 
-:::note
-No `mocks.yaml` is created for this sample: the app makes no outbound calls (no database or external API), so there is nothing to mock. That is expected.
-:::
-
-## Handling Failing Tests ⚠️
-
-If you encounter failing tests due to variable or irrelevant data, like timestamps or dynamically generated fields, you can add them to the global noise configuration in your `keploy.yml`:
-
-**Example:**
-
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/java-spring-boot-header.webp" alt="Sample Keploy test header" width="100%" style={{ borderRadius: '5px' }} />
-
-```yaml
-globalNoise:
-  global:
-    header.Date: []
-    body:
-      # To ignore some values for a field, pass regex patterns to the corresponding array value
-      UserList: []
+```text
+  TESTRUN SUMMARY. For test-set: "test-set-0"
+        Total tests:        4
+        Total test passed:  4
+        Total test failed:  0
 ```
 
-After updating `keploy.yml` with the above configuration, rerun your tests, and the issue should be resolved.
-
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/keploy-testcase-employee.webp" alt="Sample Keploy Testcases" width="100%" style={{ borderRadius: '5px' }} />
-
-## Wrapping Up 🎉
-
-Fantastic! You've successfully navigated creating and testing XML APIs with Spring Boot and Keploy. Keep exploring, experimenting, and innovating! If you have any queries, we're here to help!
+The report is in `keploy/reports`. If a field changes on every run (a date header, for example), add it to `globalNoise` in `keploy.yml`: see [Global noise](/docs/running-keploy/configuration-file/#ignore-noisy-fields).
 
 ## Related
 
-- [Sample Java Apps](/docs/quickstart/java-springboot-filter/) — browse more Java samples.
-- [Sample Rest API with Spring-Boot and MongoDB](/docs/quickstart/java-spring-boot-mongo/) — Spring Boot with MongoDB.
-- [Keploy Integration with PetClinic App](/docs/quickstart/pet-clinic/) — Spring Boot with Postgres.
-- [Java Sample Application](/docs/quickstart/samples-java/) — another Java sample.
+- [Sample Java Apps](/docs/quickstart/java-springboot-filter/): browse more Java samples.
+- [Sample Rest API with Spring-Boot and MongoDB](/docs/quickstart/java-spring-boot-mongo/): Spring Boot with MongoDB.
+- [Keploy Integration with PetClinic App](/docs/quickstart/pet-clinic/): Spring Boot with Postgres.
+- [Employee Manager App](/docs/quickstart/samples-java/): Spring Boot with Postgres.

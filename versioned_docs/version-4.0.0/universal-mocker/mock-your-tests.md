@@ -1,7 +1,7 @@
 ---
 id: mock-your-tests
 title: Mock Your Own Tests (pytest, go test, jest)
-sidebar_label: Mock Your Tests
+sidebar_label: Mock your tests
 description: Use Keploy as a language-agnostic mocking and service virtualization tool for your existing test suite — record the real dependency calls your tests make, then replay them so the suite runs without the real dependencies.
 tags:
   - mocks
@@ -36,16 +36,16 @@ The recorded mocks act as virtual services for your dependencies, which makes th
 
 :::note Redis must be running with the open-source Keploy
 
-The open-source `keploy` (for example, installed with `--oss`) neither records nor mocks Redis: it passes your tests' Redis calls through to the real Redis server in `keploy mock record` and in `keploy mock replay`, so any Redis server your tests use must be running and reachable during the replay too. [Keploy Enterprise](/docs/keploy-cloud/cloud-installation/), which the [install script](/docs/server/installation/) installs by default, records and mocks Redis. With `--local`, which keeps the recording on your machine, it needs no account: the [Docker Compose quickstart](/docs/universal-mocker/quickstarts/docker-compose/) records and replays Redis that way. To keep recordings in Keploy Cloud, a free account is enough; free-tier runs are subject to a usage allowance. See [Redis Support](/docs/dependencies/redis/).
+The open-source `keploy` (for example, installed with `--oss`) neither records nor mocks Redis: it passes your tests' Redis calls through to the real Redis server in `keploy mock record` and in `keploy mock replay`, so any Redis server your tests use must be running and reachable during the replay too. [Keploy Enterprise](/docs/keploy-cloud/cloud-installation/), which the [install script](/docs/server/install/) installs by default, records and mocks Redis. With `--local`, which keeps the recording on your machine, it needs no account: the [Docker Compose quickstart](/docs/universal-mocker/quickstarts/docker-compose/) records and replays Redis that way. To keep recordings in Keploy Cloud, a free account is enough; free-tier runs are subject to a usage allowance. See [Redis Support](/docs/dependencies/redis/).
 
 :::
 
 Keploy propagates your test runner's **exit code**, so it drops straight into CI.
 
-Using VS Code? The [Keploy VS Code extension](/docs/running-keploy/utg-vscode-extension/)
+Using VS Code? The [Keploy VS Code extension](/docs/universal-mocker/vscode/)
 installs the CLI, signs you in and hands the setup to your coding agent, which
 runs these commands. Its
-[troubleshooting table](/docs/running-keploy/utg-vscode-extension/#troubleshoot)
+[troubleshooting table](/docs/universal-mocker/vscode/troubleshooting/)
 explains the messages it shows.
 
 ## Quick start
@@ -403,7 +403,8 @@ start the test runner itself rather than through a launcher such as `npm test` o
 a wrapper script, and use a Homebrew or uv Python (or a virtualenv built on one),
 not Apple's `/usr/bin/python3` — see
 [running natively on macOS](/docs/installation/macos-installation/#option-1-run-keploy-natively).
-Keploy doesn't support Intel Macs.
+Keploy needs macOS 13 (Ventura) or later, and runs on Intel Macs from Keploy
+3.9.23.
 
 Natively on Windows, Keploy 3.9.19 and later understands the same calls as on
 macOS. Calls to Redis, Kafka, Apache Pulsar and other services are captured

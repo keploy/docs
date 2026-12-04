@@ -44,7 +44,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Install Keploy
-        run: source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh)"
+        run: source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
       - name: Replay
         env:
           KEPLOY_API_KEY: ${{ secrets.KEPLOY_API_KEY }}
@@ -176,6 +176,8 @@ The next pipeline run that targets main, such as the push that merges the pull r
 | `--approval-timeout`, or `KEPLOY_APPROVAL_TIMEOUT`      | `30m`   | How long a run waits for the approval.                                                                                        |
 | `--base-branch`                                         | `main`  | The git branch that Keploy's main follows.                                                                                    |
 | `--branch-name <name>` or `--create-branch <name>`      | None    | Replays the named branch, or creates it. Keploy doesn't choose a branch then, and an unapproved branch fails the run at once. |
+| `--allow-stale-branch`                                  | Off     | Exits 0 even when the Keploy branch is behind main. The divergence is still reported.                                         |
+| `--allow-stale-base`                                    | Off     | Hides the warning that the working tree is behind `--base-branch`.                                                            |
 
 ## Related
 

@@ -229,7 +229,7 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
         docsDir: `versioned_docs/version-${CURRENT_DOCS_VERSION}`,
         ignoreFiles: ["**/shared/**"],
         description:
-          "Technical documentation for Keploy, an AI-powered testing agent and sandboxing platform that automatically generates test cases, dependency mocks, and production-like sandboxes from real user traffic, captured at the network layer (with eBPF on Linux, in user space on macOS and Windows). Keploy keeps testing aligned with AI-driven code velocity — achieving 90% test coverage in minutes with zero code changes.",
+          "Technical documentation for Keploy, an AI-powered testing agent and sandboxing platform that automatically generates test cases, dependency mocks, and production-like sandboxes from real user traffic, captured at the network layer (with eBPF on Linux, in user space on macOS and Windows). It needs no code changes.",
         rootContent: llmsRootContent,
         fullRootContent: llmsFullRootContent,
         generateLLMsTxt: true,
@@ -243,7 +243,7 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
   themeConfig: {
     tableOfContents: {
       minHeadingLevel: 2,
-      maxHeadingLevel: 2,
+      maxHeadingLevel: 3,
     },
     canonicalBase: "https://keploy.io/",
     metadata: [
@@ -313,49 +313,25 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
         srcDark: "img/keploy-logo-dark.svg",
       },
       items: [
+        // One tab per product. Each opens that product's quickstart and
+        // stays active on every page of its sidebar
+        // (versioned_sidebars/version-4.0.0-sidebars.json).
         {
-          label: "Products",
-          position: "left",
-          items: [
-            {
-              label: "Integration Testing",
-              to: "server/install",
-            },
-            {
-              label: "API Testing (AI)",
-              to: "/running-keploy/api-test-generator",
-            },
-            {
-              label: "Universal Mocker (Service Virtualization)",
-              to: "/universal-mocker/overview",
-            },
-            {
-              label: "UI Testing",
-              to: "/running-keploy/ui-capture",
-            },
-          ],
-        },
-        {
-          label: "Blog",
-          items: [
-            {
-              label: "Tech Blogs",
-              href: "https://keploy.io/blog/technology",
-            },
-            {
-              label: "Community Articles",
-              href: "https://keploy.io/blog/community",
-            },
-            {
-              label: "Glossary",
-              href: "/concepts/reference/glossary/",
-            },
-          ],
+          type: "doc",
+          docId: "traffic-replay/quickstart/kubernetes",
+          label: "Traffic Replay",
           position: "left",
         },
         {
-          to: "/keploy-explained/contribution-guide",
-          label: "Contribution Guide",
+          type: "doc",
+          docId: "universal-mocker/vscode",
+          label: "Universal Mocker",
+          position: "left",
+        },
+        {
+          type: "doc",
+          docId: "ui-capture/quickstart-dashboard",
+          label: "UI Testing",
           position: "left",
         },
         {
@@ -401,6 +377,8 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
         <a class="footer__link-item" href="https://keploy.io/docs/security/">Security</a>
         <span class="footer__separators"> | </span>
         <a class="footer__link-item" href="/privacy-policy">Privacy Policy</a>
+        <span class="footer__separators"> | </span>
+        <a class="footer__link-item" href="/docs/llms.txt">llms.txt</a>
       </div>
       `,
     },
@@ -421,7 +399,7 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
           sidebarPath: require.resolve("./sidebars.js"),
           routeBasePath: "/",
           exclude: ["**/shared/**"], // do not render "shared" content
-          editUrl: "https://github.com/keploy/docs/blob/master",
+          editUrl: "https://github.com/keploy/docs/blob/main",
           /**
            * Whether to display the author who last updated the doc.
            */
@@ -439,7 +417,9 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
           lastVersion: CURRENT_DOCS_VERSION,
           versions: {
             [CURRENT_DOCS_VERSION]: {
-              label: "3.0.0",
+              // Labelled after the CLI major the docs describe (3.x); the
+              // folder name (4.0.0) is the docs' own version.
+              label: "3.x (latest)",
             },
             "1.0.0": {
               label: "1.0.0",
@@ -517,7 +497,7 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
         //   routeBasePath: "blog",
         //   path: "blog",
         //   postsPerPage: 10,
-        //   editUrl: "https://github.com/keploy/docs/blob/master",
+        //   editUrl: "https://github.com/keploy/docs/blob/main",
         //   blogTitle: "Keploy Blog",
         //   showReadingTime: true, // Show estimated reading time for the blog post.
         //   feedOptions: {
@@ -527,7 +507,10 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
         // },
         // Will be passed to @docusaurus/theme-classic.
         theme: {
-          customCss: require.resolve("./src/css/custom.css"),
+          customCss: [
+            require.resolve("./src/css/custom.css"),
+            require.resolve("./src/css/docs-components.css"),
+          ],
         },
         // GA fires eagerly via the standard gtag preset (loads on page load +
         // auto-tracks SPA route changes) so analytics are accurate from the
@@ -639,7 +622,12 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
     ],
   ],
 
-  clientModules: [require.resolve("./src/metaPixelRouteTracker.js")],
+  clientModules: [
+    require.resolve("./src/metaPixelRouteTracker.js"),
+    require.resolve("./src/clientModules/detectInstallOS.js"),
+    require.resolve("./src/clientModules/sidebarActiveIntoView.js"),
+    require.resolve("./src/clientModules/tocMotion.js"),
+  ],
   scripts: [
     // Analytics loading (see src/metaPixelRouteTracker.js for the full strategy):
     //   - GA          -> eager via the gtag preset (auto SPA tracking)

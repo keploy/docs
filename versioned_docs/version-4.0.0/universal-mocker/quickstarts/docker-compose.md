@@ -51,7 +51,7 @@ You need:
   source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
   ```
 
-  For other ways to install it, see [Installation](/docs/server/installation/).
+  For other ways to install it, see [Installation](/docs/server/install/).
   The install script installs Keploy Enterprise, which records and mocks
   Redis. The open-source build (installed with `--oss`) passes Redis calls
   through to the real Redis instead, so with it, Redis must be up for the

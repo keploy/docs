@@ -19,7 +19,10 @@ const freeChip = {
 const chipStyles = {
   // Plan chips
   free: freeChip,
-  teams: {label: "Teams", color: "#0891b2", bg: "rgba(6, 182, 212, 0.1)"},
+  // "Teams" is the plan's internal name. The Console calls it Pro, so the
+  // chip does too; pages may write either.
+  teams: {label: "Pro", color: "#0891b2", bg: "rgba(6, 182, 212, 0.1)"},
+  pro: {label: "Pro", color: "#0891b2", bg: "rgba(6, 182, 212, 0.1)"},
   scale: {label: "Scale", color: "#4f46e5", bg: "rgba(99, 102, 241, 0.1)"},
   enterprise: {
     label: "Enterprise",
