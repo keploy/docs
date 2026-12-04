@@ -48,6 +48,8 @@ To increase coverage, [record](/docs/developer/record/) traffic that reaches the
 
 Code coverage is available only for Java apps recorded with **Dynamic deduplication** turned on, on the **Record config** step of the **Start Recording** dialog.
 
+Keploy adds its coverage agent to the replay pod by itself. Don't add `keploy-sdk.jar` or a JaCoCo agent to your image.
+
 When the recording ends, Keploy calculates code coverage for each test set. On the **Recordings** page, select a test set to see the percentage of **lines covered** and **branches covered**. Until the numbers are ready, the panel shows **Calculating…**.
 
 If the app runs a newer Java version than Keploy supports, the panel shows **No code coverage**, with the detected and the supported versions.

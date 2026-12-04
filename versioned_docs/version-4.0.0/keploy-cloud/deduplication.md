@@ -40,15 +40,17 @@ keploy test -c "docker compose up" --containerName containerName --dedup
 
 #### 1. Pre-requisite
 
-Install the `keploy/go-sdk/v3/keploy` : -
+Install `github.com/keploy/go-sdk/v3` (**`>= v3.4.1`** is required for safe duplicate removal):
 
 ```bash
-go get github.com/keploy/go-sdk/v3/keploy
+go get github.com/keploy/go-sdk/v3@latest
 ```
 
-Add the following on top of your main application file : -
+Ensure your `go.mod` resolves `github.com/keploy/go-sdk/v3` to `v3.4.1` or newer.
 
-```bash
+Add the following blank import at the top of your `main` package:
+
+```go
 import _ "github.com/keploy/go-sdk/v3/keploy"
 ```
 
@@ -62,30 +64,7 @@ RUN go build -cover -covermode=atomic -coverpkg=./... -o /app/main .
 
 #### 3. Dockerfile Configuration (Important for Docker Users)
 
-If you are using a multi-stage Docker build (e.g., building in one stage and running in a slim image), you **must** ensure the Go toolchain and `go.mod` files are preserved in the final runtime image. The deduplication feature requires access to the Go runtime to map coverage data correctly.
-
-Update your final runtime stage in the `Dockerfile` to include the following:
-
-```dockerfile
-# ... inside your final runtime stage ...
-
-# 1. Copy Go toolchain from the builder stage
-COPY --from=builder /usr/local/go /usr/local/go
-
-# 2. Set Go environment variables so the app can use internal go tools
-ENV GOROOT=/usr/local/go
-ENV PATH=/usr/local/go/bin:${PATH}
-
-# 3. Copy go.mod and go.sum (Required for dependency resolution during coverage)
-COPY --from=builder /src/go.mod /src/go.sum /app/
-
-# 4. Set the GOMOD environment variable
-ENV GOMOD=/app/go.mod
-
-# ... rest of your dockerfile ...
-```
-
-> **Note:** If you face issues with toolchain downloads in restricted environments, you may also need to set `ENV GOTOOLCHAIN=local` and configure your `GOPROXY` in the Dockerfile.
+The runtime image needs no Go toolchain, so slim and distroless images work. It needs a writable `/tmp`.
 
 #### 4. Run Deduplication
 
@@ -117,25 +96,25 @@ In order to remove all the duplicate test cases, run the following command:
 keploy dedup --rm
 ```
 
+`keploy dedup` keeps up to 3 tests of each duplicate group and lists the others. To keep another number, run `keploy dedup --keep N` (1 to 10) before `keploy dedup --rm`; `--rm` itself doesn't use `--keep`. `keploy dedup --rm` moves the listed duplicates to `dedupDropped/`. Run `keploy dedup --restore` within 30 days to bring them back.
+
 ### For Java Applications
 
 #### 1. Pre-requisite
 
-Java dynamic deduplication uses JaCoCo runtime coverage. Attach the Keploy Java agent to emit per-test coverage signals, and attach the JaCoCo runtime agent so the SDK can read the coverage data. The Java agent is framework-agnostic across Spring Boot, Dropwizard/Jersey, plain executable jars, classpath-based apps, servlet/WAR archives, etc.
+Java dynamic deduplication requires **`io.keploy:keploy-sdk` `>= 2.3.0`** (current release: **`2.4.0`**).
 
-Both agents attach at JVM startup via `-javaagent:`. They do not modify your application bytecode either at compile time or while classes load, so no source code or `pom.xml` changes are required to enable dedup.
+`keploy-sdk.jar` bundles the JaCoCo runtime agent (`0.8.16` in `2.4.0`, supporting bytecode up to Java 27) and starts it automatically scoped to your application's own classes. It works with apps that serve HTTP through Tomcat (8.5 to 11), Jetty (9.4 to 12.1) or Undertow (2.2 and 2.3), such as Spring Boot MVC and Dropwizard, as an executable jar, from a classpath or as a WAR (a WAR deployed in an external Tomcat or Jetty needs `KEPLOY_JAVA_CLASS_DIRS`). On other servers, such as Netty (Spring WebFlux), gRPC, Vert.x or Micronaut, Keploy keeps every test case.
 
-You only need `keploy-sdk.jar` and `jacocoagent.jar` available on disk wherever you reference them with `-javaagent:` at runtime. Fetch them in whichever way fits your workflow:
+> **Important:** Attach **only** `-javaagent:.../keploy-sdk.jar`. Do **not** download or attach a separate `-javaagent:.../jacocoagent.jar` alongside it — adding a duplicate JaCoCo agent overrides the SDK's scoped embedded agent and can mismatch JaCoCo versions; Keploy then doesn't measure the run's code coverage. Also do not add `io.keploy:keploy-sdk` under `<dependencies>`.
+
+You only need `keploy-sdk.jar` available on disk wherever you reference it with `-javaagent:` at runtime. Fetch it in whichever way fits your workflow:
 
 **Option A**, one-off fetch with the Maven CLI:
 
 ```bash
 mvn dependency:copy \
-  -Dartifact=io.keploy:keploy-sdk:2.0.6 \
-  -DoutputDirectory=target -Dmdep.stripVersion=true
-
-mvn dependency:copy \
-  -Dartifact=org.jacoco:org.jacoco.agent:0.8.12:jar:runtime \
+  -Dartifact=io.keploy:keploy-sdk:2.4.0 \
   -DoutputDirectory=target -Dmdep.stripVersion=true
 ```
 
@@ -145,13 +124,10 @@ mvn dependency:copy \
 mkdir -p target
 
 curl -L -o target/keploy-sdk.jar \
-  https://repo.maven.apache.org/maven2/io/keploy/keploy-sdk/2.0.6/keploy-sdk-2.0.6.jar
-
-curl -L -o target/jacocoagent.jar \
-  https://repo.maven.apache.org/maven2/org/jacoco/org.jacoco.agent/0.8.12/org.jacoco.agent-0.8.12-runtime.jar
+  https://repo.maven.apache.org/maven2/io/keploy/keploy-sdk/2.4.0/keploy-sdk-2.4.0.jar
 ```
 
-**Option C**, let your Maven build copy them automatically. If you'd rather Maven fetch the agents during your normal build, add the following plugin block to your `pom.xml`. It runs at the `package` phase and only copies the two JARs alongside your app jar; it does not alter the compile classpath, your application bytecode, or any source file:
+**Option C**, let your Maven build copy it automatically. If you'd rather Maven fetch the agent during your normal build, add the following plugin block to your `pom.xml`. It runs at the `package` phase and only copies `keploy-sdk.jar` alongside your app jar; it does not alter the compile classpath, your application bytecode, or any source file:
 
 ```xml
 <plugin>
@@ -168,27 +144,9 @@ curl -L -o target/jacocoagent.jar \
           <artifactItem>
             <groupId>io.keploy</groupId>
             <artifactId>keploy-sdk</artifactId>
-            <version>2.0.6</version>
+            <version>2.4.0</version>
             <outputDirectory>${project.build.directory}</outputDirectory>
             <destFileName>keploy-sdk.jar</destFileName>
-          </artifactItem>
-        </artifactItems>
-      </configuration>
-    </execution>
-    <execution>
-      <id>copy-jacoco-agent</id>
-      <phase>package</phase>
-      <goals><goal>copy</goal></goals>
-      <configuration>
-        <artifactItems>
-          <artifactItem>
-            <groupId>org.jacoco</groupId>
-            <artifactId>org.jacoco.agent</artifactId>
-            <version>0.8.12</version>
-            <classifier>runtime</classifier>
-            <type>jar</type>
-            <outputDirectory>${project.build.directory}</outputDirectory>
-            <destFileName>jacocoagent.jar</destFileName>
           </artifactItem>
         </artifactItems>
       </configuration>
@@ -197,12 +155,11 @@ curl -L -o target/jacocoagent.jar \
 </plugin>
 ```
 
-Run the app with both agents attached:
+Run the app with the Keploy Java agent attached:
 
 ```bash
 java \
   -javaagent:target/keploy-sdk.jar \
-  -javaagent:target/jacocoagent.jar \
   -jar target/app.jar
 ```
 
@@ -218,19 +175,17 @@ By default, the SDK scans Maven `target/classes`, Gradle `build/classes/java/mai
 
 #### 3. Dockerfile Configuration (Important for Docker Users)
 
-When you use Docker or Docker Compose, copy four artifacts into the runtime image and attach both agents in the entrypoint:
+When you use Docker or Docker Compose, copy your app jar, `keploy-sdk.jar`, and compiled classes into the runtime image, and attach only `keploy-sdk.jar` in the entrypoint:
 
 ```dockerfile
 COPY target/app.jar           /app/app.jar
 COPY target/keploy-sdk.jar    /app/keploy-sdk.jar
-COPY target/jacocoagent.jar   /app/jacocoagent.jar
 COPY target/classes           /app/classes
 
 ENV KEPLOY_JAVA_CLASS_DIRS=/app/classes
 
 ENTRYPOINT ["java", \
   "-javaagent:/app/keploy-sdk.jar", \
-  "-javaagent:/app/jacocoagent.jar", \
   "-jar", "/app/app.jar"]
 ```
 
@@ -247,7 +202,7 @@ keploy test -c "docker compose up" --container-name containerName --dedup --lang
 For Native, run:
 
 ```bash
-keploy test -c "java -javaagent:target/keploy-sdk.jar -javaagent:target/jacocoagent.jar -jar target/app.jar" --dedup --language java
+keploy test -c "java -javaagent:target/keploy-sdk.jar -jar target/app.jar" --dedup --language java
 ```
 
 This produces `dedupData.yaml`, a per-testcase coverage map (`testSetID/testCaseID` to executed lines per source file) Keploy uses to compute redundancy.
@@ -261,6 +216,15 @@ This reads `dedupData.yaml` and writes `duplicates.yaml`, listing the testcases 
 ```bash
 keploy dedup --rm
 ```
+
+`keploy dedup` keeps up to 3 tests of each duplicate group and lists the others. To keep another number, run `keploy dedup --keep N` (1 to 10) before `keploy dedup --rm`; `--rm` itself doesn't use `--keep`. `keploy dedup --rm` moves the listed duplicates to `dedupDropped/`. Run `keploy dedup --restore` within 30 days to bring them back.
+
+### On Kubernetes
+
+Turn on **Dynamic deduplication** on the **Record config** step of the **Start Recording** dialog. Keploy removes duplicates during auto-replay. Removed test cases can't be restored.
+
+- **Java**: change nothing in your app. Keploy adds its coverage agent to the replay pod. Don't add `keploy-sdk.jar` or a JaCoCo agent to your image. The app must be compiled for Java 26 or below (Java 27 from k8s-proxy 3.9.0).
+- **Go**: build the image as in [For Golang Applications](#for-golang-applications), with `-cover -covermode=atomic`. Your admin sets `dedupCoverage.language: go` in the k8s-proxy Helm values. The setting is for the whole installation: Java or Go.
 
 ## Related
 
