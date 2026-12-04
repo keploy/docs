@@ -100,17 +100,23 @@ download again.
    in** prompt. You can also select **Sign in to Keploy (free account)** in the
    checklist, or run **Keploy: Sign in** from the Command Palette.
 
-2. On desktop VS Code with CLI 3.9.26 or later, VS Code asks **Do you want Code
-   to open the external website?** and opens Keploy's sign-in page in your
-   browser. Sign in and select **Connect**: your browser returns straight to VS
-   Code with no code to copy, VS Code says **Keploy: you are signed in.**, and
-   the checklist ticks **Signed in to Keploy**.
+2. On desktop VS Code (including WSL, Remote-SSH, Dev Containers, and Tunnels)
+   with CLI 3.9.26 or later, VS Code asks **Do you want Code to open the
+   external website?** and opens Keploy's sign-in page in your browser. Sign in
+   and select **Connect**: your browser hands the sign-in back to VS Code (your
+   browser may ask before opening the editor), with no code to copy. VS Code
+   shows **Signed in as _your email_** (with a **Not you?** button), and the
+   checklist ticks **Signed in to Keploy**. If the browser does not return, VS
+   Code shows **Sign-in didn't finish.** with **Try again** and **Use a code
+   instead**.
 
-3. In remote windows, web editors, Linux sessions without a URI handler, or
-   older CLIs, VS Code falls back to the device-code flow: it asks to open
-   `https://app.keploy.io/activate`, shows a **Keploy sign-in** notification
-   with a code (`XXXX-XXXX`), and waits while you type and approve that code in
-   your browser.
+3. In web editors, Linux sessions without an `x-scheme-handler` for the editor,
+   or a CLI pinned below 3.9.26, VS Code falls back to the device-code flow: it
+   asks to open `https://app.keploy.io/activate`, shows a **Keploy sign-in**
+   notification with a code (`XXXX-XXXX`), and waits while you type and approve
+   that code in your browser. Approve only a sign-in you started yourself. When
+   approved, VS Code says **Keploy: you are signed in.** and ticks **Signed in
+   to Keploy**.
 
    <img src="/docs/img/universal-mocker/vscode/03-signin-open.png" alt="VS Code asking whether to open https://app.keploy.io/activate, with Configure Trusted Domains, Copy, Cancel and Open buttons" width="452" />
 
@@ -121,7 +127,8 @@ download again.
 
 :::note Screenshot coming
 
-The browser's page with the code typed in. The account's email is blurred.
+The browser's Keploy sign-in page with the **Connect** button (or the code box
+on the fallback path). The account's email is blurred.
 
 :::
 
@@ -256,7 +263,7 @@ workspace trust before asking which folder to use.
    `VERDICT  passed`, and the checklist ticks **Replay green**. A replay run in
    your agent's terminal ticks **Replay green** too once its report carries
    `runnerExitCode: 0`, covers every unskipped test in `keploy.lock`, and has
-   no failures — so after Step 4, the tick is often already there.
+   no failures. After Step 4, the tick is often already there.
 
    <img src="/docs/img/universal-mocker/vscode/08-replay-green.png" alt="The checklist with Replay green ticked, and the replay's terminal ending with VERDICT passed; the report link is blurred" width="100%" />
 
@@ -426,13 +433,13 @@ done or skipped, the sidebar switches to your everyday actions:
 - **Record again** refreshes `keploy.lock` against real dependencies.
 - **See tests and failures** opens the Testing view at `Keploy (mocked)`. Under
   **Keploy Cloud**, failed test names appear for replays started in VS Code,
-  and skipped test names appear from `keploy.lock` (or CLI 3.9.17 and later).
+  and skipped test names appear from `keploy.lock` (with CLI 3.9.17 or later).
 - **Fix with my agent** appears when tests are failing or skipped, or when the
   last replay failed, and hands the problem to your coding agent.
 - **Setup complete** stays collapsed below them so you can reopen the setup
   checklist or undo a skipped step any time.
 - **Keploy: Refresh status** re-reads status and answers in one line, such as
-  `Checked just now: 47 tests recorded, replay green.`.
+  `Checked just now: 47 tests recorded, replay green.`
 
 ## Next steps
 
