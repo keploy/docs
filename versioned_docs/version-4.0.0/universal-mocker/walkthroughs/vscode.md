@@ -25,7 +25,7 @@ workflow.
 
 Each step names what you select and what the extension shows. The screenshots
 are from version 3.1.1 of the extension, with Keploy 3.9.4; the steps cover
-extension 3.1.5. For every setting and command, see the
+extension 3.3.0. For every setting and command, see the
 [VS Code extension page](/docs/running-keploy/utg-vscode-extension/).
 
 :::note Two screenshots are on their way
@@ -399,13 +399,16 @@ CLI**, while every other extension command keeps working on older pinned CLIs.
 The [Other CI systems](../guides/ci.md#other-ci-systems) section shows the
 recipe.
 The checklist's **CI replays keploy.lock** row is done once a config of the CI
-your repository runs, at the repository's root or in the project's folder, has
-the recipe's `keploy mock replay ... --on-miss fail` step. For a project in a
-folder below the root, a step at the root counts only when it names that
-project: it runs in the project's folder (`working-directory`, `cd`, or
-`--lock <folder>/keploy.lock`), or gives a unique `--name <its recording>`. A
-step that names no project counts only for a `keploy.yml` at the repository's
-root.
+your repository runs, at the repository's root or in the project's folder, has a
+`keploy mock replay` step — including steps that omit `--on-miss fail`, since
+failing on an unrecorded call is the CLI's default (unless `--on-miss` or
+`mock.onMiss` in `keploy.yml` sets another mode). Opening a subfolder finds the
+repository's own CI config (such as Woodpecker or GitLab CI), so **Wire CI**
+does not add a duplicate GitHub workflow. For a project in a folder below the
+root, a step at the root counts only when it names that project: it runs in the
+project's folder (`working-directory`, `cd`, or `--lock <folder>/keploy.lock`),
+or gives a unique `--name <its recording>`. A step that names no project counts
+only for a `keploy.yml` at the repository's root.
 
 ## Step 10: Invite your team
 
@@ -415,6 +418,24 @@ page opens, where an admin adds your teammates.
 A teammate who clones the repository signs in and replays. The replay reads the
 committed `keploy.yml` and `keploy.lock`, and downloads the recordings the lock
 pins.
+
+## After setup: the everyday view
+
+Once setup is done and the optional steps (Stage/Commit, Wire CI, and Invite
+teammates) are done or skipped, the sidebar switches to your everyday actions:
+
+- **Replay my tests** shows how many tests are green and when they last ran (or
+  the failure count and reason when a replay fails, without sending you back to
+  onboarding).
+- **Record again** refreshes `keploy.lock` against real dependencies.
+- **See tests and failures** opens the Testing view at `Keploy (mocked)` with
+  failed and skipped tests listed by name.
+- **Fix with my agent** appears whenever tests are failing or skipped, or the
+  last replay failed, and hands the problem to your coding agent.
+- **Setup complete** stays collapsed below them so you can reopen the setup
+  checklist or undo a skipped step any time.
+- **Keploy: Refresh status** re-reads status and answers in one line (for
+  example, `Checked just now: 47 tests recorded, replay green.`).
 
 ## Next steps
 
