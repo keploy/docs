@@ -25,7 +25,7 @@ workflow.
 
 Each step names what you select and what the extension shows. The screenshots
 are from version 3.1.1 of the extension, with Keploy 3.9.4; the steps cover
-extension 3.1.5. For every setting and command, see the
+extension 3.3.0. For every setting and command, see the
 [VS Code extension page](/docs/running-keploy/utg-vscode-extension/).
 
 :::note Two screenshots are on their way
@@ -96,41 +96,41 @@ download again.
 
 ## Step 3: Sign in
 
-1. In the checklist, select **Signed in to Keploy**. Or run **Keploy: Sign
-   in** from the Command Palette.
+1. Once the CLI is ready on a fresh install, VS Code shows a one-time **Sign
+   in** prompt. You can also select **Sign in to Keploy (free account)** in the
+   checklist, or run **Keploy: Sign in** from the Command Palette.
 
-2. VS Code asks **Do you want Code to open the external website?** for
-   `https://app.keploy.io/activate`. Select **Open**.
+2. On desktop VS Code (including WSL, Remote-SSH, Dev Containers, and Tunnels)
+   with CLI 3.9.26 or later, VS Code asks **Do you want Code to open the
+   external website?** and opens Keploy's sign-in page in your browser. Sign in
+   and select **Connect**: your browser hands the sign-in back to VS Code (your
+   browser may ask before opening the editor), with no code to copy. VS Code
+   shows **Signed in as _your email_** (with a **Not you?** button), and the
+   checklist ticks **Signed in to Keploy**. If the browser does not return,
+   select **Keploy: Sign in** in the status bar to open the browser again, copy
+   the link, or (after a minute) **Use a code instead**. The link expires after
+   15 minutes at most; VS Code then shows **The sign-in link expired.** with
+   **Sign in again**.
+
+3. In web editors, local Linux sessions without an `x-scheme-handler` for the
+   editor, or a CLI pinned below 3.9.26, VS Code falls back to the device-code
+   flow: it asks to open `https://app.keploy.io/activate`, shows a **Keploy
+   sign-in** notification with a code (`XXXX-XXXX`), and waits while you type
+   and approve that code in your browser. Approve only a sign-in you started
+   yourself. When approved, VS Code says **Keploy: you are signed in.** and
+   ticks **Signed in to Keploy**.
 
    <img src="/docs/img/universal-mocker/vscode/03-signin-open.png" alt="VS Code asking whether to open https://app.keploy.io/activate, with Configure Trusted Domains, Copy, Cancel and Open buttons" width="452" />
 
-   Your browser opens Keploy's sign-in page. In VS Code, a **Keploy sign-in**
-   notification shows the page's address and a code:
-
-   ```text
-   Keploy sign-in: Open https://app.keploy.io/activate, enter the code XXXX-XXXX, and approve it. Tell me when it says you are signed in.
-   ```
-
-   The CLI writes this text for coding agents too, which is why it ends with
-   "Tell me". In VS Code you don't need to do anything else: the notification
-   waits for your approval.
-
    <img src="/docs/img/universal-mocker/vscode/03-signin-notification.png" alt="The Keploy sign-in notification with its code blurred and its Cancel button" width="455" />
 
-3. In your browser, sign in, type the code the notification shows, and
-   approve the sign-in. The page never fills the code in for you: typing it
-   ties the approval to the sign-in VS Code started. Approve only a sign-in
-   you started yourself.
-
-   VS Code says **Keploy: you are signed in.** The checklist ticks **Signed in
-   to Keploy**.
-
    If you don't approve in time, VS Code says **Keploy: the sign-in was not
-   approved in your browser in time.** Select **Try again** for a new code.
+   approved in your browser in time.** Select **Try again** to start again.
 
 :::note Screenshot coming
 
-The browser's page with the code typed in. The account's email is blurred.
+The browser's Keploy sign-in page with the **Connect** button (or the code box
+on the fallback path). The account's email is blurred.
 
 :::
 
@@ -139,7 +139,8 @@ it, in VS Code's runs, in your terminal and in your agent's terminal.
 
 ## Step 4: Hand the setup to your coding agent
 
-1. In the checklist, select **Project set up by your agent**.
+1. In the checklist, select **Set up project with your agent** (once setup is
+   done, this row ticks as **Project set up by your agent**).
 
    If VS Code asks whether you trust the folder, trust it: Keploy runs your
    project's own test command, so it needs a trusted workspace.
@@ -261,9 +262,10 @@ workspace trust before asking which folder to use.
    recording.
 
 3. When the replay exits 0 and no test failed, its terminal ends with
-   `VERDICT  passed`, and the checklist ticks **Replay green**. Only a replay
-   you start in VS Code ticks it, from **Keploy: Replay** or the **Testing**
-   view: a replay in your agent's terminal doesn't.
+   `VERDICT  passed`, and the checklist ticks **Replay green**. A replay run in
+   your agent's terminal ticks **Replay green** too once its report carries
+   `runnerExitCode: 0`, covers every unskipped test in `keploy.lock`, and has
+   no failures. After Step 4, the tick is often already there.
 
    <img src="/docs/img/universal-mocker/vscode/08-replay-green.png" alt="The checklist with Replay green ticked, and the replay's terminal ending with VERDICT passed; the report link is blurred" width="100%" />
 
@@ -271,14 +273,14 @@ You can also replay from VS Code's **Testing** view. A project whose
 recordings are in Keploy Cloud shows one row there, **Keploy Cloud: _n_
 tests**, which replays as **Keploy: Replay** does. Run **Test: Run All Tests**
 from the Command Palette, or select the row's run button, and the row turns
-green or red. The view shows only the runs you start in it, not a **Keploy:
-Replay** from the Command Palette. Recordings kept on your machine with `--local` show one row per recording set
-instead, with its tests under it. You can start another **Keploy: Record** or
-**Keploy: Replay** as soon as the previous run ends in its terminal, even while
-Keploy is still reading the project's status. If a later replay of the same set
-starts before an earlier run finishes reading its status, the earlier run
-reports that its result was replaced rather than showing the later run's
-verdict.
+green or red. A **Keploy: Replay** from the Command Palette or the sidebar
+shows its result there too. Recordings kept on your machine with `--local` show
+one row per recording set instead, with its tests under it. You can start
+another **Keploy: Record** or **Keploy: Replay** as soon as the previous run
+ends in its terminal, even while Keploy is still reading the project's status.
+If a later replay of the same set starts before an earlier run finishes reading
+its status, the earlier run reports that its result was replaced rather than
+showing the later run's verdict.
 
 <img src="/docs/img/universal-mocker/vscode/09-testing-green.png" alt="The Testing view with the row Keploy Cloud: 2 tests passed, 1/1 in 9.6 seconds" width="100%" />
 
@@ -307,10 +309,10 @@ The replay fails, and VS Code shows it in these places:
 
   <img src="/docs/img/universal-mocker/vscode/10-red-terminal.png" alt="The end of the red replay's terminal: FAILED .::TestTotalInUSD: the test failed, three MOCKED lines, and VERDICT failed: the test command exited 1" width="100%" />
 
-- **The Testing view**, for a replay you run from it: the **Keploy Cloud**
-  row turns red.
-- **The Test Results view**, for the same run: select the red row to see its
-  message. It ends with the `FAILED` and `VERDICT` lines:
+- **The Testing view:** the **Keploy Cloud** row turns red, with the failed
+  test listed under it by name.
+- **The Test Results view:** select the red row to see its message. It ends
+  with the `FAILED` and `VERDICT` lines:
 
   ```text
   keploy mock replay exited 1, and its report says a test failed: see its terminal.
@@ -397,15 +399,22 @@ unreadable CLI, Wire CI does not open the recipe and instead offers **Clear pin
 and update** (when `keploy.cli.version` pins an older version) or **Update
 CLI**, while every other extension command keeps working on older pinned CLIs.
 The [Other CI systems](../guides/ci.md#other-ci-systems) section shows the
-recipe.
-The checklist's **CI replays keploy.lock** row is done once a config of the CI
-your repository runs, at the repository's root or in the project's folder, has
-the recipe's `keploy mock replay ... --on-miss fail` step. For a project in a
-folder below the root, a step at the root counts only when it names that
-project: it runs in the project's folder (`working-directory`, `cd`, or
-`--lock <folder>/keploy.lock`), or gives a unique `--name <its recording>`. A
-step that names no project counts only for a `keploy.yml` at the repository's
-root.
+recipe. Docker and Podman test commands aren't supported in this version of the
+extension: the CLI requires `KEPLOY_PROVEN=1` for `--lock` and refuses
+`KEPLOY_PROVEN=1` for container commands, so Record, Replay, agent setup, and
+Wire CI all refuse them. Set `mock.command` to the command that runs your tests
+on the host.
+The checklist's **CI replays keploy.lock** row is done once a CI config at the
+repository's root or in the project's folder runs `keploy mock replay`. Steps
+that omit `--on-miss fail` count too, because failing on an unrecorded call is
+the CLI's default; a step does not count if `--on-miss` or `mock.onMiss` in
+`keploy.yml` sets another mode. Opening a subfolder finds the repository's own
+CI config (such as Woodpecker or GitLab CI), so **Wire CI** does not add a
+duplicate GitHub workflow. For a project in a folder below the root, a step at
+the root counts only when it names that project: it runs in the project's
+folder (`working-directory`, `cd`, or `--lock <folder>/keploy.lock`), or gives
+a unique `--name <its recording>`. A step that names no project counts only for
+a `keploy.yml` at the repository's root.
 
 ## Step 10: Invite your team
 
@@ -415,6 +424,28 @@ page opens, where an admin adds your teammates.
 A teammate who clones the repository signs in and replays. The replay reads the
 committed `keploy.yml` and `keploy.lock`, and downloads the recordings the lock
 pins.
+
+## Use the everyday view
+
+Once setup is done and the optional steps (**keploy.yml, keploy.lock and the
+test edits staged**, **CI replays keploy.lock**, and **Teammates invited**) are
+done or skipped, the sidebar switches to your everyday actions:
+
+- **Replay my tests** shows how many tests are green and when they last ran,
+  and replays them with your dependencies switched off (no network except
+  downloading recordings from Keploy Cloud). If a replay fails, it shows
+  `Failed` with the green count and reason instead of sending you back to
+  onboarding.
+- **Record again** refreshes `keploy.lock` against real dependencies.
+- **See tests and failures** opens the Testing view at `Keploy (mocked)`. Under
+  **Keploy Cloud**, failed test names appear for replays started in VS Code,
+  and skipped test names appear from `keploy.lock` (with CLI 3.9.17 or later).
+- **Fix with my agent** appears when tests are failing or skipped, or when the
+  last replay failed, and hands the problem to your coding agent.
+- **Setup complete** stays collapsed below them so you can reopen the setup
+  checklist or undo a skipped step any time.
+- **Keploy: Refresh status** re-reads status and answers in one line, such as
+  `Checked just now: 47 tests recorded, replay green.`
 
 ## Next steps
 
