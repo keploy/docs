@@ -122,6 +122,10 @@ pipeline {
 
 ```
 
+### Gate merges on test results
+
+`keploy test` exits non-zero when a test run fails. The Jenkins `sh` step propagates that status, so the stage and build fail unless you intentionally catch it. Do not append `|| true` when the test is a merge gate. If you need to archive a report before failing, save the exit status with `status=$?`, archive the report, and finish with `exit "$status"`.
+
 ### 📝 Note
 
 Did you notice some weird stuff in the pipeline? Like `kmod`, `linux-headers`, `/sys/kernel/debug`
