@@ -99,7 +99,7 @@ Make sure your Linux kernel version is **5.10 or higher**.
 source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
-**Prerequisites:** `bash`, `curl`, and `sha256sum` (from `coreutils`, or `shasum`, required to verify downloads). `gzip` is recommended for ~64% smaller downloads; when `gzip` is absent, the installer falls back to the SHA-256-verified uncompressed binary. `keploy update` requires no external tools.
+**Prerequisites:** `bash`, `curl`, and `sha256sum` (from `coreutils`, or `shasum`, required to verify downloads). `gzip` is optional: with it, the download is smaller. `keploy update` requires no external tools.
 
 #### 2. Verify the installation
 
@@ -563,7 +563,7 @@ It prints a link and a code, and opens your browser at [app.keploy.io](https://a
 <Tabs>
 <TabItem value="browser" label="Browser Login (Default)">
 
-Keploy uses OAuth device authorization (RFC 8628) and opens a browser window to approve the sign-in:
+Keploy opens a browser window where you approve the sign-in:
 
 ```bash
 keploy login
@@ -644,7 +644,7 @@ You are on the Keploy <plan> plan.
 
 #### Recommended: Create a scoped CI service-account key
 
-For CI/CD pipelines, create a least-privilege service-account key scoped to **one app** and **one role** (`MOCK_READER`, `UI_READER`, `UI_RUNNER`, `ATG_RUNNER`, or `ITG_RUNNER`) instead of using a personal API key.
+For CI/CD pipelines, create a least-privilege service-account key scoped to **one app** and **one role**, instead of using a personal API key. To replay your tests in CI the role is `MOCK_READER`: it can read recorded mocks and upload replay reports, and it can't record. The [CLI reference](/docs/running-keploy/cli-commands/#service-account) lists the other roles.
 
 Run `keploy service-account key create` in your project folder (where `keploy.yml` sets `mock.appId`, or pass `--app <app-id>`):
 
@@ -676,15 +676,9 @@ keploy login --api-key <YOUR_API_KEY>
 
 (To override `KEPLOY_API_KEY` for a single non-login command without saving it, pass `--api-key <YOUR_API_KEY>` to that command instead.)
 
-#### Self-hosted `k8s-proxy` authentication
+#### Self-hosted Keploy
 
-For self-hosted clusters without direct internet or `api-server` access, authenticate through your `k8s-proxy` ingress URL:
-
-```bash
-keploy login --k8s-proxy-url https://<k8s-proxy ingress host> --api-key <YOUR_API_KEY>
-```
-
-Keploy verifies the key against the proxy and saves both the URL and key in `~/.keploy/cred.yaml` (mode `0600`) so subsequent commands need neither `KEPLOY_API_KEY` nor `KEPLOY_K8S_PROXY_URL`. See [Log in once on your own machine](/docs/keploy-cloud/cloud-replay/#log-in-once-on-your-own-machine).
+If your company runs Keploy self-hosted (Enterprise), you sign in through your own k8s-proxy. See [Point the CLI at it](/docs/traffic-replay/connect-cluster/self-hosted/#point-the-cli-at-it).
 
 #### Personal access token
 
@@ -888,20 +882,12 @@ Nothing else to set up.
 </TabItem>
 <TabItem value="self-hosted" label="Self-hosted (Enterprise)">
 
-On the Enterprise plan, Keploy's k8s-proxy keeps your test data in your own database (MongoDB or MySQL) and object storage, so it never leaves your network. The CLI then talks to your proxy instead of Keploy Cloud.
+On the Enterprise plan, Keploy's k8s-proxy keeps your tests, mocks and reports in your own database (MongoDB or MySQL) and object storage. The CLI then talks to your proxy instead of Keploy Cloud. The proxy still sends Keploy its sign-in, its heartbeats and a daily bug summary: see [What still goes to Keploy](/docs/traffic-replay/connect-cluster/self-hosted/).
 
-1. Install k8s-proxy as self-hosted: see [Self-hosted install](/docs/traffic-replay/connect-cluster/#choose-where-the-data-lives).
-2. Sign the CLI in through the proxy's ingress, with a personal access token:
+1. Install k8s-proxy as self-hosted: see [Self-hosted](/docs/traffic-replay/connect-cluster/self-hosted/).
+2. Sign the CLI in through the proxy: see [Point the CLI at it](/docs/traffic-replay/connect-cluster/self-hosted/#point-the-cli-at-it).
 
-   ```bash
-   keploy login --k8s-proxy-url https://<k8s-proxy ingress host> --api-key <YOUR_API_KEY>
-   ```
-
-   Keploy checks the key at that proxy and saves the key and the URL in `~/.keploy/cred.yaml` (mode `0600`), so later commands need neither `KEPLOY_API_KEY` nor `KEPLOY_K8S_PROXY_URL`.
-
-3. In CI, set `KEPLOY_API_KEY` and `KEPLOY_K8S_PROXY_URL` instead.
-
-See [Log in once on your own machine](/docs/keploy-cloud/cloud-replay/#log-in-once-on-your-own-machine) for the details, and [Get started on the Enterprise plan](/docs/keploy-cloud/cloud-installation/) to set up the plan.
+To set up the plan, see [Get started on the Enterprise plan](/docs/keploy-cloud/cloud-installation/).
 
 </TabItem>
 </Tabs>

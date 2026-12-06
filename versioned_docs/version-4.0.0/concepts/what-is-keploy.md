@@ -2,7 +2,7 @@
 id: what-is-keploy
 title: What is Keploy?
 sidebar_label: Introduction to Keploy
-description: "Keploy Integration Testing records the requests your app serves and the calls it makes, then replays them as tests with those calls mocked. No code changes."
+description: "Keploy records the requests your app serves and the calls it makes, then replays them as tests with those calls mocked. No code changes."
 tags:
   - explanation
   - introduction
@@ -34,7 +34,7 @@ keywords:
 import {RecordDiagram, ReplayDiagram, RecordToCIDiagram} from '@site/src/components/KeployDiagrams';
 import NextSteps from '@site/src/components/NextSteps';
 
-Keploy Integration Testing turns real API traffic into tests. It records the requests your app serves and the calls your app makes to databases and other services, then replays them as tests with those calls mocked. You change no code: Keploy captures traffic with eBPF on Linux and in user space on macOS and Windows.
+Keploy turns real API traffic into tests. It records the requests your app serves and the calls your app makes to databases and other services, then replays them as tests with those calls mocked. You change no code: Keploy captures traffic with eBPF on Linux and in user space on macOS and Windows.
 
 :::tip Ready to try it?
 
@@ -88,7 +88,7 @@ Commit the tests and each test set's `config.yaml`. When a replay passes, Keploy
 ## What you need
 
 - **A Keploy account.** `keploy record` and `keploy test` ask you to sign in the first time; in CI you set `KEPLOY_API_KEY`. Signing up is free.
-- **A supported platform.** Linux (kernel 5.10 or later) for any language, natively or with Docker or Podman. macOS on Apple Silicon and Windows on x86-64 natively for Go, Node.js, Python and Java apps, and with Docker for the rest. Intel Macs aren't supported. [Platform requirements](/docs/concepts/platform-requirements/) has the details.
+- **A supported platform.** Linux (kernel 5.10 or later) for any language, natively or with Docker or Podman. macOS (Apple silicon, and Intel from Keploy 3.9.23 with the install script) and Windows on x86-64 natively for Go, Node.js, Python and Java apps, and with Docker for the rest. [Platform requirements](/docs/concepts/platform-requirements/) has the details.
 - **Your app's dependencies, while you record.** Recording calls the real database and services; replay doesn't need them.
 
 :::tip
@@ -99,5 +99,5 @@ Record from an environment with low traffic first. For a busy environment, see [
 {title: "Record and replay", description: "Install the CLI, record an app and replay it in about 5 minutes.", href: "/docs/server/install/"},
 {title: "Architecture", description: "The CLI, the agent, the ports it uses, and what goes to Keploy's cloud.", href: "/docs/keploy-explained/how-keploy-works/"},
 {title: "Why Keploy", description: "Where it fits next to unit tests and mocks, and when it isn't a fit.", href: "/docs/keploy-explained/why-keploy/"},
-{title: "Kubernetes", description: "Record live traffic from a cluster with the K8s proxy.", href: "/docs/quickstart/k8s-proxy-overview/"},
+{title: "Kubernetes", description: "Record live traffic from a cluster with the K8s proxy.", href: "/docs/traffic-replay/overview/"},
 ]} />

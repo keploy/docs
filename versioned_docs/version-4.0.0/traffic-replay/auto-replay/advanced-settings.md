@@ -25,7 +25,7 @@ Off by default: the replay pod gets the same CPU and memory as the recording. Se
 
 ## Mongo password
 
-Supply it when you use your own Mongo instance.
+If your app logs in to MongoDB with a password, enter it here so the replay can answer that login from the mocks. Leave it blank if your app doesn't use MongoDB, or connects without a password.
 
 ## Freeze time
 

@@ -23,29 +23,18 @@ Keploy works from AI coding agents as well as from your terminal. The CLI can in
 
 Install the CLI first: see [Install the CLI](/docs/server/install/).
 
+This page covers connecting an agent to Keploy. For what the agent then does in each product, see [Universal Mocker with a coding agent](/docs/universal-mocker/guides/coding-agents/), [Traffic Replay with coding agents](/docs/traffic-replay/coding-agents/) and the [UI Testing agent quickstart](/docs/ui-capture/quickstart-agent/).
+
 ## Connect your agent
 
 Pick the option that fits how you use your agent.
 
-| You want your agent to                                             | Run                                                   |
-| ------------------------------------------------------------------ | ----------------------------------------------------- |
-| Call Keploy tools (generate API tests, read results) over MCP      | `keploy mcp-install --editor <agent>`                 |
-| Follow Keploy's own steps for recording and mocking (agent skills) | `keploy skill install`                                |
-| Do both for every agent on this machine                            | `keploy mcp-install --all` and `keploy skill install` |
+| You want your agent to                                                     | Run                                   |
+| -------------------------------------------------------------------------- | ------------------------------------- |
+| Follow Keploy's own steps for recording, mocking and replay (agent skills) | `keploy skill install`                |
+| Call the API Testing or UI Testing tools over MCP                          | `keploy mcp-install --editor <agent>` |
 
 `<agent>` is one of `claude-code`, `cursor`, `windsurf`, `claude-desktop`, `codex`, `antigravity` or `github-copilot`.
-
-### MCP server
-
-```bash
-keploy mcp-install --editor claude-code
-```
-
-This creates a personal access token for MCP and writes it into the agent's config. Useful flags:
-
-- `--all`: install into every MCP-aware agent found on this machine. GitHub Copilot has no config file to detect, so pass `--editor github-copilot` for it.
-- `--scope project`: install for the current repository only (Claude Code, Cursor and Codex). For Cursor and Codex this writes the token into a file inside your repository, so keep that file out of git.
-- `--rotate`: create a new token and revoke the old one. Every agent you connected earlier then needs `mcp-install` again.
 
 ### Agent skills
 
@@ -60,6 +49,20 @@ Skills teach your agent Keploy's workflow (record, replay, mock your tests, wire
 - `--dry-run`: list the files it would write, and write nothing.
 
 See [`keploy skill`](/docs/running-keploy/cli-commands/#skill) for every option.
+
+### MCP server
+
+Recording, mocking and replay don't need MCP: the skills above cover them. Add the MCP server only when you want your agent to call the API Testing or UI Testing tools.
+
+```bash
+keploy mcp-install --editor claude-code
+```
+
+This creates a personal access token for MCP and writes it into the agent's config. Useful flags:
+
+- `--all`: install into every MCP-aware agent found on this machine. GitHub Copilot has no config file to detect, so pass `--editor github-copilot` for it.
+- `--scope project`: install for the current repository only (Claude Code, Cursor and Codex). For Cursor and Codex this writes the token into a file inside your repository, so keep that file out of git.
+- `--rotate`: create a new token and revoke the old one. Every agent you connected earlier then needs `mcp-install` again.
 
 ## Sign in from an agent
 
@@ -95,7 +98,7 @@ To connect a cluster from an agent, ask it to run:
 keploy k8s setup
 ```
 
-It sets up Keploy on the cluster and records a service. See [Set up](/docs/developer/setup/) for what it needs.
+It sets up Keploy on the cluster and records a service. See the [Traffic Replay quickstart](/docs/traffic-replay/quickstart/kubernetes/) for what it needs.
 
 ## Related
 

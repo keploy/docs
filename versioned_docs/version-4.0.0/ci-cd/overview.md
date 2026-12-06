@@ -26,6 +26,10 @@ import {RecordToCIDiagram} from '@site/src/components/KeployDiagrams';
 
 You record tests once on your machine, commit them, and CI replays them on every push or pull request with `keploy test`. This page covers what every pipeline needs. The provider pages show complete pipeline files.
 
+:::note Which CI page do I need?
+This page is for tests you recorded on your machine with `keploy record`. For a test suite you mock with Universal Mocker (`keploy mock replay`), see [Run the replay in CI](/docs/universal-mocker/guides/ci/). For tests recorded from Kubernetes (`keploy cloud replay`), see [Run on every pull request](/docs/traffic-replay/run-in-ci/).
+:::
+
 <RecordToCIDiagram />
 
 ## How it works
@@ -44,7 +48,7 @@ You record tests once on your machine, commit them, and CI replays them on every
   ```
 
 - **A Linux runner.** On Linux, `keploy test` uses eBPF and starts its agent with `sudo`, so the runner needs passwordless `sudo`. Do not start `keploy` itself with `sudo`. Container-based runners need a privileged container.
-- **`KEPLOY_API_KEY`**, stored as a CI secret. Use a service-account key: create one under **Settings > Service Accounts** in the Keploy dashboard, or with `keploy service-account key create`. Keploy refuses the older API key format. A personal access token (`kep_...`) also works, but it belongs to a person, so prefer a service-account key for pipelines.
+- **`KEPLOY_API_KEY`**, stored as a CI secret. Use a service-account key: create one under **Settings > Service Accounts** in the Keploy Console, or with `keploy service-account key create`. Keploy refuses the older API key format. A personal access token (`kep_...`) also works, but it belongs to a person, so prefer a service-account key for pipelines. [Run on every pull request](/docs/traffic-replay/run-in-ci/) gives the same advice for `keploy cloud replay`.
 - **Your committed `keploy/` folder and `keploy.yml`**, checked out into the job.
 - **Your app's toolchain**, so the job can build and start the app.
 
@@ -66,6 +70,6 @@ To generate a workflow, run `keploy ci setup`. GitHub Actions is supported direc
 - [GitLab CI](/docs/ci-cd/gitlab/)
 - [Jenkins](/docs/ci-cd/jenkins/)
 
-Each page also shows `keploy cloud replay`, which replays test sets recorded from Kubernetes by the [Keploy K8s proxy](/docs/quickstart/k8s-proxy-overview/).
+Each page also shows `keploy cloud replay`, which replays tests recorded from a Kubernetes cluster with [Traffic Replay](/docs/traffic-replay/overview/).
 
-For pull request gating with Keploy branches and review of test-data changes on Kubernetes apps, see [CI for developers](/docs/developer/ci/).
+To check every pull request against tests recorded from Kubernetes, with Keploy branches and reviewed test changes, see [Run on every pull request](/docs/traffic-replay/run-in-ci/).

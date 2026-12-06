@@ -290,10 +290,20 @@
             },
             {
               "type": "doc",
+              "id": "traffic-replay/keep-tests-current",
+              "label": "Keep tests current"
+            },
+            {
+              "type": "doc",
               "id": "running-keploy/risk-profile-analysis",
               "label": "Risk profile analysis"
             }
           ]
+        },
+        {
+          "type": "doc",
+          "id": "traffic-replay/coding-agents",
+          "label": "Use with coding agents"
         }
       ],
       "className": "sidebar-group"
@@ -674,19 +684,19 @@
             {
               "type": "doc",
               "id": "ui-capture/quickstart-dashboard",
-              "label": "Dashboard"
+              "label": "Quickstart: Console"
             },
             {
               "type": "doc",
               "id": "ui-capture/quickstart-agent",
-              "label": "AI agent"
+              "label": "Quickstart: coding agent"
             }
           ]
         },
         {
           "type": "doc",
           "id": "ui-capture/install-sdk",
-          "label": "Installation (configuration)"
+          "label": "Install the capture SDK"
         }
       ],
       "className": "sidebar-group"

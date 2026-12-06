@@ -26,7 +26,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-Keploy UI Testing records how real people use your web app. A small browser SDK, `@keploy/capture-sdk`, records each visit in your users' browsers and masks personal data before anything leaves the browser. Keploy turns each visit into **UI flows**, the steps a user took on each page and the network calls those steps made, and into **journeys**: the paths visits take through your pages, each with its share of sessions. You read them in the Keploy dashboard, over the REST API, or from an AI agent through MCP.
+Keploy UI Testing builds UI tests from what real people do in your web app. It's for teams that want end-to-end tests of the paths their users actually take, without writing those tests by hand. A small browser SDK, `@keploy/capture-sdk`, records each visit in your users' browsers and masks personal data before anything leaves the browser. Keploy turns each visit into **UI flows**, the steps a user took on each page and the network calls those steps made, and into **journeys**: the paths visits take through your pages, each with its share of sessions. You read them in the Keploy dashboard, over the REST API, or from an AI agent through MCP, and `keploy ui run` replays the most common journeys as Playwright tests with the recorded network calls mocked.
 
 **New here?** The [dashboard quickstart](../ui-capture/quickstart-dashboard.md) records your first flows from a sample shop in about 10 minutes, and the [walkthrough](../ui-capture/walkthrough-dashboard.md) goes on to journeys.
 
@@ -36,11 +36,7 @@ UI Testing is in beta. Recording visits, viewing flows and journeys, and replayi
 
 ## How UI capture works {#how-ui-capture-works}
 
-1. **An ingest key** connects the SDK to one Keploy app. It can only post recordings into that app, so it is safe to ship in your page's JavaScript. See [Ingest keys and environments](../ui-capture/ingest-keys.md).
-2. **The capture SDK** runs in your users' browsers. It records the page with [rrweb](https://github.com/rrweb-io/rrweb) and every `fetch` and `XMLHttpRequest` call the page makes, masks personal data in the browser, and posts the recording to Keploy's `/ui/v1/ingest` in batches.
-3. **Keploy ends a visit** after 30 minutes without activity, or at once when the visit is completed with `POST /ui/v1/sessions/<session id>/complete`. It then extracts the visit's flows, usually within a few minutes.
-4. **Each page of a visit is its own flow**, a route change in a single-page app included, and Keploy chains a visit's flows into its journey. Every journey figure counts sessions: one page load of your app, its in-app navigation included.
-5. **You read them** in the dashboard under **UI Testing → UI Flows**, or an agent reads them through the REST API or MCP.
+Keploy records visits with the capture SDK, turns each visit into flows and a journey, and replays the journeys as Playwright tests. [How UI Testing works](/docs/ui-testing/how-it-works/) walks through each step and defines **flow** and **journey**.
 
 Each visit's flows are listed per app in the dashboard:
 

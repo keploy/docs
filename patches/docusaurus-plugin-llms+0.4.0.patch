@@ -94,7 +94,7 @@ index ed9850c..1819119 100644
 +        CLI: 'CLI',
 +        Console: 'Console',
 +        VSCode: 'VS Code',
-+        TestSuite: 'API Testing, Mocks & Service Virtualization',
++        TestSuite: 'Universal Mocker: mock your test suite',
 +        RunningApp: 'Record my running app',
 +    };
 +    const interfaced = labelled

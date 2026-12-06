@@ -285,7 +285,7 @@ const quickstarts = [
     server: "Docker",
     description:
       "A sample guide demonstrating how to perform live traffic recording and replay in a Kubernetes environment.",
-    link: "/docs/quickstart/k8s-proxy/",
+    link: "/docs/traffic-replay/quickstart/kubernetes/",
   },
 
   /*{

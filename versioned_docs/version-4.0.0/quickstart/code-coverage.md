@@ -31,7 +31,7 @@ When `keploy test` replays your tests, Keploy can measure which lines of your ap
 ## What Keploy reports
 
 - **Line coverage of your app**, per test run. Keploy writes it to `keploy/reports/test-run-N/coverage.yaml`, next to the test set reports.
-- **Schema coverage** for apps recorded with the [Keploy K8s proxy](/docs/quickstart/k8s-proxy-overview/): how much of your API schema the recorded tests cover. See [Check coverage](/docs/developer/coverage/).
+- **Schema coverage** for apps recorded from Kubernetes with [Traffic Replay](/docs/traffic-replay/overview/): how much of your API schema the recorded tests cover. See [Check coverage](/docs/developer/coverage/).
 
 ## What to install for each language
 

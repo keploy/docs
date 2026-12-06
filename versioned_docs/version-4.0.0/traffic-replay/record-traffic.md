@@ -80,7 +80,7 @@ The **Pods** step of **Start Recording**:
 A CLI recording starts from the record settings saved with the deployment, the ones last set in the Console. When nothing is saved, it turns static deduplication on and leaves everything else at its default. Two flags cover the rest:
 
 - `--container <name>` picks your app's container in a pod with several. In DaemonSet mode Keploy won't guess.
-- `--low-latency` turns on [Low Latency Mode](/traffic-replay/record-traffic/record-config/#low-latency-mode).
+- `--low-latency` turns on [low-latency capture](/traffic-replay/record-traffic/record-config/#low-latency-capture), in sidecar mode.
 
 </CLI>
 
@@ -200,7 +200,7 @@ A single-replica service is briefly unavailable during a restart.
 
 <Screenshot src="/img/traffic-replay/console/recordings.webp" alt="An app's Recordings page: two recordings under one release, each with its test set, and the release's totals of replayable tests, bugs and unreplayable tests" />
 
-Each deployment's **⋮** menu on the **Deployments** tab opens its **Recordings**, **Auto-Replay History**, **Logs** and **Smart test set**:
+Each deployment's **⋮** menu on the **Deployments** tab opens its **Recordings**, **Auto-Replay History**, **Logs** and, when your organization has the feature, its [**Smart test set**](/traffic-replay/record-traffic/record-config/#smart-test-set): one lasting, deduplicated test set for the app.
 
 <Screenshot src="/img/traffic-replay/console/deployment-menu.webp" alt="The Deployments tab with the orders deployment's menu open: Auto-Replay History, Logs, Recordings, Smart test set, Download Test Assets" />
 

@@ -13,7 +13,7 @@ keywords:
 
 By default, tests, mocks and reports are stored in [Keploy Cloud](/traffic-replay/connect-cluster/#choose-where-the-data-lives). A **self-hosted** install keeps them in your network: the proxy stores metadata in a database you run and recordings in your object storage. The Keploy Console (in your browser) and CI talk to the proxy directly.
 
-**What still goes to Keploy.** The proxy sends three things: its sign-in, its heartbeats, and a daily bug summary (bug counts and pull request hash keys, no test data). To turn the summary off, set `bugSummary.enabled=false` in the chart.
+**What still goes to Keploy.** The proxy sends three things: its sign-in, its heartbeats, and a daily bug summary (bug counts and unsalted hash keys of pull requests, no test data). To turn the summary off, set `bugSummary.enabled=false` in the chart.
 
 :::note Enterprise plan
 Self-hosted is part of the [Enterprise plan](/traffic-replay/plans/#enterprise). [Talk to us](https://calendar.app.google/cXVaj6hbMUjvmrnt9) to set it up.
@@ -78,6 +78,14 @@ export KEPLOY_K8S_PROXY_URL=https://keploy-proxy.internal.example.com
 
 - Or pass `--k8s-proxy-url` on each command.
 - If the proxy uses a self-signed certificate, also set `KEPLOY_TLS_SKIP_VERIFY=true`.
+
+On your own machine, you can sign in once instead:
+
+```bash
+keploy login --k8s-proxy-url https://keploy-proxy.internal.example.com --api-key <YOUR_API_KEY>
+```
+
+Keploy checks the key at that proxy and saves the key and the URL in `~/.keploy/cred.yaml` (readable only by you), so later commands need neither `KEPLOY_API_KEY` nor `KEPLOY_K8S_PROXY_URL`. In CI, set both variables instead.
 
 ## Related
 

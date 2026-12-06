@@ -20,6 +20,8 @@ A replay runs your tests again and answers every call they make from the recordi
 
 The replay runs `keploy mock replay` in a terminal, with `KEPLOY_PROVEN=1`. It reads `keploy.lock`, downloads the recording, and answers every call from it.
 
+If the project's only recordings were made without `KEPLOY_PROVEN=1`, the extension runs `keploy mock replay --local --on-miss fail` instead, on the recordings kept on your machine.
+
 ## A green replay
 
 When the replay exits 0 and no test failed, its terminal ends with `VERDICT  passed`, and the checklist ticks **Replay green**.

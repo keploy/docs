@@ -78,7 +78,7 @@ Production-like traffic is the best source of tests. With the Keploy K8s proxy y
 
 <KubernetesDiagram />
 
-See [K8s Proxy](/docs/quickstart/k8s-proxy-overview/) for the capture modes and setup.
+See [Traffic Replay](/docs/traffic-replay/overview/) for the setup, and [DaemonSet vs sidecar](/docs/traffic-replay/connect-cluster/capture-mode/) for the capture modes.
 
 ## Trust the results
 
@@ -97,11 +97,11 @@ Add rules for all test sets, or for one test set, under `test.globalNoise` in `k
 
 ### Time freezing {#time-freezing}
 
-A JWT recorded yesterday is expired today, so the replayed request is refused. Time freezing replays each test with the app's clock set to the moment it was recorded, so tokens, expiries and other time-based values behave as they did during recording. Available on the Enterprise plan. See [Time freezing](/docs/keploy-cloud/time-freezing/).
+A JWT recorded yesterday is expired today, so the replayed request is refused. Time freezing replays each test with the app's clock set to the moment it was recorded, so tokens, expiries and other time-based values behave as they did during recording. In Traffic Replay it's on by default, on every plan: see [Time freezing in Traffic Replay](/docs/traffic-replay/auto-replay/time-freezing/). For the `keploy` CLI on your machine, see [Time freezing (local CLI)](/docs/keploy-cloud/time-freezing/).
 
 ### Fewer duplicate tests {#deduplication}
 
-Recording real traffic for an hour can produce thousands of near-identical requests. Keploy keeps up to three test cases for requests with the same shape by default (`dedup.keep` in `keploy.yml`), and dynamic deduplication can drop tests that add no new code coverage. See [Deduplication](/docs/keploy-cloud/deduplication/) and [Static deduplication](/docs/keploy-cloud/static-deduplication/) for setup and current platform limits.
+Recording real traffic for an hour can produce thousands of near-identical requests. With static deduplication on, Keploy keeps up to three test cases for requests with the same shape (`dedup.keep` in `keploy.yml`). It's on by default for a Kubernetes recording, and off by default for `keploy record`: turn it on there with `--static-dedup`. Dynamic deduplication can drop tests that add no new code coverage. See [Deduplication](/docs/keploy-cloud/deduplication/) and [Static deduplication](/docs/keploy-cloud/static-deduplication/) for setup and current platform limits.
 
 ## Reuse it everywhere
 
@@ -111,7 +111,7 @@ A test is only useful if it runs the same way for everyone. When a replay passes
 
 <RecordToCIDiagram />
 
-See [Replay in CI](/docs/developer/ci/) and [Mock Registry](/docs/keploy-cloud/mock-registry/).
+See [Run Keploy in CI](/docs/ci-cd/overview/) for tests recorded on your machine, [Run on every pull request](/docs/traffic-replay/run-in-ci/) for tests recorded from Kubernetes, and [Mock Registry](/docs/keploy-cloud/mock-registry/).
 
 ### Combined coverage {#combined-coverage}
 
@@ -131,6 +131,6 @@ Every `keploy record`, `keploy test` and `keploy status` ends with a NEXT block:
 
 ## Related
 
-- [Introduction](/docs/keploy-explained/introduction/): what Keploy Integration Testing records and replays.
+- [Introduction](/docs/keploy-explained/introduction/): what Keploy records and replays.
 - [Architecture](/docs/keploy-explained/how-keploy-works/): the CLI, the agent and what leaves your machine.
 - [Record and replay your app](/docs/server/install/): try it on a sample app.

@@ -3,7 +3,8 @@
 // plan entitlements (Free, Teams, Scale, Enterprise), do not claim an
 // Enterprise-only plan prerequisite on Kubernetes setup pages, and when a
 // Docusaurus build directory is supplied, render all four plan chips in the
-// built HTML.
+// built HTML. The chips carry the plans' public names (src/components/
+// ProductTier.js): "Free" renders as Playground and "Teams" as Pro.
 //
 // Usage: node scripts/verify-developer-plan-badges.js [build dir]
 const fs = require("fs");
@@ -35,7 +36,7 @@ const K8S_SETUP_FILES = [
 
 const WANT_BADGE =
   '<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />';
-const WANT_CHIPS = ["Free", "Teams", "Scale", "Enterprise"];
+const WANT_CHIPS = ["Playground", "Pro", "Scale", "Enterprise"];
 const FORBID_TEXT = /Keploy account on the Enterprise plan/i;
 
 const errors = [];

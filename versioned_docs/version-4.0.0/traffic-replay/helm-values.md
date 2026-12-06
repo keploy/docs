@@ -48,11 +48,11 @@ Self-hosted is part of the [Enterprise plan](/traffic-replay/plans/#enterprise).
 
 ## Capture
 
-| Value                | Default | Description                                                                                                                     |
-| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `daemonset.enabled`  | `false` | Capture with a node agent on each node (eBPF) instead of an injected sidecar. `keploy k8s connect` turns it on by default.      |
-| `recording.readOnly` | `false` | Give the proxy a minimal RBAC role with no write verbs. Needs `daemonset.enabled=true`; replays then run in a separate cluster. |
-| `watchNamespace`     | `[]`    | Limit the proxy to these namespaces.                                                                                            |
+| Value                | Default | Description                                                                                                                                                                                                                |
+| -------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `daemonset.enabled`  | `false` | Capture with a node agent on each node (eBPF) instead of an injected sidecar. `keploy k8s connect` turns it on by default.                                                                                                 |
+| `recording.readOnly` | `false` | Give the proxy a minimal RBAC role with no write verbs. Needs `daemonset.enabled=true`. Auto-replay doesn't run with it yet: see [Read-only recording](/traffic-replay/record-traffic/record-config/#read-only-recording). |
+| `watchNamespace`     | `[]`    | Limit the proxy to these namespaces.                                                                                                                                                                                       |
 
 ## Auto-replay
 

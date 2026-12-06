@@ -77,7 +77,7 @@ export function Architecture({mode = "saas"}) {
         </title>
         <desc id={`${id}-d`}>
           {selfHosted
-            ? "In your Kubernetes cluster, a Keploy agent in your service's pod, or a node agent in the keploy namespace, captures traffic for k8s-proxy. k8s-proxy keeps metadata, branches and reviews in your database and recordings in your object storage, and runs auto-replay pods. It only signs in and sends heartbeats to Keploy Cloud. The Keploy Console and your CI runner reach k8s-proxy at its ingress; CI replays the tests against each pull request's image."
+            ? "In your Kubernetes cluster, a Keploy agent in your service's pod, or a node agent in the keploy namespace, captures traffic for k8s-proxy. k8s-proxy keeps metadata, branches and reviews in your database and recordings in your object storage, and runs auto-replay pods. Your tests, mocks and reports stay in your network. k8s-proxy sends Keploy Cloud its sign-in, its heartbeats and a daily bug summary: bug counts and unsalted hash keys of pull requests, with no test data. The Keploy Console and your CI runner reach k8s-proxy at its ingress; CI replays the tests against each pull request's image."
             : "In your Kubernetes cluster, a Keploy agent in your service's pod, or a node agent in the keploy namespace, captures traffic for k8s-proxy. k8s-proxy keeps the tests and mocks in sync with Keploy Cloud and runs auto-replay pods. Your CI runner replays the tests against each pull request's image and reports to Keploy Cloud."}
         </desc>
         <defs>
@@ -340,7 +340,10 @@ export function Architecture({mode = "saas"}) {
               <span>
                 The Console at app.keploy.io, for sign-in and your clusters.
                 Your browser loads the data from k8s-proxy&apos;s ingress.
-                k8s-proxy only signs in and sends heartbeats.
+                k8s-proxy sends Keploy its sign-in, its heartbeats and a daily
+                bug summary (bug counts and unsalted hash keys of pull requests,
+                no test data). <code>bugSummary.enabled=false</code> turns the
+                summary off.
               </span>
             </li>
           </>

@@ -15,11 +15,11 @@ An **unreplayable** test is one Keploy **couldn't replay**. It didn't fail: Kepl
 
 Usually not. Auto-replay runs each test against **the same build it was recorded from**, so an unreplayable test isn't a regression. It means Keploy couldn't recreate the conditions the request ran in, for example because a dependency call had no recording to answer it.
 
-| Result           | Means                                | What happens to the test                                            |
-| ---------------- | ------------------------------------ | ------------------------------------------------------------------- |
-| **Replayable**   | It replayed and its response matched | It's part of the suite                                              |
-| **Noisy**        | Some fields changed on every call    | Those fields are marked as noise, and later comparisons ignore them |
-| **Unreplayable** | Keploy couldn't replay or sandbox it | It's left out of pull-request runs                                  |
+| Result           | Means                                | What happens to the test                                                                         |
+| ---------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| **Replayable**   | It replayed and its response matched | It's part of the suite                                                                           |
+| **Noisy**        | Some fields changed on every call    | Those fields are marked as noise, and later comparisons ignore them. The test stays in the suite |
+| **Unreplayable** | Keploy couldn't replay or sandbox it | It's left out of pull-request runs                                                               |
 
 A few unreplayable tests cost you only their coverage. The rest of the suite still runs.
 

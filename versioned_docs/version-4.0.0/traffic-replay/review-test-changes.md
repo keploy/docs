@@ -37,7 +37,7 @@ Run it from the pull request's checkout. It finds the pull request from your git
 keploy cloud triage --run <run-id> --app shop.orders
 ```
 
-The run ID is in the CI job's output and summary; `--pr 412` finds the run by pull request instead. Triage downloads the failed tests with their mocks into `.keploy-triage/<run>/` and sorts every failure into one of eight types. It then groups the tests that fail the same way, and gives each group an ID and a question about what changed.
+The run ID is in the CI job's output and summary; `--pr 412` finds the run by pull request instead. Triage downloads the failed tests with their mocks into `.keploy-triage/<run>/`. It groups the tests that fail the same way, for example every test whose response lost the same field, and gives each group an ID and a question about what changed.
 
 ### Answer each group
 
@@ -46,11 +46,11 @@ keploy cloud triage --run <run-id> --group <group-id> --verdict intended
 keploy cloud triage --run <run-id> --group <other-group-id> --verdict regression
 ```
 
-| Verdict      | Means                                                                  | What to do                                         |
-| ------------ | ---------------------------------------------------------------------- | -------------------------------------------------- |
-| `regression` | The change broke this                                                  | Fix the code and push. The next run replays again. |
-| `intended`   | The new behaviour is correct                                           | It's accepted in the next step                     |
-| `not-code`   | The failure isn't caused by the code, for example an environment issue | Nothing is deleted for it                          |
+| Verdict      | Means                                                                  | What to do                                                                                                                      |
+| ------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `regression` | The change broke this                                                  | Fix the code and push. The next run replays again.                                                                              |
+| `intended`   | The new behaviour is correct                                           | It's accepted in the next step                                                                                                  |
+| `not-code`   | The failure isn't caused by the code, for example an environment issue | Nothing is deleted, and the test stays in the suite. The check stays red until the cause is fixed: fix it, then re-run the job. |
 
 ### Accept the intended changes
 
@@ -70,11 +70,11 @@ keploy cloud review request --app shop.orders --branch <branch> --reviewer asha@
 
 </Steps>
 
-:::note Accepting never edits a test
-Keploy doesn't rewrite a recorded test to make it pass. An intended change deletes the outdated test, reviewed. The next recording, after the pull request merges, captures the new behaviour.
+### Accepting never edits a test
 
-You can edit a recorded test, but we recommend deleting it instead: an edited test records something your service never actually did, while a fresh recording is real traffic. Deleted a test by mistake? [Restore it](/traffic-replay/keep-tests-current/#restore-a-deleted-test).
-:::
+`keploy cloud accept` doesn't rewrite a recorded test to make it pass. It deletes the outdated test, a reviewer approves the deletion, and the next recording, after the pull request merges, captures the new behaviour.
+
+Editing a recorded test by hand is possible, but we don't recommend it: an edited test records something your service never did, while a fresh recording is real traffic. Delete the outdated test and record again instead. Deleted a test by mistake? [Restore it](/traffic-replay/keep-tests-current/#restore-a-deleted-test).
 
 ## For the reviewer
 
@@ -87,7 +87,7 @@ keploy cloud review approve --app shop.orders --branch <branch> --head <seq>
 ```
 
 - `review diff` writes the branch's changes against main to `.keploy-review/<branch>/` and prints the branch's head commit, so you or your coding agent can read exactly what the branch deletes or restores.
-- `review approve --head <seq>` approves the head you actually saw. If the author adds a commit after that, your approval doesn't carry over, and the branch asks for review again.
+- `review approve --head <seq>` approves the head you actually saw. `<seq>` is the number of the branch's newest commit, which `review diff` prints. If the author adds a commit after that, your approval doesn't carry over, and the branch asks for review again.
 - To push back instead, run `keploy cloud review request-changes --app shop.orders --branch <branch> -m "Restore the 404 test; that wording must not change"`.
 
 </CLI>
@@ -105,6 +105,8 @@ Open a branch to review it:
 Normally you don't merge from this page: the branch merges into main's tests when its pull request merges and your pipeline's Keploy step runs on main. The panel on the right, **How merging works here**, says the same. The page's merge action is for when CI won't do it.
 
 </Console>
+
+<BranchStatesDiagram />
 
 A branch moves through these states: **open**, **review requested**, then **approved** or **changes requested**, and finally **merged** or **closed**. Keploy creates it the first time a pull request's run fails, and finds it again on later runs by repository and pull-request number.
 

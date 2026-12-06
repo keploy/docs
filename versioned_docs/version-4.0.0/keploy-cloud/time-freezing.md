@@ -1,7 +1,7 @@
 ---
 id: time-freezing
-title: Time Freezing
-sidebar_label: Time Freezing
+title: Time freezing (local CLI)
+sidebar_label: Time freezing (local CLI)
 description: "Freeze time during Keploy test runs to handle JWT tokens and time-sensitive data — ensure consistent, reliable test results."
 tags:
   - explanation
@@ -18,6 +18,10 @@ keywords:
 import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+
+:::note Recording from Kubernetes?
+This page is for `keploy test` on your machine. In Traffic Replay, time freezing is a switch in the Console and is on by default: see [Time freezing in Traffic Replay](/docs/traffic-replay/auto-replay/time-freezing/).
+:::
 
 ## Why Time Freezing? ❄️
 

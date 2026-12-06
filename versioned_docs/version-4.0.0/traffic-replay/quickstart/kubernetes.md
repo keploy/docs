@@ -166,7 +166,6 @@ summary:  Recording shop/orders: running, 10 test case(s) and 14 mock(s) capture
 <Console>
 
 1. Open the cluster and, on the **Deployments** tab, click **Record** next to the deployment.
-
 2. Work through the three steps: **Pods** (how many replicas to record, and an optional auto-stop), **Record config** (filters and deduplication) and **Auto replay** (when the auto-replays run). The defaults suit a first recording.
 3. Click **Start Recording**. The pods restart once so the agent can attach, and the Console opens the live recording, with its captured tests counting up.
 
@@ -190,7 +189,7 @@ Click **Stop recording** on the live recording.
 
 </Console>
 
-Keploy **auto-replays** the captured tests in the cluster: every 5 minutes while the recording runs, and once more when it stops if some tests haven't been replayed yet. It marks fields that change on every call as noise, and sets aside tests that don't replay cleanly. The result shows up in the Console, under the deployment's **Auto-Replay History**, and on the CLI:
+Keploy **auto-replays** the captured tests in the cluster, against the same build. The first round starts 5 minutes after the first tests are captured, and each later round starts 5 minutes after the previous one ends. When the recording stops, one more round replays the tests no round has reached yet. Every round first waits 10 seconds for your app to start. Auto-replay marks fields that change on every call as noise, and marks a test it can't replay as **Unreplayable**, which leaves it out of pull-request runs. The result shows up in the Console, under the deployment's **Auto-Replay History**, and on the CLI:
 
 ```text
 summary:  shop/orders has 1 recorded test set(s). 10 replayable, 0 unreplayable. Latest auto-replay: 10 passed, 0 failed, 0 noisy of 10.

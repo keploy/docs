@@ -18,7 +18,7 @@ The **Keploy VS Code extension** (listed as **Keploy: API Testing, Mocks & Servi
 
 <TestSuite>
 
-**API Testing, Mocks & Service Virtualization.** Your tests call a database or an API. Keploy records those calls once, then answers them from the recording, so the same suite runs with none of those dependencies running. Your coding agent does the setup.
+**Universal Mocker: mock your test suite.** Your tests call a database or an API. Keploy records those calls once, then answers them from the recording, so the same suite runs with none of those dependencies running. Your coding agent does the setup.
 
 <RecordReplayDiagram />
 
@@ -32,16 +32,16 @@ The **Keploy VS Code extension** (listed as **Keploy: API Testing, Mocks & Servi
 
 ## Requirements {#requirements}
 
-| Requirement    | Details                                                                                                                                                                                                                                                         |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Editor         | VS Code 1.125 or later.                                                                                                                                                                                                                                         |
-| Coding agent   | Claude Code (its VS Code extension or the `claude` CLI) or GitHub Copilot in VS Code, or Cursor's agent in Cursor.                                                                                                                                              |
-| Keploy account | A free account. You sign in from the extension.                                                                                                                                                                                                                 |
-| Linux          | x86-64 or arm64, with Linux kernel 5.10 or later **and** glibc 2.34 or later, such as Ubuntu 22.04, Debian 12, or RHEL 9. The CLI doesn't start on older glibc (Ubuntu 20.04, Debian 11, RHEL 8, Amazon Linux 2) or on musl-based distributions such as Alpine. |
-| macOS          | macOS 13 (Ventura) or later, on Apple silicon, or on an Intel Mac from Keploy CLI 3.9.23.                                                                                                                                                                       |
-| Windows        | Windows 10 or 11 on an x64 PC, with extension 3.1.9 or later (current 3.3.0) and Keploy CLI 3.9.26 or later, which the extension installs. Windows on Arm isn't supported yet. See [Run it on Windows](/universal-mocker/vscode/windows/).                      |
-| Project        | A Git repository with tests that call a database or an API.                                                                                                                                                                                                     |
-| Disk           | About 360 MB in your home folder for the CLI.                                                                                                                                                                                                                   |
+| Requirement    | Details                                                                                                                                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Editor         | VS Code 1.125 or later.                                                                                                                                                                                                                    |
+| Coding agent   | Claude Code (its VS Code extension or the `claude` CLI) or GitHub Copilot in VS Code, or Cursor's agent in Cursor.                                                                                                                         |
+| Keploy account | A free account. You sign in from the extension.                                                                                                                                                                                            |
+| Linux          | x86-64 or arm64, with Linux kernel 5.10 or later.                                                                                                                                                                                          |
+| macOS          | macOS 13 (Ventura) or later, on Apple silicon, or on an Intel Mac from Keploy CLI 3.9.23.                                                                                                                                                  |
+| Windows        | Windows 10 or 11 on an x64 PC, with extension 3.1.9 or later (current 3.3.0) and Keploy CLI 3.9.26 or later, which the extension installs. Windows on Arm isn't supported yet. See [Run it on Windows](/universal-mocker/vscode/windows/). |
+| Project        | A Git repository with tests that call a database or an API.                                                                                                                                                                                |
+| Disk           | 300 to 400 MB in your home folder for the CLI, depending on your platform.                                                                                                                                                                 |
 
 :::tip On Windows with an extension older than 3.1.9?
 
@@ -125,6 +125,8 @@ Your agent records once during the setup. Record again yourself whenever you add
    <Screenshot src="/img/universal-mocker/vscode/31-work-branch.webp" alt="The extension offering to create a keploy work branch before it records" />
 
 4. The extension runs `KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock` in a terminal. It sets `KEPLOY_PROVEN=1` for you: the `--lock` flag exists only with it, so typing the command without that variable fails. When the record ends, the checklist says **Recorded: _n_ tests in Keploy Cloud**.
+
+   One case differs. If the project's only recordings were made without `KEPLOY_PROVEN=1` (for example, with `keploy mock record` typed in a terminal), the extension stays on that path: it runs `keploy mock record --local`, with no `--lock` and no `KEPLOY_PROVEN=1`. Those recordings stay on your machine, and they carry no per-test results.
 
    <Screenshot src="/img/universal-mocker/vscode/31-recorded.webp" alt="The Set up checklist after a record, showing the tests recorded in Keploy Cloud" />
 

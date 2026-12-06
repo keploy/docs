@@ -33,11 +33,11 @@ Switch **Override** off to go back to the recording's values.
 
 ## Two sets of limits
 
-|            | Recording agent                                                         | Replay pod                             |
-| ---------- | ----------------------------------------------------------------------- | -------------------------------------- |
-| What it is | Keploy's agent, while it records                                        | The pod that replays the tests         |
-| Set in     | **Record config**, **Advanced settings**                                | **Auto replay**, **Advanced settings** |
-| Defaults   | 512 MiB memory request, 1 GiB limit, 1 core                             | Same as the recording                  |
-| Page       | [Agent CPU and memory](/traffic-replay/record-traffic/agent-resources/) | This page                              |
+|            | Recording agent                                                                                                                 | Replay pod                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| What it is | Keploy's agent, while it records                                                                                                | The pod that replays the tests         |
+| Set in     | **Record config**, **Advanced settings**                                                                                        | **Auto replay**, **Advanced settings** |
+| Defaults   | From the Console: 600 MiB memory request, 1200 MiB limit, 1 core. From the CLI with nothing saved: 512 MiB request, 1 GiB limit | Same as the recording                  |
+| Page       | [Agent CPU and memory](/traffic-replay/record-traffic/agent-resources/)                                                         | This page                              |
 
 **Unrestricted Mode**, in Record config, applies to recording only. Auto-replay still uses limits.

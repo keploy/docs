@@ -71,7 +71,7 @@ export default function MarkdownPageActions({mdUrl}) {
     "[&>svg]:shrink-0 [&>svg]:opacity-75";
 
   return (
-    <div className="mb-3 mt-1.5 flex items-center border-b border-black/[0.08] pb-3 dark:border-white/10">
+    <div className="kd-page-actions mb-3 mt-1.5 flex items-center border-b border-black/[0.08] pb-3 dark:border-white/10">
       <button
         type="button"
         className={`${linkBase} w-[150px] cursor-pointer justify-start whitespace-nowrap border-0 bg-transparent pl-0 disabled:cursor-default disabled:opacity-70 ${copyColorClasses}`}
@@ -90,7 +90,7 @@ export default function MarkdownPageActions({mdUrl}) {
         <FileText size={12} strokeWidth={2} aria-hidden="true" />
         View as Markdown
       </a>
-      <span className="ml-1 inline-flex items-center border-l border-black/[0.12] pl-3 dark:border-white/[0.14]">
+      <span className="kd-page-actions__ask ml-1 inline-flex items-center border-l border-black/[0.12] pl-3 dark:border-white/[0.14]">
         <AskAIStack mdUrl={mdUrl} />
       </span>
     </div>

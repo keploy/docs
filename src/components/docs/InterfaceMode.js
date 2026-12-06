@@ -13,7 +13,7 @@ import {syncToc} from "./tocSync";
  *
  *   interface_switch: true        CLI / Console   (Traffic Replay)
  *   interface_switch: vscode      CLI / VS Code   (Universal Mocker)
- *   interface_switch: paths       API Testing, Mocks & Service Virtualization
+ *   interface_switch: paths       Universal Mocker: mock your test suite
  *                                 / Record my running app
  *                                 (the VS Code quickstart)
  *
@@ -26,11 +26,12 @@ import {syncToc} from "./tocSync";
  *   <TestSuite> ...steps to mock a test suite... </TestSuite>
  *   <RunningApp> ...steps to record a running app... </RunningApp>
  *
- * Everything else, headings included, is shared, so the table of contents is
- * the same in every mode. Each set remembers the reader's choice across
- * pages (the CLI / Console set keeps the storage key the old
- * `groupId="interface"` tabs used) and mirrors it in `?interface=` so a link
- * opens the same view.
+ * Everything else is shared. A heading can sit inside one of these blocks:
+ * "On this page" then lists it only in that mode (tocSync.js), and a link to
+ * it opens that mode (see the hash effect in <InterfaceSwitch />). Each set
+ * remembers the reader's choice across pages (the CLI / Console set keeps
+ * the storage key the old `groupId="interface"` tabs used) and mirrors it in
+ * `?interface=` so a link opens the same view.
  */
 
 const SETS = {
@@ -56,7 +57,7 @@ const SETS = {
     modes: [
       {
         value: "tests",
-        label: "API Testing, Mocks & Service Virtualization",
+        label: "Universal Mocker: mock your test suite",
         icon: "check",
       },
       {value: "app", label: "Record my running app", icon: "play"},
@@ -161,6 +162,24 @@ function setMode(set, mode) {
   listeners.forEach((l) => l());
 }
 
+// The element a #hash points to, and the mode of the interface block it sits
+// in, if any. The block is in the DOM in every mode (it is only `hidden`), so
+// the element is found even while its interface is not the one shown.
+function hashTarget(set, hash) {
+  if (!hash || hash.length < 2) {
+    return null;
+  }
+  let el = null;
+  try {
+    el = document.getElementById(decodeURIComponent(hash.slice(1)));
+  } catch {
+    el = null;
+  }
+  const block = el && el.closest(".kd-iface");
+  const mode = block && block.getAttribute("data-mode");
+  return mode && isMode(set, mode) ? {el, mode} : null;
+}
+
 function subscribe(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -190,6 +209,43 @@ export function InterfaceSwitch() {
       setMode(set, fromUrl);
     }
   }, [set, location.search]);
+
+  // A link to a heading inside one interface's block (a Console-only step,
+  // say) opens that interface and scrolls to the heading. Without this the
+  // heading is hidden for a reader in the other mode, and the link lands at
+  // the top of the page. It runs when the page opens and when the hash
+  // changes, not when the reader uses the switch, and it wins over a
+  // ?interface= in the same link: the heading is what the link is for.
+  // The mode is compared with the store, not with the block's `hidden`
+  // attribute, which still shows the first mode until hydration ends.
+  const {pathname, hash} = location;
+  useEffect(() => {
+    const target = hashTarget(set, hash);
+    if (!target) {
+      return undefined;
+    }
+    if (target.mode !== getMode(set)) {
+      setMode(set, target.mode);
+      const params = new URLSearchParams(window.location.search);
+      params.set(PARAM, target.mode);
+      history.replace({pathname, hash, search: `?${params.toString()}`});
+    }
+    // Two frames: one for the block to show, one for the layout to settle.
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        if (target.el.isConnected) {
+          target.el.scrollIntoView({block: "start"});
+        }
+      });
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+    // `history` is stable; `location.search` is left out on purpose, so the
+    // reader's own use of the switch doesn't scroll the page back.
+  }, [set, pathname, hash]);
 
   // Hide "On this page" entries for the steps of the other interface.
   useEffect(() => {

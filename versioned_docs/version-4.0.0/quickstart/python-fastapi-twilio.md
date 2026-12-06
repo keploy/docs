@@ -135,7 +135,7 @@ keploy record -c ".venv/bin/uvicorn main:app"
 ```
 
 :::warning Do not use `--reload`
-With `uvicorn --reload`, Keploy does not capture the app's port: in a run on macOS, uvicorn came up on a different port, requests to port `8000` failed, and Keploy recorded 0 tests. Run uvicorn without `--reload` when you record and replay.
+With `uvicorn --reload`, Keploy doesn't capture the app's port and records 0 tests. Run uvicorn without `--reload` when you record and replay.
 :::
 
 On Linux, Keploy asks for `sudo` itself when it needs it.
@@ -173,7 +173,7 @@ Testrun passed for testcase with id: "post-send-sms-2"
         Total test failed:  0
 ```
 
-To experiment, edit the Twilio response in `mocks.yaml` or a request in a test file, then run `keploy test` again.
+To experiment, edit the Twilio response in `mocks.yaml` or a request in a test file, then run `keploy test` again with `--useLocalMock`. Without that flag, a signed-in `keploy test` downloads the registry's copy of the mocks over your edit. See [Keep your edit when you're signed in](/docs/running-keploy/custom-mocks/#keep-your-edit-when-youre-signed-in).
 
 ## Related
 

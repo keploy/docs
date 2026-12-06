@@ -3,6 +3,12 @@
 //   interface) hides its entry, so the list matches what the reader sees;
 // - a <Steps> heading gets the kd-toc-step class, which numbers it the way the
 //   page numbers the step (src/css/docs-components.css).
+//
+// It covers every list on the page: the desktop one, and the phone layout's
+// collapsible one, which is only in the DOM once the reader opens it. So
+// src/clientModules/tocMotion.js also calls this whenever a list appears or
+// changes. Each write is skipped when nothing changes: that module's observer
+// would see it as a change and call back, on every frame.
 export function syncToc() {
   if (typeof document === "undefined") {
     return;
@@ -22,7 +28,10 @@ export function syncToc() {
       if (!li || !heading) {
         return;
       }
-      li.hidden = Boolean(heading.closest(".kd-iface[hidden]"));
+      const hide = Boolean(heading.closest(".kd-iface[hidden]"));
+      if (li.hidden !== hide) {
+        li.hidden = hide;
+      }
       const parent = heading.parentElement;
       const isStep =
         heading.tagName === "H3" &&
@@ -32,6 +41,8 @@ export function syncToc() {
               (parent.classList.contains("kd-iface") &&
                 parent.parentElement?.classList.contains("kd-steps")))
         );
-      link.classList.toggle("kd-toc-step", isStep);
+      if (link.classList.contains("kd-toc-step") !== isStep) {
+        link.classList.toggle("kd-toc-step", isStep);
+      }
     });
 }

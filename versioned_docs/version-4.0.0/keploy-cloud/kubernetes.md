@@ -34,7 +34,7 @@ import {KubernetesDiagram} from '@site/src/components/KeployDiagrams';
 This guide walks you through creating a local **Kind** Kubernetes cluster and connecting it to **Keploy** using a **NodePort** (example: `30080`) so you can **live record and replay traffic** for Pods.
 
 :::note
-This guide covers a **local Kind cluster**. To connect a hosted cluster (through the Keploy tunnel or an ingress URL), see [Set up](/docs/developer/setup/).
+This guide covers a **local Kind cluster**. To connect a hosted cluster (through the Keploy tunnel or an ingress URL), see [Connect a cluster](/docs/traffic-replay/connect-cluster/).
 :::
 
 :::tip Faster: let the CLI do it
@@ -53,7 +53,7 @@ It's also the command to hand an AI coding agent. Related commands: `keploy k8s 
 
 <KubernetesDiagram />
 
-The `k8s-proxy` in the `keploy` namespace records and replays your deployments. It captures traffic in one of two modes: a per-node DaemonSet agent (what `keploy k8s connect` installs by default) or a sidecar injected into each pod (the Helm chart's default, `daemonset.enabled=false`). See [K8s Proxy](/docs/quickstart/k8s-proxy-overview/) for when to pick each.
+The `k8s-proxy` in the `keploy` namespace records and replays your deployments. It captures traffic in one of two modes: a per-node DaemonSet agent (what `keploy k8s connect` installs by default) or a sidecar injected into each pod (the Helm chart's default, `daemonset.enabled=false`). See [DaemonSet vs sidecar](/docs/traffic-replay/connect-cluster/capture-mode/) for when to pick each.
 
 ---
 
@@ -164,7 +164,7 @@ helm upgrade --install k8s-proxy oci://docker.io/keploy/k8s-proxy-chart --versio
   --set service.type=NodePort \
   --set keploy.ingressUrl="http://localhost:30080" \
   --set service.nodePort=30080 \
-  --set environment="dev" \
+  --set environment="prod" \
   --set proxy.insecure.enabled=true
 ```
 

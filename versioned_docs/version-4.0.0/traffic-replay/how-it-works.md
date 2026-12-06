@@ -25,7 +25,7 @@ Three places take part: your Kubernetes cluster, the place your tests and mocks 
 <Architecture />
 
 1. **Capture.** A Keploy agent captures traffic and sends it to **k8s-proxy**, which you install once per cluster with Helm.
-2. **Store.** k8s-proxy keeps the tests and mocks in sync with Keploy Cloud. It always dials out to Keploy over HTTPS; the Console and CLI reach it back through that outbound tunnel (the default) or at an ingress URL you give it.
+2. **Store.** k8s-proxy keeps your tests and mocks in sync with Keploy Cloud. By default it only makes outbound HTTPS calls, so you open no inbound port. [Connect a cluster](/traffic-replay/connect-cluster/) covers the network options.
 3. **Auto-replay.** k8s-proxy runs auto-replay pods in its own namespace.
 4. **Replay in CI.** Your pipeline runs `keploy cloud replay`, which downloads the tests and mocks from Keploy Cloud and reports the result there.
 
@@ -35,7 +35,7 @@ Three places take part: your Kubernetes cluster, the place your tests and mocks 
 <Architecture mode="self-hosted" />
 
 1. **Capture.** A Keploy agent captures traffic and sends it to **k8s-proxy**, which you install once per cluster with Helm.
-2. **Store.** k8s-proxy keeps metadata, branches and reviews in a database you run (MongoDB or MySQL), and recordings in your object storage (S3, GCS, Azure or MinIO). Your tests, mocks and reports stay in your network. The proxy sends Keploy Cloud its sign-in and heartbeats (dashed line), and a daily bug summary of bug counts and pull request hash keys, which you can turn off with `bugSummary.enabled=false`.
+2. **Store.** k8s-proxy keeps metadata, branches and reviews in a database you run (MongoDB or MySQL), and recordings in your object storage (S3, GCS, Azure or MinIO). Your tests, mocks and reports stay in your network. The proxy sends Keploy Cloud its sign-in and heartbeats (dashed line), and a daily bug summary of bug counts and unsalted hash keys of pull requests, which you can turn off with `bugSummary.enabled=false`.
 3. **Auto-replay.** k8s-proxy runs auto-replay pods in its own namespace.
 4. **Replay in CI.** Your pipeline runs `keploy cloud replay` against the proxy's ingress (`KEPLOY_K8S_PROXY_URL`).
 
@@ -46,7 +46,9 @@ You still use the Keploy Console at app.keploy.io. For a self-hosted cluster, yo
 
 ## Sidecar or DaemonSet
 
-The diagram shows both ways the Keploy agent can capture. You pick one per cluster when you connect it, on Keploy Cloud and self-hosted alike.
+The Keploy agent captures in one of two ways. The diagrams above show where each agent runs; this one shows how each captures. You pick one per cluster when you connect it, on Keploy Cloud and self-hosted alike.
+
+<CaptureFlowDiagram />
 
 |                      | Sidecar mode                                                                                | DaemonSet mode                                                 |
 | -------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -92,7 +94,13 @@ Each captured request becomes a **test case**: the request and the response the 
 
 <span id="auto-replay"></span><span id="noise"></span>
 
-While a recording runs, and once more when it stops, Keploy **auto-replays** the new tests inside the cluster against the same build. A test that fails against the very build it was recorded from isn't a regression. It's **noise**: a timestamp, a random ID or a token that changes on every call. Keploy marks those fields so later comparisons ignore them, sets aside tests that keep failing, and removes mocks that no test uses. Only stable tests reach your pull requests. See [Auto-replay](/traffic-replay/auto-replay/).
+While a recording runs, and once more when it stops, Keploy **auto-replays** the new tests inside the cluster against the same build. A test that fails against the very build it was recorded from isn't a regression. It's **noise**: a timestamp, a random ID or a token that changes on every call. Auto-replay sorts every test into one of three results:
+
+- **Replayable:** it replayed and its response matched. It's part of the suite.
+- **Noisy:** some fields change on every call. Keploy marks those fields so later comparisons ignore them, and the test stays in the suite.
+- **Unreplayable:** Keploy couldn't replay it, for example because no mock matched a call. It's left out of pull-request runs.
+
+Keploy also removes mocks that no test uses. See [Auto-replay](/traffic-replay/auto-replay/).
 
 ### 4. Check every pull request
 
@@ -120,8 +128,12 @@ A reviewer reads the branch's diff and approves it, or asks for changes. An appr
 When the pull request merges, the next run on main merges its Keploy branch into main's test data. That means the deletions you reviewed, and nothing else. The next recording captures the new behaviour as fresh tests, so the suite never needs hand edits. See [Keep tests current](/traffic-replay/keep-tests-current/).
 
 :::tip Accepting a change means deleting a test
-Keploy never edits a recorded test to make it pass. An intended change removes the outdated test through review, and a recording adds the new one. That way every test in the suite is something your service really did.
+Accepting never edits a recorded test to make it pass. An intended change removes the outdated test through review, and a recording adds the new one. That way every test in the suite is something your service really did. You can edit a test by hand, but we don't recommend it: see [Review test changes](/traffic-replay/review-test-changes/#accepting-never-edits-a-test).
 :::
+
+## Terminal, Console or coding agent
+
+You can run every step of the loop from the terminal. Recording, replaying and reviewing also work from the Keploy Console. Each Keploy command prints a **NEXT** block with the exact command to run next, and the loop's commands can answer in JSON with `--json`, so a coding agent can run the whole loop: fix a regression, or accept a change and request review. See [Use with coding agents](/traffic-replay/coding-agents/).
 
 ## Next
 

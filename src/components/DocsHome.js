@@ -13,7 +13,8 @@ import {
 import AgentLogos from "@site/src/components/AgentLogos";
 
 // The docs home (/docs/): a hero with a prompt to paste into a coding agent,
-// then the three products, each opening its quickstart.
+// then the three products, each opening its quickstart. Each card says who the
+// product is for ("Pick this if"), then what Keploy does for them.
 
 export const HOME_PRODUCTS = [
   {
@@ -21,7 +22,7 @@ export const HOME_PRODUCTS = [
     Icon: LuRepeat,
     name: "Traffic Replay",
     description:
-      "Record live traffic from a Kubernetes cluster as tests with mocks, and replay it on every pull request.",
+      "Pick this if you want a complete regression suite built from real traffic, without writing tests. Keploy records your Kubernetes cluster and replays that traffic on every pull request.",
     action: "Kubernetes quickstart",
     href: "/docs/traffic-replay/quickstart/kubernetes/",
   },
@@ -30,8 +31,8 @@ export const HOME_PRODUCTS = [
     Icon: LuLayers,
     name: "Universal Mocker",
     description:
-      "Record the calls your app or test suite makes to databases and APIs, then replay them with those dependencies off.",
-    action: "Quickstart: CLI or VS Code",
+      "Pick this if you already have tests and want them to run without their databases and APIs. Keploy records those calls once and answers them from mocks after that.",
+    action: "VS Code quickstart",
     href: "/docs/universal-mocker/vscode/",
   },
   {
@@ -39,8 +40,8 @@ export const HOME_PRODUCTS = [
     Icon: LuMousePointerClick,
     name: "UI Testing",
     description:
-      "Capture real user sessions in your web app and turn each visit into UI flows you can read and test.",
-    action: "Dashboard quickstart",
+      "Pick this if you want UI tests built from what real users do in your web app. Keploy records their visits in the browser and replays the most common journeys as Playwright tests.",
+    action: "Console quickstart",
     href: "/docs/ui-capture/quickstart-dashboard/",
   },
 ];
@@ -49,13 +50,14 @@ const DOCS = "https://keploy.io/docs";
 
 // What the copy button puts on the clipboard. The card renders the same
 // steps below, so keep the two in step.
-const PROMPT_INTRO = "Help me get set up with Keploy. Do the following:";
+const PROMPT_INTRO = "Help me use Keploy, from setup onward. Do the following:";
 const PROMPT_STEPS = [
-  `Read the Keploy docs index at ${DOCS}/llms.txt.`,
-  "Ask me which product I want, and wait for my answer: Traffic Replay (record live traffic from a Kubernetes cluster and replay it as tests on every pull request), Universal Mocker (record the calls my app or test suite makes to databases and APIs, and replay them with those dependencies off), or UI Testing (capture real user sessions in my web app as UI flows).",
-  `Open that product's quickstart and follow it step by step: Traffic Replay ${DOCS}/traffic-replay/quickstart/kubernetes/, Universal Mocker ${DOCS}/universal-mocker/vscode/, UI Testing ${DOCS}/ui-capture/quickstart-agent/.`,
+  `Read the Keploy docs index at ${DOCS}/llms.txt. It lists every page. Use it for the whole task: open the page that covers each step or question instead of guessing. Every page also has a Markdown copy (add .md to its address), and ${DOCS}/llms-full.txt has all the docs in one file.`,
+  "Ask me which product I want, and wait for my answer: Traffic Replay (I want a complete regression suite built from the real traffic of my Kubernetes cluster, without writing tests), Universal Mocker (I already have tests and want them to run without their databases and APIs), or UI Testing (I want UI tests built from what real users do in my web app).",
+  `Start with that product's quickstart and follow it step by step: Traffic Replay ${DOCS}/traffic-replay/quickstart/kubernetes/, Universal Mocker ${DOCS}/universal-mocker/vscode/, UI Testing ${DOCS}/ui-capture/quickstart-agent/ (the quickstart written for coding agents).`,
   "Run each command yourself, show me its output, and follow the NEXT block Keploy prints. Stop and ask me before anything that changes my cluster or needs me to sign in.",
-  "When the first tests replay, suggest the most relevant next steps.",
+  "When the first tests replay, keep going: find that product's guides in the docs index and take me through the next ones, such as running the tests in CI and reviewing what changed.",
+  "Answer any question I ask about Keploy from the docs, and tell me which page the answer came from.",
 ];
 const PROMPT_TEXT = [
   PROMPT_INTRO,
@@ -67,7 +69,8 @@ const PROMPT_TEXT = [
 const PROMPT_VIEW = [
   <>
     Read the Keploy docs index at{" "}
-    <span className="kd-prompt__mono">keploy.io/docs/llms.txt</span>.
+    <span className="kd-prompt__mono">keploy.io/docs/llms.txt</span>, and use it
+    for the whole task: open the page that covers each step or question.
   </>,
   <>
     Ask me which product I want, and wait for my answer:{" "}
@@ -75,7 +78,7 @@ const PROMPT_VIEW = [
     <strong>UI Testing</strong>.
   </>,
   <>
-    Open that product&apos;s quickstart and follow it step by step:{" "}
+    Start with that product&apos;s quickstart and follow it step by step:{" "}
     <Link to="/docs/traffic-replay/quickstart/kubernetes/">Traffic Replay</Link>
     , <Link to="/docs/universal-mocker/vscode/">Universal Mocker</Link> or{" "}
     <Link to="/docs/ui-capture/quickstart-agent/">UI Testing</Link>.
@@ -85,7 +88,14 @@ const PROMPT_VIEW = [
     <span className="kd-prompt__mono">NEXT</span> block Keploy prints. Stop and
     ask me before anything that changes my cluster or needs me to sign in.
   </>,
-  <>When the first tests replay, suggest the most relevant next steps.</>,
+  <>
+    When the first tests replay, keep going: take me through that product&apos;s
+    next guides, such as running the tests in CI and reviewing what changed.
+  </>,
+  <>
+    Answer any question I ask about Keploy from the docs, and tell me which page
+    the answer came from.
+  </>,
 ];
 
 function AgentPrompt() {
@@ -163,9 +173,10 @@ export default function DocsHome() {
           <h1 className="kd-home__title">Keploy Documentation</h1>
           <p className="kd-home__lead">
             Keploy records your app&apos;s real API traffic, including every
-            database and service call, and replays it as tests with those
-            dependencies mocked. Catch regressions before they ship, without
-            writing a test.
+            database and service call, and turns it into tests with those
+            dependencies mocked. The tests run on every pull request and Keploy
+            shows what changed, so you catch a regression before it ships,
+            without writing a test.
           </p>
           <p className="kd-home__hint">
             Start with your coding agent, or pick a product below.

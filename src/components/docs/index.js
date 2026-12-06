@@ -20,8 +20,6 @@ import {syncToc} from "./tocSync";
  *     </Card>
  *   </CardGrid>
  *
- *   <ComingSoon />                small "Coming soon" badge
- *
  *   <Lifecycle steps={[{title, text}, ...]} />   a left-to-right flow
  */
 
@@ -68,10 +66,6 @@ export function Card({title, href, badge, icon, children}) {
 // Marks a feature that only one plan includes, e.g. <Enterprise />.
 export function Enterprise({label = "Enterprise"}) {
   return <span className="kd-badge">{label}</span>;
-}
-
-export function ComingSoon({label = "Coming soon"}) {
-  return <span className="kd-badge kd-badge--soon">{label}</span>;
 }
 
 export function Lifecycle({steps}) {
@@ -129,4 +123,6 @@ export {
   CaptureModesDiagram,
   AutoReplayTimeline,
 } from "./TrafficReplayDiagrams";
+export {CaptureFlowDiagram} from "./CaptureFlowDiagram";
+export {CiOutcomesDiagram, BranchStatesDiagram} from "./ReviewDiagrams";
 export {PlatformPicker, Platform} from "./Platform";

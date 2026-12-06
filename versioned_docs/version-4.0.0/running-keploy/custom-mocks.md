@@ -104,6 +104,13 @@ spec:
     timestamp: 2024-02-19T13:14:28.145240844Z
 ```
 
+## Keep your edit when you're signed in
+
+After a passing run, Keploy uploads the test set's mocks to the mock registry and pins them by hash in the set's `config.yaml`. The next `keploy test` downloads the registry copy again, **over your hand-edited `mocks.yaml`**. To keep an edit:
+
+1. Replay with your local file: `keploy test -c "<command that starts your app>" --useLocalMock`.
+2. When it passes, upload the edited mocks with `keploy mock upload`, so the registry copy and the pinned hash match your file.
+
 ## How recorded mocks differ
 
 Mocks that `keploy record` writes carry more fields than you need by hand:

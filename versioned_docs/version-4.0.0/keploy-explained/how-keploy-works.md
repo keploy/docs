@@ -41,7 +41,7 @@ Keploy captures your app's traffic at the socket level, with eBPF on Linux and i
 | **Hooks**            | On Linux, eBPF programs in the kernel. On macOS, a shim library loaded into your app's process; on Windows, user-space hooks. They capture incoming requests and send outgoing connections to the proxy. |
 | **Proxy**            | A transparent proxy for your app's outgoing calls. When recording, it passes them to the real dependency and saves them as mocks. When testing, it answers them from the mocks.                          |
 | **`keploy/` folder** | Test cases (`tests/*.yaml`), mocks (`mocks.yaml`), reports (`reports/`) and settings (`keploy.yml` next to it).                                                                                          |
-| **Kubernetes**       | On a cluster, the `k8s-proxy` runs the agent as a DaemonSet or a sidecar. See [K8s Proxy](/docs/quickstart/k8s-proxy-overview/).                                                                         |
+| **Kubernetes**       | On a cluster, the `k8s-proxy` runs the agent as a DaemonSet or a sidecar. See [DaemonSet vs sidecar](/docs/traffic-replay/connect-cluster/capture-mode/).                                                |
 
 ### Hooks
 
@@ -75,7 +75,7 @@ The proxy detects each connection's protocol and uses the matching [integration 
 
 <RecordToCIDiagram />
 
-## What stays on your machine
+## What stays local and what goes to Keploy {#what-stays-on-your-machine}
 
 Observed with CLI 3.9.31, signed in to a free account:
 
@@ -92,6 +92,6 @@ For how Keploy stores and protects this data, see [Security](/docs/keploy-explai
 
 ## Related
 
-- [Introduction](/docs/keploy-explained/introduction/): what Keploy Integration Testing records and replays.
+- [Introduction](/docs/keploy-explained/introduction/): what Keploy records and replays.
 - [Why Keploy?](/docs/keploy-explained/why-keploy/): how it compares, and when it isn't a fit.
 - [How Keploy uses AI models](/docs/keploy-explained/ai-models/): the AI layer.

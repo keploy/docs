@@ -15,6 +15,8 @@ keywords:
 
 One CI step checks every pull request against the app's recorded tests: `keploy cloud replay`. It runs the tests against the image your pipeline just built, with every dependency served from mocks. The runner needs Docker and nothing else: no database, no queue, no staging environment.
 
+This page is for tests recorded from Kubernetes. For tests recorded on your machine with `keploy record`, see [Run Keploy in CI](/ci-cd/overview/). For a test suite you mock with Universal Mocker, see [Run the replay in CI](/universal-mocker/guides/ci/).
+
 ## What the step does
 
 | When                                                     | What happens                                                                                                                                                                   |
@@ -23,7 +25,9 @@ One CI step checks every pull request against the app's recorded tests: `keploy 
 | A pull request's tests fail                              | Keploy finds or creates the pull request's **Keploy branch** and fails the step. The output and the job summary show the run ID and the next command: `keploy cloud triage`.   |
 | The branch has approved changes and the tests pass on it | The step passes.                                                                                                                                                               |
 | The branch has changes still waiting for approval        | The step waits, up to `--approval-timeout` (30 minutes by default), and the pull request shows as pending. It passes as soon as a reviewer approves, and fails at the timeout. |
-| A push to main                                           | Keploy merges the approved Keploy branches of the pull requests that push landed (catch-up), then replays main.                                                                |
+| A push to main                                           | Keploy first merges the approved Keploy branches of the pull requests that push brought into main, so main's tests catch up with main's code. Then it replays main.            |
+
+<CiOutcomesDiagram />
 
 ## Add the step to your pipeline
 
@@ -71,8 +75,15 @@ jobs:
             --image shop/orders:${{ github.sha }}
 ```
 
-1. Create an API key in the Console (**Settings → API Keys**) and add it as the repository secret `KEPLOY_API_KEY`.
-2. Use a key that belongs to a person or a CI user that may merge branches, but isn't an org admin. An admin key merges without review, and the CLI warns about that.
+1. Create a key and add it as the repository secret `KEPLOY_API_KEY`. Use a **service-account key** with the `ITG_RUNNER` role, which is made for `keploy cloud replay` in CI. It needs a paid plan, and an org admin approves it once in the browser:
+
+   ```bash
+   keploy service-account key create --app <app-id> --role ITG_RUNNER --to-gh-secret KEPLOY_API_KEY
+   ```
+
+   On the Playground plan, use a personal API key instead: create it in the Console under **Settings → API Keys**. See [`keploy service-account`](/running-keploy/cli-commands/#service-account).
+
+2. Don't use an org admin's key. An admin key merges branches without review, and the CLI warns about that.
 3. Keep `fetch-depth: 0`. The push to main reads the history to find the pull requests it lands. Keploy deepens a shallow clone itself, but full history avoids the extra fetch and the warning when it can't reach far enough.
 4. Leave `cancel-in-progress: false`, so a waiting approval isn't cancelled by the next push.
 
@@ -136,7 +147,7 @@ For a Keploy Cloud cluster, leave `KEPLOY_K8S_PROXY_URL` unset. If it's set, the
 | `--approval-timeout`  | How long a passing run waits for its branch's approval (default `30m`). `KEPLOY_APPROVAL_TIMEOUT` sets it for every run. |
 | `--require-approval`  | Fail at once instead of waiting when the branch isn't approved.                                                          |
 | `--no-auto-branch`    | Replay on main only; never create or use a pull request branch.                                                          |
-| `--no-branch-catchup` | On a push to main, don't merge landed pull requests' branches.                                                           |
+| `--no-branch-catchup` | On a push to main, don't merge the Keploy branches of the pull requests that push brought in.                            |
 | `--base-branch`       | The branch pull requests merge into (default `main`).                                                                    |
 | `--test-sets`         | Replay only these Test sets.                                                                                             |
 

@@ -174,7 +174,7 @@ Send HTTPS requests through the recorded Java service and verify that:
 
 ## Related
 
-- [Kubernetes Live Record & Replay using Keploy Proxy](/docs/quickstart/k8s-proxy/)
+- [Traffic Replay quickstart](/docs/traffic-replay/quickstart/kubernetes/)
 - [DaemonSet vs sidecar](/docs/traffic-replay/connect-cluster/capture-mode/): the two capture modes, and how each works.
 - [Replay environments](/docs/running-keploy/k8s-proxy-daemonset-architecture/): where auto-replay runs.
 - [Fix "could not record an app's bytes" warnings](/docs/running-keploy/capture-loss/)

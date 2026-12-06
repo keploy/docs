@@ -124,5 +124,5 @@ Replaying on your machine also requires Docker. For the replay command, see [Rep
 ## Related
 
 - [Kubernetes Setup](/docs/keploy-cloud/kubernetes/): a full walkthrough on a local kind cluster, with SSH port forwarding and ingress with TLS.
-- [K8s Record Replay](/docs/quickstart/k8s-proxy/): set up a sample app and record it end to end.
+- [Traffic Replay quickstart](/docs/traffic-replay/quickstart/kubernetes/): connect a cluster and record a service end to end.
 - [Cloud Replay Command Reference](/docs/keploy-cloud/cloud-replay/): self-hosted targeting with `--k8s-proxy-url`, and every other flag.

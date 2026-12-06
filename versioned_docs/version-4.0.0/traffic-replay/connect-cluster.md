@@ -22,13 +22,13 @@ Keploy reaches your services through **k8s-proxy**, a Helm chart you install onc
 
 - The [Keploy CLI](/traffic-replay/quickstart/kubernetes/#install-the-keploy-cli).
 - `kubectl` and `helm` 3.8 or later that can reach the cluster.
-- A Keploy account that may add clusters (the `cluster:mint` permission).
+- A Keploy account that may add clusters. The permission is named `cluster:mint`, because adding a cluster creates ("mints") its access key. If you don't have it, ask an organization admin.
 
 </CLI>
 
 <Console>
 
-- A Keploy account that may add clusters (the `cluster:mint` permission). Without it, **Connect New Cluster** is greyed out: ask an organization admin.
+- A Keploy account that may add clusters. The permission is named `cluster:mint`, because adding a cluster creates ("mints") its access key. Without it, **Connect New Cluster** is greyed out: ask an organization admin.
 - `kubectl` and `helm` 3.8 or later that can reach the cluster, with permission to create a namespace.
 
 </Console>
@@ -70,7 +70,7 @@ What it means for you:
 Self-hosted is part of the [Enterprise plan](/traffic-replay/plans/#enterprise). [Talk to us](https://calendar.app.google/cXVaj6hbMUjvmrnt9) to set it up.
 :::
 
-Your tests, mocks and reports stay in your network. The proxy stores metadata in a database you run and recordings in your object storage. The Keploy Console (in your browser) and CI talk to the proxy directly. The proxy itself sends Keploy three things: its sign-in, its heartbeats, and a daily bug summary (bug counts and pull request hash keys, no test data). To turn the summary off, set `bugSummary.enabled=false` in the chart.
+Your tests, mocks and reports stay in your network. The proxy stores metadata in a database you run and recordings in your object storage. The Keploy Console (in your browser) and CI talk to the proxy directly. The proxy itself sends Keploy three things: its sign-in, its heartbeats, and a daily bug summary (bug counts and unsalted hash keys of pull requests, no test data). To turn the summary off, set `bugSummary.enabled=false` in the chart.
 
 - **What you run:** k8s-proxy, a database for metadata (MongoDB or MySQL) and object storage for recordings (S3, GCS, Azure or MinIO).
 - **How Keploy reaches it:** an ingress URL you expose. A self-hosted proxy has no tunnel.
@@ -314,7 +314,7 @@ Upgrading, restarting and deleting a cluster are in [Manage a cluster](/traffic-
 
 | What you see                                                  | Fix                                                                                                         |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **Connect New Cluster** is greyed out                         | Your account lacks the `cluster:mint` permission. Ask an organization admin.                                |
+| **Connect New Cluster** is greyed out                         | Your account may not add clusters (it lacks the `cluster:mint` permission). Ask an organization admin.      |
 | "That install key was no longer valid."                       | The dialog stayed open too long. It makes a fresh key: click **Connect to Cluster** again.                  |
 | "Keploy could not look up the latest k8s-proxy chart version" | Click **Retry**.                                                                                            |
 | The browser blocked the copy                                  | The dialog stays open with a **Copy** button.                                                               |

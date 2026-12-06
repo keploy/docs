@@ -1,8 +1,6 @@
 ---
 id: coding-agents
 title: Use with coding agents
-displayed_sidebar: trafficReplay
-sidebar_parent: /traffic-replay/overview/
 description: Let Claude Code, Cursor, Codex or another coding agent connect a cluster, triage a failed pull request, accept intended changes and review Keploy branches.
 keywords:
   - claude code
@@ -15,12 +13,15 @@ Every Keploy command an agent needs prints a **NEXT** block: what happened, and 
 
 ## Set up your agent
 
+There's nothing to install for the agent. Every `keploy k8s` and `keploy cloud` command prints a **NEXT** block, and the agent follows it. Install the Keploy CLI, sign in, and give your agent one of the prompts below.
+
+**Optional: the CI skill.** It teaches the agent to set up and check the CI step with `keploy ci setup` and `keploy ci doctor`:
+
 ```bash
-keploy skill install       # Keploy's skills, for every agent found on this machine
+keploy skill install ci
 ```
 
-- `keploy skill install` supports Claude Code, Cursor, Codex, Antigravity and GitHub Copilot. Use `--agent claude-code,cursor` to pick agents, and `--project` to install into the current repository instead of your home directory.
-- The skills teach the agent to follow the **NEXT** block each Keploy command prints, so it needs no other wiring.
+It installs for the agents Keploy detects on your machine: Claude Code, Cursor, Codex and Antigravity. GitHub Copilot isn't detected, so name it with `--agent github-copilot`. `--project` installs into the current repository instead of your home directory.
 
 ## Prompts that work
 
@@ -40,8 +41,8 @@ keploy skill install       # Keploy's skills, for every agent found on this mach
 
 A reviewer's agent runs `keploy cloud review list`, then `review diff`, explains the diff, and approves only when the reviewer says so.
 
-:::caution Agents never edit tests
-If an agent proposes editing a recorded test or mock to make a pull request pass, stop it. Accepting a change means deleting the outdated test through review; the next recording captures the new behaviour.
+:::caution Don't let an agent edit tests
+If an agent proposes editing a recorded test or mock to make a pull request pass, stop it. Accepting a change means deleting the outdated test through review, and the next recording captures the new behaviour. Editing by hand is possible but not recommended: see [Accepting never edits a test](/traffic-replay/review-test-changes/#accepting-never-edits-a-test).
 :::
 
 ## Related

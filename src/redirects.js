@@ -43,4 +43,19 @@ module.exports = [
     from: "/universal-mocker/walkthroughs/vscode/",
     to: "/universal-mocker/vscode/",
   },
+  // The older Kubernetes pages, replaced by the Traffic Replay section. Each
+  // old URL goes to the page that now covers the same step.
+  {
+    from: "/quickstart/k8s-proxy/",
+    to: "/traffic-replay/quickstart/kubernetes/",
+  },
+  {from: "/quickstart/k8s-proxy-overview/", to: "/traffic-replay/overview/"},
+  {
+    from: "/quickstart/k8s-proxy-developer-workflow/",
+    to: "/traffic-replay/review-test-changes/",
+  },
+  {
+    from: "/quickstart/k8s-proxy-llm-workflow/",
+    to: "/traffic-replay/coding-agents/",
+  },
 ];

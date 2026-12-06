@@ -77,12 +77,12 @@ keploy k8s connect --mode daemonset --confirm    # sidecar to DaemonSet
 
 `--confirm` agrees to the switch. Without it, the command only explains what would change.
 
-With Helm, the same switch is `daemonset.enabled=true` or `false`. Both modes use the same REST API and store data the same way, so reports, schema coverage and auto-replay history work the same after a switch.
+With Helm, the same switch is `daemonset.enabled=true` or `false`. Both modes store data the same way, so your tests, reports and auto-replay history are all still there after a switch.
 
 ## What depends on the mode
 
-- **Low Latency Mode** is available in sidecar mode only. It's a recording setting, in beta, that adds less latency to your app's requests. It's on by default in the Console for a deployment with no saved settings, and off from the CLI when nothing is saved. It needs an agent memory limit of at least 288 MB. See [Record config](/traffic-replay/record-traffic/record-config/#low-latency-mode).
-- **Read-only recording** (`recording.readOnly=true`), for clusters that refuse write access to a third-party workload, needs DaemonSet mode.
+- **Low-latency capture** is a sidecar-mode setting. With it on, the sidecar reads traffic with eBPF, as the node agents do, so requests never pass through Keploy and no Keploy CA is installed in your app. It's on by default in the Console for a deployment with no saved settings, and off from the CLI when nothing is saved. It needs an agent memory limit of at least 288 MB. See [Record config](/traffic-replay/record-traffic/record-config/#low-latency-capture).
+- **Read-only recording** (`recording.readOnly=true`), for clusters that refuse write access to a third-party workload, needs DaemonSet mode. It has no auto-replay yet: see [Read-only recording](/traffic-replay/record-traffic/record-config/#read-only-recording).
 - **Where auto-replay runs** doesn't depend on the mode. See [Replay environments](/running-keploy/k8s-proxy-daemonset-architecture/).
 
 ## How each mode works
@@ -96,19 +96,12 @@ In **DaemonSet mode**, one Keploy agent runs on each node and captures traffic f
 
 **The components**
 
-1. **`k8s-proxy` Deployment.** The control plane in the `keploy` namespace. It serves the REST API the Console and CLI call (`/record/start`, `/record/stop`, `/test/start` and others) and starts auto-replay. With `selfHosted=false` (the default), tests, mocks and reports go to Keploy Cloud. With `selfHosted=true`, MongoDB and object storage run in your cluster.
-2. **Session ConfigMaps.** On `/record/start`, the proxy writes a labelled ConfigMap per active recording in the release namespace. It names the target deployment and the containers to capture. Do not create or edit these by hand.
-3. **`k8s-proxy-daemonset` DaemonSet.** One agent pod per node. Each agent loads its eBPF programs once at startup, watches the session ConfigMaps, captures traffic from the named containers on its node, and sends test cases and mocks back to the proxy.
+1. **k8s-proxy**, in the `keploy` namespace. The Console and the CLI talk to it. It starts and stops recordings and starts auto-replay.
+2. **One node agent per node** (the `k8s-proxy-daemonset` DaemonSet). When a recording starts, the proxy tells the agents which deployment and containers to capture. Each agent captures that traffic on its own node with eBPF and sends the test cases and mocks back to the proxy.
+
+For the REST paths, the ConfigMaps the proxy and agents coordinate through, and a command to list active recordings, see [How DaemonSet capture is wired](/running-keploy/k8s-proxy-daemonset-architecture/#how-daemonset-capture-is-wired).
 
 The agent pod runs with the `BPF`, `PERFMON`, `NET_ADMIN`, `SYS_PTRACE`, `SYS_RESOURCE` and `DAC_READ_SEARCH` capabilities, and with `SYS_ADMIN` unless you set `daemonset.includeSysAdmin=false` (the chart adds it by default). Your application pods get no extra capabilities. With DaemonSet mode on, the chart stops installing the sidecar-injection webhook.
-
-To see active recording sessions:
-
-```bash
-kubectl get configmaps -n keploy \
-  -l keploy.io/recording-session=true \
-  -L keploy.io/target-namespace,keploy.io/deployment
-```
 
 **Node requirements**
 
@@ -150,7 +143,7 @@ A single-replica service is briefly unavailable at each restart.
 </TabItem>
 </Tabs>
 
-Values on this page are for `k8s-proxy-chart` 3.8.36. Run `keploy k8s values` to see the settings you can change on your cluster.
+Values on this page are for `k8s-proxy-chart` 3.8.36 or later. Run `keploy k8s values` to see the settings you can change on your cluster.
 
 ## Troubleshooting
 
@@ -163,5 +156,5 @@ Values on this page are for `k8s-proxy-chart` 3.8.36. Run `keploy k8s values` to
 ## Related
 
 - [Replay environments](/running-keploy/k8s-proxy-daemonset-architecture/): where auto-replay runs after a recording.
-- [Record config](/traffic-replay/record-traffic/record-config/): the recording settings, Low Latency Mode included.
+- [Record config](/traffic-replay/record-traffic/record-config/): the recording settings, low-latency capture included.
 - [Capture loss](/running-keploy/capture-loss/): warnings when the agent misses traffic.

@@ -21,6 +21,8 @@ keywords:
 
 # Use the Universal Mocker with a coding agent
 
+This page is about mocking your test suite. To connect an agent to Keploy in general (skills, sign-in and MCP), see [Use Keploy with AI coding agents](/docs/running-keploy/use-with-ai-agents/). For tests recorded from Kubernetes, see [Use with coding agents](/docs/traffic-replay/coding-agents/).
+
 Keploy's **mocking skill** teaches your coding agent how to set up and keep up
 Keploy mocking for your tests. With it, you can ask your agent to "set up
 Keploy mocking for this project's tests", and it records and replays your

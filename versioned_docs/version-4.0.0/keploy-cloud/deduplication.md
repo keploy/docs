@@ -1,7 +1,7 @@
 ---
 id: deduplication
-title: Dynamic Deduplication
-sidebar_label: Dynamic deduplication
+title: Dynamic deduplication (local CLI)
+sidebar_label: Dynamic deduplication (local CLI)
 description: "Use Keploy dynamic deduplication to identify redundant test cases and save time and resources."
 tags:
   - explanation
@@ -23,6 +23,8 @@ import ProductTier from '@site/src/components/ProductTier';
 <ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
 
 Dynamic deduplication finds recorded test cases that run the same code and removes the extra ones, so your test suite stays small without losing coverage. It works for Go and Java apps.
+
+This page is for the `keploy` CLI on your machine. For a recording from Kubernetes, it's a switch in the Console: see [Dynamic deduplication in Traffic Replay](/docs/traffic-replay/record-traffic/dynamic-deduplication/).
 
 ## How it works
 
@@ -230,5 +232,5 @@ Turn on **Dynamic deduplication** on the **Record config** step of the **Start R
 ## Related
 
 - [Static deduplication](/docs/keploy-cloud/static-deduplication/): drop duplicate request shapes while recording.
-- [Cloud replay command reference](/docs/keploy-cloud/cloud-replay/): replay with the `--dedup` flag.
+- [`keploy cloud replay` reference](/docs/traffic-replay/cli-keploy-cloud/#keploy-cloud-replay): replay with the `--dedup` flag.
 - [LLM workflow (smart tests)](/docs/keploy-cloud/smart-set-agent/): the deduplicated smart-set workflow.

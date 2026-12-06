@@ -15,11 +15,11 @@ interface_switch: true
 
 Each auto-replay sorts the recording's tests into three groups:
 
-| Result           | Means                                                                                                                                                                                | What happens to the test                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| **Replayable**   | It replayed and its response matched                                                                                                                                                 | It's part of the suite                                              |
-| **Noisy**        | Some fields changed on every call                                                                                                                                                    | Those fields are marked as noise, and later comparisons ignore them |
-| **Unreplayable** | Keploy couldn't replay or sandbox it, for example no mock matched a call, or the protocol isn't supported. See [Unreplayable tests](/traffic-replay/auto-replay/unreplayable-tests/) | It's left out of pull-request runs                                  |
+| Result           | Means                                                                                                                                                                                | What happens to the test                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| **Replayable**   | It replayed and its response matched                                                                                                                                                 | It's part of the suite that checks pull requests                                                                          |
+| **Noisy**        | Some fields changed on every call                                                                                                                                                    | Those fields are marked as noise, and later comparisons ignore them. The test stays in the suite and checks pull requests |
+| **Unreplayable** | Keploy couldn't replay or sandbox it, for example no mock matched a call, or the protocol isn't supported. See [Unreplayable tests](/traffic-replay/auto-replay/unreplayable-tests/) | It's left out of pull-request runs                                                                                        |
 
 <CLI>
 

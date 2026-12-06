@@ -24,7 +24,7 @@ All three are in **Start Recording**, step **Record config**, under **Advanced s
 
 Upload the app's client key (PEM or KEY, up to 100 KB). Keploy needs it to capture outbound mutual-TLS calls.
 
-It's disabled while **Low Latency Mode** is on. Turn Low Latency Mode off first.
+Only sidecar capture with **Low-latency capture** off uses the key, because that's the one mode where calls pass through Keploy's proxy. The upload isn't shown in DaemonSet mode or while Low-latency capture is on. To use it, turn [Low-latency capture](/traffic-replay/record-traffic/record-config/#low-latency-capture) off first. A key you saved earlier is kept.
 
 ## SCRAM-SHA-256-PLUS Channel Binding Shim {#scram-shim}
 
@@ -36,4 +36,4 @@ Turn it on if the app authenticates to a database with SCRAM-SHA-256-PLUS.
 
 ## Troubleshooting
 
-- **A mutual-TLS database's calls aren't recorded.** Upload its **Client TLS Private Key**, with Low Latency Mode off.
+- **A mutual-TLS database's calls aren't recorded.** In sidecar mode, turn **Low-latency capture** off and upload the **Client TLS Private Key**.

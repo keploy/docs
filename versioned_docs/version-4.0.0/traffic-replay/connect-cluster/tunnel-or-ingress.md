@@ -33,8 +33,8 @@ The Keploy Console and CI talk to your cluster through k8s-proxy. That traffic r
 
 In **Connect New Cluster**, open **Advanced settings** and find **How should Keploy reach this cluster?**:
 
-- **Keploy tunnel**: the agent dials out, and needs no inbound access. This is the default.
-- **Ingress URL**: you expose the agent at a URL, and your browser reaches it there directly. Enter it in **Ingress URL**, for example `https://keploy-agent.example.com`. **Connect to Cluster** stays disabled until you do.
+- **Keploy tunnel**: the proxy dials out, and needs no inbound access. This is the default.
+- **Ingress URL**: you expose the proxy at a URL, and your browser reaches it there directly. Enter it in **Ingress URL**, for example `https://keploy-proxy.example.com`. **Connect to Cluster** stays disabled until you do.
 
 <Screenshot src="/img/traffic-replay/console/connect-ingress-url.webp" alt="How should Keploy reach this cluster? set to Ingress URL, with the Ingress URL field below it" width="560" />
 
@@ -47,7 +47,7 @@ With **Deployment Type** set to **Self-hosted**, only **Ingress URL** is availab
 | Choice        | Helm values                                                |
 | ------------- | ---------------------------------------------------------- |
 | Keploy tunnel | `--set keploy.tunnel.enabled=true`                         |
-| Ingress URL   | `--set keploy.ingressUrl=https://keploy-agent.example.com` |
+| Ingress URL   | `--set keploy.ingressUrl=https://keploy-proxy.example.com` |
 
 To have the chart create the Ingress for you, set `ingress.enabled=true` with `ingress.hosts` and `ingress.tls`, or use `gateway.enabled=true` for a Gateway API route. To expose the proxy without an Ingress, set `service.type` to `LoadBalancer` or `NodePort`. See [Helm values](/traffic-replay/helm-values/#exposure).
 

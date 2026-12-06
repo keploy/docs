@@ -23,6 +23,10 @@ keywords:
 
 # Run the replay in CI
 
+:::note Which CI page do I need?
+This page is for a test suite you mock with Universal Mocker (`keploy mock replay`). For tests recorded on your machine with `keploy record`, see [Run Keploy in CI](/docs/ci-cd/overview/). For tests recorded from Kubernetes, see [Run on every pull request](/docs/traffic-replay/run-in-ci/).
+:::
+
 In CI, the job installs Keploy and replays your tests with no database or
 service running. Every call is answered from the recordings that the commit's
 `keploy.lock` pins. On a pull request, the job also comments which tests the

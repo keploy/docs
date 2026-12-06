@@ -45,7 +45,7 @@ Yes. CI runs `keploy test` with a service-account key in the `KEPLOY_API_KEY` va
 
 ### Does Keploy work with microservices and Kubernetes?
 
-Yes. Record each service on its own, or install the [Keploy K8s proxy](/docs/quickstart/k8s-proxy-overview/) to record live traffic from services in a Kubernetes cluster (Enterprise).
+Yes. Record each service on its own, or use [Traffic Replay](/docs/traffic-replay/overview/) to record live traffic from services in a Kubernetes cluster. It's on every plan.
 
 ### Can I test legacy apps?
 

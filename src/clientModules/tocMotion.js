@@ -1,4 +1,5 @@
 import ExecutionEnvironment from "@docusaurus/ExecutionEnvironment";
+import {syncToc} from "@site/src/components/docs/tocSync";
 
 /*
  * Smooth motion for "On this page" (styles: "On this page" in
@@ -7,7 +8,9 @@ import ExecutionEnvironment from "@docusaurus/ExecutionEnvironment";
  * - one marker slides along the rail to the active heading, instead of each
  *   link switching its own border on and off;
  * - a long list scrolls itself to keep the active heading in view;
- * - a click scrolls the page to the heading instead of jumping to it.
+ * - a click scrolls the page to the heading instead of jumping to it;
+ * - every list, the phone layout's collapsible one included, hides the
+ *   entries of the other interface's steps and numbers the steps (syncToc).
  *
  * Docusaurus marks the active link with table-of-contents__link--active; this
  * module only reads that class, so the highlight logic stays Docusaurus's.
@@ -16,6 +19,7 @@ import ExecutionEnvironment from "@docusaurus/ExecutionEnvironment";
 const ACTIVE = "table-of-contents__link--active";
 
 let observer = null;
+let mobileObserver = null;
 let frame = 0;
 
 const reducedMotion = () =>
@@ -74,6 +78,9 @@ function onListScroll(event) {
 
 function update() {
   frame = 0;
+  // Before the marker is placed: an entry this hides can't hold the marker.
+  // syncToc writes only what changes, so the observer below settles.
+  syncToc();
   const tocs = document.querySelectorAll(".table-of-contents");
   tocs.forEach((toc) => {
     place(toc);
@@ -99,9 +106,33 @@ function schedule() {
   }
 }
 
+// The phone layout's "On this page" list is added to the page only when the
+// reader opens it, after attach() has run. Watch its container, and attach
+// again when the list appears, so it gets the same treatment.
+function watchMobile() {
+  if (mobileObserver) {
+    mobileObserver.disconnect();
+    mobileObserver = null;
+  }
+  const holder = document.querySelector(".theme-doc-toc-mobile");
+  if (!holder) {
+    return;
+  }
+  let had = Boolean(holder.querySelector(".table-of-contents"));
+  mobileObserver = new MutationObserver(() => {
+    const has = Boolean(holder.querySelector(".table-of-contents"));
+    if (has !== had) {
+      had = has;
+      attach();
+    }
+  });
+  mobileObserver.observe(holder, {subtree: true, childList: true});
+}
+
 function attach() {
   if (observer) {
     observer.disconnect();
+    observer = null;
   }
   const tocs = document.querySelectorAll(".table-of-contents");
   if (!tocs.length) {
@@ -168,5 +199,8 @@ export function onRouteDidUpdate() {
     return;
   }
   // The new page's list is in the DOM one frame after the route settles.
-  requestAnimationFrame(attach);
+  requestAnimationFrame(() => {
+    attach();
+    watchMobile();
+  });
 }

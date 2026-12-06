@@ -18,7 +18,7 @@ Auto-replay is the replay Keploy runs **inside your cluster**, against the same 
 
 <AutoReplayTimeline />
 
-- **During a recording,** in rounds: the first once the recording has captured tests and an [interval](/traffic-replay/auto-replay/interval/) has passed (5 minutes by default, after the [initial delay](/traffic-replay/auto-replay/initial-delay/)), then one interval after each round ends.
+- **During a recording,** in rounds. The first round starts one [interval](/traffic-replay/auto-replay/interval/) (5 minutes by default) after the recording captures its first tests. The next round starts one interval after the previous round ends. At the start of every round, the replay waits the [initial delay](/traffic-replay/auto-replay/initial-delay/) (10 seconds by default) for your app to start, then sends the first test.
 - **When a recording stops,** once more, over the tests no round has replayed yet.
 
 Each round runs in its own pod, named after the deployment (such as `orders-rpl-212fb4`), in the `keploy` namespace. See [Where it runs](#where-it-runs).
@@ -27,7 +27,7 @@ Each round runs in its own pod, named after the deployment (such as `orders-rpl-
 
 1. **Replays each new test** with its mocks, against the recorded build.
 2. **Learns noise.** Fields that differ between the recording and the replay, such as timestamps, generated IDs and tokens, are marked as noise, so later comparisons ignore them. Common per-request headers (`Date`, `X-Request-Id`, trace IDs) are noise by default.
-3. **Sorts each test:** **Replayable**, **Noisy** (its noise is now marked), or **Unreplayable** (Keploy couldn't replay it, for example no mock matched a call). Only replayable tests check pull requests. See [Unreplayable tests](/traffic-replay/auto-replay/unreplayable-tests/).
+3. **Sorts each test:** **Replayable**, **Noisy** (its noise is now marked), or **Unreplayable** (Keploy couldn't replay it, for example no mock matched a call). Replayable and Noisy tests check pull requests. Unreplayable tests are left out. See [Unreplayable tests](/traffic-replay/auto-replay/unreplayable-tests/).
 4. **Prunes mocks** that no test used.
 
 ## Its settings

@@ -71,15 +71,21 @@ decides which tests pass.
 
 ## Choose the right Keploy product
 
-| You want to…                                                                                     | Use                                                                       |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| Run the tests you already have (unit, integration, e2e) without their databases, queues and APIs | **Universal Mocker** (`keploy mock`)                                      |
-| Turn real traffic from a running app or a cluster into tests and mocks                           | [Integration Testing](/docs/server/install/) (`keploy record`, k8s-proxy) |
-| Generate API tests from a schema, a collection or live traffic with AI                           | [API Testing](/docs/running-keploy/api-test-generator/)                   |
+| Pick this if…                                                                                                 | Product                                                 |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| You already have tests (unit, integration, e2e) and want them to run without their databases, queues and APIs | **Universal Mocker** (`keploy mock`), this section      |
+| You want a complete regression suite built from real traffic, without writing tests                           | [Traffic Replay](/docs/traffic-replay/overview/)        |
+| You want UI tests built from what real users do in your web app                                               | [UI Testing](/docs/running-keploy/ui-capture/)          |
+| You want API tests generated with AI from a schema, a collection or live traffic                              | [API Testing](/docs/running-keploy/api-test-generator/) |
 
-The difference is who owns the tests. With Universal Mocker, your team owns
-the tests and records whenever a branch needs it. With Integration Testing,
-Keploy captures tests from an environment's traffic.
+The difference between the first two is who owns the tests. With Universal
+Mocker, your team writes the tests, and Keploy records and mocks what they
+call. With Traffic Replay, Keploy builds the tests from an environment's
+traffic.
+
+To record a single app on your own machine with `keploy record` and
+`keploy test`, see
+[Record and replay your app](/docs/server/install/).
 
 ## Check what it supports
 
@@ -142,8 +148,7 @@ Cursor's agent). Then you record, replay, review, and wire CI from the editor:
 **Wire CI** writes a GitHub Actions workflow for Go and Node projects, and gives
 Keploy's CI recipe (`keploy mock ci`, Keploy CLI 3.9.13 or later) for every
 other language and CI system (GitLab CI, Jenkins, Bitbucket, CircleCI, Azure,
-and the rest). The
-[VS Code walkthrough](/docs/universal-mocker/vscode/) shows each step.
+and the rest).
 
 Not on VS Code? Install Keploy's mocking skill for your coding agent with
 `keploy skill install mock`, and ask the agent to set it up:
@@ -164,11 +169,9 @@ Not on VS Code? Install Keploy's mocking skill for your coding agent with
 - [Docker Compose quickstart](./quickstarts/docker-compose.md): record the
   PostgreSQL and Redis calls of a `pytest` suite, then run it with the compose
   stack down.
-- [VS Code quickstart](/docs/universal-mocker/vscode/): record and replay a Go test
-  suite from the VS Code extension.
-- [VS Code walkthrough](/docs/universal-mocker/vscode/): install the extension, let
-  your coding agent set the project up, then replay, see a red test, and wire
-  CI.
+- [VS Code extension](/docs/universal-mocker/vscode/): install the extension, let
+  your coding agent set the project up, then record, replay, see a red test,
+  and wire CI.
 - [Keploy Cloud walkthrough](./walkthroughs/dashboard.md): find a branch's
   recordings, review a pull request's changes, and merge them into main.
 - [Mock your own tests](./mock-your-tests.md): every option, per-test checks,

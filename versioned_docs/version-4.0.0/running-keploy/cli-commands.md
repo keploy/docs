@@ -33,7 +33,6 @@ These flags work with every command.
 | `--debug`          | Print debug logs.                                                                          |
 | `--json`           | Print output as JSON, for the commands that support it.                                    |
 | `--storage-format` | How test cases, mocks, reports and mappings are saved on disk: `yaml` (default) or `json`. |
-| `--api-server-url` | Keploy API server URL. Overrides `KEPLOY_API_SERVER_URL`.                                  |
 | `--disable-ansi`   | Turn off colors in the logs.                                                               |
 | `--k8s-proxy-auth` | Sign in through a self-hosted `k8s-proxy` instead of the API server. See [login](#login).  |
 | `-v, --version`    | Print the Keploy version.                                                                  |
@@ -71,22 +70,23 @@ Records the API calls your app receives as test cases, and the calls it makes to
 keploy record -c "<command that starts your app>" [flags]
 ```
 
-| Flag                   | What it does                                                                                                                      |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `-c, --command`        | Command that starts your app.                                                                                                     |
-| `--container-name`     | Name of your app's Docker container, for Docker and Docker Compose apps.                                                          |
-| `-n, --network-name`   | Name of your app's Docker network.                                                                                                |
-| `-b, --build-delay`    | Seconds to wait for the Docker container to build. Default `30`.                                                                  |
-| `-p, --path`           | Folder where the `keploy` folder is saved. Default: the current folder.                                                           |
-| `--metadata`           | Key-value pairs saved in the test set's `config.yaml`. A `name` key becomes the test set name.                                    |
-| `--record-timer`       | Stop recording after this long, for example `5m`.                                                                                 |
-| `--pass-through-ports` | Ports whose traffic Keploy leaves alone and does not mock.                                                                        |
-| `--proxy-port`         | Port of Keploy's proxy for outgoing calls. Default `16789`.                                                                       |
-| `--disableAutoReplay`  | Skip the replay that runs right after you stop recording with Ctrl+C.                                                             |
-| `--static-dedup`       | Drop requests with the same schema as one already recorded. See [Static deduplication](/docs/keploy-cloud/static-deduplication/). |
-| `--dedup-keep`         | With `--static-dedup`, how many requests of one schema to keep (1 to 10). Default `3`.                                            |
-| `--enable-obfuscation` | Hide detected secrets in recorded test cases and mocks before they are saved.                                                     |
-| `--capture-packets`    | Also save the raw packets as `traffic.pcap`, and the TLS keys as `sslkeys.log`, in each test set folder.                          |
+| Flag                    | What it does                                                                                                                                                                                                                                                                            |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-c, --command`         | Command that starts your app.                                                                                                                                                                                                                                                           |
+| `--container-name`      | Name of your app's Docker container, for Docker and Docker Compose apps.                                                                                                                                                                                                                |
+| `-n, --network-name`    | Name of your app's Docker network.                                                                                                                                                                                                                                                      |
+| `-b, --build-delay`     | Seconds to wait for the Docker container to build. Default `30`.                                                                                                                                                                                                                        |
+| `-p, --path`            | Folder where the `keploy` folder is saved. Default: the current folder.                                                                                                                                                                                                                 |
+| `--metadata`            | Key-value pairs saved in the test set's `config.yaml`. A `name` key becomes the test set name.                                                                                                                                                                                          |
+| `--record-timer`        | Stop recording after this long, for example `5m`.                                                                                                                                                                                                                                       |
+| `--pass-through-ports`  | Ports whose traffic Keploy leaves alone and does not mock.                                                                                                                                                                                                                              |
+| `--proxy-port`          | Port of Keploy's proxy for outgoing calls. Default `16789`.                                                                                                                                                                                                                             |
+| `--disableAutoReplay`   | Skip the replay that runs right after you stop recording with Ctrl+C.                                                                                                                                                                                                                   |
+| `--static-dedup`        | Drop requests with the same schema as one already recorded. See [Static deduplication](/docs/keploy-cloud/static-deduplication/).                                                                                                                                                       |
+| `--dedup-keep`          | With `--static-dedup`, how many requests of one schema to keep (1 to 10). Default `3`.                                                                                                                                                                                                  |
+| `--custom-dedup-fields` | With `--static-dedup`, the fields whose values also decide what counts as a duplicate, as a JSON list of `{"method","path","statusCode","fields"}` entries. See [Static deduplication](/docs/keploy-cloud/static-deduplication/#keep-value-distinct-requests-with-custom-dedup-fields). |
+| `--enable-obfuscation`  | Hide detected secrets in recorded test cases and mocks before they are saved.                                                                                                                                                                                                           |
+| `--capture-packets`     | Also save the raw packets as `traffic.pcap`, and the TLS keys as `sslkeys.log`, in each test set folder.                                                                                                                                                                                |
 
 ```bash
 # A native app
@@ -408,7 +408,7 @@ keploy cloud replay --app <namespace.deployment> --cluster "<cluster>" [flags]
 keploy cloud status
 ```
 
-`keploy cloud` also has `triage`, `accept`, `restore-test`, `review`, `branch-commit`, `branch-merge` and `branch-rebase`. See [Cloud replay](/docs/keploy-cloud/cloud-replay/) for every `replay` flag, and [Run tests in CI](/docs/developer/ci/) for pull request pipelines.
+`keploy cloud` also has `triage`, `accept`, `restore-test`, `review`, `branch-commit`, `branch-merge` and `branch-rebase`. See [Cloud replay](/docs/keploy-cloud/cloud-replay/) for every `replay` flag, and [Run on every pull request](/docs/traffic-replay/run-in-ci/) for pull request pipelines.
 
 ## dedup
 
@@ -428,6 +428,8 @@ keploy dedup [flags]
 ## mcp-install
 
 Creates an MCP token and adds the Keploy MCP server to your AI coding agent's config. See [Use Keploy with AI coding agents](/docs/running-keploy/use-with-ai-agents/).
+
+Recording, mocking and replay don't need MCP: install the [skills](#skill) instead. Use `mcp-install` only for the API Testing and UI Testing tools.
 
 ```bash
 keploy mcp-install --editor <agent>

@@ -9,11 +9,14 @@ import React from "react";
  *   <ConnectDiagram />       how a cluster reaches Keploy (connect-cluster)
  *   <CaptureModesDiagram />  DaemonSet vs sidecar (capture-mode)
  *   <AutoReplayTimeline />   when auto-replay rounds run (auto-replay)
+ *
+ * The drawing parts (Box, Zone, Flow, Arrowhead) are exported for the other
+ * diagram files in this folder (CaptureFlowDiagram.js, ReviewDiagrams.js).
  */
 
 const LINE = 21;
 
-function Box({x, y, w, h, title, lines = [], kind = "node"}) {
+export function Box({x, y, w, h, title, lines = [], kind = "node"}) {
   const cx = x + w / 2;
   const block = 18 + lines.length * LINE;
   const top = y + (h - block) / 2 + 15;
@@ -38,7 +41,7 @@ function Box({x, y, w, h, title, lines = [], kind = "node"}) {
   );
 }
 
-function Zone({x, y, w, h, label, kind = "zone"}) {
+export function Zone({x, y, w, h, label, kind = "zone"}) {
   return (
     <g className={`kd-arch__${kind}`}>
       <rect x={x} y={y} width={w} height={h} rx="14" />
@@ -49,7 +52,7 @@ function Zone({x, y, w, h, label, kind = "zone"}) {
   );
 }
 
-function Flow({d, n, at, arrow, dashed}) {
+export function Flow({d, n, at, arrow, dashed}) {
   return (
     <g className="kd-arch__flow">
       <path
@@ -69,7 +72,7 @@ function Flow({d, n, at, arrow, dashed}) {
   );
 }
 
-function Arrowhead({id}) {
+export function Arrowhead({id}) {
   return (
     <defs>
       <marker
@@ -345,17 +348,19 @@ export function AutoReplayTimeline() {
     <div className="kd-arch">
       <svg
         className="kd-arch__wide"
-        viewBox="0 0 840 230"
+        viewBox="0 0 840 238"
         role="img"
         aria-labelledby={`${id}-t ${id}-d`}
       >
         <title id={`${id}-t`}>When auto-replay runs</title>
         <desc id={`${id}-d`}>
-          A recording starts and captures tests. After the initial delay and one
-          interval (5 minutes by default), round 1 replays the captured tests.
-          Each later round starts one interval after the previous one ends. When
-          the recording stops, a final round replays the tests no round has
-          replayed yet, and the tests that replay cleanly become the suite.
+          A recording starts and captures tests. Round 1 starts one interval (5
+          minutes by default) after the first tests are captured. Each round
+          first waits the initial delay for the app to start, then replays the
+          captured tests. Each later round starts one interval after the
+          previous one ends. When the recording stops, a final round replays the
+          tests no round has replayed yet, and the tests that replay cleanly
+          become the suite.
         </desc>
         <Arrowhead id={arrow} />
 
@@ -400,7 +405,7 @@ export function AutoReplayTimeline() {
 
         {/* interval labels */}
         <text x={202} y={70} className="kd-arch__sub" textAnchor="middle">
-          delay + interval
+          interval
         </text>
         <text x={400} y={70} className="kd-arch__sub" textAnchor="middle">
           interval
@@ -409,10 +414,13 @@ export function AutoReplayTimeline() {
           interval ...
         </text>
 
-        <text x={420} y={196} className="kd-arch__sub" textAnchor="middle">
-          Each round sorts tests into replayable, noisy and unreplayable.
+        <text x={420} y={180} className="kd-arch__sub" textAnchor="middle">
+          Each round waits the initial delay for the app to start, then replays.
         </text>
-        <text x={420} y={218} className="kd-arch__sub" textAnchor="middle">
+        <text x={420} y={203} className="kd-arch__sub" textAnchor="middle">
+          It sorts tests into replayable, noisy and unreplayable.
+        </text>
+        <text x={420} y={226} className="kd-arch__sub" textAnchor="middle">
           The replayable ones become the suite that pull requests are checked
           against.
         </text>
@@ -422,8 +430,10 @@ export function AutoReplayTimeline() {
         <li className="kd-arch__card">
           <strong>While recording</strong>
           <span>
-            Round 1 runs after the initial delay and one interval (5 minutes by
-            default). Each later round starts one interval after the last ends.
+            Round 1 starts one interval (5 minutes by default) after the first
+            tests are captured. Each later round starts one interval after the
+            last ends. Every round first waits the initial delay for the app to
+            start.
           </span>
         </li>
         <li className="kd-arch__card">

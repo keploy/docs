@@ -24,7 +24,7 @@ The field shows 0, and Keploy treats 0 as 10 seconds. So a replay always waits b
 
 ## Keep the interval long enough
 
-Each auto-replay round has to fit in the [interval](/traffic-replay/auto-replay/interval/). The Console checks that the interval is at least the initial delay (10 seconds when the field is left at 0) plus 5 seconds for each recorded pod. If it isn't, starting the recording fails with "Auto replay interval too short", and the minimum it needs.
+Each auto-replay round has to fit in the [interval](/traffic-replay/auto-replay/interval/). The Console checks that the interval is at least the delay you typed plus 5 seconds for each recorded pod. It uses the number in the field: a field left at 0 counts as 0 here, even though the replay then waits 10 seconds. If the interval is too short, starting the recording fails with "Auto replay interval too short", and the minimum it needs.
 
 ## Manual replays
 

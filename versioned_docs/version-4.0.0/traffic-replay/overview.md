@@ -12,49 +12,33 @@ keywords:
   - keploy cloud replay
 ---
 
-Keploy turns the traffic your service already handles into regression tests. It captures real requests from a Kubernetes environment, including every call the service makes to its databases, queues and other APIs. Keploy stores each request with its response as a test, and the dependency calls as mocks. On every pull request, Keploy replays those tests against the new build, with the mocks standing in for the dependencies, and shows you what changed.
+Keploy turns real traffic from your Kubernetes environment into regression tests that run on every pull request.
 
-You don't write the tests and you don't run the environment they came from. When a change is intended, you delete the outdated tests on the pull request, a reviewer approves, and the next recording captures the new behaviour.
+It records the requests a service receives in a Kubernetes cluster, such as staging or production, and every call the service makes to its databases, queues and other APIs while it answers them. Each request, with the response the service sent, becomes a **test**. The calls to databases, queues and APIs become **mocks**. On every pull request, Keploy runs the tests against the pull request's build, answers each dependency call from the mocks, and shows you which responses changed.
 
-## Two ways to use Keploy
+You don't write the tests, and running them doesn't need the cluster they were recorded in. When a response changed on purpose, you delete the outdated tests on the pull request, a reviewer approves the deletion, and the next recording captures the new behaviour.
 
-<CardGrid>
-  <Card title="Capture from an environment" href="/traffic-replay/how-it-works/" badge="Available">
-    Record live traffic from staging or production, a place where you don't control the traffic. Keploy keeps the recorded tests as your regression suite and checks every pull request against them.
-  </Card>
-  <Card title="Your e2e tests with Keploy mocks" badge="Coming soon">
-    Write your own end-to-end tests, let Keploy record and mock the dependencies they hit, and run them in your pipeline with no real dependencies.
-  </Card>
-</CardGrid>
+Already have your own tests? Use [Universal Mocker](/universal-mocker/overview/): it records the calls your tests make and runs them without their databases and APIs.
 
 ## What you get
 
-- **Tests from real usage.** The suite covers the requests your users actually send, with their real payloads and edge cases.
-- **No dependency setup in CI.** Databases, caches, queues and downstream APIs are served from recorded mocks, so a pull request runs the service alone.
-- **A reviewed record of behaviour changes.** A failing test is either a regression to fix, or an intended change that a reviewer signs off on before the pull request merges.
-- **Agent-ready.** Every command prints its next step, and the loop's commands can answer in JSON, so a coding agent can run the whole loop: fix a regression, or accept a change and request review.
+- **Tests from real usage.** The suite covers the requests your users actually send, with their real payloads and edge cases. See [Record traffic](/traffic-replay/record-traffic/).
+- **No dependency setup in CI.** Databases, caches, queues and downstream APIs are answered from the recorded mocks, so a pull request's job runs the service alone. See [Run on every pull request](/traffic-replay/run-in-ci/).
+- **A reviewed record of behaviour changes.** A failing test is either a regression to fix, or an intended change that a reviewer approves before the pull request merges. See [Review test changes](/traffic-replay/review-test-changes/).
+- **A real request, reproduced on your machine.** `keploy cloud replay` downloads recorded tests and replays them against a build on your machine, with the exact responses the dependencies returned in the cluster. You can reproduce a failure seen in production without the production environment. See [Run a replay](/traffic-replay/run-a-replay/) and [Reproduce a failure on your machine](/traffic-replay/troubleshooting/#reproduce-a-failure-on-your-machine).
+- **Every database and service call behind a request.** A test keeps the calls the service made while it handled the request. Open a test on the app's **Recordings** page to see its request, its responses and each call with what came back. That helps you debug, not only catch regressions. See [Find out why a test failed](/traffic-replay/troubleshooting/#find-out-why-a-test-failed).
 
 ## Start here
 
-New to Keploy? Read [How it works](/traffic-replay/how-it-works/) for the whole loop on one page. Then start with the Quickstart: it connects your cluster, records one service's traffic as tests, lets auto-replay check them, and replays them against a build. The guides after it go deeper into each step. You can do most of them from the terminal or from the Keploy Console.
+Keploy works as a loop of four steps: **record** a service's traffic, **replay** it on every pull request, **review** what changed, then **fix** the code or **accept** the change. [How it works](/traffic-replay/how-it-works/) explains the loop on one page.
 
-<CardGrid>
-  <Card title="1. Quickstart" href="/traffic-replay/quickstart/kubernetes/">
-    Install the CLI, connect a cluster, record one service and replay its tests against a build.
-  </Card>
-  <Card title="2. Connect a cluster" href="/traffic-replay/connect-cluster/">
-    Install k8s-proxy with Helm, on Keploy Cloud or self-hosted (Enterprise).
-  </Card>
-  <Card title="3. Record traffic" href="/traffic-replay/record-traffic/">
-    Start, watch and stop a recording of a deployment's live traffic.
-  </Card>
-  <Card title="4. Run on every pull request" href="/traffic-replay/run-in-ci/">
-    Add `keploy cloud replay` to GitHub Actions, GitLab CI or Jenkins.
-  </Card>
-  <Card title="5. Review test changes" href="/traffic-replay/review-test-changes/">
-    Triage a failed run, accept intended changes, and get them approved.
-  </Card>
-  <Card title="6. Keep tests current" href="/traffic-replay/keep-tests-current/">
-    Delete outdated tests, restore one, and keep a pull request's branch up to date.
-  </Card>
-</CardGrid>
+Then follow these pages in order:
+
+1. **[Quickstart](/traffic-replay/quickstart/kubernetes/).** Connect a cluster, record one service, and replay its tests against a new build of that service. You end with the whole loop run once.
+2. **[Connect a cluster](/traffic-replay/connect-cluster/).** Install k8s-proxy with Helm, and choose where your tests are stored: Keploy Cloud, or your own network (self-hosted, on the Enterprise plan).
+3. **[Record traffic](/traffic-replay/record-traffic/).** Start, watch and stop a recording of a deployment's live traffic. While it records, Keploy replays the new tests inside the cluster against the same build, which is called [auto-replay](/traffic-replay/auto-replay/), and keeps only the tests that give the same result every time.
+4. **[Run on every pull request](/traffic-replay/run-in-ci/).** Add `keploy cloud replay` to GitHub Actions, GitLab CI or Jenkins. Every pull request's build is then checked against the recorded tests.
+5. **[Review test changes](/traffic-replay/review-test-changes/).** Sort each failure into a regression to fix or an intended change to accept, and get the intended ones approved.
+6. **[Keep tests current](/traffic-replay/keep-tests-current/).** Restore a test deleted by mistake, and bring a pull request's test changes up to date with main.
+
+You can record, replay and review from the terminal or from the Keploy Console. A page that covers both has a **CLI / Console** switch under its title. Two steps need a terminal: installing k8s-proxy with Helm, and the CI step. To hand the whole loop to Claude Code, Cursor or another coding agent, see [Use with coding agents](/traffic-replay/coding-agents/).

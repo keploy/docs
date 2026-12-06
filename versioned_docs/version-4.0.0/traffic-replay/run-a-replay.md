@@ -20,7 +20,7 @@ Auto-replay runs on its own while you record. A **manual replay** is one you sta
 keploy cloud replay --app shop.orders --cluster kind-keploy
 ```
 
-It replays the app's tests and prints what passed and failed. Add `--image <image>:<tag>` to test a build other than the one deployed. See [Replay against a build](/traffic-replay/quickstart/kubernetes/#replay-the-tests-against-a-build) and the [`keploy cloud` reference](/traffic-replay/cli-keploy-cloud/).
+It downloads the app's tests and mocks and replays them **on the machine you run it on**, so that machine needs Docker. It prints what passed and failed. Add `--image <image>:<tag>` to test a build other than the one deployed. To run the replay inside the cluster instead, add `--trigger --namespace <namespace>`: your machine then needs no Docker. See [Replay against a build](/traffic-replay/quickstart/kubernetes/#replay-the-tests-against-a-build) and the [`keploy cloud` reference](/traffic-replay/cli-keploy-cloud/).
 
 </CLI>
 
@@ -42,7 +42,7 @@ Leave a field blank to use its default.
 | --------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | **API timeout (seconds)**   | 10                     | How long the replay waits for the app to answer each test. The empty field hints at 30, but a blank field uses 10    |
 | **Initial delay (seconds)** | 10                     | How long it waits before the first test, for the app to start. The field shows 0, and 0 means 10 seconds             |
-| **Mongo password**          | Blank                  | Supply it when you use your own Mongo instance                                                                       |
+| **Mongo password**          | Blank                  | If your app logs in to MongoDB with a password, enter it so the replay can answer that login from the mocks          |
 | **Debug Logs**              | Off                    | Runs the agent with `--debug` for this replay                                                                        |
 | **Strict mock noise**       | Off                    | Fails the replay on request-body fields that drift and aren't already learned noise                                  |
 | **Freeze time**             | As the switch shows    | Sets the app's clock to when each test was recorded. See [Time freezing](/traffic-replay/auto-replay/time-freezing/) |
@@ -60,12 +60,13 @@ Click **Start Replay**.
 
 ## How it differs from auto-replay
 
-|                         | Auto-replay                                     | A manual replay                               |
-| ----------------------- | ----------------------------------------------- | --------------------------------------------- |
-| Starts                  | By itself, while and after you record           | When you start it                             |
-| Runs against            | The build that was recorded                     | The deployment's image, or the image you give |
-| Drifting request fields | **Mock noise detection** learns them            | **Strict mock noise** fails on them           |
-| Settings                | The **Auto replay** step of **Start Recording** | The **Run Replay** dialog, or CLI flags       |
+|                         | Auto-replay                                     | A manual replay                                                                                                               |
+| ----------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Starts                  | By itself, while and after you record           | When you start it                                                                                                             |
+| Runs where              | In the cluster, in a replay pod                 | From the Console, or the CLI with `--trigger`: in the cluster. From the CLI without `--trigger`: on your machine, with Docker |
+| Runs against            | The build that was recorded                     | The deployment's image, or the image you give                                                                                 |
+| Drifting request fields | **Mock noise detection** learns them            | **Strict mock noise** fails on them                                                                                           |
+| Settings                | The **Auto replay** step of **Start Recording** | The **Run Replay** dialog, or CLI flags                                                                                       |
 
 ## Next
 

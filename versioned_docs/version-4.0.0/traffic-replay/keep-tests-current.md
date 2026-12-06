@@ -1,8 +1,6 @@
 ---
 id: keep-tests-current
 title: Keep tests current
-displayed_sidebar: trafficReplay
-sidebar_parent: /traffic-replay/review-test-changes/
 description: "How a Keploy test suite stays in step with your service: outdated tests leave through reviewed deletions, new behaviour arrives through recordings, and branches stay up to date with main."
 keywords:
   - restore test
@@ -16,7 +14,7 @@ A recorded suite drifts as your service changes. Keploy keeps it current without
 
 - **Outdated tests leave through review.** A pull request that changes behaviour on purpose deletes the tests that recorded the old behaviour, on its Keploy branch (see [Review test changes](/traffic-replay/review-test-changes/)). When the pull request merges, the deletions merge into main.
 - **New behaviour arrives through recordings.** After the change ships, record again, and the new behaviour becomes fresh tests (see [Record traffic](/traffic-replay/record-traffic/)).
-- **Unreliable tests fall out on their own.** A test that keeps failing auto-replay is marked as failed and left out of pull-request runs (see [Auto-replay](/traffic-replay/auto-replay/)).
+- **Tests Keploy can't replay are left out.** Auto-replay marks a test it can't replay as **Unreplayable** and leaves it out of pull-request runs (see [Unreplayable tests](/traffic-replay/auto-replay/unreplayable-tests/)).
 
 ## Restore a deleted test
 

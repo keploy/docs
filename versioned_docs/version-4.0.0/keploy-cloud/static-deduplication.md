@@ -2,7 +2,7 @@
 id: static-deduplication
 title: Static Deduplication
 sidebar_label: Static deduplication
-description: Drop schema-identical live traffic at record time so only distinct request shapes become test cases. Mark fields with custom-dedup-fields to keep value-distinct traffic and surface observed values as enums in the generated OpenAPI schema.
+description: "Static deduplication drops repeated requests while Keploy records, so only distinct request shapes become test cases. It's on by default for a Kubernetes recording. Custom dedup fields keep requests that differ only in a value you care about."
 tags:
   - deduplication
   - recording
@@ -21,17 +21,25 @@ keywords:
 
 import ProductTier from '@site/src/components/ProductTier';
 
-<ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-Static deduplication drops repeated requests while Keploy records, so only distinct request shapes become test cases. Use it when you record live traffic in which the same request repeats many times.
+Static deduplication drops repeated requests while Keploy records, so only distinct request shapes become test cases. A busy endpoint then adds a few tests to the suite, not thousands of copies.
+
+## In Traffic Replay
+
+**On by default.** In **Start Recording**, step **Record config**, the **Static deduplication** switch is on. A recording started from the CLI uses the deployment's saved settings, and turns static deduplication on when nothing is saved.
+
+- The **Active recording** page shows how many requests it dropped.
+- Once a deployment has recorded tests, the same step lets you pick **custom dedup fields**: the fields that decide what counts as a duplicate. See [Keep value-distinct requests](#keep-value-distinct-requests-with-custom-dedup-fields).
+- Turning on [Dynamic deduplication](/docs/traffic-replay/record-traffic/dynamic-deduplication/) turns static deduplication off, and the other way round.
 
 ## Why use static deduplication
 
 In high-traffic environments, the same request shape repeats thousands of times a minute. Recording every copy inflates your test suite, uses storage and hides the interesting edge cases.
 
-Static deduplication filters this at the source. While a recording runs, the Keploy agent computes a **schema signature** for each captured request and response, and drops copies of a signature it has already kept enough of in this session.
+Static deduplication filters this at the source. While a recording runs, the Keploy agent computes a **schema signature** for each captured request and response, and drops copies of a signature it has already kept enough of in this recording.
 
-[Coverage-based deduplication](/docs/keploy-cloud/deduplication/) runs _after_ a replay and removes tests that add no code coverage. Static deduplication runs _during_ recording and compares schemas, so:
+[Dynamic deduplication](/docs/keploy-cloud/deduplication/) runs _after_ a replay and removes tests that add no code coverage. Static deduplication runs _during_ recording and compares schemas, so:
 
 - It works on any stack, with no coverage instrumentation and no rebuild of your app.
 - It costs one hash per request.
@@ -46,49 +54,11 @@ For every captured request and response, the agent hashes:
 3. **Sorted request header names** (names only, not values).
 4. **Response status code.**
 5. **Sorted response header names.**
-6. **Request and response body schema hashes.** For JSON bodies, the agent infers each field's type (`S`, `I`, `F`, `B`, `O`, `N`, or `AS`/`AI`/`AF`/`AB`/`AO`/`AN` for arrays) and combines them in an order-independent way. So `{"a":1,"b":"x"}` and `{"b":"y","a":2}` produce the same signature, but `{"a":1}` and `{"a":"1"}` do not.
+6. **Request and response body schema hashes.** For JSON bodies, the agent notes each field's type (string, integer, float, boolean, object, null, or an array of one of those), whatever order the fields come in. So `{"a":1,"b":"x"}` and `{"b":"y","a":2}` produce the same signature, but `{"a":1}` and `{"a":"1"}` do not.
 
 ## How many requests Keploy keeps
 
-For each signature, Keploy keeps up to `--dedup-keep` requests (1 to 10, default `3`), each one a request that no kept request matches (volatile headers aside). Keeping more than one means a schema keeps its coverage if one of its tests is rejected later. Set it to `1` to keep only the first request of each schema. In `keploy.yml`, the key is `dedup.keep`.
-
-## Turn on static deduplication
-
-Pick the flow that matches how you run Keploy.
-
-### Keploy CLI
-
-Add `--static-dedup` to `keploy record`:
-
-```bash
-keploy record -c "docker compose up" --container-name orders-api --static-dedup
-```
-
-Or set it in `keploy.yml`:
-
-```yaml
-record:
-  static-dedup: true
-```
-
-When recording stops, the `recording complete` log line shows `tcs_suppressed_total`: the number of requests static deduplication dropped.
-
-### Kubernetes Proxy
-
-When you start recordings through the Kubernetes Proxy REST API, set `static_dedup: true` in the `record_config` block of `POST /record/start`:
-
-```bash
-curl -s -X POST "$PROXY/record/start" \
-  -H "Authorization: Bearer $K8S_PROXY_SHARED_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "namespace": "default",
-    "deployment": "orders-api",
-    "podsCount": 3,
-    "clusterId": "<cluster-id>",
-    "record_config": { "static_dedup": true }
-  }'
-```
+For each signature, Keploy keeps up to 3 requests by default (1 to 10), each one a request that no kept request matches (volatile headers aside). Keeping more than one means a schema keeps its coverage if one of its tests is rejected later. Set it to 1 to keep only the first request of each schema.
 
 ## Keep value-distinct requests with custom dedup fields
 
@@ -99,15 +69,7 @@ Marking request or response fields as custom dedup fields does two things during
 
 ### Mark fields
 
-Pass the fields as JSON with `--custom-dedup-fields` on `keploy record`:
-
-```bash
-keploy record --static-dedup \
-  --custom-dedup-fields='[{"method":"GET","path":"/products/{id}","statusCode":200,"fields":["response.product_id"]}]' \
-  -c "docker compose up"
-```
-
-Each entry has `method`, `path`, `statusCode` and `fields`. For Kubernetes Proxy recordings, send the same list in `record_config.custom_dedup_fields` on `POST /record/start`. A change applies to agent processes that start or restart after it.
+Each entry names an endpoint (its method, path and status code) and the fields to add to the signature. In the Console, add them in **Record config** once the deployment has recorded tests. A change applies from the next recording.
 
 Field path rules:
 
@@ -152,8 +114,13 @@ Without the custom dedup field, the property is `"product_id": { "type": "string
 
 To skip known traffic such as `/health` entirely, use [recording filters](/docs/running-keploy/recording-filters/) instead.
 
+## Outside the Console
+
+- **The `keploy` CLI on your machine.** Static deduplication is off by default for `keploy record`. Turn it on with `--static-dedup`, set how many requests each schema keeps with `--dedup-keep`, and pass custom dedup fields as JSON with `--custom-dedup-fields`. See [`keploy record`](/docs/running-keploy/cli-commands/#record) and the `record.static-dedup` and `dedup.keep` keys in the [configuration file](/docs/running-keploy/configuration-file/).
+- **The k8s-proxy REST API.** Set `record_config.static_dedup` and `record_config.custom_dedup_fields` when you start a recording. See the [Kubernetes Proxy REST API](/docs/running-keploy/k8s-proxy-api/).
+
 ## Related
 
-- [Remove duplicate tests (coverage-based)](/docs/keploy-cloud/deduplication/): deduplicate after a replay with `keploy dedup`.
+- [Dynamic deduplication with the CLI](/docs/keploy-cloud/deduplication/): remove tests that add no code coverage, after a replay, with `keploy dedup`.
 - [Recording filters](/docs/running-keploy/recording-filters/): exclude traffic before it is recorded.
 - [Configuration file](/docs/running-keploy/configuration-file/): all `keploy.yml` keys.

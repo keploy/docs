@@ -1,24 +1,20 @@
 import React, {useEffect, useRef, useState} from "react";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
-import useBaseUrl from "@docusaurus/useBaseUrl";
 import {LuCheck, LuCopy} from "react-icons/lu";
 import {SiClaude, SiGoogle, SiOpenai, SiPerplexity} from "react-icons/si";
 
 /*
  * The stacked icons in the actions row under a page's title. Each AI icon
  * opens that chat in a new tab with a prompt to explain this page (read from
- * its Markdown twin). The Keploy icon copies the command that adds Keploy's
- * skills and MCP server to every coding agent on the machine.
+ * its Markdown twin). The last icon copies the same kind of prompt for a
+ * coding agent.
  *
  * Grok's ?q= parameter is not documented, so its icon also copies the prompt,
  * for the reader to paste if the chat opens empty. Gemini and Microsoft
  * Copilot have no dependable prompt parameter, so they are not listed.
  *
- * Order: the chats, then the Keploy command, then the plain copy button last.
+ * Order: the chats, then the copy button last.
  */
-
-// From running-keploy/use-with-ai-agents.md.
-const KEPLOY_SETUP_COMMAND = "keploy mcp-install --all && keploy skill install";
 
 // react-icons has no Grok mark in the installed version.
 function GrokIcon(props) {
@@ -71,7 +67,6 @@ const CHATS = [
 
 export default function AskAIStack({mdUrl}) {
   const {siteConfig} = useDocusaurusContext();
-  const keployLogo = useBaseUrl("/img/favicon.webp");
   const [copied, setCopied] = useState(null);
   const timer = useRef(null);
 
@@ -125,30 +120,6 @@ export default function AskAIStack({mdUrl}) {
       <button
         type="button"
         className={
-          "kd-ask__item kd-ask__item--keploy" +
-          (copied === "keploy" ? " is-copied" : "")
-        }
-        aria-label={`Copy the command that adds Keploy to your coding agent: ${KEPLOY_SETUP_COMMAND}`}
-        onClick={() => copy(KEPLOY_SETUP_COMMAND, "keploy")}
-      >
-        <img src={keployLogo} alt="" width="12" height="14" />
-        <span className="kd-ask__tip kd-ask__tip--wide" aria-hidden="true">
-          {copied === "keploy" ? (
-            "Copied: run it in your terminal"
-          ) : (
-            <>
-              <span className="kd-ask__tiptitle">
-                Add Keploy to your coding agent
-              </span>
-              <code>{KEPLOY_SETUP_COMMAND}</code>
-              <span className="kd-ask__tipsub">Click to copy</span>
-            </>
-          )}
-        </span>
-      </button>
-      <button
-        type="button"
-        className={
           "kd-ask__item kd-ask__item--copy" +
           (copied === "copy" ? " is-copied" : "")
         }
@@ -167,7 +138,7 @@ export default function AskAIStack({mdUrl}) {
         </span>
       </button>
       <span className="kd-ask__status" role="status" aria-live="polite">
-        {copied === "keploy" ? "Command copied" : copied ? "Prompt copied" : ""}
+        {copied ? "Prompt copied" : ""}
       </span>
     </span>
   );

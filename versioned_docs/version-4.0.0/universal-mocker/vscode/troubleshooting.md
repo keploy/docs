@@ -18,7 +18,6 @@ Start with the log: **Keploy: Show log** opens it. It names the CLI version on d
 | The CLI download fails or never finishes.                  | The download couldn't reach Keploy's servers, or ran out of retries.      | Run **Keploy: Install or update the CLI** again. A cancelled or dropped download keeps its bytes for 24 hours, so it resumes where it stopped. A proxy or firewall must allow `keploy.io` and the CDN it redirects to. |
 | **keploy.cli.version pins** _version_**, below** _version_ | The pinned version is older than the oldest CLI the extension works with. | Pin the version the message names or a later one, or clear the setting.                                                                                                                                                |
 | The extension says it has no build for your machine.       | Your OS or processor isn't supported.                                     | See the [requirements](/universal-mocker/vscode/#requirements).                                                                                                                                                        |
-| On Linux, the CLI doesn't run at all.                      | The CLI needs glibc 2.34 or later.                                        | Check with `ldd --version`.                                                                                                                                                                                            |
 
 ## Sign in
 

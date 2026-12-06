@@ -2,7 +2,7 @@ import React from "react";
 
 // Keploy diagrams as inline SVG. Colours come from Infima variables (see .kd-* in
 // src/css/custom.css), so they follow light and dark mode. Facts verified with
-// Keploy CLI 3.9.31 and k8s-proxy-chart 3.8.31. Each has a <title> and <desc>.
+// Keploy CLI 3.9.31 and k8s-proxy-chart 3.8.36 or later. Each has a <title> and <desc>.
 
 function Marker({id}) {
   return (

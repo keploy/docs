@@ -14,26 +14,26 @@ keywords:
 
 Run them from the Command Palette. Each starts with **Keploy:**.
 
-| Command                                              | What it does                                                                                                                               |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Set up Keploy with my coding agent**               | Makes sure the CLI is installed, signs you in if you aren't, then hands the setup to your agent.                                           |
-| **Sign in**                                          | Signs the CLI in to your Keploy account in your browser.                                                                                   |
-| **Sign in to a self-hosted Keploy**                  | Signs in to a self-hosted Keploy with its k8s-proxy URL and an API key.                                                                    |
-| **Hand the setup to my agent**                       | Installs Keploy's skill for this project and hands the setup task to the workspace's agent.                                                |
-| **Hand the setup to another agent**                  | The same, letting you choose a different agent and remembering it.                                                                         |
-| **Record**                                           | Runs `keploy mock record --lock keploy.lock` with `KEPLOY_PROVEN=1`, on a work branch.                                                     |
-| **Replay**                                           | Runs `keploy mock replay`.                                                                                                                 |
-| **See tests and failures**                           | Opens the Testing view at `Keploy (mocked)`, to look at recorded, failed and skipped tests.                                                |
-| **Fix failing or skipped tests with my agent**       | Hands the failing or skipped tests, or the last replay's failure, to your coding agent to diagnose and fix.                                |
-| **Refresh status**                                   | Reads the CLI's status again and shows one line on what it found, or why it couldn't.                                                      |
-| **Stage keploy.yml, keploy.lock and the test edits** | Stages the setup's files in Source Control for you to review and commit.                                                                   |
-| **Wire CI**                                          | Writes `.github/workflows/keploy.yml` for Go or Node on GitHub Actions; for every other project or CI, offers the `keploy mock ci` recipe. |
-| **Invite teammates**                                 | Opens the Keploy app's Add User page.                                                                                                      |
-| **Record my running app**                            | Asks for the command that starts your app and runs `keploy record -c "<command>"`.                                                         |
-| **Replay my app's recording as tests**               | Runs `keploy test -c "<command>"` on the project's `keploy/test-set-<n>` sets.                                                             |
-| **Install or update the CLI**                        | Installs the CLI, or updates it when it needs updating.                                                                                    |
-| **Choose the project folder**                        | Picks which folder the extension works in.                                                                                                 |
-| **Show log**                                         | Opens the extension's log.                                                                                                                 |
+| Command                                              | What it does                                                                                                                                                                        |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Set up Keploy with my coding agent**               | Makes sure the CLI is installed, signs you in if you aren't, then hands the setup to your agent.                                                                                    |
+| **Sign in**                                          | Signs the CLI in to your Keploy account in your browser.                                                                                                                            |
+| **Sign in to a self-hosted Keploy**                  | Signs in to a self-hosted Keploy with its k8s-proxy URL and an API key.                                                                                                             |
+| **Hand the setup to my agent**                       | Installs Keploy's skill for this project and hands the setup task to the workspace's agent.                                                                                         |
+| **Hand the setup to another agent**                  | The same, letting you choose a different agent and remembering it.                                                                                                                  |
+| **Record**                                           | Runs `keploy mock record --lock keploy.lock` with `KEPLOY_PROVEN=1`, on a work branch. A project recorded only without `KEPLOY_PROVEN=1` runs `keploy mock record --local` instead. |
+| **Replay**                                           | Runs `keploy mock replay`.                                                                                                                                                          |
+| **See tests and failures**                           | Opens the Testing view at `Keploy (mocked)`, to look at recorded, failed and skipped tests.                                                                                         |
+| **Fix failing or skipped tests with my agent**       | Hands the failing or skipped tests, or the last replay's failure, to your coding agent to diagnose and fix.                                                                         |
+| **Refresh status**                                   | Reads the CLI's status again and shows one line on what it found, or why it couldn't.                                                                                               |
+| **Stage keploy.yml, keploy.lock and the test edits** | Stages the setup's files in Source Control for you to review and commit.                                                                                                            |
+| **Wire CI**                                          | Writes `.github/workflows/keploy.yml` for Go or Node on GitHub Actions; for every other project or CI, offers the `keploy mock ci` recipe.                                          |
+| **Invite teammates**                                 | Opens the Keploy app's Add User page.                                                                                                                                               |
+| **Record my running app**                            | Asks for the command that starts your app and runs `keploy record -c "<command>"`.                                                                                                  |
+| **Replay my app's recording as tests**               | Runs `keploy test -c "<command>"` on the project's `keploy/test-set-<n>` sets.                                                                                                      |
+| **Install or update the CLI**                        | Installs the CLI, or updates it when it needs updating.                                                                                                                             |
+| **Choose the project folder**                        | Picks which folder the extension works in.                                                                                                                                          |
+| **Show log**                                         | Opens the extension's log.                                                                                                                                                          |
 
 ## Settings
 
@@ -47,7 +47,7 @@ Run them from the Command Palette. Each starts with **Keploy:**.
 The extension downloads the CLI by itself and keeps it up to date.
 
 - **Location:** `~/.keploy/bin/keploy`, or on Windows `%LOCALAPPDATA%\.keploy\bin\keploy.exe`. It's the folder Keploy's own install script uses, so a CLI you installed yourself there is the one the extension runs.
-- **Size:** one file of 270 to 360 MB, depending on your platform.
+- **Size:** one file of 300 to 400 MB, depending on your platform.
 - **Checked:** the extension checks the file against the SHA-256 checksum Keploy publishes before it installs it.
 - **No admin rights:** installing needs no root, `sudo` or administrator, and changes nothing else on your machine.
 - **Your terminals:** the extension adds that folder to the end of `PATH` in VS Code's terminals, so your agent finds `keploy` there. A `keploy` earlier on your `PATH`, such as one in `/usr/local/bin`, still wins in a terminal; the extension's own runs always use the one in your home folder.

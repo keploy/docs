@@ -40,19 +40,35 @@ Additive response schema change detected. Passing testcase by default because on
 
 ## Failure categories
 
+When the response differs from the recorded one, the test gets one or more of these:
+
 - `SCHEMA_BROKEN`: a breaking change in the response body (field removed, type changed).
 - `SCHEMA_ADDED`: only new fields were added to the response body.
 - `SCHEMA_UNCHANGED`: the body schema is the same, but values changed.
 - `STATUS_CODE_CHANGED`: the HTTP status code differs from the recorded one.
 - `HEADER_CHANGED`: one or more headers differ.
+- `INTERNAL_FAILURE`: set during the comparison, when Keploy can't classify a difference between the two JSON bodies.
 
-A test can also fail before the responses are compared. These categories say why:
+When the app gave no response to compare:
 
-- `APP_CONNECTION_ERROR`: the replay could not connect to the app.
-- `APP_TIMEOUT`: the app did not answer in time.
-- `DEPENDENCY_MISSING`: a dependency call recorded for the test was not made during the replay.
-- `CALL_UNMATCHED`: the app made an outgoing call that no recorded mock answered.
-- `INTERNAL_FAILURE`: Keploy could not compare the responses.
+- `APP_CONNECTION_ERROR`: the app produced no response at all (the connection was refused, reset or closed, or the host couldn't be reached).
+- `APP_TIMEOUT`: the app didn't answer within the API timeout.
+
+An extra label on a test that already failed:
+
+- `DEPENDENCY_MISSING`: a dependency call the recording says this test made wasn't made during the replay. Keploy adds it only to a failed or obsolete test, never to a passing one.
+
+Only when Keploy runs with `KEPLOY_PROVEN=1`, the [Universal Mocker's shared mode](/docs/universal-mocker/how-it-works/):
+
+- `UNMATCHED_CALL`: a call the test made got no recorded answer.
+- `CAPTURE_INCOMPLETE`: Keploy's agent couldn't capture every call while this test, or one before it in its test set, ran.
+
+When the test's placeholders didn't hold, or the test was never sent:
+
+- `TEMPLATE_VARIABLE`: a template variable in the expected response wasn't satisfied by the answer, or the test case was refused when its test set loaded, for a placeholder it can't run with.
+- `TEST_SET_REFUSED`: Keploy refused the whole test set and ran none of it. Either an interrupted `keploy templatize` left the set half-written, or one of the set's mocks was refused, for example a sealed value that its key service didn't open.
+- `TEST_CASE_REFUSED`: this one test case was refused before it was sent. The rest of its test set still ran.
+- `TEST_CASE_NOT_FOUND`: the run selected the test case by name, and its test set has none with that name.
 
 ## How Keploy assigns risk
 

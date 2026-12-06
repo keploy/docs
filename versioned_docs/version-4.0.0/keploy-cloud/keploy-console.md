@@ -82,7 +82,7 @@ If the new response is the correct one, normalize the test report or a single te
 
 - [Install Keploy](/docs/server/install/): needed before you start the console.
 - [Keploy cloud application settings](/docs/keploy-cloud/application-settings/): add an application.
-- [Fix failing tests](/docs/developer/fix-failing-tests/): fix tests recorded from a Kubernetes cluster in the dashboard.
+- [Review test changes](/docs/traffic-replay/review-test-changes/): sort out failing tests recorded from a Kubernetes cluster.
 - [Time freezing](/docs/keploy-cloud/time-freezing/): stabilize time-sensitive test results.
 
 ## Get help

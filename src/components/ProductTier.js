@@ -10,8 +10,10 @@ import React from "react";
  * <ProductTier tiers="Enterprise" />
  */
 
+// The free plan is called Playground in the Console and on the Plans page,
+// so the chip says that; pages may still write tiers="Free".
 const freeChip = {
-  label: "Free",
+  label: "Playground",
   color: "#059669",
   bg: "rgba(16, 185, 129, 0.1)",
 };
@@ -19,6 +21,7 @@ const freeChip = {
 const chipStyles = {
   // Plan chips
   free: freeChip,
+  playground: freeChip,
   // "Teams" is the plan's internal name. The Console calls it Pro, so the
   // chip does too; pages may write either.
   teams: {label: "Pro", color: "#0891b2", bg: "rgba(6, 182, 212, 0.1)"},
@@ -29,7 +32,7 @@ const chipStyles = {
     color: "#7c3aed",
     bg: "rgba(139, 92, 246, 0.1)",
   },
-  // Legacy tier names still render as the Free plan chip
+  // Legacy tier names still render as the free plan's chip
   "open source": freeChip,
   oss: freeChip,
   cloud: {label: "Cloud", color: "#2563eb", bg: "rgba(59, 130, 246, 0.1)"},
