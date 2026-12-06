@@ -46,7 +46,7 @@ AI-powered unit test generation from PR diffs and source code. The Test Agent an
 Generate API tests from OpenAPI specs, Postman collections, cURL commands, or real user traffic. Supports functional tests, edge case tests, performance tests, security tests, and dependency tests. AI models route tasks to the best-suited model and validate results to ensure high-quality output.
 
 ### 4. Universal Mocker (Service Virtualization)
-Service virtualization for the tests a team already has. `keploy mock record -c "<test command>"` runs the team's own test command (go test, pytest, Jest, mvn test, Playwright, or a script) once against the real databases, queues and HTTP or gRPC services and saves each outgoing call with its answer. `keploy mock replay -c "<test command>"` then runs the same command with those dependencies switched off and answers each call from the recording; by default a call that matches no recording gets an error instead of a real answer, and the replay names it. No mock code is written and no test changes, and the test framework still decides which tests pass. With `KEPLOY_PROVEN=1` each test is also replayed on its own before its recording is kept, and, when signed in with an app named in keploy.yml, the recordings go to Keploy Cloud under a Keploy branch named after the git branch (never main); the repository holds only keploy.yml and keploy.lock, which pins each test to its recordings, and CI replays what keploy.lock pins. Runs on Linux, macOS (Apple silicon, no admin rights) and Docker; the Keploy VS Code extension installs the CLI and sets a project up through the user's coding agent.
+Service virtualization for the tests a team already has. `keploy mock record -c "<test command>"` runs the team's own test command (go test, pytest, Jest, mvn test, Playwright, or a script) once against the real databases, queues and HTTP or gRPC services and saves each outgoing call with its answer. `keploy mock replay -c "<test command>"` then runs the same command with those dependencies switched off and answers each call from the recording; by default a call that matches no recording gets an error instead of a real answer, and the replay names it. No mock code is written and no test changes, and the test framework still decides which tests pass. With `KEPLOY_PROVEN=1` each test is also replayed on its own before its recording is kept, and, when signed in with an app named in keploy.yml, the recordings go to Keploy Cloud under a Keploy branch named after the git branch (never main); the repository holds only keploy.yml and keploy.lock, which pins each test to its recordings, and CI replays what keploy.lock pins. Runs on Linux, macOS (Apple Silicon, and Intel Macs from CLI 3.9.23; no admin rights), Windows (x86-64, no admin rights) and Docker; the Keploy VS Code extension installs the CLI and sets a project up through the user's coding agent.
 - URL: https://keploy.io/docs/universal-mocker/overview/
 
 ---
@@ -56,7 +56,7 @@ Service virtualization for the tests a team already has. `keploy mock record -c 
 ### Network-Layer Traffic Capture
 Keploy intercepts your application's inbound and outbound network traffic at the socket level, so it needs no code changes. How it intercepts depends on the operating system:
 - **Linux**: eBPF (extended Berkeley Packet Filter), a Linux kernel technology that allows programs to run safely within the kernel without modifying kernel source code or loading kernel modules. Keploy attaches eBPF probes to network socket syscalls to intercept all inbound and outbound network traffic at near-zero overhead.
-- **macOS (Apple Silicon) and Windows (x86-64)**: natively in user space — no eBPF, no VM, no Docker, and no sudo or Administrator.
+- **macOS (Apple Silicon, and Intel Macs from CLI 3.9.23) and Windows (x86-64)**: natively in user space — no eBPF, no VM, no Docker, and no sudo or Administrator.
 
 Key architectural components:
 - **Interception layer**: eBPF hooks on socket-level syscalls (connect, accept, read, write, close) on Linux, or user-space interception on macOS and Windows, to capture all network I/O
@@ -95,7 +95,7 @@ Key architectural components:
 - HTTP/HTTPS: External API call mocking
 - Redis: Command-level mocking
 
-Natively on macOS and Windows, Keploy understands HTTP/HTTPS, MySQL and MongoDB calls, and on macOS gRPC, PostgreSQL, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper calls too; calls to other services (Redis, Kafka, Apache Pulsar, …, and PostgreSQL and gRPC on Windows) are captured only as raw bytes and usually don't replay. For those, run Keploy with Docker (or on Linux or WSL).
+From Keploy 3.9.25, Keploy understands the same calls natively on Linux, macOS and Windows: HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper. Calls to any other service are captured only as raw bytes and usually don't replay.
 
 ---
 
@@ -110,7 +110,7 @@ keploy --version
 ```
 
 ### macOS
-Runs natively on Apple Silicon (arm64) only — install via the same script or `brew install keploy/tap/keploy`; no Docker needed (userspace interception, no root). Both refuse to install on an Intel Mac: there, run Keploy inside a Lima VM (https://keploy.io/docs/installation/macos-installation/#option-2-install-keploy-with-lima). The Docker Desktop/Colima route still runs the native CLI on the host, so it is also Apple Silicon only.
+Runs natively on Apple Silicon (arm64) and, from Keploy 3.9.23, on Intel Macs (x86-64) — install via the same script (`keploy.io/install.sh`); no Docker needed (userspace interception, no root). The Homebrew formula (`brew install keploy/tap/keploy`) is Apple Silicon (arm64) only; on an Intel Mac, use the install script. The Docker Desktop/Colima route uses the same native CLI on the host.
 
 On macOS, start the app itself rather than through a launcher (`npm start`, `mvn`, `nodemon`, wrapper scripts and pyenv shims lose Keploy); use a virtualenv, Homebrew or uv Python rather than `/usr/bin/python3`, the JDK's own `java` (`"${JAVA_HOME:-$(/usr/libexec/java_home)}/bin/java"`) rather than `/usr/bin/java`, and a built Go binary rather than `go run`. Guide: https://keploy.io/docs/installation/macos-installation/
 
@@ -118,11 +118,11 @@ On macOS, start the app itself rather than through a launcher (`npm start`, `mvn
 Runs natively on x86-64 Windows: install `keploy.exe` and run it from an ordinary PowerShell — no WSL, no Docker and no Administrator (https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). On Windows on ARM, run Keploy inside WSL (https://keploy.io/docs/installation/windows-installation/).
 
 ### Docker
-Keploy can run as a Docker container alongside your application using Docker Compose or standalone Docker commands. The Docker route works on Linux, Apple Silicon macOS and x86-64 Windows, and is the one to use on macOS or Windows when your app depends on services Keploy doesn't understand natively there (Redis, Kafka, Apache Pulsar, …, and PostgreSQL and gRPC on Windows).
+Keploy can run as a Docker container alongside your application using Docker Compose or standalone Docker commands. The Docker route works on Linux, macOS and x86-64 Windows, and is the one to use when your app runs in containers.
 
 ### Platform Requirements
 - Linux: Kernel 5.10 or later (eBPF)
-- macOS: Apple Silicon (arm64) runs Keploy natively; Intel Macs are not supported
+- macOS: Apple Silicon (arm64) and Intel (x86-64, from CLI 3.9.23 via `keploy.io/install.sh`) run Keploy natively; the Homebrew formula is Apple Silicon only
 - Windows: x86-64 runs Keploy natively; Windows on ARM runs Keploy in WSL
 
 ---

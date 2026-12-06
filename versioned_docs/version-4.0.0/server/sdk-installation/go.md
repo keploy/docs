@@ -125,6 +125,17 @@ To get the coverage related information for merged coverage data :
 go tool cover -func combined-coverage.txt
 ```
 
+## 3. Dynamic Deduplication with `go-sdk`
+
+Dynamic deduplication is available on the Enterprise plan. For per-test code paths and dynamic deduplication (`keploy test --dedup` or Kubernetes auto-replay), install `github.com/keploy/go-sdk/v3` (**`>= v3.4.1`**), blank-import `github.com/keploy/go-sdk/v3/keploy` in your `main` package, and build with `-cover -covermode=atomic -coverpkg=./...`:
+
+```bash
+go get github.com/keploy/go-sdk/v3@latest
+go build -cover -covermode=atomic -coverpkg=./... -o main .
+```
+
+See [Dynamic Deduplication for Golang Applications](/docs/keploy-cloud/deduplication/#go-apps) for the full native and Docker setup.
+
 ## Related
 
 - [Java Agent for Dynamic Deduplication](/docs/server/sdk-installation/java/) — the Java SDK.

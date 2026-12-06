@@ -228,7 +228,7 @@ On Linux, `keploy record`, `keploy test`, `keploy mock record` or `keploy mock r
 **Cause**
 
 - On Linux, Keploy's agent, the process that records and replays the calls, uses eBPF, which needs root. Keploy runs as your user and starts its agent with `sudo`, unless Keploy itself runs as root.
-- macOS needs no `sudo`: on a Mac with Apple silicon, Keploy works in user space.
+- macOS needs no `sudo`: Keploy works in user space.
 
 **Fix**
 
@@ -279,7 +279,7 @@ Keploy reads and answers your app's HTTPS calls by acting as the server, with ce
 Not an error. For each run, Keploy makes your app trust its CA:
 
 - **Linux:** Keploy adds this run's CA to the system trust store, and to the NSS database Chromium-based browsers read when `certutil` is installed (see [entry 17](#certutil-warning)), and removes it when the run ends. Its agent runs as root, so it can.
-- **macOS (Apple silicon):** Keploy adds its CA inside each process it starts, in memory, so Go programs, which ask macOS to check certificates, trust it too. Your keychain isn't changed.
+- **macOS:** Keploy adds its CA inside each process it starts, in memory, so Go programs, which ask macOS to check certificates, trust it too. Your keychain isn't changed.
 - **On both,** the app gets environment variables that point it at Keploy's CA: `NODE_EXTRA_CA_CERTS` at the CA, and `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE` and `CARGO_HTTP_CAINFO` at a bundle of your system's roots plus Keploy's CA. Java gets a truststore of both through `JAVA_TOOL_OPTIONS`.
 
 **Fix**

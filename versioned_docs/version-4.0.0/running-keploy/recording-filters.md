@@ -14,7 +14,7 @@ keywords:
 
 import ProductTier from '@site/src/components/ProductTier';
 
-<ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
 This page shows how to set filters when you start a recording on a deployment from the Keploy dashboard. Filters control which requests Keploy records: you can limit recording to some paths, methods, hosts or headers, or exclude traffic you don't need.
 

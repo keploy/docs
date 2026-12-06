@@ -29,7 +29,7 @@ keywords:
 import ProductTier from '@site/src/components/ProductTier';
 import {KubernetesDiagram} from '@site/src/components/KeployDiagrams';
 
-<ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
 This guide walks you through creating a local **Kind** Kubernetes cluster and connecting it to **Keploy** using a **NodePort** (example: `30080`) so you can **live record and replay traffic** for Pods.
 
@@ -61,7 +61,7 @@ The `k8s-proxy` in the `keploy` namespace records and replays your deployments. 
 
 Before you begin, you need:
 
-1. **Keploy account on the Enterprise plan** (with an access key)
+1. **Keploy account** (any plan, including Free, with an access key)
 2. **kubectl** configured to access your Kubernetes cluster
 3. **Helm** installed
 4. **Kind** installed

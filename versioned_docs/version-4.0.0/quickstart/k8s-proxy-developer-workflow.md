@@ -20,7 +20,7 @@ keywords:
 import ProductTier from '@site/src/components/ProductTier';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 
-<ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
 This page shows how your team edits recorded test data without overwriting each other's work, and how those edits reach `main` only after review. Keploy follows the git model: every change to a test case or mock lives on a **Keploy branch**, a teammate reviews the diff, and CI replays the branch on each pull request and merges it into `main` when the pull request merges.
 

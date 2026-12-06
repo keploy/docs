@@ -14,9 +14,9 @@ keywords:
 
 # Installing Keploy on macOS
 
-Keploy now runs **natively on macOS** (Apple Silicon) — you can record and replay an app that runs directly on your Mac, with no Lima VM and no Docker. Native macOS support intercepts traffic in userspace (there is no eBPF on macOS), so it needs no root and installs nothing system-wide.
+Keploy now runs **natively on macOS** (Apple Silicon, and Intel Macs from Keploy 3.9.23) — you can record and replay an app that runs directly on your Mac, with no Lima VM and no Docker. Native macOS support intercepts traffic in userspace (there is no eBPF on macOS), so it needs no root and installs nothing system-wide.
 
-Native macOS support covers **Go, Node.js, Python and Java** apps, including their HTTPS traffic, and understands their **HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper** calls; calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay. If your app runs in containers, or depends on one of those other services, use [Docker](#option-3-install-keploy-with-docker). Keploy doesn't support Intel Macs.
+Native macOS support covers **Go, Node.js, Python and Java** apps, including their HTTPS traffic. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, it understands the same calls as Linux: **HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper**; calls to any other service are captured only as raw bytes and usually don't replay. If your app runs in containers, use [Docker](#option-3-install-keploy-with-docker).
 
 :::note Keploy needs a free account
 
@@ -40,9 +40,9 @@ A free account is enough to record and replay. Free-tier runs are subject to a u
 
 ## Option 1: Run Keploy natively
 
-:::note Apple silicon only
+:::note Apple Silicon and Intel Macs
 
-Keploy runs on Macs with **Apple silicon** (arm64). **Keploy doesn't support Intel Macs.** On an Intel Mac the installer, the Homebrew formula and `keploy update` stop rather than fetch a binary that can't run there.
+Keploy runs natively on **Apple silicon** (arm64) and, from Keploy **3.9.23**, on **Intel Macs** (x86-64) via the install script (`keploy.io/install.sh`) and `keploy update`. The Homebrew formula (`brew install keploy/tap/keploy`) is **Apple silicon (arm64) only** — on an Intel Mac, use the install script below.
 
 :::
 
@@ -58,7 +58,7 @@ Keploy runs on Macs with **Apple silicon** (arm64). **Keploy doesn't support Int
    source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
    ```
 
-   **Prerequisites:** `curl`, `/usr/bin/gzip`, and `/usr/bin/shasum` (all built into macOS on Apple Silicon; Homebrew also unpacks `.gz` natively, and `keploy update` requires no external tools).
+   **Prerequisites:** `curl`, `/usr/bin/gzip`, and `/usr/bin/shasum` (all built into macOS; Homebrew also unpacks `.gz` natively on Apple Silicon, and `keploy update` requires no external tools).
 
 2. **Record your app** — pass the command that starts it, exactly as you run it yourself:
 
@@ -147,9 +147,9 @@ Begin recording your API calls and automatically generate test cases with Keploy
 
 ## Option 3: Install Keploy with Docker
 
-:::note Also Apple Silicon only
+:::note macOS CLI support
 
-With this option your application and Keploy's agent run in containers, but the `keploy` CLI installed in step 3 — which starts them both — is the native macOS build, which is Apple Silicon (arm64) only. Keploy doesn't support Intel Macs.
+With this option your application and Keploy's agent run in containers, driven by the native macOS `keploy` CLI installed in step 3 (supported on Apple Silicon and, from Keploy 3.9.23, on Intel Macs via the install script; Homebrew is Apple Silicon only).
 
 :::
 
@@ -168,7 +168,7 @@ With this option your application and Keploy's agent run in containers, but the 
    source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
    ```
 
-   **Prerequisites:** `curl`, `/usr/bin/gzip`, and `/usr/bin/shasum` (all built into macOS on Apple Silicon; Homebrew also unpacks `.gz` natively, and `keploy update` requires no external tools).
+   **Prerequisites:** `curl`, `/usr/bin/gzip`, and `/usr/bin/shasum` (all built into macOS; Homebrew also unpacks `.gz` natively on Apple Silicon, and `keploy update` requires no external tools).
 
 4. **Verify the installation**
 

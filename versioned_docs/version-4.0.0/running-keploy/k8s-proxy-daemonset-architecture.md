@@ -23,7 +23,7 @@ keywords:
 import ProductTier from '@site/src/components/ProductTier';
 import {KubernetesDiagram} from '@site/src/components/KeployDiagrams';
 
-<ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
 This page explains where auto-replay runs after a recording ends, and how to set each environment up. For how Keploy captures traffic, see [DaemonSet vs sidecar](/docs/traffic-replay/connect-cluster/capture-mode/). For install steps, see the [K8s Proxy quickstart](/docs/quickstart/k8s-proxy/). Values below are for `k8s-proxy-chart` 3.8.36; run `keploy k8s values` to see the settings you can change on your cluster.
 

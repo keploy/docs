@@ -49,7 +49,7 @@ text: "Use \"Use AI for Tests\" in the dashboard to add tests from the recorded 
 ]}
 />
 
-<ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
 This quickstart deploys an e-commerce sample app to a local kind cluster, connects the cluster to Keploy, and records the app's live traffic as tests and mocks. The same steps work on any Kubernetes cluster. For what the proxy is and how it works, see the [K8s Proxy overview](/docs/quickstart/k8s-proxy-overview/).
 

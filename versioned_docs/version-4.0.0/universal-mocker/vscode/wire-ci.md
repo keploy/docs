@@ -16,6 +16,9 @@ keywords:
 
 In the checklist, select **CI replays keploy.lock**. Or run **Keploy: Wire CI**. What happens depends on your project.
 
+- **Opened a subfolder?** The extension finds the repository's own CI config, such as Woodpecker, GitLab CI, CircleCI, Jenkins, Azure Pipelines or Bitbucket. So **Wire CI** doesn't add a duplicate GitHub Actions workflow.
+- **Docker or Podman test command?** Wire CI refuses it in this version of the extension. Set `mock.command` to the command that runs your tests on the host. See [Where your tests can run](/universal-mocker/vscode/set-up-with-agent/#where-your-tests-can-run).
+
 ### Go or Node on GitHub Actions
 
 The extension writes `.github/workflows/keploy.yml`. It never writes over a file that is already there. On every pull request and every push to main, the workflow:
@@ -55,7 +58,10 @@ gh secret set KEPLOY_API_KEY
 
 ## Commit and push
 
-Commit the workflow with `keploy.yml` and `keploy.lock`, and push. The checklist's **CI replays keploy.lock** row is done once a config of the CI your repository runs has the `keploy mock replay ... --on-miss fail` step.
+Commit the workflow with `keploy.yml` and `keploy.lock`, and push. The checklist's **CI replays keploy.lock** row is done once a CI config, at the repository's root or in the project's folder, runs `keploy mock replay`.
+
+- **A step without `--on-miss fail` counts too**, because failing on an unrecorded call is the CLI's default.
+- **A step doesn't count** if `--on-miss`, or `mock.onMiss` in `keploy.yml`, sets another mode.
 
 The full CI guide, with what fails a job and how to cache recordings, is [Run the replay in CI](/universal-mocker/guides/ci/).
 
@@ -69,6 +75,6 @@ A teammate who clones the repository signs in and replays. The replay reads the 
 
 - **"There is no keploy.lock yet, so CI has no recordings to replay".** Record your tests first, then wire CI.
 - **"Keploy: Wire CI for this project needs Keploy CLI 3.9.13 or later".** Select **Update CLI**, or **Clear pin and update** if `keploy.cli.version` pins an older version.
-- **The CI row doesn't tick for a project in a subfolder.** A step at the repository's root counts only when it names the project: it runs in the project's folder (`working-directory`, `cd`, or `--lock <folder>/keploy.lock`), or gives a unique `--name`.
+- **The CI row doesn't tick for a project in a subfolder.** A step at the repository's root counts only when it names the project: it runs in the project's folder (`working-directory`, `cd`, or `--lock <folder>/keploy.lock`), or gives a unique `--name`. A step that names no project counts only for a `keploy.yml` at the repository's root.
 - **The step says it needs Git.** Turn `git.enabled` on, or install Git.
 - **Stuck?** Write to support@keploy.io.

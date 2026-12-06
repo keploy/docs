@@ -14,7 +14,7 @@ Keploy needs two things from your project: the command that runs your tests, and
 
 ## Hand it off
 
-1. In the checklist, select **Project set up by your agent**. Or run **Keploy: Set up Keploy with my coding agent**.
+1. In the checklist, select **Set up project with your agent**. Or run **Keploy: Set up Keploy with my coding agent**. When the setup is done, the row ticks as **Project set up by your agent**.
 
    If VS Code asks whether you trust the folder, trust it: Keploy runs your project's own test command, so it needs a trusted workspace.
 
@@ -81,13 +81,15 @@ Then [record](/universal-mocker/vscode/#record-your-tests).
 
 ## Where your tests can run
 
-The extension sets Keploy up for tests that run **directly** on Linux, macOS or Windows. A `docker` or `docker compose` test command isn't supported from the extension in this release: set `mock.command` to the command that runs your tests on the host.
+The extension sets Keploy up for tests that run **directly** on Linux, macOS (Apple silicon, or Intel from Keploy CLI 3.9.23) or Windows.
+
+Docker and Podman test commands aren't supported in this version of the extension. The CLI requires `KEPLOY_PROVEN=1` for `--lock`, and refuses `KEPLOY_PROVEN=1` for container commands, so Record, Replay, the agent setup and Wire CI all refuse them. Set `mock.command` to the command that runs your tests on the host.
 
 ## Troubleshooting
 
 - **"Keploy: _agent_ did not open. The setup task is on your clipboard."** Paste it into your agent's chat.
 - **"Keploy: could not install the skill for _agent_".** The rest of the message gives the CLI's reason. Fix what it names, then run **Keploy: Hand the setup to my agent** again.
-- **A record or replay stops with "runs the test command natively in this release".** `mock.command` is a `docker` command. Set it to the command that runs your tests on the host.
+- **"Docker and Podman test commands aren't supported in this version of the extension"**, or in a terminal, "runs the test command natively in this release". `mock.command` is a `docker` or `podman` command. Set it to the command that runs your tests on the host.
 - **On macOS, your tests run through `mvn` or `gradle`.** Java builds run through Maven or Gradle aren't supported on macOS in this release, because macOS strips Keploy's network hook from those launcher scripts. Use Linux for them.
 
 Next: [Record](/universal-mocker/vscode/#record-your-tests).

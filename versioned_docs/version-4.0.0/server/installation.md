@@ -52,7 +52,7 @@ This page is the whole path: install the CLI on your platform, sign in, record, 
 It runs natively, with no VM and no Docker:
 
 - **Linux** (kernel 5.10 or later): Keploy intercepts calls with eBPF, which needs root. Run `keploy` as your own user; it asks for `sudo` itself when a command needs it.
-- **macOS** 13 (Ventura) or later, on Apple silicon, or on an Intel Mac from Keploy 3.9.23: in user space, with no `sudo`. Natively it understands the HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper calls of Go, Node.js, Python and Java apps. Calls to other services, such as Redis, Kafka or Apache Pulsar, are captured only as raw bytes and usually don't replay, so run an app that depends on them [with Docker](/docs/installation/macos-installation/#option-3-install-keploy-with-docker).
+- **macOS** 13 (Ventura) or later, on Apple silicon, or on an Intel Mac from Keploy 3.9.23 with the install script (Homebrew is Apple silicon only): in user space, with no `sudo`. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, natively it understands the same services as Linux (HTTP/HTTPS including HTTP/2, GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper) for Go, Node.js, Python and Java apps. Calls to any other service are captured only as raw bytes and usually don't replay; for containerized apps, run [with Docker](/docs/installation/macos-installation/#option-3-install-keploy-with-docker).
 - **Windows** (x86-64): the same commands, with `keploy.exe` installed as [the Windows guide](/docs/installation/windows-installation/#option-1-run-keploy-natively) shows.
 
 On Windows on ARM, run Keploy in WSL.
@@ -206,9 +206,9 @@ If the rootful `podman.socket` is enabled (`sudo systemctl enable --now podman.s
 <details>
 <summary>What Keploy supports natively on macOS</summary>
 
-Keploy runs **natively** on Macs with macOS 13 (Ventura) or later, on Apple silicon, or on Intel from Keploy 3.9.23: no Lima VM, no Docker and no `sudo`. Natively it understands the **HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper** calls of Go, Node.js, Python and Java apps; calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay.
+Keploy runs **natively** on Macs with macOS 13 (Ventura) or later, on Apple silicon, or on Intel from Keploy 3.9.23: no Lima VM, no Docker and no `sudo`. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, natively it understands the same services as Linux, **HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper**, for Go, Node.js, Python and Java apps. Calls to any other service are captured only as raw bytes and usually don't replay.
 
-- Your app runs in containers, or depends on one of those other services? Use the **Docker** tab.
+- Your app runs in containers? Use the **Docker** tab.
 - The Docker tab uses the same `keploy` CLI, which runs on your Mac.
 
 </details>
@@ -226,9 +226,9 @@ Keploy runs **natively** on Macs with macOS 13 (Ventura) or later, on Apple sili
 source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
-This installs `keploy` into `~/.keploy/bin` for your user — it never asks for `sudo`. Prefer Homebrew? `brew install keploy/tap/keploy` installs the same CLI. Use the `keploy/tap` name: a plain `brew install keploy` installs an older open-source build from Homebrew's core formulae.
+This installs `keploy` into `~/.keploy/bin` for your user — it never asks for `sudo`. Prefer Homebrew? `brew install keploy/tap/keploy` installs the same CLI (Apple silicon only). Use the `keploy/tap` name: a plain `brew install keploy` installs an older open-source build from Homebrew's core formulae.
 
-**Prerequisites:** `curl`, `/usr/bin/gzip`, and `/usr/bin/shasum` (all built into macOS on Apple Silicon; Homebrew unpacks `.gz` natively, and `keploy update` requires no external tools).
+**Prerequisites:** `curl`, `/usr/bin/gzip`, and `/usr/bin/shasum` (all built into macOS; Homebrew unpacks `.gz` natively on Apple silicon, and `keploy update` requires no external tools).
 
 #### 2. Verify the installation
 
@@ -250,7 +250,7 @@ See [Installing Keploy on macOS](/docs/installation/macos-installation/) for mor
 
 #### Install Keploy with Lima
 
-Lima runs Keploy inside a Linux VM on a Mac with Apple Silicon. Keploy doesn't support Intel Macs. The **Native** tab needs no VM.
+Lima runs Keploy inside a Linux VM on macOS. The **Native** tab needs no VM.
 
 1. **Check if Lima is installed**: If you already have a Lima instance, make it writable (see step 3) and go to Step 5, using its name in place of `debian-12`.
 
@@ -352,9 +352,9 @@ If your shell says `keploy: command not found`, open a new terminal so it picks 
 <details>
 <summary>What Keploy supports natively on Windows</summary>
 
-Keploy runs **natively** on Windows (x86-64): no WSL, no Docker and no Administrator. From Keploy 3.9.19, natively it understands your app's **HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper** calls, on Windows 10 or 11 on an x64 PC; calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay.
+Keploy runs **natively** on Windows (x86-64): no WSL, no Docker and no Administrator. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, natively it understands the same services as Linux and macOS, **HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper**, on Windows 10 or 11 on an x64 PC. Calls to any other service are captured only as raw bytes and usually don't replay.
 
-- Your app runs in containers, or depends on one of those other services? Use the **Docker** tab.
+- Your app runs in containers? Use the **Docker** tab.
 - On Windows on ARM, use the **WSL** tab.
 
 </details>
@@ -950,7 +950,7 @@ export KEPLOY_DISABLE_AUTO_UPDATE=1
 
 - [Mock your tests](/docs/universal-mocker/mock-your-tests/): record and replay the calls your test suite makes.
 - [Installing Keploy on Linux](/docs/installation/linux-installation/).
-- [Installing Keploy on macOS](/docs/installation/macos-installation/): Apple silicon, natively or with Docker.
+- [Installing Keploy on macOS](/docs/installation/macos-installation/): natively (Apple Silicon and Intel) or with Docker.
 - [Installing Keploy on Windows](/docs/installation/windows-installation/): native on x86-64, or WSL/Docker.
 - [Keploy CLI Commands](/docs/running-keploy/cli-commands/): every command and flag.
 - [Keploy configuration file](/docs/running-keploy/configuration-file/): options for `keploy.yml`.

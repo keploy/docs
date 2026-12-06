@@ -39,7 +39,7 @@ The **Keploy VS Code extension** (listed as **Keploy: API Testing, Mocks & Servi
 | Keploy account | A free account. You sign in from the extension.                                                                                                                                                                                                                 |
 | Linux          | x86-64 or arm64, with Linux kernel 5.10 or later **and** glibc 2.34 or later, such as Ubuntu 22.04, Debian 12, or RHEL 9. The CLI doesn't start on older glibc (Ubuntu 20.04, Debian 11, RHEL 8, Amazon Linux 2) or on musl-based distributions such as Alpine. |
 | macOS          | macOS 13 (Ventura) or later, on Apple silicon, or on an Intel Mac from Keploy CLI 3.9.23.                                                                                                                                                                       |
-| Windows        | Windows 10 or 11 on an x64 PC, with extension 3.1.9 or later (current 3.1.14) and Keploy CLI 3.9.26 or later, which the extension installs. Windows on Arm isn't supported yet. See [Run it on Windows](/universal-mocker/vscode/windows/).                     |
+| Windows        | Windows 10 or 11 on an x64 PC, with extension 3.1.9 or later (current 3.3.0) and Keploy CLI 3.9.26 or later, which the extension installs. Windows on Arm isn't supported yet. See [Run it on Windows](/universal-mocker/vscode/windows/).                      |
 | Project        | A Git repository with tests that call a database or an API.                                                                                                                                                                                                     |
 | Disk           | About 360 MB in your home folder for the CLI.                                                                                                                                                                                                                   |
 
@@ -65,7 +65,7 @@ Or install it from the [Visual Studio Marketplace](https://marketplace.visualstu
 code --install-extension keploy.keployio
 ```
 
-**The CLI downloads by itself.** A notification shows the progress, and the checklist ticks **Keploy CLI installed** when it ends. It needs no admin rights. If you cancelled it, run **Keploy: Install or update the CLI**.
+**The CLI downloads by itself.** A notification shows the progress, and the checklist ticks **Keploy CLI installed** when it ends. It needs no admin rights. If you cancelled it, run **Keploy: Install or update the CLI**. A cancelled or dropped download keeps its bytes for 24 hours, so trying again resumes where it stopped.
 
 <Screenshot src="/img/universal-mocker/vscode/31-install.webp" alt="VS Code downloading the Keploy CLI, with its progress notification" />
 
@@ -73,20 +73,31 @@ Where the CLI goes, and how to update or pin it: [The Keploy CLI](/universal-moc
 
 ### Sign in
 
-Every other command asks you to sign in first.
+Every other command asks you to sign in first. On a fresh install, VS Code shows a one-time **Sign in** prompt as soon as the CLI is ready.
 
-1. In the checklist, select **Signed in to Keploy**. Or run **Keploy: Sign in**.
-2. VS Code asks to open `https://app.keploy.io/activate`. Select **Open**.
+1. Select **Sign in** on that prompt. Or select **Sign in to Keploy (free account)** in the checklist, or run **Keploy: Sign in**.
+2. VS Code asks **Do you want Code to open the external website?** Select **Open**. Keploy's sign-in page opens in your browser.
+3. Sign in, then select **Connect**. Your browser hands the sign-in back to VS Code, with no code to copy. Your browser may ask before it opens the editor.
 
-3. A **Keploy sign-in** notification shows a code.
+VS Code shows **Signed in as _your email_**, with a **Not you?** button, and the checklist ticks **Signed in to Keploy**.
+
+<Screenshot src="/img/universal-mocker/vscode/31-signed-in.webp" alt="The Set up checklist with Keploy CLI installed and Signed in to Keploy ticked" />
+
+This flow needs desktop VS Code (WSL, Remote-SSH, Dev Containers and Tunnels included) and Keploy CLI 3.9.26 or later.
+
+- **The browser doesn't return.** Select **Keploy: Sign in** in the status bar to open the browser again or copy the link. After a minute, it also offers **Use a code instead**.
+- **The link expires.** It lasts 15 minutes at most. VS Code then shows **The sign-in link expired.** with **Sign in again**.
+
+**Signing in with a code.** In a web editor, in a local Linux session with no `x-scheme-handler` for the editor, or with a CLI pinned below 3.9.26, VS Code uses a code instead:
+
+1. VS Code asks to open `https://app.keploy.io/activate`. Select **Open**.
+2. A **Keploy sign-in** notification shows a code (`XXXX-XXXX`) and waits.
 
    <Screenshot src="/img/universal-mocker/vscode/31-sign-in.webp" alt="The Keploy sign-in notification in VS Code, showing the code to enter at app.keploy.io/activate" />
 
-4. In your browser, sign in, type the code, and approve. Approve only a sign-in you started yourself.
+3. In your browser, sign in, type the code, and approve. Approve only a sign-in you started yourself.
 
 VS Code says **Keploy: you are signed in.** and the checklist ticks **Signed in to Keploy**.
-
-<Screenshot src="/img/universal-mocker/vscode/31-signed-in.webp" alt="The Set up checklist with Keploy CLI installed and Signed in to Keploy ticked" />
 
 - **One session for everything.** The CLI stores the session, so the extension, your terminal and your agent share it. A `keploy login` in a terminal signs the extension in too.
 - **Self-hosted Keploy.** Run **Keploy: Sign in to a self-hosted Keploy**. It asks for your server's URL (its k8s-proxy) and an API key from its dashboard.
@@ -95,7 +106,7 @@ VS Code says **Keploy: you are signed in.** and the checklist ticks **Signed in 
 
 ### Hand the setup to your agent
 
-Select **Project set up by your agent**. Your agent sets your test command in `keploy.yml`, adds the test-side hook, records, and replays until green.
+Select **Set up project with your agent**. When the setup is done, the row ticks as **Project set up by your agent**. Your agent sets your test command in `keploy.yml`, adds the test-side hook, records, and replays until green.
 
 <Screenshot src="/img/universal-mocker/vscode/31-hand-off.webp" alt="The setup task already written in the coding agent's chat, ready to send" />
 
@@ -136,7 +147,7 @@ The recording itself goes to Keploy Cloud. `keploy.lock`, in your repository, pi
 1. Stop your dependencies.
 2. Run **Keploy: Replay**, or select **Replay green** in the checklist.
 
-The replay runs `keploy mock replay` and answers every call from the recording. `VERDICT  passed` ticks **Replay green**.
+The replay runs `keploy mock replay` and answers every call from the recording. `VERDICT  passed` ticks **Replay green**. A green replay in your agent's terminal ticks it too, so after the setup the tick is often already there. [Replay results](/universal-mocker/vscode/replay/#a-green-replay) has the exact rule.
 
 <Screenshot src="/img/universal-mocker/vscode/31-replay.webp" alt="The replay terminal: 2 of 2 tests passed, and VERDICT passed, with the service switched off" />
 
@@ -146,13 +157,13 @@ A red replay, or a call with no recording? See [Replay results](/universal-mocke
 
 ### Run it from the Testing view
 
-VS Code's **Testing** view has a **Keploy (mocked)** section, with one row for your recording. Run **Test: Run All Tests**, or select the row's run button, and the row turns green or red.
+VS Code's **Testing** view has a **Keploy (mocked)** section, with one row for your recording. Run **Test: Run All Tests**, or select the row's run button, and the row turns green or red. A **Keploy: Replay** from the Command Palette or the sidebar shows its result on the row too.
 
 <Screenshot src="/img/universal-mocker/vscode/31-testing-view.webp" alt="The Testing view with the row Keploy Cloud: 2 tests, ready to replay" />
 
 ### Stage and commit
 
-1. Run **Keploy: Stage keploy.yml, keploy.lock and the test edits**. A list opens, titled **Stage for commit**:
+1. Select **keploy.yml, keploy.lock and the test edits staged** in the checklist, or run **Keploy: Stage keploy.yml, keploy.lock and the test edits**. A list opens, titled **Stage for commit**:
 
    | File                                        | Picked? | Why                                       |
    | ------------------------------------------- | ------- | ----------------------------------------- |
@@ -168,6 +179,8 @@ VS Code's **Testing** view has a **Keploy (mocked)** section, with one row for y
    <Screenshot src="/img/universal-mocker/vscode/31-staged.webp" alt="Source Control with keploy.yml, keploy.lock and the test edits staged" />
 
 3. Review the changes, then commit. The extension **never commits for you**, and never changes `.gitignore`.
+
+The checklist reads Git directly. The step is done once `keploy.yml` and `keploy.lock` are committed or staged, also in a project that was set up before you opened it. It opens again when either file is new, changed, or has unsaved edits in the editor.
 
 What you're committing:
 
@@ -218,10 +231,24 @@ Commit `keploy.yml` and the `keploy/` folder with your code, so your teammates a
 
 </Steps>
 
+## The everyday view
+
+Once setup is done, the sidebar switches from **Set up** to your everyday actions. That happens when the required steps are done, and each optional step (**keploy.yml, keploy.lock and the test edits staged**, **CI replays keploy.lock** and **Teammates invited**) is done or skipped.
+
+| Action                     | What it does                                                                                                                                                                                                                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Replay my tests**        | Shows how many tests are green and when they last ran, and replays them with your dependencies off. Nothing goes out except the download of recordings from Keploy Cloud. If a replay fails, the row shows `Failed` with the green count and the reason, and the sidebar doesn't go back to the setup steps. |
+| **Record again**           | Runs your tests against the real dependencies to refresh `keploy.lock`.                                                                                                                                                                                                                                      |
+| **See tests and failures** | Opens the Testing view at `Keploy (mocked)`. Under **Keploy Cloud**, it lists the failed test names of replays started in VS Code, and the skipped test names from `keploy.lock` (with CLI 3.9.17 or later).                                                                                                 |
+| **Fix with my agent**      | Appears when tests are failing or skipped, or when the last replay failed. It hands those test names, or the last replay's failure summary, to your coding agent.                                                                                                                                            |
+| **Setup complete**         | Stays collapsed below the actions. Expand it any time to see the setup checklist or undo a skipped optional step.                                                                                                                                                                                            |
+
+**Keploy: Refresh status** reads the status again and answers in one line, such as `Checked just now: 47 tests recorded, replay green.`
+
 ## What you see in VS Code
 
-- **The Set up checklist**, in the Keploy sidebar. A step that isn't done runs the command that moves it on.
-- **The Testing view**, "Keploy (mocked)": each recording set, and every test the CLI names as red, not judged, stale or set aside, with the CLI's reason.
+- **The Set up checklist**, in the Keploy sidebar. A step that isn't done runs the command that moves it on. After setup, the sidebar shows [the everyday view](#the-everyday-view).
+- **The Testing view**, "Keploy (mocked)": each recording set, and every test the CLI names as red, not judged, stale or set aside, with the CLI's reason. A recording in Keploy Cloud is one row, with its failed and skipped test names under it.
 - **The status bar**: a count of the tests Keploy kept.
 - **A guided tour**: run **Welcome: Open Walkthrough** from the Command Palette and choose **Get started with Keploy**.
 
