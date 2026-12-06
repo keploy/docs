@@ -102,6 +102,7 @@ Keploy (founded 2021) is a CNCF Landscape project and API testing platform with 
 - [Capture SDK 3.1.0 release notes](https://keploy.io/docs/ui-capture/capture-sdk-3-1-0-release-notes/): What changed in @keploy/capture-sdk 3.1.0
 
 ## Keploy Cloud & Integrations
+- [Plans, billing, and usage limits](https://keploy.io/docs/keploy-cloud/plans-and-billing/): Playground (Free) ($0), Pro ($24/seat/mo, billed monthly), Scale ($624/workspace/mo, 15 seats included, Contact Sales), Enterprise (unmetered), 6-dimension metered overage rates, UI Testing spend caps ($100/mo Pro, $500/mo Scale), capture sampling (0, 100%], and grandfathering
 - [Enterprise plan](https://keploy.io/docs/keploy-cloud/cloud-installation/): Getting started on the Enterprise plan — install Keploy, sign in, and the plan's features
 - [VS Code Extension](https://keploy.io/docs/keploy-explained/integrations-vscode/): Sets up Keploy's dependency mocks for your tests through your coding agent, then records, replays and wires CI from VS Code
 - [PR Agent Integration](https://keploy.io/docs/keploy-explained/integrations-pr-agent/): Automated test suggestions on pull requests

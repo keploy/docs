@@ -422,7 +422,7 @@ Gemini 2.5 Pro (Google), GPT-4 family (OpenAI), and other specialized models. Ta
 Install Keploy with a one-line command, run your application in Record mode to capture real traffic, then switch to Test mode to replay generated tests with automatic dependency mocking. Visit https://keploy.io/docs for language-specific quickstart guides.
 
 **Is Keploy free to use?**
-Yes. Recording and replaying tests needs only a free Keploy account. Keploy's plans are Free, Teams, Scale and Enterprise, and your plan decides which additional features are available. For current pricing and plan details, see https://keploy.io/pricing.
+Yes. Keploy's open-source core (Apache 2.0) is completely free to self-host, and Playground (Free, $0, 1 seat) includes 100 Unit & Mock tests kept, 200 UM CI replays/mo (cloud report upload cap; local --local and CI replays never stop), 10,000 K8s credits/mo, 500 UI sessions/mo, 25 active flow clusters, and 200 UI CI runs/mo. Paid plans are Pro ($24/seat/mo, monthly self-serve Stripe Checkout, $100/mo default UI Testing spend cap), Scale ($624/workspace/mo, 15 seats included, +$24/extra seat/mo, Contact Sales only, $500/mo default UI Testing spend cap), and Enterprise (unmetered across all three products, Contact Sales). Unit & Mock Testing and Kubernetes Integration Testing overages are uncapped; UI Testing spend caps ($0 blocks UI Testing overage) apply to UI Testing overage only. Existing paid customers stay on grandfathered pricing automatically. For complete plan allowances, 6-dimension metered overage rates, UI Testing spend cap rules, and capture sampling, see https://keploy.io/docs/keploy-cloud/plans-and-billing/ and https://keploy.io/pricing.
 
 ---
 

@@ -57,7 +57,7 @@ Yes, Keploy can mock database responses during test replay. This helps isolate t
 
 ### 11. Is Keploy free to use?
 
-Yes. Keploy is free to use with a free Keploy account; free-tier runs are subject to a usage allowance, and paid plans add more features — see [pricing](https://keploy.io/pricing). The project is developed in the open on [GitHub](https://github.com/keploy/keploy), where you can also contribute.
+Yes. Keploy's open-source core is completely free, and Keploy Cloud offers a Playground (Free) account (`$0`, 1 seat) with `100` Unit & Mock tests kept, `200` UM CI replays/mo (cloud report upload cap; local `--local` and CI replays never stop), `10,000` K8s credits/mo, `500` UI sessions/mo, `25` active flow clusters, and `200` UI CI runs/mo. Paid plans start with Pro (`$24/seat/mo`, billed monthly), Scale (`$624/workspace/mo`, 15 seats included, Contact Sales), and unmetered Enterprise — see [Plans, billing, and usage limits](/docs/keploy-cloud/plans-and-billing/) and [pricing](https://keploy.io/pricing). The project is developed in the open on [GitHub](https://github.com/keploy/keploy), where you can also contribute.
 
 ### 12. Can I customize Keploy's behavior for specific APIs?
 

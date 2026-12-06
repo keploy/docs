@@ -12,6 +12,7 @@
     "verify-lastmod": "node scripts/verify-lastmod.js build",
     "verify-ui-capture-sdk-links": "node scripts/verify-ui-capture-sdk-links.js build",
     "verify-developer-plan-badges": "node scripts/verify-developer-plan-badges.js build",
+    "verify-pricing-docs": "node scripts/verify-pricing-docs.js build",
     "verify-moved-urls": "node scripts/verify-moved-urls.js build",
     "swizzle": "docusaurus swizzle",
     "deploy": "docusaurus deploy",

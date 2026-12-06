@@ -406,6 +406,15 @@ With `mock.local: true`, the recordings come with the checkout and there is no
 `keploy.lock`. Drop `KEPLOY_API_KEY`, the key check and the comment step, and
 run `keploy mock replay --local` instead.
 
+## Plan allowances in CI
+
+- **Playground (Free):** `100` tests kept in Cloud and `200` CI replays/mo. The `200` CI replays/mo figure is a cloud report upload cap — local `--local` runs and CI test replays never stop.
+- **Pro (`$24/seat/mo`, billed monthly):** `1,000` tests kept and `2,000` CI replays/mo per seat (workspace-pooled), with `$1.50 / 100 extra tests/mo` and `$0.01 / extra CI replay` metered overage (uncapped — monthly spend caps apply to UI Testing overage only).
+- **Scale (`$624/workspace/mo`, 15 seats included, Contact Sales):** `25,000` tests kept and `50,000` CI replays/mo base (`+1,000` tests / `+2,000` replays per extra seat at `+$24/extra seat/mo`), with the same uncapped metered overage rates.
+- **Enterprise:** Unmetered across all three products.
+
+See [Plans, billing, and usage limits](/docs/keploy-cloud/plans-and-billing/) for full workspace limits, overage rates, UI Testing spend-cap controls, and grandfathering details.
+
 ## Other CI systems
 
 For GitLab CI, Jenkins and any other CI, and for a project the VS Code

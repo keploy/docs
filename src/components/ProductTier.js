@@ -19,6 +19,7 @@ const freeChip = {
 const chipStyles = {
   // Plan chips
   free: freeChip,
+  pro: {label: "Pro", color: "#0891b2", bg: "rgba(6, 182, 212, 0.1)"},
   teams: {label: "Teams", color: "#0891b2", bg: "rgba(6, 182, 212, 0.1)"},
   scale: {label: "Scale", color: "#4f46e5", bg: "rgba(99, 102, 241, 0.1)"},
   enterprise: {

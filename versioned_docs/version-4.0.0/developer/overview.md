@@ -25,7 +25,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 Keploy turns real traffic to your Kubernetes deployments into tests. It records each request your app receives as a test case, and each call your app makes to a database or another service as a mock. It then replays those test cases against your app, with the mocks standing in for its dependencies, to catch regressions.
 
-Every Keploy plan includes Kubernetes recording and replay; the Free plan includes 10,000 tests run plus mocks used a month.
+Every Keploy plan includes Kubernetes recording and replay; the Free plan includes 10,000 tests run plus mocks used a month (Pro includes 25,000 K8s credits/seat/mo, Scale includes 625,000 base credits/mo for 15 seats plus 25,000 per extra seat, and Enterprise is unmetered; metered overage on Pro and Scale is `$10 / 10,000 extra credits`, uncapped — see [Plans, billing, and usage limits](/docs/keploy-cloud/plans-and-billing/)).
 
 This guide covers the developer workflow, from connecting a cluster to keeping your tests up to date.
 

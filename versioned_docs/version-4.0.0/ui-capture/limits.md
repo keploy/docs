@@ -68,8 +68,24 @@ These are the limits of Keploy's API server, which Keploy Cloud and a self-hoste
 | The REST API, `/client/v1`            | 100 requests a minute per API key, counted by each Keploy server                                                                                                                       | `429`. `X-RateLimit-Limit` shows the limit in force.                                                                  |
 | The MCP endpoint, `/client/v1/mcp`    | A request with a Keploy API key (`kep_…`) is not limited there, but each REST call its tools make counts against the key's 100 a minute. Any other request: 60 a minute per IP address | `429`.                                                                                                                |
 
+## Plan allowances, overage, and spend protection {#plan-allowances}
+
+Monthly UI Testing allowances depend on your Keploy workspace plan (see [Plans, billing, and usage limits](../keploy-cloud/plans-and-billing.md) for all three products):
+
+| Plan                  | Recorded sessions / mo | Active flow clusters | CI browser flow runs / mo | Default monthly UI Testing spend cap |
+| --------------------- | ---------------------- | -------------------- | ------------------------- | ------------------------------------ |
+| **Playground (Free)** | `500`                  | `25`                 | `200`                     | Hard-capped (`$0` overage)           |
+| **Pro (`$24/seat/mo`)** | `5,000` / seat (workspace-pooled) | `250` / seat | `2,000` / seat | `$100/mo` |
+| **Scale (`$624/workspace/mo`, 15 seats)** | `125,000` base (`+5,000` / extra seat) | `6,250` base (`+250` / extra seat) | `50,000` base (`+2,000` / extra seat) | `$500/mo` |
+| **Enterprise**        | Unmetered              | Unmetered            | Unmetered                 | Unmetered                            |
+
+- **Pro Trial** matches 1 Pro seat (`5,000` sessions, `250` active flow clusters, `2,000` UI CI runs), pauses cleanly at its limit, and is never billed.
+- **Metered overage rates (Pro & Scale):** `$0.25 / 100 extra sessions`, `$0.05 / extra active flow cluster/mo`, and `$0.01 / extra CI run`.
+- **UI Testing spend cap & capture sampling:** Setting the monthly UI Testing spend cap to `$0` in Workspace Billing settings blocks UI Testing overage (`$0.00` UI Testing overage allowed); explicitly disabling the spend cap (with confirmation) allows unlimited UI Testing overage. Unit & Mock Testing and Kubernetes Integration Testing overages are metered without a spend cap. Workspace admins can also set a server-side capture sampling rate in `(0, 100%]` to sample staging or QA traffic.
+
 ## Related
 
+- [Plans, billing, and usage limits](../keploy-cloud/plans-and-billing.md)
 - [Sessions and sampling](./sessions-and-sampling.md)
 - [Network calls and bodies](./network-and-bodies.md)
 - [Ingest keys and environments](./ingest-keys.md)

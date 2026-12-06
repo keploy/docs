@@ -75,6 +75,8 @@ Call it once the page has stopped recording, for example after `KeployCapture.st
 
 A `privacy.secretRoutes` or `privacy.keepRoutes` entry that is not a valid route is refused before the roll, so it fails on every page load, whatever `sampleRate` says.
 
+In addition to client-side `sampleRate`, workspace admins can configure a server-side **capture sampling rate** in `(0, 100%]` under **Settings -> Billing** to sample staging or QA traffic without redeploying the SDK. See [Plans, billing, and usage limits](../keploy-cloud/plans-and-billing.md#capture-sampling-rate).
+
 ## Your own session ids {#your-own-session-ids}
 
 `sessionIdGenerator` supplies your own session id instead of the SDK's UUID, so you can find a recording from your own systems. The id must be 1 to 200 characters of letters, digits, `.`, `-` and `_`, with no empty dot-separated part, such as `tenant-7.user_42.run-3`. Encode anything else first.
