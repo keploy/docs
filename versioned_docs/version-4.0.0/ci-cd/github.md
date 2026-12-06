@@ -59,6 +59,10 @@ GitHub scripts are the easiest way to integrate Keploy with GitHub. We will be u
 
 `keploy test` needs a Keploy account (a free one is enough). In CI, Keploy signs in with the API key in the `KEPLOY_API_KEY` environment variable, so add your key as a repository secret named `KEPLOY_API_KEY` (**Settings → Secrets and variables → Actions**) — the `env:` block above passes it to the step.
 
+### Gate merges on test results
+
+`keploy test` exits non-zero when a test run fails. Keep the command as the failing command in the GitHub Actions step and do not append `|| true`; the failed check can then be required before merging. If you need to upload a report first, save the exit status with `status=$?`, perform the upload, and finish with `exit "$status"`.
+
 ### Example with Scripts
 
 While using [express-mongoose](https://github.com/keploy/samples-typescript/tree/main/express-mongoose) sample-application with keploy test in GitHub CI, the workflow would like:-
