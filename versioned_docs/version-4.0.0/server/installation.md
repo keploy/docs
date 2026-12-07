@@ -2,7 +2,7 @@
 id: install
 title: Record and Replay Your App
 sidebar_label: Local
-description: "Record your app's API calls as tests and mocks, then replay them with every dependency mocked — natively on Linux, on macOS with Apple silicon, and on Windows (x86-64)."
+description: "Record your app's API calls as tests and mocks, then replay them with every dependency mocked — natively on Linux, macOS, and Windows (x86-64)."
 tags:
   - hello-world
   - linux
@@ -34,7 +34,7 @@ description="Install the Keploy CLI, record your app's API calls as tests and mo
 totalTime="PT5M"
 estimatedCost={{currency: "USD", value: "0"}}
 tools={["A terminal", "curl"]}
-supplies={["Linux (kernel >= 5.10, with sudo), macOS on Apple Silicon, or Windows on x86-64"]}
+supplies={["Linux (kernel >= 5.10, with sudo), macOS (Apple Silicon, or Intel from CLI 3.9.23), or Windows on x86-64"]}
 visible={false}
 steps={[
 {
@@ -65,10 +65,10 @@ Keploy records the API calls your app serves as test cases, and the calls your a
 It runs natively, with no VM and no Docker:
 
 - **Linux** (kernel 5.10 or later): Keploy intercepts calls with eBPF, which needs root. Run `keploy` as your own user; it asks for `sudo` itself when a command needs it.
-- **macOS with Apple silicon**: in user space, with no `sudo`. Natively it understands the HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper calls of Go, Node.js, Python and Java apps. Calls to other services, such as Redis, Kafka or Apache Pulsar, are captured only as raw bytes and usually don't replay, so run an app that depends on them [with Docker](/docs/installation/macos-installation/#option-3-install-keploy-with-docker).
+- **macOS** (Apple Silicon, and Intel Macs from Keploy 3.9.23 via the install script; Homebrew is Apple Silicon only): in user space, with no `sudo`. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, natively it understands the same services as Linux (HTTP/HTTPS including HTTP/2, GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper) for Go, Node.js, Python and Java apps. Calls to any other service are captured only as raw bytes and usually don't replay; for containerized apps, run [with Docker](/docs/installation/macos-installation/#option-3-install-keploy-with-docker).
 - **Windows** (x86-64): the same commands, with `keploy.exe` installed as [the Windows guide](/docs/installation/windows-installation/#option-1-run-keploy-natively) shows.
 
-**Keploy doesn't support Intel Macs.** On Windows on ARM, run Keploy in WSL.
+On Windows on ARM, run Keploy in WSL.
 
 :::tip Want to mock your test suite instead?
 
@@ -166,7 +166,7 @@ To replay the tests on every pull request, see [GitHub Actions](/docs/ci-cd/gith
 
 - [Mock your tests](/docs/universal-mocker/mock-your-tests/): record and replay the calls your test suite makes.
 - [Installing Keploy on Linux](/docs/installation/linux-installation/).
-- [Installing Keploy on macOS](/docs/installation/macos-installation/): Apple silicon, natively or with Docker.
+- [Installing Keploy on macOS](/docs/installation/macos-installation/): natively (Apple Silicon and Intel) or with Docker.
 - [Installing Keploy on Windows](/docs/installation/windows-installation/): native on x86-64, or WSL/Docker.
 - [Installing Keploy](/docs/server/installation/): every platform, with Docker and Podman.
 - [Keploy CLI Commands](/docs/running-keploy/cli-commands/): every command and flag.

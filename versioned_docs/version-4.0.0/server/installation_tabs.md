@@ -28,7 +28,7 @@ This guide walks you through installing the Keploy CLI, which enables you to rec
 
 ## 1. Install Keploy CLI
 
-Keploy captures your app's API calls and turns them into test cases and mocks/stubs. It runs natively on Linux, macOS (Apple Silicon) and Windows (x86-64).
+Keploy captures your app's API calls and turns them into test cases and mocks/stubs. It runs natively on Linux, macOS and Windows (x86-64).
 Choose your OS to get started 🚀
 
 <Tabs groupId="install-os">
@@ -279,10 +279,10 @@ If the rootful `podman.socket` is enabled (`sudo systemctl enable --now podman.s
 <br />
 
 :::info
-Keploy runs **natively** on Apple Silicon Macs: no Lima VM, no Docker and no `sudo`. Natively it understands the **HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper** calls of Go, Node.js, Python and Java apps; calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay.
+Keploy runs **natively** on macOS (Apple Silicon, and Intel Macs from Keploy 3.9.23): no Lima VM, no Docker and no `sudo`. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, natively it understands the same services as Linux — **HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper** — for Go, Node.js, Python and Java apps; calls to any other service are captured only as raw bytes and usually don't replay.
 
-- Your app runs in containers, or depends on one of those other services? Use the **Docker** tab.
-- The `keploy` CLI for macOS is Apple Silicon (arm64) only, and the Docker tab uses it too. Keploy doesn't support Intel Macs.
+- Your app runs in containers? Use the **Docker** tab.
+- On Intel Macs, use the install script (`keploy.io/install.sh`, CLI 3.9.23 or later); the Homebrew formula is Apple Silicon (arm64) only.
 
 :::
 
@@ -299,9 +299,9 @@ Keploy runs **natively** on Apple Silicon Macs: no Lima VM, no Docker and no `su
 source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
-This installs `keploy` into `~/.keploy/bin` for your user — it never asks for `sudo`. Prefer Homebrew? `brew install keploy/tap/keploy` installs the same CLI.
+This installs `keploy` into `~/.keploy/bin` for your user — it never asks for `sudo`. Prefer Homebrew? `brew install keploy/tap/keploy` installs the same CLI (Apple Silicon only).
 
-**Prerequisites:** `curl`, `/usr/bin/gzip`, and `/usr/bin/shasum` (all built into macOS on Apple Silicon; Homebrew unpacks `.gz` natively, and `keploy update` requires no external tools).
+**Prerequisites:** `curl`, `/usr/bin/gzip`, and `/usr/bin/shasum` (all built into macOS; Homebrew unpacks `.gz` natively on Apple Silicon, and `keploy update` requires no external tools).
 
 ### 2. Verify the installation
 
@@ -323,7 +323,7 @@ See [Installing Keploy on macOS](/docs/installation/macos-installation/) for mor
 
 ## Install Keploy with Lima
 
-Lima runs Keploy inside a Linux VM on a Mac with Apple Silicon. Keploy doesn't support Intel Macs. The **Native** tab needs no VM.
+Lima runs Keploy inside a Linux VM on macOS. The **Native** tab needs no VM.
 
 1. **Check if Lima is installed**: If you already have a Lima instance, make it writable (see step 3) and go to Step 5, using its name in place of `debian-12`.
 
@@ -447,8 +447,8 @@ Use "keploy [command] --help" for more information about a command.
 
 ## Install Keploy with Docker on macOS
 
-:::note Apple Silicon only
-Your application and Keploy's agent run in containers here, but the `keploy` CLI installed in step 2 — which starts them both — runs on your Mac, and is Apple Silicon (arm64) only. Keploy doesn't support Intel Macs.
+:::note macOS CLI support
+Your application and Keploy's agent run in containers here, driven by the `keploy` CLI installed in step 2 on your Mac (Apple Silicon, and Intel Macs from Keploy 3.9.23 via the install script; Homebrew is Apple Silicon only).
 :::
 
 1. **Make sure Docker is installed**: You’ll need Docker Desktop running on macOS.
@@ -555,9 +555,9 @@ Use "keploy [command] --help" for more information about a command.
 <br />
 
 :::info
-Keploy runs **natively** on Windows (x86-64): no WSL, no Docker and no Administrator. From Keploy 3.9.19, natively it understands your app's **HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper** calls, on Windows 10 or 11 on an x64 PC; calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay.
+Keploy runs **natively** on Windows (x86-64): no WSL, no Docker and no Administrator. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, natively it understands the same services as Linux and macOS — **HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper** — on Windows 10 or 11 on an x64 PC; calls to any other service are captured only as raw bytes and usually don't replay.
 
-- Your app runs in containers, or depends on one of those other services? Use the **Docker** tab.
+- Your app runs in containers? Use the **Docker** tab.
 - On Windows on ARM, use the **WSL** tab.
 
 :::

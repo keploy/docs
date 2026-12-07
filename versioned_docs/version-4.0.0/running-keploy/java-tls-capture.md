@@ -21,7 +21,7 @@ keywords:
 
 import ProductTier from '@site/src/components/ProductTier';
 
-<ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
 When Keploy records traffic in Kubernetes with eBPF, native TLS libraries
 (OpenSSL, BoringSSL, Go `crypto/tls`) are captured directly at the library
