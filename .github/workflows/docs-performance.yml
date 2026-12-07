@@ -55,10 +55,9 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
         with:
-          # A PR checks out its merge commit; HEAD^1 is then the main it
-          # merges into, which the image check diffs against. The build's
-          # last-update dates do not change any byte budgets.json checks.
-          fetch-depth: 2
+          # Full history so contentLastUpdate.js builds on CI (it rejects
+          # shallow clones) and HEAD^1 is available for PR image diffs.
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
