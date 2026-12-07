@@ -58,4 +58,18 @@ module.exports = [
     from: "/quickstart/k8s-proxy-llm-workflow/",
     to: "/traffic-replay/coding-agents/",
   },
+  // Tag pages with no page left under their tag. Each goes to the page that
+  // replaced the pages it listed.
+  {
+    from: "/tags/developer-workflow/",
+    to: "/traffic-replay/review-test-changes/",
+  },
+  {
+    from: ["/tags/record-and-replay/", "/tags/vs-code-extension/"],
+    to: "/universal-mocker/vscode/",
+  },
+  {
+    from: ["/tags/devs/", "/tags/software-quality/"],
+    to: "/quickstart/code-coverage/",
+  },
 ];
