@@ -32,6 +32,7 @@ yarn-error.log*
 .netlify
 
 package-lock.json
+!.github/perf/package-lock.json
 
 # User-specific stuff
 .idea/**/workspace.xml

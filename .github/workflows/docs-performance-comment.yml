@@ -1,0 +1,79 @@
+name: Docs Performance Comment
+
+# Posts docs-performance.yml's report on its PR, as one comment it updates on
+# each run. A separate workflow because a PR from a fork runs
+# docs-performance.yml with a read-only token: this one runs from main's copy
+# of this file, never checks out or runs the PR's code, and only reads the
+# report the PR's run left as an artifact.
+#
+# That report is text the PR's own run wrote, so it is posted as the comment
+# body and nothing else: it is never run, never put in a shell, and the PR
+# number it names is used only after its head commit is checked to be the
+# one that run measured.
+
+on:
+  workflow_run:
+    workflows: ["Docs Performance"]
+    types: [completed]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  comment:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion != 'cancelled' &&
+      github.event.workflow_run.conclusion != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Get the report
+        id: get
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: perf-report
+          path: ${{ runner.temp }}/perf-report
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Post or update the comment
+        if: steps.get.outcome == 'success'
+        uses: actions/github-script@v7
+        env:
+          REPORT_DIR: ${{ runner.temp }}/perf-report
+        with:
+          script: |
+            const fs = require("fs");
+            const path = require("path");
+            const dir = process.env.REPORT_DIR;
+            const run = context.payload.workflow_run;
+            const pr = Number(fs.readFileSync(path.join(dir, "pr-number"), "utf8").trim());
+            if (!Number.isSafeInteger(pr) || pr <= 0) {
+              core.setFailed("perf-report names no PR number");
+              return;
+            }
+            const {owner, repo} = context.repo;
+            const {data: pull} = await github.rest.pulls.get({owner, repo, pull_number: pr});
+            if (pull.head.sha !== run.head_sha) {
+              core.notice(`PR #${pr} is at ${pull.head.sha}, not ${run.head_sha}: a newer run will comment.`);
+              return;
+            }
+            const MARKER = "<!-- docs-performance -->";
+            let body = fs.readFileSync(path.join(dir, "comment.md"), "utf8");
+            if (!body.startsWith(MARKER)) body = `${MARKER}\n${body}`;
+            body = body.slice(0, 64000);
+            body += `\n<sub>[Run ${run.run_number}](${run.html_url}) on ${run.head_sha.slice(0, 7)}</sub>\n`;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number: pr, per_page: 100,
+            });
+            const mine = comments.find(
+              (c) => c.user && c.user.login === "github-actions[bot]" && c.body && c.body.startsWith(MARKER)
+            );
+            if (mine) {
+              await github.rest.issues.updateComment({owner, repo, comment_id: mine.id, body});
+            } else {
+              await github.rest.issues.createComment({owner, repo, issue_number: pr, body});
+            }

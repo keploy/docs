@@ -1,0 +1,273 @@
+{
+  "$comment": [
+    "Performance budgets of the docs, checked on every PR and every push to main by .github/workflows/docs-performance.yml (lighthouserc.js turns the lighthouse part into lhci assertions; scripts/check-asset-budgets.js checks the rest and writes the PR comment).",
+    "Three kinds of limit. 'max' (and lighthouse.everyPage) is a ceiling: crossing it fails. 'targets' is where the docs should get to: missing one only warns, in the comment. 'ratchet' compares with main's last run: growing past it fails, so nothing gets slower while the targets are still ahead.",
+    "What fails at once: bytes and request counts (the same on every run of a build), CLS (median of the runs), FCP (best of the runs: 2 of 87 runs measured on 2026-12-07 landed at 2.4 s instead of 1.05 s, never two on one page), hydration errors, the bundle and the images. Score, LCP and TBT only warn (lighthouse.gate): on one build, 13 of 87 runs modelled LCP at 2.4-7.0 s instead of 1.05 s, and TBT medians of 3 differed by up to 47% between two collections. Once main has run here about 10 times, 'node scripts/check-asset-budgets.js calibrate' on their perf-baseline lighthouse.json files shows how far they move on GitHub's runners; set a metric's gate to error only with a ceiling outside that.",
+    "When a fix lands, lower the page's max to its new value plus the same headroom, so the gain is kept. Set from #1009 on 2026-12-07 (Lighthouse 13.6.0, Chrome 158, three collections of 3 runs): bytes = largest median + 5% (images +10%), requests = largest median + 10 (prefetches vary by up to 7), score = lowest median - 0.10, TBT = largest median x2 or +300 ms."
+  ],
+  "baseUrl": "/docs/",
+  "lighthouse": {
+    "runs": 3,
+    "gate": {
+      "score": "warn",
+      "tbtMs": "warn",
+      "lcpMs": "warn",
+      "fcpMs": "error",
+      "cls": "error"
+    },
+    "aggregation": {
+      "fcpMs": "optimistic"
+    },
+    "blockedLabel": "GA4 gtag, LinkedIn Insight, Keploy telemetry",
+    "blockedCostKB": 206,
+    "blockedUrlPatterns": [
+      "*googletagmanager.com/*",
+      "*google-analytics.com/*",
+      "*snap.licdn.com/*",
+      "*px.ads.linkedin.com/*",
+      "*linkedin.com/px/*",
+      "*telemetry.keploy.io/*"
+    ],
+    "everyPage": {
+      "lcpMs": 2500,
+      "fcpMs": 1800,
+      "cls": 0.1
+    },
+    "targets": {
+      "score": 0.9,
+      "tbtMs": 200,
+      "scriptKB": 250,
+      "stylesheetKB": 30,
+      "fontKB": 40,
+      "imageKB": 300,
+      "totalKB": 600,
+      "requests": 40
+    },
+    "ratchet": {
+      "bytes": {
+        "script": {
+          "pct": 5,
+          "minKB": 8
+        },
+        "stylesheet": {
+          "pct": 5,
+          "minKB": 2
+        },
+        "font": {
+          "pct": 0,
+          "minKB": 4
+        },
+        "image": {
+          "pct": 10,
+          "minKB": 50
+        },
+        "total": {
+          "pct": 10,
+          "minKB": 50
+        }
+      },
+      "score": {
+        "points": 10,
+        "severity": "warn"
+      },
+      "lcpMs": {
+        "pct": 25,
+        "min": 400,
+        "severity": "warn"
+      },
+      "tbtMs": {
+        "pct": 100,
+        "min": 300,
+        "severity": "warn"
+      },
+      "domElements": {
+        "pct": 15,
+        "min": 200,
+        "severity": "warn"
+      }
+    }
+  },
+  "pages": [
+    {
+      "key": "home",
+      "path": "/docs/",
+      "kind": "docs home (DocsHome)",
+      "docPage": false,
+      "max": {
+        "score": 0.8,
+        "tbtMs": 750,
+        "scriptKB": 335,
+        "stylesheetKB": 49,
+        "fontKB": 40,
+        "imageKB": 20,
+        "totalKB": 520,
+        "requests": 38,
+        "thirdPartyRequests": 3
+      }
+    },
+    {
+      "key": "tr-quickstart",
+      "path": "/docs/traffic-replay/quickstart/kubernetes/",
+      "kind": "Traffic Replay quickstart",
+      "max": {
+        "score": 0.8,
+        "tbtMs": 800,
+        "scriptKB": 335,
+        "stylesheetKB": 49,
+        "fontKB": 40,
+        "imageKB": 20,
+        "totalKB": 580,
+        "requests": 56,
+        "thirdPartyRequests": 3
+      }
+    },
+    {
+      "key": "um-quickstart",
+      "path": "/docs/universal-mocker/vscode/",
+      "kind": "Universal Mocker quickstart; screenshots (14 Screenshot WebPs)",
+      "max": {
+        "score": 0.75,
+        "tbtMs": 700,
+        "scriptKB": 335,
+        "stylesheetKB": 49,
+        "fontKB": 40,
+        "imageKB": 60,
+        "totalKB": 700,
+        "requests": 60,
+        "thirdPartyRequests": 3
+      }
+    },
+    {
+      "key": "ui-quickstart",
+      "path": "/docs/ui-capture/quickstart-dashboard/",
+      "kind": "UI Testing quickstart; eager <img> screenshots",
+      "max": {
+        "score": 0.8,
+        "tbtMs": 550,
+        "scriptKB": 335,
+        "stylesheetKB": 49,
+        "fontKB": 40,
+        "imageKB": 580,
+        "totalKB": 1180,
+        "requests": 72,
+        "thirdPartyRequests": 3
+      }
+    },
+    {
+      "key": "code-go",
+      "path": "/docs/universal-mocker/quickstarts/go/",
+      "kind": "code-heavy quickstart (Prism tokens hydrate as React elements)",
+      "max": {
+        "score": 0.7,
+        "tbtMs": 1550,
+        "scriptKB": 335,
+        "stylesheetKB": 49,
+        "fontKB": 40,
+        "imageKB": 20,
+        "totalKB": 670,
+        "requests": 66,
+        "thirdPartyRequests": 3
+      }
+    },
+    {
+      "key": "ref-long",
+      "path": "/docs/traffic-replay/cli-keploy-cloud/",
+      "kind": "longest reference page (141 KB of Markdown)",
+      "max": {
+        "score": 0.75,
+        "tbtMs": 950,
+        "scriptKB": 340,
+        "stylesheetKB": 49,
+        "fontKB": 40,
+        "imageKB": 20,
+        "totalKB": 610,
+        "requests": 56,
+        "thirdPartyRequests": 3
+      }
+    },
+    {
+      "key": "diagrams",
+      "path": "/docs/concepts/what-are-keploy-features/",
+      "kind": "diagrams (5 KeployDiagrams)",
+      "max": {
+        "score": 0.8,
+        "tbtMs": 800,
+        "scriptKB": 340,
+        "stylesheetKB": 49,
+        "fontKB": 40,
+        "imageKB": 20,
+        "totalKB": 660,
+        "requests": 66,
+        "thirdPartyRequests": 3
+      }
+    },
+    {
+      "key": "images-s3",
+      "path": "/docs/quickstart/samples-microservices/",
+      "kind": "worst images: 38 PNGs hot-linked from S3, 13 MB; Roboto webfont",
+      "max": {
+        "score": 0.65,
+        "tbtMs": 1300,
+        "scriptKB": 345,
+        "stylesheetKB": 49,
+        "fontKB": 110,
+        "imageKB": 14350,
+        "totalKB": 14420,
+        "requests": 91,
+        "thirdPartyRequests": 41
+      }
+    }
+  ],
+  "bundle": {
+    "max": {
+      "siteWideJsGzKB": 250,
+      "docPageJsKB": 325,
+      "largestChunkGzKB": 222,
+      "totalJsGzKB": 3150,
+      "cssGzKB": 49
+    },
+    "targets": {
+      "siteWideJsGzKB": 180,
+      "docPageJsKB": 240,
+      "largestChunkGzKB": 160,
+      "cssGzKB": 30
+    },
+    "ratchet": {
+      "siteWideJsGz": {
+        "pct": 2,
+        "minKB": 3
+      },
+      "docPageJs": {
+        "pct": 2,
+        "minKB": 4
+      },
+      "largestChunkGz": {
+        "pct": 3,
+        "minKB": 5
+      },
+      "totalJsGz": {
+        "pct": 5,
+        "minKB": 50
+      },
+      "cssGz": {
+        "pct": 3,
+        "minKB": 2
+      }
+    }
+  },
+  "images": {
+    "$comment": "New image files: at most newFileMaxKB and newFileMaxWidth x newFileMaxHeight (2x a ~1000 px content column), no new GIFs. Built pages: no raster <img> without width and height, and none hot-linked from another host, that main does not already have (hotlinkAllowedHosts excepted).",
+    "newFileMaxKB": 200,
+    "newFileMaxWidth": 2000,
+    "newFileMaxHeight": 2000,
+    "hotlinkAllowedHosts": ["img.shields.io"],
+    "severity": "error"
+  },
+  "hydration": {
+    "$comment": "Pages whose React hydration error is known: it warns there instead of failing. Both are ProductTier pages: its inline <style> holds quotes, which React escapes in the server HTML, so hydration fails on all 115 pages that use it (one-line fix measured on 2026-12-07: render the CSS from custom.css or with dangerouslySetInnerHTML). Remove each page once it hydrates cleanly; the comment says when.",
+    "allowOn": [
+      "/docs/ui-capture/quickstart-dashboard/",
+      "/docs/quickstart/samples-microservices/"
+    ]
+  }
+}
