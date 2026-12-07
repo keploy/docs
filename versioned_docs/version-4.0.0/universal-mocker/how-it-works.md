@@ -2,7 +2,7 @@
 id: how-it-works
 title: How Universal Mocker works
 sidebar_label: How it works
-description: "Where each part of Universal Mocker runs, the local path (the default) and the shared path through Keploy Cloud (opt-in), and the loop end to end: record the calls your tests make, replay them with the dependencies off, and replay in CI."
+description: "Where each part of Universal Mocker runs, the local, cloud and proven paths, and the loop end to end: record the calls your tests make, replay them with the dependencies off, and replay in CI."
 keywords:
   - how keploy works
   - universal mocker architecture
@@ -24,19 +24,19 @@ Universal Mocker sits between your code and the databases and services it calls.
 
 Where the recording is kept depends on the path you choose.
 
-## Two paths: local and shared
+## Three ways to store and check recordings
 
-|                             | Local (the default)                                | Shared (opt-in)                                                            |
-| --------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------- |
-| Turn it on                  | Nothing to set                                     | Set `KEPLOY_PROVEN=1` when you record and replay                           |
-| Keploy account              | Not needed                                         | Needed: you sign in                                                        |
-| Where the recording is kept | In your repository, under `keploy/`. You commit it | In Keploy Cloud. Your repository keeps only `keploy.yml` and `keploy.lock` |
-| Checks each test on its own | No                                                 | Yes: each test is replayed offline before it's kept                        |
-| CI gets the recording from  | Your repository                                    | Keploy Cloud, as `keploy.lock` pins it                                     |
+|                             | Local                                                                  | Cloud (default once signed in)                         | Proven (shared + verified)                                                 |
+| --------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------- |
+| Turn it on                  | Pass `--local` (or set `mock.local: true` in `keploy.yml`)             | Default when signed in (`keploy login`, `mock.appId`)  | Set `KEPLOY_PROVEN=1` with `--lock keploy.lock`                            |
+| Keploy account              | Not needed                                                             | Needed: you sign in                                    | Needed: you sign in                                                        |
+| Where the recording is kept | In your repository, under `keploy/<set>`. You commit it                | In Keploy Cloud                                        | In Keploy Cloud. Your repository keeps only `keploy.yml` and `keploy.lock` |
+| Checks each test on its own | No                                                                     | No                                                     | Yes: each test is replayed offline before it's kept                        |
+| CI gets the recording from  | Your repository                                                        | Keploy Cloud                                           | Keploy Cloud, as `keploy.lock` pins it                                     |
 
-The quickstarts use the local path, so they run with no account. The diagram above shows the shared path, with Keploy Cloud in it.
+The `keploy mock` CLI quickstarts use `--local` and need no account. The VS Code extension and `keploy record` ask you to sign in with a free account. The diagram above shows the shared path, with Keploy Cloud in it.
 
-**`KEPLOY_PROVEN=1`** is an environment variable that switches `keploy mock` to the shared path. "Proven" means Keploy has proved each test: it replayed the test with the dependencies off before it kept the recording.
+**`KEPLOY_PROVEN=1`** with `--lock keploy.lock` checks each test before it is kept: Keploy replays the test with the dependencies off before publishing the recording to Keploy Cloud.
 
 **A Keploy branch** is a copy of your app's recordings in Keploy Cloud, named after your git branch, the way a git branch is a copy of your code. On the shared path, what you record on a git branch goes to the Keploy branch of the same name, and reaches main's recordings when the pull request merges.
 
@@ -51,11 +51,11 @@ The quickstarts use the local path, so they run with no account. The diagram abo
 
 ### Record
 
-Run `keploy mock record -c "<your test command>"`. Your tests run against the real dependencies. Keploy sits between the two and saves each outgoing call and its answer.
+Run `keploy mock record --local -c "<your test command>"` (or omit `--local` once signed in to record to Keploy Cloud). Your tests run against the real dependencies. Keploy sits between the two and saves each outgoing call and its answer.
 
 ### Replay
 
-Run `keploy mock replay -c "<your test command>"`. The dependencies can be off. Keploy answers each call with its recorded answer. A call Keploy can't match to any recording gets an error instead of a real answer (`--on-miss fail`, the default), and the replay names it. By default, the run fails when a test fails on that error, and `--strict` fails it on any such call. See [Times, dates and ids that change](./guides/changing-values.md#a-replay-of-the-whole-run) and [Network isolation in replay](./guides/network-isolation.md).
+Run `keploy mock replay --local -c "<your test command>"` (or omit `--local` to replay from Keploy Cloud). The dependencies can be off. Keploy answers each call with its recorded answer. A call Keploy can't match to any recording gets an error instead of a real answer (`--on-miss fail`, the default), and the replay names it. By default, the run fails when a test fails on that error, and `--strict` fails it on any such call. See [Times, dates and ids that change](./guides/changing-values.md#a-replay-of-the-whole-run) and [Network isolation in replay](./guides/network-isolation.md).
 
 ### The shared path: check every test, then share
 

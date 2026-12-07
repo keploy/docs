@@ -38,7 +38,8 @@ When `keploy test` replays your tests, Keploy can measure which lines of your ap
 | Language   | What you need                                                  | Current version                       | Guide                                                   |
 | ---------- | -------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------- |
 | Go         | No package. Build with `go build -cover`                       | Go 1.20 or later                      | [Go](/docs/server/sdk-installation/go/)                 |
-| Java       | `io.keploy:keploy-sdk` Java agent, with the JaCoCo agent       | `2.3.2` (JaCoCo tested with `0.8.12`) | [Java](/docs/server/sdk-installation/java/)             |
+| Java (line coverage) | JaCoCo agent `0.8.13`, added by Keploy (or `--jacoco-agent-path`)                        | `0.8.13`               | [Java](/docs/server/sdk-installation/java/)             |
+| Java (dynamic dedup) | `io.keploy:keploy-sdk`, which bundles JaCoCo; attach only `keploy-sdk.jar`               | `2.4.0` (min `2.3.0`)  | [Java](/docs/server/sdk-installation/java/)             |
 | JavaScript | [`nyc`](https://www.npmjs.com/package/nyc)                     | `18.0.0`                              | [JavaScript](/docs/server/sdk-installation/javascript/) |
 | Python     | [`coverage`](https://pypi.org/project/coverage/) (coverage.py) | `7.18.0`                              | [Python](/docs/server/sdk-installation/python/)         |
 
@@ -46,7 +47,7 @@ The Java agent collects per-test coverage for [dynamic deduplication](/docs/serv
 
 ## How it works
 
-1. Prepare your app for coverage: a `-cover` build for Go, the agents on the JVM for Java, `nyc` for JavaScript, `coverage` for Python.
+1. Prepare your app for coverage: a `-cover` build for Go; nothing for Java (Keploy adds JaCoCo automatically); `nyc` for JavaScript; `coverage` for Python.
 2. Run `keploy test -c "<command that starts your app>"`. Keploy starts the app, replays the tests and stops the app.
 3. Keploy writes the coverage for the run under `keploy/reports/`.
 4. Merge it with your unit test coverage using the language's own tool (`go tool covdata`, `nyc merge`, `coverage combine --append`).

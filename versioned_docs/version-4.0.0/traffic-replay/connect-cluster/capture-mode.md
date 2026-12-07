@@ -21,8 +21,8 @@ Keploy records in one of two **capture modes**: **DaemonSet** or **sidecar**. Th
 | ---------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | How it captures  | One node agent on each node, using eBPF                                | An agent container added to each recorded pod                                                                                                |
 | App pods restart | Once when a recording starts, so the agent can attach                  | When a recording starts, to add the agent (the pod then shows `2/2`, with a `keploy-agent` container), and again when it stops, to remove it |
-| Needs            | A privileged pod per node; Linux 5.10 or later (6.4 or later on arm64) | Permission to patch the app's deployments                                                                                                    |
-| Pick it when     | You can run a privileged node agent                                    | Your cluster's policy refuses privileged pods                                                                                                |
+| Needs            | A privileged pod per node; Linux 5.10 or later (6.4 or later on arm64). App pods stay unprivileged. | A root `keploy-agent` container with eBPF capabilities and `hostPath` mounts in each recorded pod, so the app's namespace must allow them. With Low-latency capture (the Console default) it is a privileged container. The injection webhook needs cluster-wide rights. |
+| Pick it when     | You can run a privileged node agent                                                                 | Your nodes can't run the eBPF node agent, or you can't run a DaemonSet                                                                                                                                                                                                 |
 
 ## The defaults differ
 
@@ -115,13 +115,13 @@ Older charts coordinated sessions through `RecordingSession` and `ReplaySession`
 </TabItem>
 <TabItem value="sidecar" label="Sidecar">
 
-In **sidecar mode**, Keploy adds its agent as a container **inside each pod you record**, and captures traffic from there. There's no node agent. Pick it when your cluster's policy refuses privileged pods.
+In **sidecar mode**, Keploy adds its agent as a container **inside each pod you record**, and captures traffic from there. There's no node agent. Pick it when your nodes can't run the eBPF node agent, or you can't run a DaemonSet.
 
 **What it needs**
 
-- **Write access to the app's namespace.** An admission webhook injects the agent, so Keploy must be able to patch the app's deployments.
+- **Cluster-wide webhook rights and write access to the app's namespace.** An admission webhook injects the agent, so Keploy must be able to patch the app's deployments.
 - **A pod spec change** on every recorded pod, for as long as the recording runs.
-- **No privileged pod.** That is the point of this mode.
+- **Elevated permissions in the app's namespace.** The injected `keploy-agent` runs as root with eBPF capabilities (`BPF`, `PERFMON`, `NET_ADMIN`, `SYS_RESOURCE`, `SYS_PTRACE`) and `hostPath` mounts, so the app's namespace must allow them. With Low-latency capture (the Console default), the container is `privileged: true` with `SYS_ADMIN`.
 
 **What happens to your pods**
 
@@ -147,7 +147,7 @@ Values on this page are for `k8s-proxy-chart` 3.8.36 or later. Run `keploy k8s v
 
 ## Troubleshooting
 
-- **The node agent pods don't start.** The namespace refuses privileged pods. Label it as shown above, or switch to sidecar.
+- **The node agent pods don't start.** The namespace refuses privileged pods. Label it as shown above.
 - **A local kind cluster: "no BPF filesystem mounted".** The node agent needs `/sys/fs/bpf`, which kind doesn't mount. `keploy k8s connect` prints the command that mounts it (`docker exec <node> mount -t bpf bpf /sys/fs/bpf`). The mount is lost when Docker or the node restarts.
 - **arm64 nodes on an older kernel.** eBPF capture needs Linux 6.4 or later on arm64 (5.10 or later on x86-64). Upgrade the node image, or use sidecar.
 - **Sidecar: "no pods came up with the keploy sidecar within 60s".** The recording started, but the pods are slow to restart. Check them with `kubectl get pods -n <namespace>`, and look for image pulls or failing readiness probes.

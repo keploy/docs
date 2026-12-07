@@ -35,7 +35,7 @@ Every rule type is in [Recording filters](/running-keploy/recording-filters/).
 
 ## Dynamic deduplication
 
-**Off by default. For Java and Go apps.** Flags tests that run the same code path as duplicates, during auto-replay. A Java app needs no change. A Go app needs a coverage build. Turning it on turns static deduplication off, and the other way round. See [Dynamic deduplication](/traffic-replay/record-traffic/dynamic-deduplication/).
+**Off by default. For Java and Go apps.** Removes tests whose code path an already-kept test covers, during auto-replay; removed tests can't be restored. A Java app needs no change. A Go app needs a coverage build. Turning it on turns static deduplication off, and the other way round. See [Dynamic deduplication](/traffic-replay/record-traffic/dynamic-deduplication/).
 
 ## Smart test set
 

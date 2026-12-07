@@ -1,7 +1,7 @@
 ---
 id: dynamic-deduplication
 title: Dynamic deduplication
-description: "Dynamic deduplication in Record config: Keploy flags tests that run the same code path as duplicates during auto-replay, for Java and Go apps. How it differs from static deduplication, what each language needs, and how many tests each group keeps."
+description: "Dynamic deduplication in Record config: Keploy removes tests that run the same code path as duplicates (not kept as tests; they can't be restored) during auto-replay, for Java and Go apps. How it differs from static deduplication, what each language needs, and how many tests each group keeps."
 keywords:
   - dynamic deduplication
   - duplicate tests
@@ -10,7 +10,7 @@ keywords:
   - tests kept per duplicate group
 ---
 
-**Off by default. For Java and Go apps.** Dynamic deduplication finds tests that exercise the **same code path** in your app, and flags the extras as duplicates. It runs during auto-replay, not while recording.
+**Off by default. For Java and Go apps.** Dynamic deduplication finds tests that exercise the **same code path** in your app, and removes the extras as duplicates (not kept as tests; they can't be restored). It runs during auto-replay, not while recording.
 
 ## Static or dynamic
 
@@ -21,7 +21,7 @@ Only one can be on. Turning one on turns the other off.
 | Default    | On                                      | Off                                        |
 | Works on   | Any app                                 | Java and Go apps                           |
 | Decides by | The **shape** of the request            | The **code path** the request runs         |
-| When       | While recording: a duplicate is dropped | During auto-replay: a duplicate is flagged |
+| When       | While recording: a duplicate is dropped | During auto-replay: a duplicate is removed |
 | Needs      | Nothing                                 | Java: nothing. Go: a coverage build        |
 
 Start with [static deduplication](/keploy-cloud/static-deduplication/): it's on already and needs nothing from your app. Switch to dynamic when you want duplicates judged by what your code does, not by what the request looks like.

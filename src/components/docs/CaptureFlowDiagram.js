@@ -17,7 +17,8 @@ import {Arrowhead, Box, Flow, Zone} from "./TrafficReplayDiagrams";
  *   recording needs this mode.
  * - Sidecar: an admission webhook adds a keploy-agent container to each
  *   recorded pod (2/2); pods restart when a recording starts and again when
- *   it stops; no privileged pod.
+ *   it stops; keploy-agent runs as root with eBPF capabilities and hostPath
+ *   mounts (privileged with Low-latency capture).
  */
 
 const DAEMONSET = [
@@ -26,7 +27,7 @@ const DAEMONSET = [
   "The node agent captures them with eBPF",
   "Tests and mocks go to k8s-proxy",
 ];
-const DAEMONSET_NOTE = "Read-only recording needs this mode";
+const DAEMONSET_NOTE = "App pods stay unprivileged; read-only needs this";
 
 const SIDECAR = [
   "A webhook adds the agent; the pods restart",
@@ -35,7 +36,7 @@ const SIDECAR = [
 ];
 const SIDECAR_NOTES = [
   "On stop, the pods restart again to remove it",
-  "Needs no privileged pod",
+  "Agent needs eBPF caps (privileged on low-latency)",
 ];
 
 const LEGEND_TOP = 372;
@@ -88,12 +89,14 @@ export function CaptureFlowDiagram() {
           DaemonSet mode: k8s-proxy, in the keploy namespace, tells the node
           agents what to record. The app&apos;s pods restart once, with their
           spec unchanged. The node agent, one per node, captures their traffic
-          with eBPF and sends the tests and mocks to k8s-proxy. Read-only
-          recording needs this mode. Sidecar mode: a webhook adds a keploy-agent
-          container to each recorded pod and the pods restart. The agent
-          captures the traffic inside the pod and sends the tests and mocks to
-          k8s-proxy. When the recording stops, the pods restart again to remove
-          the agent. Sidecar mode needs no privileged pod.
+          with eBPF and sends the tests and mocks to k8s-proxy. App pods stay
+          unprivileged, and read-only recording needs this mode. Sidecar mode: a
+          webhook adds a keploy-agent container to each recorded pod and the
+          pods restart. The agent captures the traffic inside the pod and sends
+          the tests and mocks to k8s-proxy. When the recording stops, the pods
+          restart again to remove the agent. The injected keploy-agent container
+          runs as root with eBPF capabilities and hostPath mounts, and is
+          privileged with Low-latency capture.
         </desc>
         <Arrowhead id={arrow} />
 

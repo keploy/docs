@@ -88,11 +88,11 @@ Settings you expect from a config file have no effect.
 
 **Cause**
 
-Keploy reads `keploy.yml` (not `keploy.yaml`) from the folder you run it in, or from `--config-path`.
+Keploy reads `keploy.yaml` or `keploy.yml` (`keploy.yaml` first) from the folder you run it in, or from `--config-path`.
 
 **Fix**
 
-- Name the file `keploy.yml` and run Keploy from its folder, or pass `--config-path`.
+- Run Keploy from the folder that holds `keploy.yaml` or `keploy.yml`, or pass `--config-path`.
 - Run `keploy config defaults` to print every setting with its default value and check the key names.
 
 ### Is my protocol supported?

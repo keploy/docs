@@ -35,7 +35,7 @@ Three places take part: your Kubernetes cluster, the place your tests and mocks 
 <Architecture mode="self-hosted" />
 
 1. **Capture.** A Keploy agent captures traffic and sends it to **k8s-proxy**, which you install once per cluster with Helm.
-2. **Store.** k8s-proxy keeps metadata, branches and reviews in a database you run (MongoDB or MySQL), and recordings in your object storage (S3, GCS, Azure or MinIO). Your tests, mocks and reports stay in your network. The proxy sends Keploy Cloud its sign-in and heartbeats (dashed line), and a daily bug summary of bug counts and unsalted hash keys of pull requests, which you can turn off with `bugSummary.enabled=false`.
+2. **Store.** k8s-proxy keeps metadata, branches and reviews in a database you run (MongoDB or MySQL), and recordings in your object storage (S3, GCS, Azure or MinIO). Your tests, mocks and reports stay in your network. The proxy sends Keploy Cloud its sign-in and heartbeats (dashed line), usage metering for each recording and replay (namespace, deployment, pod and node names, test and mock counts, resource use, and the recorded endpoint paths: URL paths and gRPC method names, no bodies), and a daily bug summary of bug counts and unsalted hash keys of pull requests, which you can turn off with `bugSummary.enabled=false`.
 3. **Auto-replay.** k8s-proxy runs auto-replay pods in its own namespace.
 4. **Replay in CI.** Your pipeline runs `keploy cloud replay` against the proxy's ingress (`KEPLOY_K8S_PROXY_URL`).
 
@@ -55,10 +55,10 @@ The Keploy agent captures in one of two ways. The diagrams above show where each
 | Where the agent runs | An agent container injected into each recorded app's pod                                    | One node agent per node, in the `keploy` namespace             |
 | How it captures      | From inside the app's pod                                                                   | With eBPF, from the node                                       |
 | Your app's pods      | Restart when a recording starts, to inject the agent, and again when it stops, to remove it | Restart once when a recording starts, so the agent can attach  |
-| Needs                | Permission to patch the app's deployments                                                   | A privileged pod per node; Linux 5.10+ (6.4+ on arm64)         |
-| Read-only recording  | Not available                                                                               | Available, for clusters that refuse a third party write access |
-| Default              | The Helm chart and the Console's **Connect New Cluster** dialog                             | `keploy k8s connect`                                           |
-| Pick it when         | Your cluster policy refuses privileged pods                                                 | You can run a privileged node agent                            |
+| Needs                | A root `keploy-agent` container with eBPF capabilities and `hostPath` mounts in each recorded pod, so the app's namespace must allow them. With Low-latency capture (the Console default) it is a privileged container. The injection webhook needs cluster-wide rights. | A privileged pod per node; Linux 5.10+ (6.4+ on arm64). App pods stay unprivileged. |
+| Read-only recording  | Not available                                                                                                                                                                                                                                                           | Available, for clusters that refuse a third party write access                      |
+| Default              | The Helm chart and the Console's **Connect New Cluster** dialog                                                                                                                                                                                                         | `keploy k8s connect`                                                                |
+| Pick it when         | Your nodes can't run the eBPF node agent, or you can't run a DaemonSet                                                                                                                                                                                                  | You can run a privileged node agent                                                 |
 
 Both capture the same traffic and produce the same tests and mocks. See [DaemonSet vs sidecar](/traffic-replay/connect-cluster/capture-mode/) to set or switch it.
 

@@ -193,9 +193,7 @@ A teammate who clones the repository signs in and replays. More in [keploy.yml a
 
 ### Replay in CI
 
-Run **Keploy: Wire CI**, add the `KEPLOY_API_KEY` secret, and invite your teammates.
-
-<Screenshot src="/img/universal-mocker/vscode/31-wire-ci.webp" alt="The notification after Wire CI: the GitHub Actions workflow is written, with buttons to open the CI key page and copy the secret command" />
+Run **Keploy: Wire CI** to write the workflow file, then use **Copy the key command** or **Open the CI key page** from the notification to create and add the `KEPLOY_API_KEY` secret and invite your teammates.
 
 [Wire CI in detail](/universal-mocker/vscode/wire-ci/)
 

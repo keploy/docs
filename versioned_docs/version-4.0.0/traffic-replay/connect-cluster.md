@@ -70,7 +70,7 @@ What it means for you:
 Self-hosted is part of the [Enterprise plan](/traffic-replay/plans/#enterprise). [Talk to us](https://calendar.app.google/cXVaj6hbMUjvmrnt9) to set it up.
 :::
 
-Your tests, mocks and reports stay in your network. The proxy stores metadata in a database you run and recordings in your object storage. The Keploy Console (in your browser) and CI talk to the proxy directly. The proxy itself sends Keploy three things: its sign-in, its heartbeats, and a daily bug summary (bug counts and unsalted hash keys of pull requests, no test data). To turn the summary off, set `bugSummary.enabled=false` in the chart.
+Your tests, mocks and reports stay in your network. The proxy stores metadata in a database you run and recordings in your object storage. The Keploy Console (in your browser) and CI talk to the proxy directly. The proxy itself sends Keploy four things: its sign-in, its heartbeats, usage metering for each recording and replay (namespace, deployment, pod and node names, test and mock counts, resource use, and the recorded endpoint paths: URL paths and gRPC method names, no bodies), and a daily bug summary (bug counts and unsalted hash keys of pull requests, no test data). To turn the summary off, set `bugSummary.enabled=false` in the chart.
 
 - **What you run:** k8s-proxy, a database for metadata (MongoDB or MySQL) and object storage for recordings (S3, GCS, Azure or MinIO).
 - **How Keploy reaches it:** an ingress URL you expose. A self-hosted proxy has no tunnel.
@@ -86,7 +86,7 @@ The full setup, with the Helm command and every value it takes, is in [Self-host
 | Tests, mocks, reports    | In Keploy Cloud                      | In your database and object storage                                                                   |
 | Reaching the cluster     | Keploy tunnel or ingress URL         | Ingress URL only                                                                                      |
 | Install with             | `keploy k8s connect`, or the Console | The Console's Helm command                                                                            |
-| What leaves your network | Recorded test data                   | The proxy's sign-in and heartbeats, and a daily bug summary unless you set `bugSummary.enabled=false` |
+| What leaves your network | Recorded test data                   | The proxy's sign-in and heartbeats, usage metering for each recording and replay (namespace, deployment, pod and node names, test and mock counts, resource use, and the recorded endpoint paths: URL paths and gRPC method names, no bodies), and a daily bug summary unless you set `bugSummary.enabled=false` |
 
 :::tip Keep the access key out of your values file
 For GitOps (Argo CD, Flux), create a Secret yourself and point the chart at it with `keploy.existingSecret=<secret-name>`. The key name defaults to `access-key`; change it with `keploy.existingSecretKey`.
@@ -111,8 +111,8 @@ The Keploy Console and CI talk to your cluster through k8s-proxy.
 | ---------------- | ------------------------------------------------------ | ------------------------------------------------ |
 | How it captures  | A node agent on each node, using eBPF                  | An agent container injected into the app's pod   |
 | App pods restart | Once when a recording starts                           | When a recording starts, and again when it stops |
-| Needs            | A privileged pod per node; Linux 5.10+ (6.4+ on arm64) | Permission to patch the app's deployments        |
-| Pick it when     | You can run a privileged node agent                    | Your cluster policy refuses privileged pods      |
+| Needs            | A privileged pod per node; Linux 5.10+ (6.4+ on arm64). App pods stay unprivileged. | A root `keploy-agent` container with eBPF capabilities and `hostPath` mounts in each recorded pod, so the app's namespace must allow them. With Low-latency capture (the Console default) it is a privileged container. The injection webhook needs cluster-wide rights. |
+| Pick it when     | You can run a privileged node agent                                                 | Your nodes can't run the eBPF node agent, or you can't run a DaemonSet                                                                                                                                                                                                 |
 | Default in       | `keploy k8s connect`                                   | The Console and the Helm chart                   |
 
 Set it with `--mode sidecar` on `keploy k8s connect`, or **Enable DaemonSet mode** in the Console (`daemonset.enabled=true` in Helm). More in [DaemonSet vs sidecar](/traffic-replay/connect-cluster/capture-mode/).

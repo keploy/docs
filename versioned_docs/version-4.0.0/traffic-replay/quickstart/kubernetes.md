@@ -85,7 +85,7 @@ run:      keploy k8s apps --context kind-keploy
 Useful flags:
 
 - `--name <cluster>` names the cluster in Keploy. By default the name comes from the kube context.
-- `--mode sidecar` captures through an agent next to each app instead of the default node agent. Use it when the cluster doesn't allow the privileged DaemonSet.
+- `--mode sidecar` captures through a `keploy-agent` container added to each recorded pod instead of the default node agent. Use it when your nodes can't run the eBPF node agent or you can't run a DaemonSet. The injected container runs as root with eBPF capabilities and `hostPath` mounts (and is `privileged: true` with Low-latency capture), so the app's namespace must allow them.
 - `--namespace <ns>` installs into one namespace you manage, with no cluster-wide rights. Keploy then records only that namespace's services.
 - `--allow-production` is required when the context's name looks like production.
 
