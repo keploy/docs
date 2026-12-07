@@ -315,8 +315,10 @@ keploy service-account key create --role <ROLE> (--to-gh-secret <NAME> | --to-fi
 keploy service-account key create --role MOCK_READER --to-gh-secret KEPLOY_API_KEY
 
 # Save to a new owner-only file for a given app
-keploy service-account key create --app <app-id> --role MOCK_READER --to-file ~/keploy-ci.key
+keploy service-account key create --app APP_ID --role MOCK_READER --to-file ~/keploy-ci.key
 ```
+
+Replace `APP_ID` with your Keploy app's ID.
 
 | Role          | Plans         | What the key can do on the app                                       |
 | ------------- | ------------- | -------------------------------------------------------------------- |
@@ -356,10 +358,12 @@ See [Run the replay in CI](/docs/universal-mocker/guides/ci/) for full CI workfl
 Records the calls your own test suite makes to its dependencies, and replays them so the suite runs with the dependencies off. See [Mock your tests](/docs/universal-mocker/mock-your-tests/).
 
 ```bash
-keploy mock record -c "<your test command>"
-keploy mock replay -c "<your test command>"
+keploy mock record -c "TEST_COMMAND"
+keploy mock replay -c "TEST_COMMAND"
 keploy mock status
 ```
+
+Replace `TEST_COMMAND` with the command that runs your tests.
 
 | Command                | What it does                                                                                                                                              |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -407,7 +411,7 @@ keploy k8s connect --context kind-keploy
 keploy k8s record start --app default.orders --confirm
 ```
 
-See [Set up](/docs/developer/setup/) for the dashboard flow.
+See [Set up](/docs/developer/setup/) for the Console flow.
 
 ## cloud
 
@@ -442,9 +446,11 @@ Creates an MCP token and adds the Keploy MCP server to your AI coding agent's co
 Recording, mocking and replay don't need MCP: install the [skills](#skill) instead. Use `mcp-install` only for the API Testing and UI Testing tools.
 
 ```bash
-keploy mcp-install --editor <agent>
+keploy mcp-install --editor AGENT
 keploy mcp-install --all
 ```
+
+Replace `AGENT` with the coding agent, such as `claude-code`.
 
 | Flag           | What it does                                                                                                  |
 | -------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -493,8 +499,10 @@ To turn automatic updates off, for example to keep a CI pipeline on one version,
 
 ```bash
 export KEPLOY_DISABLE_AUTO_UPDATE=1
-keploy test -c "<command to run your app>"
+keploy test -c "APP_COMMAND"
 ```
+
+Replace `APP_COMMAND` with the command that starts your app.
 
 The values `1`, `true`, `yes` and `on` turn it off. `keploy update` still works when you run it.
 

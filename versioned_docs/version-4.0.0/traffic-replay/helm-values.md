@@ -13,8 +13,10 @@ keywords:
 The k8s-proxy chart is installed from `oci://docker.io/keploy/k8s-proxy-chart`. This page covers the values most installs set. Every value is documented inline in the chart's `values.yaml`:
 
 ```bash
-helm show values oci://docker.io/keploy/k8s-proxy-chart --version <version>
+helm show values oci://docker.io/keploy/k8s-proxy-chart --version CHART_VERSION
 ```
+
+Replace `CHART_VERSION` with the k8s-proxy chart version.
 
 On an installed proxy, `keploy k8s values` lists the settings you can change, with the command that changes each and the one that undoes it.
 

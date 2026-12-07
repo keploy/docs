@@ -1,7 +1,7 @@
 ---
 id: record-config
 title: Record config
-sidebar_label: Overview
+sidebar_label: Record config
 pagination_label: Record config
 description: "The settings in the Record config step of Start Recording: the app container, filters, static and dynamic deduplication, smart test set, low-latency capture, and which advanced settings matter."
 keywords:

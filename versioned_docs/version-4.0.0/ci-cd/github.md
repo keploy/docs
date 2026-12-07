@@ -2,7 +2,7 @@
 id: github
 title: Integrating with GitHub CI
 description: Guide into Keploy GitHub CI Pipeline
-sidebar_label: GitHub Workflows
+sidebar_label: GitHub Actions
 keywords:
   - ci testing
   - ci/cd
@@ -87,7 +87,7 @@ While using [express-mongoose](https://github.com/keploy/samples-typescript/tree
 
 We will get to see output : -
 
-```sh
+```output
 
        ▓██▓▄
     ▓▓▓▓██▓█▓▄
@@ -189,7 +189,7 @@ jobs:
 
 We will get to see output : -
 
-```sh
+```output
 Test Mode Starting 🎉
 sudo -E keploy test -c node src/app.js --delay 10 --path ./
 

@@ -1,7 +1,7 @@
 ---
 id: advanced-settings
 title: Advanced recording settings
-sidebar_label: Overview
+sidebar_label: Advanced settings
 pagination_label: Advanced recording settings
 description: "Every advanced setting of Record config at a glance: what each one is for, when to change it, and the page that explains it."
 keywords:

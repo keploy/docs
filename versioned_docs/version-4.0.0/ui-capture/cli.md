@@ -112,11 +112,13 @@ Commands that drive the embedded Playwright replay engine (`run`, `explore`, and
 
 ```bash
 # Replay an app's journey plan from Keploy Cloud
-keploy ui run --app <app-id> --base-url http://localhost:3000
+keploy ui run --app APP_ID --base-url http://localhost:3000
 
 # Replay a local bundle file or directory of *.json bundles offline (no cloud auth)
 keploy ui run --bundle .keploy/ui-journeys --base-url http://localhost:3000
 ```
+
+Replace `APP_ID` with your Keploy app's ID.
 
 By default, generated Playwright tests are written to `<repo>/.keploy-ui-tests` and results (`verdict-document.json`, `visual-diff.json`, and Playwright's report) are written to `<repo>/.keploy-ui-results`. Both directories carry their own `.gitignore`. When passing a custom `--suite`, it must be a subdirectory inside `--repo` (not `--repo` itself) so Node resolves the repository's `@playwright/test` without overwriting your `playwright.config.ts`.
 
@@ -157,7 +159,7 @@ Production recordings often target a production API host such as `https://api.ex
 
 ```bash
 keploy ui run \
-  --app <app-id> \
+  --app APP_ID \
   --base-url https://preview-123.staging.example.com \
   --origin-map https://api.staging.example.com=https://api.example.com \
   --origin-map https://auth.staging.example.com=https://auth.example.com \
@@ -166,18 +168,20 @@ keploy ui run \
 
 #### Debug a single journey locally (`--journey`) {#single-journey-debugging}
 
-Pass repeatable `--journey <journey-id>` (copied from `nonPassing[].reproCommand` in `keploy ui explain`) to iterate locally on specific journeys without creating or uploading a cloud test run:
+Pass repeatable `--journey JOURNEY_ID` (copied from `nonPassing[].reproCommand` in `keploy ui explain`) to iterate locally on specific journeys without creating or uploading a cloud test run:
 
 ```bash
-keploy ui run --app <app-id> --base-url http://localhost:3000 --journey <journey-id>
+keploy ui run --app APP_ID --base-url http://localhost:3000 --journey JOURNEY_ID
 ```
+
+Replace `APP_ID` with your Keploy app's ID and `JOURNEY_ID` with a journey's ID.
 
 #### Pre-seed cookies and `localStorage` (`--storage-state`) {#storage-state}
 
 Pass `--storage-state ./storage-state.json` (a Playwright `storageState` JSON object with optional `cookies` and `origins` arrays, up to 10 MiB) to seed browser storage before each journey starts:
 
 ```bash
-keploy ui run --app <app-id> --base-url http://localhost:3000 --storage-state ./storage-state.json
+keploy ui run --app APP_ID --base-url http://localhost:3000 --storage-state ./storage-state.json
 ```
 
 Storage state is resolved in this order:
@@ -191,7 +195,7 @@ Storage state is resolved in this order:
 Emulate mobile or tablet viewport, touch events, device scale factor, and user-agent on `keploy ui run`, `keploy ui record`, and `keploy ui explore`:
 
 ```bash
-keploy ui run --app <app-id> --base-url http://localhost:3000 --device "iPhone 15"
+keploy ui run --app APP_ID --base-url http://localhost:3000 --device "iPhone 15"
 ```
 
 Supported presets: `"iPhone 15"`, `"iPhone 15 Pro"`, `"iPhone 14"`, `"iPhone SE"`, `"Pixel 7"`, `"Pixel 5"`, `"Galaxy S24"`, `"iPad Mini"`, and `"iPad Pro 11"`.
@@ -202,7 +206,7 @@ Enable deterministic end-state viewport screenshots and pixel-diff them against 
 
 ```bash
 keploy ui run \
-  --app <app-id> \
+  --app APP_ID \
   --base-url http://localhost:3000 \
   --screenshots \
   --baseline-screenshots ./baseline-screenshots \
@@ -213,7 +217,7 @@ keploy ui run \
 - `--baseline-screenshots <dir>` compares each journey against `<dir>/<journeyId>.png` and writes diff metadata to `<out>/visual-diff.json` (implies `--screenshots`).
 - `--step-screenshots` also captures per-step images (`<journeyId>-step-N.png`, implies `--screenshots`).
 - `--visual-mask <selector>` (repeatable, max 32, up to 256 characters each) masks dynamic regions such as timestamps or live charts. `[data-keploy-visual-mask]`, `[role="progressbar"]`, and `[aria-busy="true"]` are masked automatically.
-- Run `keploy ui explain --app <app-id>` to surface `visualDiff` on failing journeys and material `visualChanges` (`diffPercent > 0.1` or `dimensionMismatch`) on passing journeys. Because `explain` defaults `--out` to `.keploy-ui-results` in the current working directory (whereas `run` defaults to `<repo>/.keploy-ui-results`), pass `--out <dir>` whenever you used `--repo` or a custom `--out`.
+- Run `keploy ui explain --app APP_ID` to surface `visualDiff` on failing journeys and material `visualChanges` (`diffPercent > 0.1` or `dimensionMismatch`) on passing journeys. Because `explain` defaults `--out` to `.keploy-ui-results` in the current working directory (whereas `run` defaults to `<repo>/.keploy-ui-results`), pass `--out <dir>` whenever you used `--repo` or a custom `--out`.
 
 ### Check status and triage failures (`status` and `explain`) {#keploy-ui-status-explain}
 
@@ -225,8 +229,8 @@ keploy ui status --app <app-id>
 keploy ui explain --app <app-id> [--run <run-id>]
 ```
 
-- **`keploy ui status`** requires `--app <app-id>`. It prints a deterministic `phase` (`no_sessions`, `waiting_for_flows`, `no_runnable_journeys`, `ready_to_run`, `run_in_progress`, `failing_journeys`, `unverified_run`, or `verified_green`) with a `next` command block.
-- **`keploy ui explain`** requires `--app <app-id>` and accepts optional `--run <run-id>` (defaults to the latest run), `--out <dir>` (defaults to `.keploy-ui-results` in the current directory, checked for `visual-diff.json`), and `--max-flows <n>` (default `10`, range `1`–`20`). For each non-passing journey it reports `cause.kind`, the failing `step`, `nearbyCalls`, `visualDiff`, and a local `reproCommand`.
+- **`keploy ui status`** requires `--app APP_ID`. It prints a deterministic `phase` (`no_sessions`, `waiting_for_flows`, `no_runnable_journeys`, `ready_to_run`, `run_in_progress`, `failing_journeys`, `unverified_run`, or `verified_green`) with a `next` command block.
+- **`keploy ui explain`** requires `--app APP_ID` and accepts optional `--run <run-id>` (defaults to the latest run), `--out <dir>` (defaults to `.keploy-ui-results` in the current directory, checked for `visual-diff.json`), and `--max-flows <n>` (default `10`, from `1` to `20`). For each non-passing journey it reports `cause.kind`, the failing `step`, `nearbyCalls`, `visualDiff`, and a local `reproCommand`.
 
 ### Explore routes offline with `keploy ui explore` {#keploy-ui-explore}
 
@@ -279,7 +283,7 @@ When an intentional UI change alters a selector or step, export a recorded journ
 
 ```bash
 # Export from Keploy Cloud
-keploy ui export-steps --app <app-id> --journey <journey-id> --out /tmp/steps.json
+keploy ui export-steps --app APP_ID --journey JOURNEY_ID --out /tmp/steps.json
 
 # Export offline from a local bundle
 keploy ui export-steps --bundle .keploy/ui-journeys/checkout.json --out /tmp/steps.json

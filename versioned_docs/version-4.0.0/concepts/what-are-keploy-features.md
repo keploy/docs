@@ -74,7 +74,7 @@ A token or an ID that one response returns and a later request sends changes on 
 
 ### Live traffic from Kubernetes {#kubernetes}
 
-Production-like traffic is the best source of tests. With the Keploy K8s proxy you record a deployment's live traffic inside your cluster, from the dashboard or with `keploy k8s record`, and replay the tests locally, in CI or back in the cluster.
+Production-like traffic is the best source of tests. With the Keploy K8s proxy you record a deployment's live traffic inside your cluster, from the Console or with `keploy k8s record`, and replay the tests locally, in CI or back in the cluster.
 
 <KubernetesDiagram />
 
@@ -123,7 +123,7 @@ See [Test coverage](/docs/quickstart/code-coverage/) for each language.
 
 ### Mocks you can edit {#mocks-you-can-edit}
 
-Recorded data isn't frozen. Edit a test case or a mock in the dashboard or in the YAML, delete tests that no longer apply, or write an HTTP mock by hand for a call you can't record. See [Edit test cases and mocks](/docs/developer/edit-test-data/) and [Custom HTTP mocks](/docs/running-keploy/custom-mocks/).
+Recorded data isn't frozen. Edit a test case or a mock in the Console or in the YAML, delete tests that no longer apply, or write an HTTP mock by hand for a call you can't record. See [Edit test cases and mocks](/docs/developer/edit-test-data/) and [Custom HTTP mocks](/docs/running-keploy/custom-mocks/).
 
 ### Works with coding agents {#coding-agents}
 

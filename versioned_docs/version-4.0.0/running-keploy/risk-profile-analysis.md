@@ -34,7 +34,7 @@ When your API changes, some tests fail. Not all failures matter equally: removin
 
 When the only change is new fields in the response body, the test **passes** by default. Keploy logs this message instead of failing the test:
 
-```text
+```output
 Additive response schema change detected. Passing testcase by default because only new response fields were added. Verify downstream consumers are not affected
 ```
 
@@ -115,7 +115,7 @@ To see the failures and their diffs in the terminal, run `keploy report`.
 
 [`keploy normalize`](/docs/running-keploy/cli-commands/#normalize) updates the expected responses of failed tests to the new ones. It updates LOW and MEDIUM risk failures, and skips HIGH risk failures with a message like this:
 
-```text
+```output
 failed to normalize test case get-api-pokemon-pikachu-1 due to a high-risk failure. please confirm the schema compatibility with all consumers and then run with --allow-high-risk
 ```
 

@@ -78,14 +78,16 @@ Run this once in the project, signed in (`keploy login`) or with
 `KEPLOY_API_KEY` set:
 
 ```bash
-keploy app create --name <app name>
+keploy app create --name APP_NAME
 ```
+
+Replace `APP_NAME` with a name for the Keploy app.
 
 It creates the Keploy app, or reuses the one with that name, and saves its id
 as `mock.appId` in `keploy.yml`. Without `--name`, it names the app after the
 git repository.
 
-```text
+```output
 created app docs-lock-guide (<app id>)
 ```
 
@@ -165,7 +167,7 @@ KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock
 
 When the record ends, its last lines say what it pinned:
 
-```text
+```output
 keploy: keploy.lock: re-recorded .::.::TestTotalInEUR, .::.::TestTotalInUSD (2), kept 0, start-up re-recorded; recordings 3 uploaded, 0 already on the server; packs 3 uploaded, 0 already on the server
 keploy: commit keploy.lock with your change
 keploy: keploy.lock is not listed in Keploy Cloud: the pin of app <app id> is off, so its replays read Keploy branches, which a listed one could change; `KEPLOY_PROVEN=1 keploy mock pin on` turns it on, then `KEPLOY_PROVEN=1 keploy mock register` lists the lock
@@ -189,11 +191,11 @@ CI key cannot turn the pin: sign in as a person.
 KEPLOY_PROVEN=1 keploy mock pin on
 ```
 
-```text
+```output
 The pin of app <app id> is on: Keploy Cloud now serves its Keploy branches only to a replay that names one (--branch), so every other keploy mock replay of it reads the project's keploy.lock, and a keploy too old to read keploy.lock fails instead of replaying a branch.
 ```
 
-Then list the lock under your git branch, for the dashboard's Recordings and
+Then list the lock under your git branch, for the Console's Recordings and
 Branch reviews. While the pin is on, later records and publishes list it by
 themselves:
 
@@ -201,7 +203,7 @@ themselves:
 KEPLOY_PROVEN=1 keploy mock register
 ```
 
-```text
+```output
 keploy: listed keploy.lock in Keploy Cloud under branch add-lock (3 recorded, 0 removed, 0 unchanged): https://app.keploy.io/recordings?appId=<app id>&view=e2e&branch=add-lock
 ```
 
@@ -216,7 +218,7 @@ names, and runs the tests on them:
 KEPLOY_PROVEN=1 keploy mock replay
 ```
 
-```text
+```output
 INFO  pulled set "orders" pinned by /work/orders/keploy.lock: 2 tests, 0 cases; recordings 3 fetched, 0 cached, 0 skipped by keploy.lock and not fetched; packs 3 fetched, 0 cached
 ...
 keploy: orders: 2 test(s) ran: 2 passed, 0 failed (0 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
@@ -242,32 +244,32 @@ What each case prints:
 
 - Without `KEPLOY_PROVEN=1`, in a project that has a `keploy.lock`:
 
-  ```text
+  ```output
   Error: /work/orders/keploy.lock pins this project's recordings, which keploy mock reads only with KEPLOY_PROVEN=1: set it, or pass --branch <name> to read a Keploy branch
   ```
 
 - `--lock` without `KEPLOY_PROVEN=1`:
 
-  ```text
+  ```output
   Error: keploy mock record --lock is part of the proven model and runs only with KEPLOY_PROVEN=1, which is not set here: run KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock
   ```
 
 - `--branch` with `--lock`:
 
-  ```text
+  ```output
   Error: --branch add-lock and --lock /work/orders/keploy.lock name two sources of recordings: pass one
   ```
 
 - `--branch` alone, in a project that has a `keploy.lock`:
 
-  ```text
+  ```output
   WARN  reading the Keploy branch --branch names, not keploy.lock  {"branch": "add-lock", "lock": "/work/orders/keploy.lock"}
   ```
 
   In 3.9.4 that replay of the branch `keploy mock register` listed then goes
   red, because the start-up recording is missing:
 
-  ```text
+  ```output
   INFO  pulled set "orders" from branch "add-lock": 2 tests, 0 cases; packs 2 fetched  {"mock-set": "orders"}
   INFO  mock replay summary  {"loaded": 6, "consumed": 0, "missed": 2}
   FAILED_BY_KEPLOY  .::TestTotalInEUR (failed): keploy/unmocked_call
@@ -276,7 +278,7 @@ What each case prints:
 
 - `mock.branch` set while a lock pins the recordings:
 
-  ```text
+  ```output
   WARN  keploy.yml's mock.branch is ignored: keploy.lock pins the recordings  {"mock.branch": "some-branch", "lock": "/work/orders/keploy.lock"}
   ```
 
@@ -288,13 +290,15 @@ folder under the project's `.keploy-run/staging/` when its own publish fails.
 the line that publishes what it kept. Run that line:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock publish --from .keploy-run/staging/<folder>
+KEPLOY_PROVEN=1 keploy mock publish --from .keploy-run/staging/STAGED_FOLDER
 ```
+
+Replace `STAGED_FOLDER` with the folder name the command printed.
 
 For example, a record whose `keploy.yml` had lost its `mock.appId` judged its
 tests but could not publish them:
 
-```text
+```output
 keploy: keploy/orders is judged, but its recording was not published (no Keploy app: run "keploy app create" or pass --app <name>); it is kept in /work/orders/.keploy-run/staging/20261120T030817Z-2396317157, and keploy.lock is unchanged. Publish it with: KEPLOY_PROVEN=1 keploy mock publish --from /work/orders/.keploy-run/staging/20261120T030817Z-2396317157
 keploy: judged keploy/orders, not published: 2 replayable, 0 quarantined
 ```
@@ -306,7 +310,7 @@ and pins it:
 KEPLOY_PROVEN=1 keploy mock publish --from /work/orders/.keploy-run/staging/20261120T030817Z-2396317157
 ```
 
-```text
+```output
 keploy: keploy.lock: re-recorded .::.::TestTotalInEUR, .::.::TestTotalInUSD (2), kept 0, start-up re-recorded; recordings 3 uploaded, 0 already on the server; packs 3 uploaded, 0 already on the server
 keploy: recorded from uncommitted changes in 1 file(s); the recording matches the code only once you commit them with keploy.lock
 keploy: commit keploy.lock with your change
@@ -326,7 +330,7 @@ If the record or judge was given a `--lock` other than the project's own
 pins the recording only there:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock publish --from .keploy-run/staging/<folder> --lock ci/keploy.lock
+KEPLOY_PROVEN=1 keploy mock publish --from .keploy-run/staging/STAGED_FOLDER --lock ci/keploy.lock
 ```
 
 `--lock` goes only with `--from`. Without `--lock`, the publish pins only in the
@@ -354,7 +358,7 @@ holds the staging folder. It refuses, says why, and publishes nothing when:
 
 Two of these, as printed:
 
-```text
+```output
 Error: /work/elsewhere/.keploy-run/staging/r1 holds no recording a keploy mock record judged and did not publish (no publish.json)
 Error: --lock names the keploy.lock of a staged recording: pass it with --from <dir>
 ```

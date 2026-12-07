@@ -136,7 +136,7 @@ You need:
    npx jest
    ```
 
-   ```
+   ```output
    PASS ./billing.test.js
      ✓ pro user bill (15 ms)
      ✓ free user bill (3 ms)
@@ -155,7 +155,7 @@ Run the same test command under `keploy mock record`:
 keploy mock record --local -c "npx jest"
 ```
 
-```
+```output
 🐰 Keploy: INFO  Recording mocks for your test command  {"mock-set": "default", "program": "npx", "args": 1}
 🐰 Keploy: INFO  Starting Application :  {"program": "npx", "args": 1}
 PASS ./billing.test.js
@@ -215,7 +215,7 @@ spec:
    npx jest
    ```
 
-   ```
+   ```output
    FAIL ./billing.test.js
      ✕ pro user bill (10 ms)
      ✕ free user bill (1 ms)
@@ -238,7 +238,7 @@ spec:
    keploy mock replay --local -c "npx jest"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "npx", "args": 1, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "npx", "args": 1}
    PASS ./billing.test.js
@@ -285,7 +285,7 @@ recording.
    keploy mock replay --local -c "npx jest"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "npx", "args": 1, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "npx", "args": 1}
    FAIL ./billing.test.js
@@ -326,7 +326,7 @@ recording.
    keploy mock record --local -c "npx jest"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Recording mocks for your test command  {"mock-set": "default", "program": "npx", "args": 1}
    🐰 Keploy: INFO  Starting Application :  {"program": "npx", "args": 1}
    PASS ./billing.test.js
@@ -351,7 +351,7 @@ recording.
    keploy mock replay --local -c "npx jest"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "npx", "args": 1, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "npx", "args": 1}
    PASS ./billing.test.js
@@ -389,7 +389,7 @@ out. Record again, as this step does.
    echo "exit code: $?"
    ```
 
-   ```
+   ```output
    FAIL ./billing.test.js
      ✕ pro user bill (27 ms)
      ✓ free user bill (5 ms)
@@ -425,7 +425,7 @@ Commit `keploy.yml` and the `keploy/` folder with your code:
 git add . && git status --short
 ```
 
-```
+```output
 A  .gitignore
 A  billing.js
 A  billing.test.js

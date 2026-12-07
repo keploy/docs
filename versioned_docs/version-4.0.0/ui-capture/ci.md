@@ -45,10 +45,12 @@ Do not put a personal API key in CI. Create a scoped service-account key bound t
 
 ```bash
 keploy service-account key create \
-  --app <prod-app-id> \
+  --app PROD_APP_ID \
   --role UI_RUNNER \
   --to-gh-secret KEPLOY_API_KEY
 ```
+
+Replace `PROD_APP_ID` with the ID of the Keploy app that records your production traffic.
 
 An organization admin approves the request once in the browser. See [`keploy service-account key create`](../running-keploy/cli-commands.md#service-account) for `--to-file`, `--ttl-days`, and `--rotate` options.
 
@@ -144,13 +146,13 @@ The check uses two keys, and they go to different places:
 
 Give CI an app of its own, such as `storefront-web-ci`. An app's journeys are built from every session it receives in the last 30 days, so scripted visits that record into your production app weigh on its journeys' shares as much as real visitors do. [One app per environment](./ingest-keys.md#one-app-per-environment) explains why.
 
-Create the app with `POST /client/v1/apps` (see [Create an app](./rest-api.md#create-an-app)), then its ingest key, in the dashboard or with the API: see [Create one](./ingest-keys.md#create-one). A key created in the dashboard does not expire; one created with the API can (`ttlDays`).
+Create the app with `POST /client/v1/apps` (see [Create an app](./rest-api.md#create-an-app)), then its ingest key, in the Keploy Console or with the API: see [Create one](./ingest-keys.md#create-one). A key created in the Console does not expire; one created with the API can (`ttlDays`).
 
 ## Create the service account {#create-the-service-account}
 
 A service account is an identity for a pipeline: it belongs to the organization, not a person, starts with no access, and signs in only with its own keys. Bound to the `UI_READER` role on one app, its key reads that app's capture status, flows, flow graph, journeys, impact and test runs. It cannot create or delete apps, list, mint or revoke ingest keys, or recompute the journey plan.
 
-You need to be an organization admin. `UI_READER` and `UI_RUNNER` are available on Free and paid plans (on the Free plan, an organization can keep one live service-account key across `MOCK_READER`, `UI_READER`, and `UI_RUNNER`). You can also create a `UI_READER` key directly from the CLI with [`keploy service-account key create`](../running-keploy/cli-commands.md#service-account) (`--role UI_READER`). In the dashboard, Keploy asks you to sign in again first when your sign-in is not recent (**Confirm it's you**).
+You need to be an organization admin. `UI_READER` and `UI_RUNNER` are available on Free and paid plans (on the Free plan, an organization can keep one live service-account key across `MOCK_READER`, `UI_READER`, and `UI_RUNNER`). You can also create a `UI_READER` key directly from the CLI with [`keploy service-account key create`](../running-keploy/cli-commands.md#service-account) (`--role UI_READER`). In the Keploy Console, Keploy asks you to sign in again first when your sign-in is not recent (**Confirm it's you**).
 
 1. Click your avatar at the bottom of the sidebar, then **Account Settings**. Under **Account**, click **Service Accounts**.
 2. Click **New service account**, give it a **Name**, such as `ui-capture-ci`, and click **Create service account**. Its access opens next.

@@ -35,16 +35,18 @@ Keploy records in one of two **capture modes**: **DaemonSet** or **sidecar**. Th
 ## Choose it from the CLI
 
 ```bash
-keploy k8s connect --context <context>                  # DaemonSet
-keploy k8s connect --context <context> --mode sidecar   # sidecar
+keploy k8s connect --context KUBE_CONTEXT                  # DaemonSet
+keploy k8s connect --context KUBE_CONTEXT --mode sidecar   # sidecar
 ```
+
+Replace `KUBE_CONTEXT` with the cluster's kube context, from `kubectl config get-contexts`.
 
 ### Install into one namespace
 
 If you can't get cluster-wide rights, install into a namespace you manage:
 
 ```bash
-keploy k8s connect --context <context> --namespace shop
+keploy k8s connect --context KUBE_CONTEXT --namespace shop
 ```
 
 Keploy then records only that namespace's services.

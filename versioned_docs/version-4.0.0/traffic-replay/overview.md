@@ -42,3 +42,5 @@ Then follow these pages in order:
 6. **[Keep tests current](/traffic-replay/keep-tests-current/).** Restore a test deleted by mistake, and bring a pull request's test changes up to date with main.
 
 You can record, replay and review from the terminal or from the Keploy Console. A page that covers both has a **CLI / Console** switch under its title. Two steps need a terminal: installing k8s-proxy with Helm, and the CI step. To hand the whole loop to Claude Code, Cursor or another coding agent, see [Use with coding agents](/traffic-replay/coding-agents/).
+
+New to a word on these pages? [Keploy terms](/concepts/keploy-terms/) gives the one name the docs use for each thing.

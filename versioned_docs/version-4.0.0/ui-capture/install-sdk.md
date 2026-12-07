@@ -34,7 +34,7 @@ The code on this page comes from the three [UI capture sample shops](https://git
 
 You need an **ingest key** for the Keploy app you want to record into, and the **ingest endpoint** the SDK sends to.
 
-- In the dashboard, open **UI Testing → UI Flows** and click **Create ingest key**: see [Create an ingest key](./quickstart-dashboard.md#create-an-ingest-key).
+- In the Keploy Console, open **UI Testing → UI Flows** and click **Create ingest key**: see [Create an ingest key](./quickstart-dashboard.md#create-an-ingest-key).
 - With the REST API, `POST /client/v1/apps/<appId>/ui/ingest-keys` returns the key as `apiKey` and the `endpoint` to use; an AI agent calls the same thing as the MCP tool `uiCaptureSetup`. See [Create an ingest key](./rest-api.md#create-an-ingest-key).
 
 The endpoint is `https://api.keploy.io/ui/v1/ingest` on Keploy Cloud. When you self-host Keploy, it is your API server's URL followed by `/ui/v1/ingest`.
@@ -269,7 +269,7 @@ Masking happens in the browser, before anything is sent. `privacyMode` sets how 
 
 `"strict"` also replaces every query value in a URL. Under `"balanced"` and `"off"`, a body's values under a credential's name, such as `password` or `token`, are replaced with `[REDACTED]` before it is sent.
 
-The dashboard's setup card and the REST API's `init` snippet set only `endpoint` and `apiKey`, so they record under `"balanced"`. The samples write `privacyMode: "balanced"` out, so the choice is visible in the code. Strict still records `data-testid` values as written, so never build one from user data. [Privacy and masking](./privacy.md) covers every rule, and what each mode still records.
+The Keploy Console's setup card and the REST API's `init` snippet set only `endpoint` and `apiKey`, so they record under `"balanced"`. The samples write `privacyMode: "balanced"` out, so the choice is visible in the code. Strict still records `data-testid` values as written, so never build one from user data. [Privacy and masking](./privacy.md) covers every rule, and what each mode still records.
 
 ## Keep the key in configuration {#keep-the-key-in-configuration}
 
@@ -302,7 +302,7 @@ Set `honorPrivacySignals: false` only where your site has its own lawful basis t
 
 1. **Open your app with your browser's developer tools.** `KeployCapture.getSessionId()` returns the id of the session being recorded, and `""` when no session is live; the samples log it as `[shop] Keploy UI capture is recording session <id>`.
 2. **Watch the Network tab.** While you click around, the SDK posts a batch to `/ui/v1/ingest` every few seconds (every 5 seconds by default), and each is answered `200`.
-3. **Check that sessions arrive in Keploy.** The dashboard's setup card counts them under **3. Check that sessions arrive**, and `GET /client/v1/apps/<appId>/ui/capture-status` reports the same: see [Watch the sessions arrive](./quickstart-dashboard.md#watch-the-sessions-arrive) and [Capture status](./rest-api.md#capture-status).
+3. **Check that sessions arrive in Keploy.** The Keploy Console's setup card counts them under **3. Check that sessions arrive**, and `GET /client/v1/apps/<appId>/ui/capture-status` reports the same: see [Watch the sessions arrive](./quickstart-dashboard.md#watch-the-sessions-arrive) and [Capture status](./rest-api.md#capture-status).
 
 Nothing is posted? Check the console for a `KUI_E_` code, and test in a browser that sends neither Do Not Track nor Global Privacy Control: in one that does, nothing is recorded, as above. A `401` or `403` on those posts means the key is missing, unknown, expired, revoked or not an ingest key.
 
@@ -312,7 +312,7 @@ The SDK's tests build it with webpack 4 and 5, Parcel 2, Next.js (Turbopack and 
 
 ## Related
 
-- [Dashboard quickstart](./quickstart-dashboard.md)
+- [Console quickstart](./quickstart-dashboard.md)
 - [Privacy and masking](./privacy.md)
 - [Single-page apps and navigation](./spa-navigation.md)
 - [Bundlers and frameworks](./bundlers.md)

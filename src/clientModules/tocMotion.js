@@ -17,6 +17,8 @@ import {syncToc} from "@site/src/components/docs/tocSync";
  */
 
 const ACTIVE = "table-of-contents__link--active";
+// Lights the first entry while Docusaurus marks none (see fallbackEntry).
+const FIRST = "kd-toc-first";
 
 let observer = null;
 let mobileObserver = null;
@@ -25,8 +27,25 @@ let frame = 0;
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// Docusaurus marks no entry while the reader is above the first heading (the
+// top of the page). Mark the first entry then, so one entry is always lit.
+// toggle(name, force) writes the class attribute only when it changes, so the
+// observer in attach() doesn't loop.
+function fallbackEntry(toc, active) {
+  const links = Array.from(toc.querySelectorAll(".table-of-contents__link"));
+  const first = active
+    ? null
+    : links.find((link) => link.offsetParent !== null) || null;
+  links.forEach((link) => link.classList.toggle(FIRST, link === first));
+  return first;
+}
+
 function place(toc) {
-  const active = toc.querySelector(`.${ACTIVE}`);
+  const marked = toc.querySelector(`.${ACTIVE}`);
+  const active = marked || fallbackEntry(toc, null);
+  if (marked) {
+    fallbackEntry(toc, marked);
+  }
   // offsetParent is null for a link inside a hidden list (the phone layout's
   // collapsed list, or a step of the other interface).
   if (!active || active.offsetParent === null) {
@@ -189,9 +208,26 @@ function onClick(event) {
   window.history.pushState(null, "", link.hash);
 }
 
+// Docusaurus picks the active entry on a scroll, and its resize listener is
+// on document, where resize never fires. So after the layout changes without
+// a scroll (a resized window, a rotated phone, the browser's device mode, or
+// a new page whose scroll reset ran before the list was ready) the marker
+// would stay on the old entry. A synthetic scroll makes it pick again.
+let recheckFrame = 0;
+function recheckActive() {
+  if (recheckFrame) {
+    return;
+  }
+  recheckFrame = requestAnimationFrame(() => {
+    recheckFrame = 0;
+    document.dispatchEvent(new Event("scroll"));
+    schedule();
+  });
+}
+
 if (ExecutionEnvironment.canUseDOM) {
   document.addEventListener("click", onClick);
-  window.addEventListener("resize", schedule, {passive: true});
+  window.addEventListener("resize", recheckActive, {passive: true});
 }
 
 export function onRouteDidUpdate() {
@@ -202,5 +238,6 @@ export function onRouteDidUpdate() {
   requestAnimationFrame(() => {
     attach();
     watchMobile();
+    recheckActive();
   });
 }

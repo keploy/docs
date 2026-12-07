@@ -1,4 +1,4 @@
-For the short summary version, see: /docs/llms.txt
+For the short summary version, see: https://keploy.io/docs/llms.txt
 
 ---
 
@@ -101,7 +101,7 @@ From Keploy 3.9.25, Keploy understands the same calls natively on Linux, macOS a
 
 ## Installation
 
-You install one product, `keploy`; on Linux and macOS the same install script installs it. Full guide: https://keploy.io/docs/server/installation/
+You install one product, `keploy`; on Linux and macOS the same install script installs it. Full guide: https://keploy.io/docs/server/install/
 
 ### Linux (Any Distribution)
 ```
@@ -372,7 +372,7 @@ For API/integration testing (record-replay): Keploy operates at the network laye
 eBPF (extended Berkeley Packet Filter) is a Linux kernel technology that allows programs to run safely within the kernel. On Linux, Keploy uses eBPF to intercept network packets at the socket level with near-zero overhead, capturing all API traffic and dependency calls without code changes, language-specific SDKs, or application restarts. macOS and Windows have no eBPF: there Keploy intercepts natively in user space, with no VM, no Docker and no sudo or Administrator.
 
 **Is Keploy open source?**
-Keploy is developed in the open at https://github.com/keploy/keploy (see the repository for the current star count), and contributions are welcome. To use Keploy, install the `keploy` binary (https://keploy.io/docs/server/installation/) and sign in with a free Keploy account. Advanced features (time freezing, deduplication, mock registry, self-healing, console UI) are available depending on your plan.
+Keploy is developed in the open at https://github.com/keploy/keploy (see the repository for the current star count), and contributions are welcome. To use Keploy, install the `keploy` binary (https://keploy.io/docs/server/install/) and sign in with a free Keploy account. Advanced features (time freezing, deduplication, mock registry, self-healing, console UI) are available depending on your plan.
 
 **Does Keploy require code changes to integrate?**
 No. Keploy can be integrated without any changes to application code. It operates at the network layer (with eBPF on Linux, in user space on macOS and Windows), capturing traffic transparently.
@@ -480,7 +480,7 @@ For current, publicly substantiated security, privacy, and compliance informatio
 
 ### IDE Integrations
 - VS Code Extension (Keploy: API Testing, Mocks & Service Virtualization): installs the Keploy CLI, signs you in, and hands the `keploy mock` setup of your tests to your coding agent (Claude Code, GitHub Copilot or Cursor), which records the API and database calls your tests make so they replay offline. It also writes a GitHub Actions workflow that replays the recording on every pull request. It does not generate unit tests. See the Marketplace for current installs.
-- URL: https://keploy.io/docs/running-keploy/utg-vscode-extension/
+- URL: https://keploy.io/docs/universal-mocker/vscode/
 
 ### PR Agent Integration
 Automated test suggestions on GitHub pull requests. Analyzes PR diffs and generates targeted tests for changed code paths.
@@ -511,7 +511,7 @@ Capture API calls directly from browser interactions for test generation.
 
 ### Hacktoberfest
 - Code contributions: https://keploy.io/docs/hacktoberfest/code-contribution/
-- Non-code contributions: https://keploy.io/docs/hacktoberfest/non-code/
+- Non-code contributions: https://keploy.io/docs/hacktoberfest/no-code-contribution/
 
 ---
 

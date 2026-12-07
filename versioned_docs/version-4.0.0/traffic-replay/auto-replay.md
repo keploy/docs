@@ -1,7 +1,7 @@
 ---
 id: auto-replay
 title: Auto-replay
-sidebar_label: Overview
+sidebar_label: Auto-replay
 pagination_label: Auto-replay
 description: "How Keploy re-runs new recordings inside your cluster to sort stable tests from noise, and every auto-replay setting: initial delay, interval, mock noise detection and advanced settings."
 keywords:
@@ -54,7 +54,7 @@ You set them in the **Auto replay** step of **Start Recording**. The Console sav
 keploy k8s status --app shop.orders
 ```
 
-```text
+```output
 summary:  shop/orders has 1 recorded test set(s). 10 replayable, 0 unreplayable. Latest auto-replay: 10 passed, 0 failed, 0 noisy of 10.
 ```
 

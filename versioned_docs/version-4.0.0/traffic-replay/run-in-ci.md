@@ -78,8 +78,10 @@ jobs:
 1. Create a key and add it as the repository secret `KEPLOY_API_KEY`. Use a **service-account key** with the `ITG_RUNNER` role, which is made for `keploy cloud replay` in CI. It needs a paid plan, and an org admin approves it once in the browser:
 
    ```bash
-   keploy service-account key create --app <app-id> --role ITG_RUNNER --to-gh-secret KEPLOY_API_KEY
+   keploy service-account key create --app APP_ID --role ITG_RUNNER --to-gh-secret KEPLOY_API_KEY
    ```
+
+   Replace `APP_ID` with your Keploy app's ID.
 
    On the Playground plan, use a personal API key instead: create it in the Console under **Settings → API Keys**. See [`keploy service-account`](/running-keploy/cli-commands/#service-account).
 

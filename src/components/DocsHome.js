@@ -46,13 +46,76 @@ export const HOME_PRODUCTS = [
   },
 ];
 
+// "What do you want to test?": one card per job, below the product cards.
+// Each names the reader's situation, what it takes (from each quickstart's
+// own summary) and the product that fits it.
+const HOME_JOBS = [
+  {
+    job: "My tests call a database or an API",
+    product: "Universal Mocker",
+    meta: ["No account"],
+    href: "/docs/universal-mocker/mock-quickstart/",
+  },
+  {
+    job: "My API runs locally and has no tests",
+    product: "Record a running app",
+    meta: ["Free account"],
+    href: "/docs/server/install/",
+  },
+  {
+    job: "My services run on Kubernetes",
+    product: "Traffic Replay",
+    meta: ["15 min", "kubectl, helm 3.8+"],
+    href: "/docs/traffic-replay/quickstart/kubernetes/",
+  },
+  {
+    job: "My web app has real users",
+    product: "UI Testing",
+    meta: ["10 min", "Node.js 22.22+"],
+    href: "/docs/ui-capture/quickstart-dashboard/",
+  },
+];
+
+function JobRows() {
+  return (
+    <section className="kd-home__jobs" aria-labelledby="kd-home-jobs-title">
+      <div className="kd-home__or" role="presentation">
+        <h2 id="kd-home-jobs-title" className="kd-home__jobs-title">
+          Or start from what you want to test
+        </h2>
+      </div>
+      <nav
+        className="kd-home__job-cards"
+        aria-label="Start from what you want to test"
+      >
+        {HOME_JOBS.map(({job, product, meta, href}) => (
+          <Link key={href} to={href} className="kd-home__job-card">
+            <span className="kd-home__job-text">{job}</span>
+            <span className="kd-home__job-meta-row">
+              {meta.map((m) => (
+                <span key={m} className="kd-home__job-meta">
+                  {m}
+                </span>
+              ))}
+            </span>
+            <span className="kd-home__product-action">
+              {product}
+              <LuArrowRight aria-hidden="true" />
+            </span>
+          </Link>
+        ))}
+      </nav>
+    </section>
+  );
+}
+
 const DOCS = "https://keploy.io/docs";
 
 // What the copy button puts on the clipboard. The card renders the same
 // steps below, so keep the two in step.
 const PROMPT_INTRO = "Help me use Keploy, from setup onward. Do the following:";
 const PROMPT_STEPS = [
-  `Read the Keploy docs index at ${DOCS}/llms.txt. It lists every page. Use it for the whole task: open the page that covers each step or question instead of guessing. Every page also has a Markdown copy (add .md to its address), and ${DOCS}/llms-full.txt has all the docs in one file.`,
+  `Read the Keploy docs index at ${DOCS}/llms.txt. It lists every page. Use it for the whole task: open the page that covers each step or question instead of guessing. Every page also has a Markdown copy: replace the final / of its address with .md (for example ${DOCS}/traffic-replay/overview/ becomes ${DOCS}/traffic-replay/overview.md), and ${DOCS}/llms-full.txt has all the docs in one file.`,
   "Ask me which product I want, and wait for my answer: Traffic Replay (I want a complete regression suite built from the real traffic of my Kubernetes cluster, without writing tests), Universal Mocker (I already have tests and want them to run without their databases and APIs), or UI Testing (I want UI tests built from what real users do in my web app).",
   `Start with that product's quickstart and follow it step by step: Traffic Replay ${DOCS}/traffic-replay/quickstart/kubernetes/, Universal Mocker ${DOCS}/universal-mocker/vscode/, UI Testing ${DOCS}/ui-capture/quickstart-agent/ (the quickstart written for coding agents).`,
   "Run each command yourself, show me its output, and follow the NEXT block Keploy prints. Stop and ask me before anything that changes my cluster or needs me to sign in.",
@@ -204,6 +267,8 @@ export default function DocsHome() {
           </Link>
         ))}
       </nav>
+
+      <JobRows />
     </div>
   );
 }

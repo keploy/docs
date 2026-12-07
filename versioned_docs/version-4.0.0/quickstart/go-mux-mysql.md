@@ -111,7 +111,7 @@ curl http://localhost:8080/all
 
 `POST /create` returns:
 
-```json
+```output
 {
   "message": "Converted",
   "link": "http://localhost:8080/links/1",
@@ -185,7 +185,7 @@ keploy test -c "./main" --delay 10
 
 Keploy answers the app's MySQL queries from `mocks.yaml`. A run on macOS with Keploy 3.9.31 printed:
 
-```text
+```output
 Testrun passed for testcase with id: "post-create-1"
 Testrun passed for testcase with id: "get-links-by-id-1"
   TESTRUN SUMMARY. For test-set: "test-set-0"

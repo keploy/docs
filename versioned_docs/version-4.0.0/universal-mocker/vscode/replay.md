@@ -52,7 +52,7 @@ Change one test so it fails, for example the value it expects, and replay again.
 
 **The replay's terminal** ends with the result. `FAILED` names the test, and `VERDICT` gives the exit code of your test command:
 
-```text
+```output
 keploy: docs-vscode-orders: 2 test(s) ran: 1 passed, 1 failed (0 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
 FAILED  .::TestTotalInUSD: the test failed
 MOCKED  .::TestTotalInUSD: [::1]:5432 (mocked: if this is your app, start it from the runner, then re-record)

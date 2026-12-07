@@ -1,9 +1,10 @@
-import React, {useEffect} from "react";
+import React, {useEffect, useId, useState} from "react";
 import Link from "@docusaurus/Link";
 import clsx from "clsx";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import screenshotSizes from "./screenshotSizes.json";
 import {syncToc} from "./tocSync";
+import {LuChevronDown, LuClock} from "react-icons/lu";
 
 /*
  * Building blocks for doc pages. They are registered globally in
@@ -104,6 +105,71 @@ export function Screenshot({src, alt, caption, width}) {
       />
       {caption ? <figcaption>{caption}</figcaption> : null}
     </figure>
+  );
+}
+
+/*
+ *   <QuickstartSummary time="About 15 minutes" needs={<>kubectl, ...</>}
+ *     done={<>...</>} />
+ *   Under a quickstart's title: a one-line dropdown that shows what the
+ *   quickstart costs, and opens to what you need and how you know you are
+ *   done. Leave `time` out when no timed run backs a number.
+ */
+export function QuickstartSummary({time, needs, done}) {
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
+  return (
+    <div className={clsx("kd-qs-summary", open && "is-open")}>
+      <button
+        type="button"
+        className="kd-qs-summary__bar"
+        aria-expanded={open}
+        aria-controls={bodyId}
+        onClick={() => setOpen(!open)}
+        // A double or triple click toggles twice; it shouldn't also select
+        // the text around the button.
+        onMouseDown={(e) => {
+          if (e.detail > 1) e.preventDefault();
+        }}
+      >
+        {time ? (
+          <span className="kd-qs-summary__time">
+            <LuClock aria-hidden="true" />
+            {time}
+          </span>
+        ) : null}
+        <span className="kd-qs-summary__label">
+          What you need, and how you know you're done
+        </span>
+        <LuChevronDown className="kd-qs-summary__chevron" aria-hidden="true" />
+      </button>
+      {/* The panel slides open by growing its grid row from 0fr to 1fr, so
+          it animates both ways at its real height. Closed, it's inert: its
+          link can't be tabbed to. */}
+      <div
+        id={bodyId}
+        className="kd-qs-summary__panel"
+        aria-hidden={!open}
+        inert={open ? undefined : ""}
+      >
+        <div className="kd-qs-summary__clip">
+          <dl className="kd-qs-summary__body">
+            {needs ? (
+              <div className="kd-qs-summary__row">
+                <dt>You need</dt>
+                <dd>{needs}</dd>
+              </div>
+            ) : null}
+            {done ? (
+              <div className="kd-qs-summary__row">
+                <dt>Done when</dt>
+                <dd>{done}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </div>
+      </div>
+    </div>
   );
 }
 

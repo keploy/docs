@@ -166,7 +166,7 @@ record:
 
 A filter with only a path skips every request to matching paths. For example, `- path: "/api/pokemon/.*"` skips calls to `/api/pokemon/pikachu` and keeps calls to `/api/greet`.
 
-The dashboard's recording filters work differently. See [Recording filters](/docs/running-keploy/recording-filters/).
+The Console's recording filters work differently. See [Recording filters](/docs/running-keploy/recording-filters/).
 
 ## Bypass rules
 
@@ -288,7 +288,7 @@ How Keploy reads an endpoint rule:
 - **Rules that match nothing:** `keploy test` warns about a rule with no path, a path that holds a host, a query, a fragment or a method (such as a pasted URL or `GET /version`), a body field that names one array element, or no fields at all.
 - **Overlaps:** when several rules match a request and name the same field, the first rule in the list decides. Rules that name different fields all apply: a rule on `data` covers `data.version` wherever it is in the list. A test case's own noise for the same field wins over an endpoint rule. An endpoint rule only adds to `global` and `test-sets`, for body fields and headers alike: `version: []` or `X-Build: []` there ignores that field in every response it applies to, whatever an endpoint rule's patterns say. When both give patterns for a field, a value that either one's patterns match is ignored.
 
-Endpoint noise applies to HTTP test responses that aren't streamed. Keploy doesn't apply endpoint rules to streamed responses, such as server-sent events, or to gRPC responses, and endpoint rules don't change how Keploy matches mocks. `keploy cloud replay` adds the endpoint rules saved for the app in the Keploy dashboard after the rules in `keploy.yml`, so your rule decides when both name the same field. With `--trigger`, the replay runs in the cluster with only the rules saved in the dashboard; the rules in `keploy.yml` are not applied.
+Endpoint noise applies to HTTP test responses that aren't streamed. Keploy doesn't apply endpoint rules to streamed responses, such as server-sent events, or to gRPC responses, and endpoint rules don't change how Keploy matches mocks. `keploy cloud replay` adds the endpoint rules saved for the app in the Keploy Console after the rules in `keploy.yml`, so your rule decides when both name the same field. With `--trigger`, the replay runs in the cluster with only the rules saved in the Console; the rules in `keploy.yml` are not applied.
 
 ## Change the replay target
 
@@ -405,6 +405,6 @@ For a call that a rule names exactly, it says that only a recording made outside
 ## Related
 
 - [Keploy CLI commands](/docs/running-keploy/cli-commands/): the flags these keys match.
-- [Recording filters](/docs/running-keploy/recording-filters/): filter traffic in the dashboard.
+- [Recording filters](/docs/running-keploy/recording-filters/): filter traffic in the Console.
 - [Keploy passthrough](/docs/running-keploy/keploy-passthrough/): bypass rules and pass-through ports.
 - [Custom HTTP mocks](/docs/running-keploy/custom-mocks/): write a mock by hand.

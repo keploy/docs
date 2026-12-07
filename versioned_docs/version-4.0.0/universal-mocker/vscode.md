@@ -14,7 +14,7 @@ keywords:
 interface_switch: paths
 ---
 
-The **Keploy VS Code extension** (listed as **Keploy: API Testing, Mocks & Service Virtualization**, ID `keploy.keployio`) installs the Keploy CLI, signs you in, and runs Keploy from your editor. Pick what you want to do above. Every step below follows your pick.
+The **Keploy VS Code extension** (listed as **Keploy: API Testing, Mocks & Service Virtualization**, ID `keploy.keployio`) installs the Keploy CLI, signs you in, and runs Keploy from your editor. Pick what you want to do above. Every step below follows your pick. New to Universal Mocker? [Learn how it works](/universal-mocker/overview/) first.
 
 <TestSuite>
 
@@ -27,6 +27,24 @@ The **Keploy VS Code extension** (listed as **Keploy: API Testing, Mocks & Servi
 <RunningApp>
 
 **Record my running app.** No tests yet? Keploy starts your app, records each API call it serves as a test, and each call it makes to a database or service as a mock. Then it replays the calls as tests, with those dependencies off.
+
+</RunningApp>
+
+<TestSuite>
+
+<QuickstartSummary
+needs={<>VS Code 1.125 or later, a coding agent (Claude Code, GitHub Copilot or Cursor), a free Keploy account, and a Git repository with tests that call a database or an API. Platform details are under <a href="#requirements">Requirements</a>.</>}
+done={<>The replay ends with <code>VERDICT passed</code> and the Set up checklist ticks <strong>Replay green</strong>, with your dependencies switched off.</>}
+/>
+
+</TestSuite>
+
+<RunningApp>
+
+<QuickstartSummary
+needs={<>VS Code 1.125 or later, a free Keploy account, and an app you can start with one command. Platform details are under <a href="#requirements">Requirements</a>.</>}
+done={<><strong>Keploy: Replay my app's recording as tests</strong> replays every recorded request and its tests pass.</>}
+/>
 
 </RunningApp>
 
@@ -100,7 +118,7 @@ This flow needs desktop VS Code (WSL, Remote-SSH, Dev Containers and Tunnels inc
 VS Code says **Keploy: you are signed in.** and the checklist ticks **Signed in to Keploy**.
 
 - **One session for everything.** The CLI stores the session, so the extension, your terminal and your agent share it. A `keploy login` in a terminal signs the extension in too.
-- **Self-hosted Keploy.** Run **Keploy: Sign in to a self-hosted Keploy**. It asks for your server's URL (its k8s-proxy) and an API key from its dashboard.
+- **Self-hosted Keploy.** Run **Keploy: Sign in to a self-hosted Keploy**. It asks for your server's URL (its k8s-proxy) and an API key from its Keploy Console.
 
 <TestSuite>
 

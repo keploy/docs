@@ -1,8 +1,8 @@
 ---
 id: quickstart-dashboard
-title: "UI Testing quickstart: record your first flows in the dashboard"
-sidebar_label: Dashboard quickstart
-description: Record visits to a sample React shop with the Keploy capture SDK and read them as UI flows in the Keploy dashboard, in about 10 minutes.
+title: "UI Testing quickstart: record your first flows in the Keploy Console"
+sidebar_label: "Quickstart: Console"
+description: Record visits to a sample React shop with the Keploy capture SDK and read them as UI flows in the Keploy Console, in about 10 minutes.
 tags:
   - UI testing
   - UI capture
@@ -13,7 +13,7 @@ keywords:
   - ingest key
   - UI flows
   - React
-  - Keploy dashboard
+  - Keploy Console
 ---
 
 import HowTo from '@site/src/components/HowTo';
@@ -21,7 +21,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <HowTo
 name="Record your first UI flows with Keploy UI Testing"
-description="Create an ingest key in the Keploy dashboard, add it to a sample React shop that runs the Keploy capture SDK, use the shop, and read each visit as UI flows in the dashboard."
+description="Create an ingest key in the Keploy Console, add it to a sample React shop that runs the Keploy capture SDK, record five scripted visits, and read each visit as UI flows in the Console."
 totalTime="PT10M"
 estimatedCost={{currency: "USD", value: "0"}}
 tools={["Node.js 22.22 or later", "npm", "git", "A browser"]}
@@ -48,13 +48,13 @@ text: "Put the key in the shop's .env as VITE_KEPLOY_INGEST_KEY. The shop's src/
 url: "#add-the-key-to-the-shop",
 },
 {
-name: "Use the shop",
-text: "Run npm run build and npm run preview, open http://localhost:4173, and shop: Products, a search, Add to cart, Cart, Checkout.",
+name: "Record visits to the shop",
+text: "Run npm run build and npm run preview. In a second terminal, run npx playwright install chromium once, then npm run demo:visits. It drives five scripted visits in a headless Chromium and completes each one, so Keploy turns it into flows within a minute or two.",
 url: "#use-the-shop",
 },
 {
 name: "Watch the sessions arrive",
-text: "Under 3. Check that sessions arrive, Sessions received counts your visits. A visit becomes flows 30 minutes after its last activity, or at once when it is completed with POST /ui/v1/sessions/<session id>/complete.",
+text: "Under 3. Check that sessions arrive, Sessions received counts your visits, and Flows extracted goes up as each completed visit becomes flows. A visit you make by hand becomes flows 30 minutes after its last activity, unless you complete it with POST /ui/v1/sessions/<session id>/complete.",
 url: "#watch-the-sessions-arrive",
 },
 {
@@ -67,16 +67,22 @@ url: "#see-your-flows",
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-In this quickstart you add the Keploy capture SDK's ingest key to a small React shop, use the shop in your browser, and read each visit as **UI flows** in the Keploy dashboard: the steps you took on each page and the network calls those steps made. It takes about 10 minutes. The same steps work for your own web app.
+In this quickstart you add the Keploy capture SDK's ingest key to a small React shop, record visits to it with the shop's demo script, and read each visit as **UI flows** in the Keploy Console: the steps taken on each page and the network calls those steps made. It takes about 10 minutes. The same steps work for your own web app. New to UI Testing? [Learn how it works](/docs/running-keploy/ui-capture/) first.
+
+<QuickstartSummary
+time="About 10 minutes"
+needs={<>A Keploy account and an app to record into; Node.js 22.22 or later, npm and git. See <a href="#before-you-begin">Before you begin</a>.</>}
+done={<>The Console's <strong>Flows</strong> tab lists your visits' flows, and a flow opens on its steps and network calls.</>}
+/>
 
 :::note Beta
-UI Testing is in beta. This quickstart covers setting up capture and reading your first flows in the dashboard; to replay journeys as Playwright tests afterward, see [`keploy ui run`](./cli.md#keploy-ui-run) and [what works today](../running-keploy/ui-capture.md#what-works-today).
+UI Testing is in beta. This quickstart covers setting up capture and reading your first flows in the Console; to replay journeys as Playwright tests afterward, see [`keploy ui run`](./cli.md#keploy-ui-run) and [what works today](../running-keploy/ui-capture.md#what-works-today).
 :::
 
 ## Before you begin
 
 - A Keploy account. Sign in at [app.keploy.io](https://app.keploy.io).
-- An app to record into. UI Testing records into the app you select in the dashboard's header. If you have none, create one with the [Public API](../running-keploy/public-api.md): generate a token with the **Write** scope under **Settings → API Keys → Generate new token**, then run:
+- An app to record into. UI Testing records into the app you select in the Console's header. If you have none, create one with the [Public API](../running-keploy/public-api.md): generate a token with the **Write** scope under **Settings → API Keys → Generate new token**, then run:
 
   ```bash
   curl -X POST https://api.keploy.io/client/v1/apps \
@@ -102,7 +108,7 @@ npm ci
 
 ## 2. Open UI Testing → UI Flows {#open-ui-flows}
 
-In the [Keploy dashboard](https://app.keploy.io), select your app in the header, then open **UI Testing → UI Flows** in the left navigation.
+In the [Keploy Console](https://app.keploy.io), select your app in the header, then open **UI Testing → UI Flows** in the left navigation.
 
 <img src="/docs/img/ui-capture/ui-capture-nav.webp" alt="The left navigation's UI Testing section, with its UI Flows item and a Beta label" width="320" />
 
@@ -165,43 +171,64 @@ await KeployCapture.init({
 
 The card's snippet sets only `endpoint` and `apiKey`. The shop also writes out `privacyMode: "balanced"`, which is the default: every typed value is masked in the browser, and the page's visible text is kept. For a public site, consider `"strict"`, which records no page text.
 
-## 5. Use the shop {#use-the-shop}
+## 5. Record visits to the shop {#use-the-shop}
 
 Build the shop and serve the build:
 
 ```bash
-npm run build && npm run preview
+npm run build && npm run preview  # http://localhost:4173
 ```
+
+The production build is used because `npm run dev` runs React's development checks, which make every request twice, and the recording would show both.
+
+In a second terminal, in the same folder, install Playwright's Chromium once, then run the shop's demo script:
+
+```bash
+npx playwright install chromium   # once
+npm run demo:visits
+```
+
+`npm run demo:visits` drives five visits through the shop in a headless Chromium, using the endpoint and key from `.env`. It stays six seconds on each page, so that each page's calls stay in that page's flow. It then ends each visit and marks it complete (`POST /ui/v1/sessions/<session id>/complete`, with the key), so Keploy turns it into flows within a minute or two instead of after 30 idle minutes. Each visit is printed with its session:
+
+```text
+visit 1/5: / > /products > /cart > /checkout -- session 5f0c… completed
+```
+
+The visits type only made-up data: the catalogue word `kettle` and the address `shopper@example.com`. The [walkthrough](./walkthrough-dashboard.md#record-five-visits) lists the five paths they take.
+
+### Or shop by hand {#shop-by-hand}
 
 Open `http://localhost:4173` and shop: open **Products**, search for `kettle`, click **Add to cart**, open **Cart**, then **Checkout**.
 
 <img src="/docs/img/ui-capture/ui-capture-demo-shop.webp" alt="The sample shop's Products page after a search for kettle, with the kettle added to the cart" width="100%" />
-
-The production build is used because `npm run dev` runs React's development checks, which make every request twice, and the recording would show both.
 
 To check that the SDK is recording, open the browser's developer tools:
 
 - the console says `[shop] Keploy UI capture is recording session <id>`;
 - while you click around, the **Network** tab shows a `POST` to `/ui/v1/ingest` every few seconds, answered `200`.
 
+A visit you make by hand becomes flows 30 minutes after its last activity. To see its flows sooner, complete it as the next step shows.
+
 ## 6. Watch the sessions arrive {#watch-the-sessions-arrive}
 
-Back in the dashboard, the card's **3. Check that sessions arrive** counts what has reached Keploy. It checks again every 30 seconds; the refresh icon next to the heading checks at once.
+Back in the Keploy Console, the card's **3. Check that sessions arrive** counts what has reached Keploy. It checks again every 30 seconds; the refresh icon next to the heading checks at once.
 
-- **Sessions received** counts visits. One visit is one page load of the shop, its route changes included.
+- **Sessions received** counts visits. One visit is one page load of the shop, its route changes included. After the demo script, it counts five.
 - **Last activity** is when the SDK last sent anything.
-- **Flows extracted** goes up once a visit has ended and Keploy has turned it into flows.
+- **Flows extracted** goes up once a visit has ended and Keploy has turned it into flows. For the demo script's completed visits, that is within a minute or two.
+
+While a visit is still recording, the card counts its session and no flows yet:
 
 <img src="/docs/img/ui-capture/ui-capture-status-recording.webp" alt="Check that sessions arrive, with one session received, the time of its last activity, no flows extracted yet, and the line saying each visit becomes flows about 30 minutes after its last activity" width="100%" />
 
-A visit ends after 30 minutes without activity, and its flows follow within a few minutes. To see flows sooner, end the visit yourself. Copy its session id from the console line above, close the shop's tab (the SDK sends what it still holds as the page is left), then complete the session with the ingest key in `X-API-Key`:
+**If you shopped by hand**, a visit ends after 30 minutes without activity, and its flows follow within a few minutes. To see flows sooner, end the visit yourself. Copy its session id from the console line in the previous step, close the shop's tab (the SDK sends what it still holds as the page is left), then complete the session with the ingest key in `X-API-Key`:
 
 ```bash
 curl -X POST https://api.keploy.io/ui/v1/sessions/<session id>/complete \
   -H "X-API-Key: kep_YOUR_INGEST_KEY"
 ```
 
-Its flows follow within a minute or two. A tab left open on the completed session is refused at its next batch, and its capture ends with [`KUI_E_SESSION_CONFLICT`](./errors.md#kui-e-session-conflict). The shop's `npm run demo:visits` script does all of this for you: it drives five scripted visits, stops each one's capture and completes it. The [walkthrough](./walkthrough-dashboard.md#record-five-visits) uses it.
+Its flows follow within a minute or two. A tab left open on the completed session is refused at its next batch, and its capture ends with [`KUI_E_SESSION_CONFLICT`](./errors.md#kui-e-session-conflict).
 
 ## 7. See your flows {#see-your-flows}
 
@@ -225,7 +252,7 @@ This is not an error to fix. Keep `KUI_E_CAPTURE_DECLINED` out of your error tra
 
 ## Next steps
 
-- [From first visit to journeys](./walkthrough-dashboard.md): record five visits along three paths, read their flows and journeys, read the same data from a script, and clean up.
+- [From first visit to journeys](./walkthrough-dashboard.md): follow the five visits through capture status, flows and journeys, read the same data from a script, and clean up.
 - [Install the SDK in your own app](./install-sdk.md): the same `init` call, in a React and Vite app, a Next.js app or plain HTML pages.
 - [UI Capture errors and warnings](./errors.md): what each `KUI_E_` code the SDK reports means and how to fix it.
 

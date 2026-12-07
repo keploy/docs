@@ -30,7 +30,8 @@ databases, queues and other services, with each answer. After that,
 and answers each call from the recording.
 
 You write no mock code, and you change no test. Your test framework still
-decides which tests pass.
+decides which tests pass. [Keploy terms](/docs/concepts/keploy-terms/) explains
+the words these pages use.
 
 ![Record once against the real dependencies, then replay with them switched off](/img/universal-mocker/record-replay.svg)
 
@@ -39,17 +40,10 @@ decides which tests pass.
 1. **Record.** Run `keploy mock record -c "<your test command>"`. Your tests run
    against the real dependencies. Keploy sits between the two and saves each
    outgoing call and its answer.
-2. **Replay.** Run `keploy mock replay -c "<your test command>"`. The
-   dependencies can be off. Keploy answers each call with its recorded answer.
-   A call Keploy can't match to any recording gets an error instead of a real
-   answer (`--on-miss fail`, the default), and the replay names it. By
-   default, the run fails when a test fails on that error, and `--strict`
-   fails it on any such call. In a replay of the whole run, Keploy 3.9.4 and
-   later can answer a call with a new id from a similar recorded call: see
-   [Times, dates and ids that change](./guides/changing-values.md#a-replay-of-the-whole-run).
-   A DNS lookup the recording doesn't have doesn't fail a replay, and other UDP
-   (not DNS) isn't intercepted: see
-   [Network isolation in replay](./guides/network-isolation.md).
+2. **Replay.** Run `keploy mock replay -c "<your test command>"` with the
+   dependencies off. Keploy answers each call from the mocks. A call with no
+   matching mock gets an error, and the replay names it. See
+   [Calls the recording doesn't have](#calls-the-recording-doesnt-have).
 3. **Check every test on its own (optional).** With `KEPLOY_PROVEN=1`,
    `keploy mock record` also replays each test with the dependencies off before
    it keeps the recording. A test that doesn't replay is set aside, with the
@@ -68,6 +62,19 @@ decides which tests pass.
    Your repository holds only `keploy.yml` and `keploy.lock`, which pins each
    test to its recordings. CI replays what `keploy.lock` pins.
    [keploy.yml and keploy.lock](./guides/keploy-yml-and-lock.md) explains both.
+
+### Calls the recording doesn't have
+
+- A call Keploy can't match to any recording gets an error instead of a real
+  answer (`--on-miss fail`, the default), and the replay names it.
+- By default, the run fails when a test fails on that error. `--strict` fails
+  it on any such call.
+- In a replay of the whole run, Keploy 3.9.4 and later can answer a call with
+  a new id from a similar recorded call. See
+  [Times, dates and ids that change](./guides/changing-values.md#a-replay-of-the-whole-run).
+- A DNS lookup the recording doesn't have doesn't fail a replay, and other UDP
+  (not DNS) isn't intercepted. See
+  [Network isolation in replay](./guides/network-isolation.md).
 
 ## Choose the right Keploy product
 

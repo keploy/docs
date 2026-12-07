@@ -142,7 +142,7 @@ keploy --version
 
 The last line shows the version you installed (yours may be newer):
 
-```text
+```output
 🐰 Keploy: 2026-11-30T23:28:58+05:30   INFO   Starting Keploy {"version": "3.9.31", "apiServerURL": "https://api.keploy.io", "inDocker": false}
 Keploy 3.9.31
 ```
@@ -177,7 +177,7 @@ keploy --version
 
 The last line shows the version you installed (yours may be newer):
 
-```text
+```output
 🐰 Keploy: 2026-11-30T23:28:58+05:30   INFO   Starting Keploy {"version": "3.9.31", "apiServerURL": "https://api.keploy.io", "inDocker": false}
 Keploy 3.9.31
 ```
@@ -205,25 +205,31 @@ The installer may say Docker isn't found; with Podman, ignore it.
 3. **Build or pull your application's image with `sudo podman`**, since images in your rootless Podman aren't visible to Keploy, and create a network:
 
 ```bash
-sudo podman build -t <applicationImage> .
+sudo podman build -t APP_IMAGE .
 sudo podman network exists keploy-network || sudo podman network create keploy-network
 ```
+
+Replace `APP_IMAGE` with your app's image name.
 
 4. **Record and test.** The first `keploy record` asks you to sign in (see [2. Sign in](#sign-in) below).
 
 ```bash
-keploy record -c "podman run --rm --name <containerName> --network keploy-network -p 8080:8080 <applicationImage>"
+keploy record -c "podman run --rm --name CONTAINER_NAME --network keploy-network -p 8080:8080 APP_IMAGE"
 ```
 
+Replace `CONTAINER_NAME` with your app's container name and `APP_IMAGE` with your app's image name.
+
 ```bash
-keploy test -c "podman run --rm --name <containerName> --network keploy-network -p 8080:8080 <applicationImage>" --delay 10
+keploy test -c "podman run --rm --name CONTAINER_NAME --network keploy-network -p 8080:8080 APP_IMAGE" --delay 10
 ```
 
 **With compose:** `podman compose` (Podman 4.7 or later; Keploy is tested with Podman 5) works with Docker Compose v2 or later (`docker-compose`) as its compose provider, on a host that runs systemd, which Podman's healthchecks need. Name the application's container, as with Docker Compose:
 
 ```bash
-keploy record -c "podman compose up" --container-name "<containerName>"
+keploy record -c "podman compose up" --container-name "CONTAINER_NAME"
 ```
+
+Replace `CONTAINER_NAME` with your app's container name.
 
 podman-compose isn't supported.
 
@@ -329,7 +335,7 @@ keploy --version
 
 The last line shows the version you installed (yours may be newer):
 
-```text
+```output
 🐰 Keploy: 2026-11-30T23:28:58+05:30   INFO   Starting Keploy {"version": "3.9.31", "apiServerURL": "https://api.keploy.io", "inDocker": false}
 Keploy 3.9.31
 ```
@@ -368,7 +374,7 @@ keploy --version
 
 The last line shows the version you installed (yours may be newer):
 
-```text
+```output
 🐰 Keploy: 2026-11-30T23:28:58+05:30   INFO   Starting Keploy {"version": "3.9.31", "apiServerURL": "https://api.keploy.io", "inDocker": false}
 Keploy 3.9.31
 ```
@@ -466,7 +472,7 @@ keploy --version
 
 The last line shows the version you installed (yours may be newer):
 
-```text
+```output
 🐰 Keploy: 2026-11-30T23:28:58+05:30   INFO   Starting Keploy {"version": "3.9.31", "apiServerURL": "https://api.keploy.io", "inDocker": false}
 Keploy 3.9.31
 ```
@@ -491,8 +497,10 @@ Run the following command in PowerShell (as Administrator):
 1. **Enable WSL**
 
 ```shell
-wsl --install -d <Distribution Name>
+wsl --install -d DISTRIBUTION
 ```
+
+Replace `DISTRIBUTION` with a distribution name from `wsl --list --online`.
 
 We recommend **Ubuntu 22.04**.
 (You can also choose a different distribution if needed.)
@@ -512,7 +520,7 @@ keploy --version
 
 The last line shows the version you installed (yours may be newer):
 
-```text
+```output
 🐰 Keploy: 2026-11-30T23:28:58+05:30   INFO   Starting Keploy {"version": "3.9.31", "apiServerURL": "https://api.keploy.io", "inDocker": false}
 Keploy 3.9.31
 ```
@@ -543,7 +551,7 @@ keploy --version
 
 The last line shows the version you installed (yours may be newer):
 
-```text
+```output
 🐰 Keploy: 2026-11-30T23:28:58+05:30   INFO   Starting Keploy {"version": "3.9.31", "apiServerURL": "https://api.keploy.io", "inDocker": false}
 Keploy 3.9.31
 ```
@@ -604,7 +612,7 @@ keploy login
 
 If the browser cannot open automatically, Keploy prints a verification link and user code that you can open on any device:
 
-```text
+```output
 To sign in to Keploy, open:
 
   https://app.keploy.io/activate
@@ -617,7 +625,7 @@ Waiting up to 3 minutes for approval... (Ctrl-C to cancel)
 
 In a shell with no terminal (a CI job or a coding agent), `keploy record` and `keploy test` don't start a browser sign-in. They stop with:
 
-```text
+```output
 Error: not signed in: stdin is not a terminal, so nobody here can approve a sign-in; run `keploy login` first, or set KEPLOY_API_KEY to an API key from the Keploy dashboard
 ```
 
@@ -667,7 +675,7 @@ When prompted, paste a personal access token. To create one, see [Create a perso
 
 Once your API key is verified, you will see:
 
-```bash
+```output
 API key verified successfully!
 You are on the Keploy <plan> plan.
 ```
@@ -698,16 +706,18 @@ See [`keploy service-account` in CLI Commands](/docs/running-keploy/cli-commands
 In CI jobs, expose your service-account key (or API key) as `KEPLOY_API_KEY`:
 
 ```bash
-export KEPLOY_API_KEY=<YOUR_API_KEY>
+export KEPLOY_API_KEY=API_KEY
 ```
+
+Replace `API_KEY` with your Keploy API key.
 
 Or verify and save an API key to `~/.keploy/cred.yaml` for subsequent commands:
 
 ```bash
-keploy login --api-key <YOUR_API_KEY>
+keploy login --api-key API_KEY
 ```
 
-(To override `KEPLOY_API_KEY` for a single non-login command without saving it, pass `--api-key <YOUR_API_KEY>` to that command instead.)
+(To override `KEPLOY_API_KEY` for a single non-login command without saving it, pass `--api-key API_KEY` to that command instead.)
 
 #### Self-hosted Keploy
 
@@ -719,7 +729,7 @@ To use a personal access token instead of a service-account key, see [Create a p
 
 Once your API key is verified, you will see:
 
-```bash
+```output
 API key verified successfully!
 You are on the Keploy <plan> plan.
 ```
@@ -797,14 +807,14 @@ Keploy starts your app. Send it the requests you want as tests, with `curl`, Pos
 
 While it records, Keploy logs each request it captures:
 
-```text
+```output
 INFO  Keploy agent is ready to record test cases and mocks.
 INFO  🟠 Keploy has captured test cases for the user's application.
 ```
 
 Right after it stops, `keploy record` **replays what it just recorded**, with the mocks, to check each test and learn which fields change from run to run, such as timestamps. It ends with a summary:
 
-```text
+```output
   COMPLETE TESTRUN SUMMARY.
 	Total tests: 4
 	Total test passed: 4
@@ -868,7 +878,7 @@ keploy test -c "docker run -p 8080:8080 --name orders --network keploy-network o
 
 Keploy starts your app, waits `--delay` seconds for it to come up, sends each recorded request and compares the response with the recorded one. Every call your app makes is answered from the mocks, so its database and the services it calls don't need to run.
 
-```text
+```output
   COMPLETE TESTRUN SUMMARY.
 	Total tests: 4
 	Total test passed: 4

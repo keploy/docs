@@ -33,8 +33,10 @@ This page is for the `keploy` CLI on your machine. For a recording from Kubernet
 3. Run `keploy dedup --rm` to move the duplicates out of your test sets.
 
 ```bash
-keploy test -c "docker compose up" --container-name <container-name> --dedup
+keploy test -c "docker compose up" --container-name CONTAINER_NAME --dedup
 ```
+
+Replace `CONTAINER_NAME` with your app's container name.
 
 ## Go apps
 
@@ -71,7 +73,7 @@ The runtime image needs no Go toolchain, so a distroless image works. Keploy sha
 Run the tests with `--dedup`. For Docker:
 
 ```bash
-keploy test -c "docker compose up" --container-name <container-name> --dedup
+keploy test -c "docker compose up" --container-name CONTAINER_NAME --dedup
 ```
 
 For a native app:
@@ -190,7 +192,7 @@ Keploy injects a shared `keploy-sockets-vol:/tmp` mount into both the applicatio
 For Docker, run:
 
 ```bash
-keploy test -c "docker compose up" --container-name <container-name> --dedup --language java
+keploy test -c "docker compose up" --container-name CONTAINER_NAME --dedup --language java
 ```
 
 For Native, run:

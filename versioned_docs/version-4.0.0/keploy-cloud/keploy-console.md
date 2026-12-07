@@ -2,7 +2,7 @@
 id: keploy-console
 title: Keploy Console
 sidebar_label: Keploy Console
-description: "Use the Keploy Console to visualize test results, debug failing tests, and manage your test suites from a web dashboard."
+description: "Use the Keploy Console to visualize test results, debug failing tests, and manage your test suites in your browser."
 tags:
   - explanation
   - feature guide
@@ -27,8 +27,10 @@ The Keploy console shows the reports of tests you ran locally in the Keploy web 
 ## Run your tests locally
 
 ```bash
-keploy test -c "<CMD_TO_RUN_APP>"
+keploy test -c "APP_COMMAND"
 ```
+
+Replace `APP_COMMAND` with the command that starts your app.
 
 Keploy prints a summary of the test run with the number of tests that passed and failed.
 

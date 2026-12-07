@@ -108,8 +108,10 @@ curl http://localhost:3000/users
 To delete a user, use an `id` from the list:
 
 ```bash
-curl --request DELETE --url http://localhost:3000/users/<ID>
+curl --request DELETE --url http://localhost:3000/users/USER_ID
 ```
+
+Replace `USER_ID` with a user `id` from the list.
 
 Keploy saves your requests in a new test set (for example `keploy/test-set-2/tests/`) with the GraphQL calls in that test set's `mocks.yaml`. Press `Ctrl+C` to stop recording.
 
@@ -121,7 +123,7 @@ keploy test -c "npx ts-node src/app.ts" --delay 10
 
 A run on macOS with Keploy 3.9.31, with a placeholder `GRAPHQL_ENDPOINT` and two recorded requests, ended with:
 
-```text
+```output
         Total tests: 10
         Total test passed: 10
         Total test failed: 0

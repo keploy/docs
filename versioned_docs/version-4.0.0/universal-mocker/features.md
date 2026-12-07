@@ -73,7 +73,7 @@ Keploy Cloud needs a sign-in.
 | [Turn on the recording pin](./guides/keploy-yml-and-lock.md#turn-on-the-apps-recording-pin)              | `keploy mock pin on` makes every replay of the app read `keploy.lock`.                                                                                     |
 | [Publish a staged recording](./guides/keploy-yml-and-lock.md#publish-a-staged-recording)                 | When a record's own publish fails, Keploy keeps the recording in a staging folder and prints the line that publishes it.                                   |
 | [Replay a teammate's recordings](./mock-your-tests.md#proven-team)                                       | A teammate signs in, clones the repository and replays. The replay downloads the recordings `keploy.lock` pins.                                            |
-| [List a branch's recordings for the dashboard](./reference.md#keploy-mock-register)                      | `keploy mock register` lists `keploy.lock`'s recordings in Keploy Cloud under the git branch.                                                              |
+| [List a branch's recordings for the Console](./reference.md#keploy-mock-register)                        | `keploy mock register` lists `keploy.lock`'s recordings in Keploy Cloud under the git branch.                                                              |
 | [Use the mock registry](/docs/keploy-cloud/mock-registry/)                                               | `keploy mock upload` uploads mocks to Keploy's mock registry, and `keploy mock download` downloads them.                                                   |
 
 ## Re-record only what changed

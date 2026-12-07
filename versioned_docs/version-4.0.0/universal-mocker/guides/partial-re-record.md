@@ -80,7 +80,7 @@ package that reads an order from PostgreSQL and a rate from a rates API on
    KEPLOY_PROVEN=1 keploy mock record -c 'go test -p 1 -count=1 -json -run TestTotalInGBP ./...'
    ```
 
-   ```text
+   ```output
    🐰 Keploy: INFO  pulled set "orders" pinned by …/keploy.lock: 2 tests, 0 cases; recordings 3 fetched, 0 cached, 0 skipped by keploy.lock and not fetched; packs 3 fetched, 0 cached  {"mock-set": "orders"}
    🐰 Keploy: INFO  wrote per-test mock mappings  {"tests": 1, "mock-set": "orders"}
    🐰 Keploy: INFO  recorded mocks  {"mocks": 5, "mock-set": "orders"}
@@ -175,7 +175,7 @@ Here `TestTotalInEUR` changes: it now adds an order and prices that one.
    KEPLOY_PROVEN=1 keploy mock replay
    ```
 
-   ```text
+   ```output
    keploy: orders: 3 test(s) ran: 2 passed, 1 failed (1 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
    FAILED_BY_KEPLOY  .::TestTotalInEUR (failed): keploy/unmocked_call
      MISS  PostgreSQL INSERT INTO orders VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING to [::1]:5432  x1  match stopped at no_schema_candidates
@@ -195,7 +195,7 @@ Here `TestTotalInEUR` changes: it now adds an order and prices that one.
    KEPLOY_PROVEN=1 keploy mock record -c 'go test -p 1 -count=1 -json -run TestTotalInEUR ./...'
    ```
 
-   ```text
+   ```output
    keploy: judging round F (go test -p 1 -count=1 -json -run TestTotalInEUR ./...): 1 passed, 0 failed, 0 skipped by the test, 0 skipped by keploy; its output: …/round-F.log
    keploy: judging round C (go test -p 1 -count=1 -json ./...): 3 passed, 0 failed, 0 skipped by the test, 0 skipped by keploy; its output: …/round-C.log
    keploy: TestTotalInUSD runs 26.8s after its recording in every replay, CI's too, because newer tests run before it (it began before TestTotalInGBP in its recording); the confirming round ran it so and it passed, so it is kept; re-record it to bring it back in step
@@ -230,7 +230,7 @@ Here `TestTotalInEUR` changes: it now adds an order and prices that one.
    KEPLOY_PROVEN=1 keploy mock replay
    ```
 
-   ```text
+   ```output
    🐰 Keploy: INFO  mock replay summary  {"loaded": 14, "consumed": 12, "missed": 0}
    🐰 Keploy: INFO  this replay ran with every dependency answered from the recording  {"mock-set": "orders", "served": 12}
    keploy: orders: 3 test(s) ran: 3 passed, 0 failed (0 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
@@ -246,7 +246,7 @@ record:
 KEPLOY_PROVEN=1 keploy mock replay -c 'go test -p 1 -count=1 -json -run TestTotalInEUR ./...'
 ```
 
-```text
+```output
 🐰 Keploy: INFO  mock replay summary  {"loaded": 14, "consumed": 5, "missed": 0}
 keploy: orders: 1 test(s) ran: 1 passed, 0 failed (0 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
 SUBSET  this replay ran go test -p 1 -count=1 -json -run TestTotalInEUR ./..., not the project's mock.command (go test -p 1 -count=1 -json ./...): keploy's verdict is on the tests it ran alone; 2 recorded test(s) not run, neither failed nor missing: TestTotalInGBP, TestTotalInUSD; it changed no skip, published no recording and left the set's last replay as it was
@@ -258,7 +258,7 @@ runs `mock.command`, so every test.
 
 With `KEPLOY_PROVEN=1`, `--run-only` is refused:
 
-```text
+```output
 Error: --run-only is not used with KEPLOY_PROVEN: select the tests with your own test command; keploy skips only the tests verdicts.yaml quarantines
 ```
 
@@ -271,7 +271,7 @@ your branch. Here, `add-gbp` against `origin/main`:
 KEPLOY_PROVEN=1 keploy mock diff
 ```
 
-```text
+```output
 e2e tests keploy.lock pins vs 13cad7974eec, the merge base with origin/main
 changed  ./.::TestTotalInEUR  cases +0 -0 ~0  mocks +2 -1 ~1
 added    ./.::TestTotalInGBP  cases +0 -0 ~0  mocks +3 -0 ~0
@@ -283,7 +283,7 @@ added    ./.::TestTotalInGBP  cases +0 -0 ~0  mocks +3 -0 ~0
 KEPLOY_PROVEN=1 keploy mock diff --markdown
 ```
 
-```text
+```output
 **e2e tests** keploy.lock vs 13cad7974eec, the merge base with origin/main — 1 changed, 1 added, 0 removed
 
 | set | test | status | cases | mocks |
@@ -306,7 +306,7 @@ recordings in the repository (`--local`):
    keploy mock record --local -c 'go test -p 1 -count=1 ./...'
    ```
 
-   ```text
+   ```output
    🐰 Keploy: INFO  recorded mocks  {"mocks": 10, "mock-set": "default"}
    ```
 
@@ -316,7 +316,7 @@ recordings in the repository (`--local`):
    keploy mock record --local -c 'go test -p 1 -count=1 -run TestTotalInGBP ./...'
    ```
 
-   ```text
+   ```output
    🐰 Keploy: INFO  recorded mocks  {"mocks": 5, "mock-set": "default"}
    ```
 
@@ -326,7 +326,7 @@ recordings in the repository (`--local`):
    keploy mock replay --local -c 'go test -p 1 -count=1 ./...'
    ```
 
-   ```text
+   ```output
    --- FAIL: TestTotalInUSD (0.00s)
    --- FAIL: TestTotalInEUR (0.00s)
    FAIL	example.com/orders	0.255s

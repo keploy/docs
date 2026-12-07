@@ -59,11 +59,15 @@ url: "#read-the-flows",
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-In this quickstart your AI coding agent sets up Keploy UI capture for you. You connect it to the Keploy MCP server and ask it to set up capture; the agent mints an ingest key, adds the capture SDK to your frontend, and reads the **UI flows** your first visits make. Apart from creating a token, if you connect with one, you never open the dashboard. It takes about 10 minutes.
+In this quickstart your AI coding agent sets up Keploy UI capture for you. You connect it to the Keploy MCP server and ask it to set up capture; the agent mints an ingest key, adds the capture SDK to your frontend, and reads the **UI flows** your first visits make. Apart from creating a token, if you connect with one, you never open the Keploy Console. It takes about 10 minutes.
 
-:::note Beta
-UI Testing is in beta. This quickstart covers setting up capture and reading your first flows; to replay journeys as Playwright tests afterward, see [`keploy ui run`](./cli.md#keploy-ui-run) and [what works today](../running-keploy/ui-capture.md#what-works-today).
-:::
+<QuickstartSummary
+time="About 10 minutes"
+needs={<>A Keploy account, an AI coding agent that can use MCP servers over HTTP, and your web app's repository or the sample shop. See <a href="#before-you-begin">Before you begin</a>.</>}
+done={<><code>uiCaptureStatus</code> says <code>FLOWS_READY</code>, and the agent lists your first flows with <code>listUIFlows</code>.</>}
+/>
+
+**Beta.** UI Testing is in beta. This quickstart covers setting up capture and reading your first flows; to replay journeys as Playwright tests afterward, see [`keploy ui run`](./cli.md#keploy-ui-run) and [what works today](../running-keploy/ui-capture.md#what-works-today).
 
 ## Before you begin
 
@@ -82,16 +86,16 @@ The Keploy MCP server is at `https://api.keploy.io/client/v1/mcp`. Connect your 
 claude mcp add --transport http keploy https://api.keploy.io/client/v1/mcp
 ```
 
-The server answers a request with no key with `401` and a pointer to its OAuth metadata, and an agent that supports MCP OAuth starts the sign-in from that by itself: you approve it in your browser. The sign-in can read and write, but not delete apps. It is listed under **Settings → Authorized apps** in the dashboard, where you can revoke it.
+The server answers a request with no key with `401` and a pointer to its OAuth metadata, and an agent that supports MCP OAuth starts the sign-in from that by itself: you approve it in your browser. The sign-in can read and write, but not delete apps. It is listed under **Settings → Authorized apps** in the Keploy Console, where you can revoke it.
 
-**With a personal access token.** In the dashboard, open **Settings → API Keys → Generate new token**, and give the token the **Read** and **Write** scopes. Put it in `KEPLOY_PAT`, then add the server with it. For Claude Code:
+**With a personal access token.** In the Console, open **Settings → API Keys → Generate new token**, and give the token the **Read** and **Write** scopes. Put it in `KEPLOY_PAT`, then add the server with it. For Claude Code:
 
 ```bash
 claude mcp add --transport http keploy https://api.keploy.io/client/v1/mcp \
   --header "Authorization: Bearer $KEPLOY_PAT"
 ```
 
-This is the command the setup card under **UI Testing → UI Flows** shows, for the server your dashboard uses:
+This is the command the setup card under **UI Testing → UI Flows** shows, for the server your Console uses:
 
 <img src="/docs/img/ui-capture/ui-capture-agent-callout.webp" alt="The setup card's section Setting this up with an AI agent or a script?, with the claude mcp add command for the Keploy MCP server and a curl command that mints an ingest key" width="100%" />
 
@@ -149,13 +153,15 @@ AUTH="Authorization: Bearer $KEPLOY_PAT"
 curl -X POST "$API/apps" -H "$AUTH" -H "Content-Type: application/json" -d '{"name": "storefront-web"}'
 
 # Mint an ingest key: the answer has the key, the endpoint and the init snippet
-curl -X POST "$API/apps/<appId>/ui/ingest-keys" -H "$AUTH" -H "Content-Type: application/json" -d '{"name": "storefront web"}'
+curl -X POST "$API/apps/APP_ID/ui/ingest-keys" -H "$AUTH" -H "Content-Type: application/json" -d '{"name": "storefront web"}'
 
 # Check capture, read the flows and the journey plan
-curl "$API/apps/<appId>/ui/capture-status" -H "$AUTH"
-curl "$API/apps/<appId>/ui/flows" -H "$AUTH"
-curl "$API/apps/<appId>/ui/journeys" -H "$AUTH"
+curl "$API/apps/APP_ID/ui/capture-status" -H "$AUTH"
+curl "$API/apps/APP_ID/ui/flows" -H "$AUTH"
+curl "$API/apps/APP_ID/ui/journeys" -H "$AUTH"
 ```
+
+Replace `APP_ID` with your Keploy app's ID.
 
 ## What the agent sees {#what-the-agent-sees}
 
@@ -173,4 +179,4 @@ Deleting an app needs a personal access token with the **Admin** scope, which on
 - [Operate UI capture from an AI agent](./agents.md)
 - [MCP tools](./mcp-tools.md)
 - [CLI](./cli.md)
-- [Dashboard quickstart](./quickstart-dashboard.md)
+- [Console quickstart](./quickstart-dashboard.md)

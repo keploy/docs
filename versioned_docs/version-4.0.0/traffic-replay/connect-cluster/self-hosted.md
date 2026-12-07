@@ -44,10 +44,10 @@ Install it with the Helm command from the Console, not with `keploy k8s connect`
 
 ```bash
 helm upgrade --install k8s-proxy oci://docker.io/keploy/k8s-proxy-chart \
-  --version <version> --namespace keploy --create-namespace \
+  --version CHART_VERSION --namespace keploy --create-namespace \
   --set selfHosted=true \
-  --set keploy.accessKey=<access-key> \
-  --set keploy.clusterName=<cluster-name> \
+  --set keploy.accessKey=ACCESS_KEY \
+  --set keploy.clusterName=CLUSTER_NAME \
   --set keploy.ingressUrl=https://keploy-proxy.internal.example.com \
   --set proxy.metadataBackend=sql \
   --set proxy.sql.existingSecret=keploy-sql \
@@ -55,9 +55,11 @@ helm upgrade --install k8s-proxy oci://docker.io/keploy/k8s-proxy-chart \
   --set objectStorage.provider=s3 \
   --set objectStorage.bucketName=keploy-recordings \
   --set objectStorage.region=us-east-1 \
-  --set objectStorage.accessKey=<access-key-id> \
-  --set objectStorage.secretKey=<secret-access-key>
+  --set objectStorage.accessKey=STORAGE_ACCESS_KEY_ID \
+  --set objectStorage.secretKey=STORAGE_SECRET_KEY
 ```
+
+Replace `CHART_VERSION` with the k8s-proxy chart version, `ACCESS_KEY` with the cluster's access key from the Keploy Console, `CLUSTER_NAME` with the cluster's name in Keploy, `STORAGE_ACCESS_KEY_ID` with your object storage's access key ID and `STORAGE_SECRET_KEY` with your object storage's secret key.
 
 | Part           | Values                                                           | Notes                                                                                                                                    |
 | -------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -86,8 +88,10 @@ export KEPLOY_K8S_PROXY_URL=https://keploy-proxy.internal.example.com
 On your own machine, you can sign in once instead:
 
 ```bash
-keploy login --k8s-proxy-url https://keploy-proxy.internal.example.com --api-key <YOUR_API_KEY>
+keploy login --k8s-proxy-url https://keploy-proxy.internal.example.com --api-key API_KEY
 ```
+
+Replace `API_KEY` with your Keploy API key.
 
 Keploy checks the key at that proxy and saves the key and the URL in `~/.keploy/cred.yaml` (readable only by you), so later commands need neither `KEPLOY_API_KEY` nor `KEPLOY_K8S_PROXY_URL`. In CI, set both variables instead.
 

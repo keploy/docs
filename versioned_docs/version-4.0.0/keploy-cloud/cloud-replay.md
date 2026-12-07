@@ -135,8 +135,10 @@ The two are related but conceptually distinct: [`--k8s-proxy-url`](#--k8s-proxy-
 On a machine you work from, save the login once instead of exporting `KEPLOY_API_KEY` and `KEPLOY_K8S_PROXY_URL` in every shell:
 
 ```bash
-keploy login --k8s-proxy-url https://<k8s-proxy ingress host> --api-key kep_xxxxxxxx
+keploy login --k8s-proxy-url https://K8S_PROXY_HOST --api-key kep_xxxxxxxx
 ```
+
+Replace `K8S_PROXY_HOST` with your k8s-proxy's ingress host name.
 
 The CLI checks the key at that proxy and, only if the proxy accepts it, saves the key and the URL in `~/.keploy/cred.yaml` (on Windows, `.keploy\cred.yaml` in your home folder: `%HOMEDRIVE%%HOMEPATH%`, or `%USERPROFILE%` when those are not set). Only you can read the file: it is mode `0600` on Linux and macOS, and has an owner-only ACL on Windows. A login the proxy refuses saves nothing. Without `--api-key`, `KEPLOY_API_KEY` or a saved key, `keploy login` asks for the key when you run it in a terminal, and does not show it as you type.
 
@@ -158,18 +160,20 @@ Keep the environment variables in CI: a runner has no saved login, and the varia
 
 A [saved login](#log-in-once-on-your-own-machine) gives both the URL and the API key. When more than one source gives a value, the flag wins, then the environment variable, then `keploy.yml`, then the saved login.
 
-Only two inputs are required: a proxy URL to reach and an API key to authenticate. **Setting the proxy URL enables the mode automatically**, so `--k8s-proxy-auth` is optional; pass it (or `KEPLOY_K8S_PROXY_AUTH=true`) only to be explicit. Generate the API key from **Settings → API Keys** in the dashboard.
+Only two inputs are required: a proxy URL to reach and an API key to authenticate. **Setting the proxy URL enables the mode automatically**, so `--k8s-proxy-auth` is optional; pass it (or `KEPLOY_K8S_PROXY_AUTH=true`) only to be explicit. Generate the API key from **Settings → API Keys** in the Console.
 
 ```bash
 export KEPLOY_API_KEY=kep_xxxxxxxx
 export KEPLOY_TLS_SKIP_VERIFY=true
 keploy cloud replay \
   --k8s-proxy-url https://localhost:8085 \
-  --app <namespace>.<deployment> \
-  --cluster <cluster> \
-  --test-sets <test-set> \
+  --app APP \
+  --cluster CLUSTER_NAME \
+  --test-sets TEST_SET \
   --delay 10
 ```
+
+Replace `APP` with the app as `namespace.deployment`, such as `shop.orders`, `CLUSTER_NAME` with the cluster's name in Keploy and `TEST_SET` with the test set's name.
 
 Notice there is no `--k8s-proxy-auth` flag here: **setting `--k8s-proxy-url` turns k8s-proxy-auth mode on automatically**, so the URL alone enables it. `KEPLOY_API_KEY` (the API key) and `KEPLOY_TLS_SKIP_VERIFY` (needed when the proxy serves a [self-signed cert](#tls-to-a-self-signed-proxy)) are set as **environment variables**, while `--k8s-proxy-url` and the rest are passed as **flags**. Each input has both a flag and an environment-variable form (see the table above); when both are set, the flag wins.
 
@@ -180,9 +184,9 @@ export KEPLOY_API_KEY=kep_xxxxxxxx
 export KEPLOY_TLS_SKIP_VERIFY=true
 export KEPLOY_K8S_PROXY_URL=https://localhost:8085
 keploy cloud replay \
-  --app <namespace>.<deployment> \
-  --cluster <cluster> \
-  --test-sets <test-set> \
+  --app APP \
+  --cluster CLUSTER_NAME \
+  --test-sets TEST_SET \
   --delay 10
 ```
 
@@ -281,7 +285,7 @@ Cloud replay is the command that checks pull requests, so a few defaults differ 
 
 Every other flag, with its default, is in the [`keploy cloud replay` reference](/docs/traffic-replay/cli-keploy-cloud/#keploy-cloud-replay).
 
-If the test report upload still fails after its retries, `keploy cloud replay` exits with a non-zero code, on Keploy Cloud and self-hosted alike, even when every test passed: a run whose report is lost would otherwise read as a pass that nobody can see on the dashboard. The error starts with `the test report of this run was not uploaded to Keploy` and names the cause. Check the network path to Keploy (or to the k8s-proxy on a self-hosted run), your API key, and, for a proxy with a self-signed certificate, [its TLS settings](#tls-to-a-self-signed-proxy), then rerun the command. A run with `--disableReportUpload` sends no report, so its exit code is its tests' verdict alone.
+If the test report upload still fails after its retries, `keploy cloud replay` exits with a non-zero code, on Keploy Cloud and self-hosted alike, even when every test passed: a run whose report is lost would otherwise read as a pass that nobody can see on the Console. The error starts with `the test report of this run was not uploaded to Keploy` and names the cause. Check the network path to Keploy (or to the k8s-proxy on a self-hosted run), your API key, and, for a proxy with a self-signed certificate, [its TLS settings](#tls-to-a-self-signed-proxy), then rerun the command. A run with `--disableReportUpload` sends no report, so its exit code is its tests' verdict alone.
 
 ---
 

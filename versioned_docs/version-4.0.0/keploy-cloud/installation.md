@@ -64,7 +64,7 @@ On Windows (x86-64), run `keploy.exe` natively from PowerShell — no Administra
 
 The first time you run `keploy record` or `keploy test`, Keploy signs you in: it opens your browser at [app.keploy.io](https://app.keploy.io). Where no browser is available, run with `--manual-login` and paste your **API key** when prompted; in CI, set the `KEPLOY_API_KEY` environment variable instead.
 
-Create the key in the Keploy dashboard under **Settings > API Keys**. Personal access tokens start with `kep_`; Keploy refuses API keys in the older format.
+Create the key in the Keploy Console under **Settings > API Keys**. Personal access tokens start with `kep_`; Keploy refuses API keys in the older format.
 
 Once you are signed in, Keploy begins recording API calls.
 

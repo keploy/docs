@@ -34,17 +34,21 @@ Run it from the pull request's checkout. It finds the pull request from your git
 ### Triage the failed run
 
 ```bash
-keploy cloud triage --run <run-id> --app shop.orders
+keploy cloud triage --run RUN_ID --app shop.orders
 ```
+
+Replace `RUN_ID` with the run's ID.
 
 The run ID is in the CI job's output and summary; `--pr 412` finds the run by pull request instead. Triage downloads the failed tests with their mocks into `.keploy-triage/<run>/`. It groups the tests that fail the same way, for example every test whose response lost the same field, and gives each group an ID and a question about what changed.
 
 ### Answer each group
 
 ```bash
-keploy cloud triage --run <run-id> --group <group-id> --verdict intended
-keploy cloud triage --run <run-id> --group <other-group-id> --verdict regression
+keploy cloud triage --run RUN_ID --group GROUP_ID --verdict intended
+keploy cloud triage --run RUN_ID --group OTHER_GROUP_ID --verdict regression
 ```
+
+Replace `RUN_ID` with the run's ID, `GROUP_ID` with a group ID that triage printed and `OTHER_GROUP_ID` with another group ID that triage printed.
 
 | Verdict      | Means                                                                  | What to do                                                                                                                      |
 | ------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -55,7 +59,7 @@ keploy cloud triage --run <run-id> --group <other-group-id> --verdict regression
 ### Accept the intended changes
 
 ```bash
-keploy cloud accept --run <run-id> --app shop.orders --reviewer asha@acme.io
+keploy cloud accept --run RUN_ID --app shop.orders --reviewer asha@acme.io
 ```
 
 `accept` deletes the tests you marked `intended` on the pull request's Keploy branch and asks the reviewer to review. Without `--reviewer`, it lists who may review.
@@ -65,8 +69,10 @@ keploy cloud accept --run <run-id> --app shop.orders --reviewer asha@acme.io
 Push, or re-run the CI job. With the outdated tests gone, the tests pass on the branch, and the CI step waits for the approval and then passes. If the reviewer asks for changes, `keploy cloud status` shows their message. Answer it, then ask again:
 
 ```bash
-keploy cloud review request --app shop.orders --branch <branch> --reviewer asha@acme.io -m "Kept the deletions: the greeting change is intended"
+keploy cloud review request --app shop.orders --branch BRANCH --reviewer asha@acme.io -m "Kept the deletions: the greeting change is intended"
 ```
+
+Replace `BRANCH` with the Keploy branch's name.
 
 </Steps>
 
@@ -82,13 +88,15 @@ Editing a recorded test by hand is possible, but we don't recommend it: an edite
 
 ```bash
 keploy cloud review list                                        # branches waiting on you
-keploy cloud review diff --app shop.orders --branch <branch>    # what the branch changes
-keploy cloud review approve --app shop.orders --branch <branch> --head <seq>
+keploy cloud review diff --app shop.orders --branch BRANCH    # what the branch changes
+keploy cloud review approve --app shop.orders --branch BRANCH --head HEAD_SEQ
 ```
 
-- `review diff` writes the branch's changes against main to `.keploy-review/<branch>/` and prints the branch's head commit, so you or your coding agent can read exactly what the branch deletes or restores.
-- `review approve --head <seq>` approves the head you actually saw. `<seq>` is the number of the branch's newest commit, which `review diff` prints. If the author adds a commit after that, your approval doesn't carry over, and the branch asks for review again.
-- To push back instead, run `keploy cloud review request-changes --app shop.orders --branch <branch> -m "Restore the 404 test; that wording must not change"`.
+Replace `BRANCH` with the Keploy branch's name and `HEAD_SEQ` with the head commit number that `review diff` printed.
+
+- `review diff` writes the branch's changes against main to `.keploy-review/BRANCH/` and prints the branch's head commit, so you or your coding agent can read exactly what the branch deletes or restores.
+- `review approve --head HEAD_SEQ` approves the head you actually saw. `HEAD_SEQ` is the number of the branch's newest commit, which `review diff` prints. If the author adds a commit after that, your approval doesn't carry over, and the branch asks for review again.
+- To push back instead, run `keploy cloud review request-changes --app shop.orders --branch BRANCH -m "Restore the 404 test; that wording must not change"`.
 
 </CLI>
 

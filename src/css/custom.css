@@ -649,6 +649,15 @@ td img {
   background-size: 24px 24px;
 }
 
+/* One colour for the header icons: the Slack logo is drawn in the same ink
+   as the GitHub mark (black in light mode, white in dark mode). */
+.header-slack-link::before {
+  filter: grayscale(1) brightness(0);
+}
+[data-theme="dark"] .header-slack-link::before {
+  filter: grayscale(1) brightness(0) invert(1);
+}
+
 /* Announcement bar - custom marquee implementation.
    Strip all Docusaurus default styles so our Tailwind component renders cleanly. */
 .keploy-announcement-bar {
@@ -1664,8 +1673,10 @@ html[data-theme="dark"] .table-of-contents__link:hover {
   border-left-color: #4b5563;
 }
 
-/* Active TOC link */
-.table-of-contents__link--active {
+/* Active TOC link (kd-toc-first: the first entry, lit while Docusaurus marks
+   none, at the top of the page; src/clientModules/tocMotion.js) */
+.table-of-contents__link--active,
+.table-of-contents__link.kd-toc-first {
   background: transparent !important;
   color: #ff914d !important;
   font-weight: 500 !important;
@@ -1673,7 +1684,8 @@ html[data-theme="dark"] .table-of-contents__link:hover {
   border-left: 2px solid #ff914d !important;
 }
 
-html[data-theme="dark"] .table-of-contents__link--active {
+html[data-theme="dark"] .table-of-contents__link--active,
+html[data-theme="dark"] .table-of-contents__link.kd-toc-first {
   background: transparent !important;
   color: #ff914d !important;
   border-left-color: #ff914d !important;

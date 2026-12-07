@@ -164,7 +164,7 @@ keploy test -c ".venv/bin/uvicorn main:app" --delay 10
 
 Keploy answers the Twilio calls from `mocks.yaml`. A run on macOS with Keploy 3.9.31 (placeholder Twilio credentials) printed:
 
-```text
+```output
 Testrun passed for testcase with id: "post-send-sms-1"
 Testrun passed for testcase with id: "post-send-sms-2"
   TESTRUN SUMMARY. For test-set: "test-set-0"

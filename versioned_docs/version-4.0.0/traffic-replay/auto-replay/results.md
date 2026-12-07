@@ -1,7 +1,7 @@
 ---
 id: results
 title: See the auto-replay results
-sidebar_label: Results
+sidebar_label: Read results
 pagination_label: Auto-replay results
 description: "Read auto-replay results: keploy k8s status, the Active recording page's rounds, Auto-Replay History, what Replayable, Noisy and Unreplayable mean, and debug bundles."
 keywords:
@@ -31,7 +31,7 @@ keploy k8s status --app shop.orders
 
 This shows where the service is in the loop, including the latest auto-replay's result, and prints the next command to run:
 
-```text
+```output
 summary:  shop/orders has 1 recorded test set(s). 10 replayable, 0 unreplayable. Latest auto-replay: 10 passed, 0 failed, 0 noisy of 10.
 ```
 

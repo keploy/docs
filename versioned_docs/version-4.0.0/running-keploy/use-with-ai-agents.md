@@ -81,7 +81,7 @@ In CI, set `KEPLOY_API_KEY` instead, and Keploy never opens a browser.
 
 Commands such as `keploy record`, `keploy test` and `keploy status` end with a `KEPLOY NEXT` block: where your tests stand, what to ask you, and the next command to run. For example, after a green run:
 
-```text
+```output
 === KEPLOY NEXT ===
 phase:    verified_green
 summary:  All 3 test(s) passed across 1 test-set(s). Suite is green and dependency-free.

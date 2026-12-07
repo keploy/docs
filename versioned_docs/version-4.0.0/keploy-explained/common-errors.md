@@ -16,7 +16,7 @@ Find your symptom below. Each entry shows what you see, the cause and the fix.
 
 `keploy record`, `keploy test` or a CI job logs:
 
-```text
+```output
 WARN	the API key in KEPLOY_API_KEY or ~/.keploy/cred.yaml was refused; trying the keploy login session instead. Replace or unset the key to silence this	{"reason": "this API key type is no longer supported; create a personal access token (kep_...) under Settings > API Keys, or, for a pipeline, a service-account key under Settings > Service Accounts, and use that instead"}
 ```
 
@@ -105,7 +105,7 @@ Keploy records and replays HTTP and HTTPS (REST and GraphQL), gRPC and server-se
 
 Your application cannot reach MySQL while Keploy is running. The client reports a lost connection during the handshake, and the application often never finishes starting because its connection pool is stuck:
 
-```
+```output
 ERROR 2013 (HY000): Lost connection to server at 'handshake: reading initial communication packet'
 ```
 
@@ -135,7 +135,7 @@ See [MySQL port detection](../running-keploy/configuration-file.md#mysql-port-de
 
 While recording with `keploy record --low-latency`, a Kubernetes Sidecar with `low_latency_mode`, or the Kubernetes DaemonSet agent, Keploy logs:
 
-```
+```output
 proxyless capture could not record an app's bytes: the app sent them with sendfile(2), ...
 ```
 
@@ -158,25 +158,25 @@ The recording is missing those bytes, and the test cases or mocks that carried t
 
 Recording or testing an application that runs in Podman stops before it starts, with one of these:
 
-```
+```output
 this keploy build cannot record or test applications that run in Podman. ...
 ```
 
-```
+```output
 failed to prepare podman: keploy records and tests applications that run in Podman on Linux only
 ```
 
-```
+```output
 podman is set up as podman-remote's client, ...
 ```
 
-```
+```output
 podman could not say whether it runs locally ...
 ```
 
 or, with compose, the app's container never starts and Podman says:
 
-```
+```output
 Error: unrecognized namespace mode service:keploy-agent passed
 ```
 
@@ -246,7 +246,7 @@ On Linux, `keploy record`, `keploy test`, `keploy mock record` or `keploy mock r
 
 A run on Linux warns once:
 
-```
+```output
 keploy could not add its CA to the NSS database Chromium-based browsers read: certutil is not installed. Install it (Debian/Ubuntu: apt-get install libnss3-tools; Fedora/RHEL: dnf install nss-tools); until then a browser rejects keploy's certificate and its HTTPS calls are neither recorded nor mocked
 ```
 
@@ -321,7 +321,7 @@ The Keploy VS Code extension sends its own events. Turn them off with its `keplo
 
 On a Mac, `keploy record -c "go run main.go"` records your tests and mocks, but the replay it starts right after you stop recording fails before any test runs:
 
-```
+```output
 fork/exec /tmp/keploy-shim-<uid>/keploy-native-<pid>/go-exec: no such file or directory
 ...
 the application exited before it accepted a connection: no test of the test-set was sent

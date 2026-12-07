@@ -1,7 +1,7 @@
 ---
 id: record-traffic
 title: Record traffic
-sidebar_label: Overview
+sidebar_label: Record traffic
 pagination_label: Record traffic
 description: "Record a Kubernetes deployment's live traffic as Keploy tests and mocks: choose the service, set the pods and settings, start, watch and stop the recording."
 keywords:
@@ -35,7 +35,7 @@ keploy k8s apps               # every namespace
 keploy k8s apps -n shop       # one namespace
 ```
 
-```text
+```output
 summary:  2 deployment(s) in "kind-keploy": shop.mongodb (1/1 ready), shop.orders (1/1 ready).
 ```
 
@@ -88,7 +88,7 @@ A CLI recording starts from the record settings saved with the deployment, the o
 
 Two more steps. The defaults suit a first recording.
 
-- **Record config**: filters, deduplication, secret protection and the agent's resources. If the pod has several containers, pick your app's here. See [Record config](/traffic-replay/record-traffic/record-config/).
+- **Record config**: filters, deduplication, secret protection and the Keploy agent's resources. If the pod has several containers, pick your app's here. See [Record config](/traffic-replay/record-traffic/record-config/).
 
   <Screenshot src="/img/traffic-replay/console/record-config.webp" alt="The Record config step: Low Latency Mode on, Filters, Static deduplication on, and Dynamic deduplication" width="520" />
 
@@ -106,7 +106,7 @@ Two more steps. The defaults suit a first recording.
 keploy k8s record start --app shop.orders --confirm
 ```
 
-```text
+```output
 summary:  Recording is LIVE for shop/orders (session shop-orders, daemonset mode).
 ```
 
@@ -126,8 +126,10 @@ A recording only captures what the deployment serves while it runs. On staging, 
 
 ```bash
 kubectl port-forward -n shop svc/orders 8080:8080
-curl http://localhost:8080/<an-endpoint-of-your-app>
+curl http://localhost:8080/ENDPOINT
 ```
+
+Replace `ENDPOINT` with a path your app serves.
 
 <CLI>
 
@@ -135,7 +137,7 @@ curl http://localhost:8080/<an-endpoint-of-your-app>
 keploy k8s record status --app shop.orders
 ```
 
-```text
+```output
 summary:  Recording shop/orders: running, 10 test case(s) and 14 mock(s) captured, 1 pod(s) recording, running 29s.
 ```
 
@@ -166,7 +168,7 @@ Until the first request arrives, the page says "Waiting for traffic to appear…
 keploy k8s record stop --app shop.orders
 ```
 
-```text
+```output
 summary:  Recording stopped: 10 test case(s) captured for shop/orders. ... 10 replayable, 0 unreplayable. Latest auto-replay: 10 passed, 0 failed, 0 noisy of 10.
 run:      keploy cloud replay --app shop.orders --cluster kind-keploy
 ```
@@ -188,7 +190,7 @@ It depends on the cluster's [capture mode](/traffic-replay/connect-cluster/captu
 |              | DaemonSet                                             | Sidecar                                                            |
 | ------------ | ----------------------------------------------------- | ------------------------------------------------------------------ |
 | **On start** | Pods are recreated once, so the node agent can attach | Pods are recreated with a `keploy-agent` container, and show `2/2` |
-| **On stop**  | Nothing                                               | Pods are recreated once more, without the agent                    |
+| **On stop**  | Nothing                                               | Pods are recreated once more, without the Keploy agent             |
 
 A single-replica service is briefly unavailable during a restart.
 

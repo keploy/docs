@@ -35,9 +35,9 @@
               "label": "Kubernetes"
             },
             {
-              "type": "html",
-              "value": "<span class=\"sidebar-locked\" title=\"Coming soon\"><svg aria-hidden=\"true\" viewBox=\"0 0 16 16\" width=\"13\" height=\"13\"><rect x=\"3\" y=\"7\" width=\"10\" height=\"7\" rx=\"1.5\"/><path d=\"M5.5 7V5a2.5 2.5 0 0 1 5 0v2\"/></svg><span class=\"sidebar-locked__label\">Docker</span><span class=\"sidebar-locked__tag\">Soon</span></span>",
-              "defaultStyle": true
+              "type": "link",
+              "label": "Docker (CLI)",
+              "href": "/server/install/"
             },
             {
               "type": "html",
@@ -55,6 +55,11 @@
           "type": "doc",
           "id": "traffic-replay/plans",
           "label": "Plans and sign-up"
+        },
+        {
+          "type": "doc",
+          "id": "traffic-replay/security",
+          "label": "Security and data"
         }
       ],
       "className": "sidebar-group"
@@ -102,171 +107,24 @@
           ]
         },
         {
-          "type": "category",
-          "label": "Record traffic",
-          "collapsed": false,
-          "items": [
-            {
-              "type": "doc",
-              "id": "traffic-replay/record-traffic",
-              "label": "Overview"
-            },
-            {
-              "type": "category",
-              "label": "Record config",
-              "collapsed": false,
-              "items": [
-                {
-                  "type": "doc",
-                  "id": "traffic-replay/record-traffic/record-config",
-                  "label": "Overview"
-                },
-                {
-                  "type": "doc",
-                  "id": "running-keploy/recording-filters",
-                  "label": "Filters"
-                },
-                {
-                  "type": "doc",
-                  "id": "keploy-cloud/static-deduplication",
-                  "label": "Static deduplication"
-                },
-                {
-                  "type": "doc",
-                  "id": "traffic-replay/record-traffic/dynamic-deduplication",
-                  "label": "Dynamic deduplication"
-                },
-                {
-                  "type": "category",
-                  "label": "Advanced settings",
-                  "collapsible": true,
-                  "collapsed": false,
-                  "items": [
-                    {
-                      "type": "doc",
-                      "id": "traffic-replay/record-traffic/advanced-settings",
-                      "label": "Overview"
-                    },
-                    {
-                      "type": "doc",
-                      "id": "traffic-replay/record-traffic/secret-protection",
-                      "label": "Secret protection"
-                    },
-                    {
-                      "type": "doc",
-                      "id": "traffic-replay/record-traffic/agent-resources",
-                      "label": "Agent CPU and memory"
-                    },
-                    {
-                      "type": "doc",
-                      "id": "traffic-replay/record-traffic/async-egress-lanes",
-                      "label": "Async egress lanes"
-                    },
-                    {
-                      "type": "doc",
-                      "id": "traffic-replay/record-traffic/worker-mock-rules",
-                      "label": "Worker-mock rules"
-                    },
-                    {
-                      "type": "doc",
-                      "id": "traffic-replay/record-traffic/telemetry-passthrough",
-                      "label": "Telemetry passthrough"
-                    },
-                    {
-                      "type": "doc",
-                      "id": "traffic-replay/record-traffic/tls-and-auth",
-                      "label": "TLS and database auth"
-                    },
-                    {
-                      "type": "doc",
-                      "id": "traffic-replay/record-traffic/debugging",
-                      "label": "Debugging"
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "type": "doc",
-              "id": "running-keploy/java-tls-capture",
-              "label": "Java TLS capture"
-            }
-          ]
+          "type": "doc",
+          "id": "traffic-replay/record-traffic",
+          "label": "Record traffic"
         },
         {
-          "type": "category",
-          "label": "Auto-replay",
-          "collapsed": false,
-          "items": [
-            {
-              "type": "doc",
-              "id": "traffic-replay/auto-replay",
-              "label": "Overview"
-            },
-            {
-              "type": "doc",
-              "id": "traffic-replay/auto-replay/initial-delay",
-              "label": "Initial delay"
-            },
-            {
-              "type": "doc",
-              "id": "traffic-replay/auto-replay/interval",
-              "label": "Interval"
-            },
-            {
-              "type": "doc",
-              "id": "traffic-replay/auto-replay/mock-noise-detection",
-              "label": "Mock noise detection"
-            },
-            {
-              "type": "doc",
-              "id": "traffic-replay/auto-replay/time-freezing",
-              "label": "Time freezing"
-            },
-            {
-              "type": "category",
-              "label": "Advanced settings",
-              "collapsible": true,
-              "collapsed": false,
-              "items": [
-                {
-                  "type": "doc",
-                  "id": "traffic-replay/auto-replay/advanced-settings",
-                  "label": "Overview"
-                },
-                {
-                  "type": "doc",
-                  "id": "traffic-replay/auto-replay/api-timeout",
-                  "label": "API timeout"
-                },
-                {
-                  "type": "doc",
-                  "id": "traffic-replay/auto-replay/cpu-and-memory",
-                  "label": "CPU and memory"
-                },
-                {
-                  "type": "doc",
-                  "id": "traffic-replay/auto-replay/noise",
-                  "label": "Noise fields"
-                }
-              ]
-            },
-            {
-              "type": "doc",
-              "id": "running-keploy/k8s-proxy-daemonset-architecture",
-              "label": "Replay environments"
-            },
-            {
-              "type": "doc",
-              "id": "traffic-replay/auto-replay/results",
-              "label": "Results"
-            },
-            {
-              "type": "doc",
-              "id": "traffic-replay/auto-replay/unreplayable-tests",
-              "label": "Unreplayable tests"
-            }
-          ]
+          "type": "doc",
+          "id": "traffic-replay/auto-replay",
+          "label": "Auto-replay"
+        },
+        {
+          "type": "doc",
+          "id": "traffic-replay/auto-replay/results",
+          "label": "Read results"
+        },
+        {
+          "type": "doc",
+          "id": "traffic-replay/auto-replay/unreplayable-tests",
+          "label": "Fix unreplayable tests"
         },
         {
           "type": "doc",
@@ -313,6 +171,132 @@
       "label": "Reference",
       "collapsible": false,
       "items": [
+        {
+          "type": "category",
+          "label": "Recording settings",
+          "collapsible": true,
+          "collapsed": false,
+          "items": [
+            {
+              "type": "doc",
+              "id": "traffic-replay/record-traffic/record-config",
+              "label": "Record config"
+            },
+            {
+              "type": "doc",
+              "id": "running-keploy/recording-filters",
+              "label": "Filters"
+            },
+            {
+              "type": "doc",
+              "id": "keploy-cloud/static-deduplication",
+              "label": "Static deduplication"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/record-traffic/dynamic-deduplication",
+              "label": "Dynamic deduplication"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/record-traffic/advanced-settings",
+              "label": "Advanced settings"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/record-traffic/secret-protection",
+              "label": "Secret protection"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/record-traffic/agent-resources",
+              "label": "Agent CPU and memory"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/record-traffic/async-egress-lanes",
+              "label": "Async egress lanes"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/record-traffic/worker-mock-rules",
+              "label": "Worker-mock rules"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/record-traffic/telemetry-passthrough",
+              "label": "Telemetry passthrough"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/record-traffic/tls-and-auth",
+              "label": "TLS and database auth"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/record-traffic/debugging",
+              "label": "Debugging"
+            },
+            {
+              "type": "doc",
+              "id": "running-keploy/java-tls-capture",
+              "label": "Java TLS capture"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "label": "Auto-replay settings",
+          "collapsible": true,
+          "collapsed": false,
+          "items": [
+            {
+              "type": "doc",
+              "id": "traffic-replay/auto-replay/initial-delay",
+              "label": "Initial delay"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/auto-replay/interval",
+              "label": "Interval"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/auto-replay/mock-noise-detection",
+              "label": "Mock noise detection"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/auto-replay/time-freezing",
+              "label": "Time freezing"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/auto-replay/advanced-settings",
+              "label": "Advanced settings"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/auto-replay/api-timeout",
+              "label": "API timeout"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/auto-replay/cpu-and-memory",
+              "label": "CPU and memory"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/auto-replay/noise",
+              "label": "Noise fields"
+            },
+            {
+              "type": "doc",
+              "id": "running-keploy/k8s-proxy-daemonset-architecture",
+              "label": "Replay environments"
+            }
+          ]
+        },
         "traffic-replay/cli-keploy-cloud",
         "traffic-replay/cli-keploy-k8s",
         "traffic-replay/helm-values",
@@ -320,7 +304,9 @@
           "type": "doc",
           "id": "keploy-cloud/cloud-replay",
           "label": "Cloud replay command"
-        }
+        },
+        "concepts/keploy-terms",
+        "concepts/versions-and-compatibility"
       ],
       "className": "sidebar-group"
     },
@@ -632,7 +618,9 @@
           "type": "doc",
           "id": "keploy-cloud/cloud-installation",
           "label": "Enterprise plan setup"
-        }
+        },
+        "concepts/keploy-terms",
+        "concepts/versions-and-compatibility"
       ],
       "className": "sidebar-group"
     },
@@ -770,6 +758,8 @@
           "id": "ui-capture/limits",
           "label": "Limits and sizes"
         },
+        "concepts/keploy-terms",
+        "concepts/versions-and-compatibility",
         {
           "type": "category",
           "label": "Release notes",

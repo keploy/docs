@@ -101,7 +101,7 @@ curl --request POST \
 
 this will return the shortened url. The ts would automatically be ignored during testing because it'll always be different.
 
-```json
+```output
 {
   "ts": 1647802058801841100,
   "url": "http://localhost:8082/GuwHCgoQ"
@@ -207,7 +207,7 @@ curl --request POST \
 
 this will return the shortened url.
 
-```json
+```output
 {
   "ts": 1645540022,
   "url": "http://localhost:8082/Lhr4BWAi"

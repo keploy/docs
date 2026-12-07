@@ -24,7 +24,7 @@ Three places take part: your Kubernetes cluster, the place your tests and mocks 
 
 <Architecture />
 
-1. **Capture.** A Keploy agent captures traffic and sends it to **k8s-proxy**, which you install once per cluster with Helm.
+1. **Capture.** The Keploy agent records a deployment's traffic and sends it to **k8s-proxy**, which you install once per cluster with Helm.
 2. **Store.** k8s-proxy keeps your tests and mocks in sync with Keploy Cloud. By default it only makes outbound HTTPS calls, so you open no inbound port. [Connect a cluster](/traffic-replay/connect-cluster/) covers the network options.
 3. **Auto-replay.** k8s-proxy runs auto-replay pods in its own namespace.
 4. **Replay in CI.** Your pipeline runs `keploy cloud replay`, which downloads the tests and mocks from Keploy Cloud and reports the result there.
@@ -34,7 +34,7 @@ Three places take part: your Kubernetes cluster, the place your tests and mocks 
 
 <Architecture mode="self-hosted" />
 
-1. **Capture.** A Keploy agent captures traffic and sends it to **k8s-proxy**, which you install once per cluster with Helm.
+1. **Capture.** The Keploy agent records a deployment's traffic and sends it to **k8s-proxy**, which you install once per cluster with Helm.
 2. **Store.** k8s-proxy keeps metadata, branches and reviews in a database you run (MongoDB or MySQL), and recordings in your object storage (S3, GCS, Azure or MinIO). Your tests, mocks and reports stay in your network. The proxy sends its configured API server (`keploy.apiServerUrl`, `https://api.keploy.io` by default or your own self-hosted API server) its sign-in and heartbeats (dashed line), usage metering for each recording and replay (namespace, deployment, pod and node names, test and mock counts, resource use, and the recorded endpoint paths: URL paths and gRPC method names, no bodies), and a daily bug summary of bug counts and unsalted hash keys of pull requests, which you can turn off with `bugSummary.enabled=false`.
 3. **Auto-replay.** k8s-proxy runs auto-replay pods in its own namespace.
 4. **Replay in CI.** Your pipeline runs `keploy cloud replay` against the proxy's ingress (`KEPLOY_K8S_PROXY_URL`).
@@ -65,7 +65,7 @@ Both capture the same traffic and produce the same tests and mocks. See [DaemonS
 ## The loop
 
 <Lifecycle steps={[
-{title: "Capture", text: "k8s-proxy records live traffic from a deployment"},
+{title: "Capture", text: "the Keploy agent records a deployment's traffic and sends it to k8s-proxy"},
 {title: "Keep as tests", text: "requests become tests; dependency calls become mocks"},
 {title: "Auto-replay", text: "Keploy re-runs them in the cluster to drop noise"},
 {title: "Check the PR", text: "Keploy replays the tests against the PR build"},

@@ -2,7 +2,7 @@
 id: walkthrough-dashboard
 title: "UI Testing walkthrough: from first visit to journeys"
 sidebar_label: From first visit to journeys
-description: Record five visits to a sample shop, then read them in the Keploy dashboard as flows and journeys, read the same data from a script, and clean up.
+description: Record five visits to a sample shop, then read them in the Keploy Console as flows and journeys, read the same data from a script, and clean up.
 tags:
   - UI testing
   - UI capture
@@ -13,7 +13,7 @@ keywords:
   - UI flows
   - user journeys
   - share of sessions
-  - Keploy dashboard
+  - Keploy Console
 ---
 
 import HowTo from '@site/src/components/HowTo';
@@ -21,7 +21,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <HowTo
 name="Record visits and read them as UI flows and journeys in Keploy"
-description="Set up the sample React shop with an ingest key, record five scripted visits, then read capture status, flows, a flow's steps and calls, and the journeys in the Keploy dashboard, the same data with curl, and clean up."
+description="Set up the sample React shop with an ingest key, record five scripted visits, then read capture status, flows, a flow's steps and calls, and the journeys in the Keploy Console, the same data with curl, and clean up."
 totalTime="PT20M"
 estimatedCost={{currency: "USD", value: "0"}}
 tools={["Node.js 22.22 or later", "npm", "git", "curl"]}
@@ -29,7 +29,7 @@ visible={false}
 steps={[
 {
 name: "Set up the sample shop",
-text: "Follow steps 1 to 4 of the dashboard quickstart: get the React sample shop, create an ingest key in UI Testing → UI Flows, and put it in the shop's .env.",
+text: "Follow steps 1 to 4 of the Console quickstart: get the React sample shop, create an ingest key in UI Testing → UI Flows, and put it in the shop's .env.",
 url: "#set-up",
 },
 {
@@ -72,11 +72,9 @@ url: "#clean-up",
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-This walkthrough picks up where the [dashboard quickstart](./quickstart-dashboard.md) ends. You record five visits to the sample shop along three paths, then follow them through the Keploy dashboard: capture status, flows, one flow's steps and calls, and the journeys the visits took, with each journey's share of sessions. Then you read the same data with `curl` and clean up. It takes about 20 minutes. Every screenshot on this page comes from these five visits.
+This walkthrough picks up where the [Console quickstart](./quickstart-dashboard.md) ends. You record five visits to the sample shop along three paths, then follow them through the Keploy Console: capture status, flows, one flow's steps and calls, and the journeys the visits took, with each journey's share of sessions. Then you read the same data with `curl` and clean up. It takes about 20 minutes. Every screenshot on this page comes from these five visits.
 
-:::note Beta
-UI Testing is in beta. This walkthrough covers viewing flows and journeys in the dashboard; to replay journeys as Playwright tests, use [`keploy ui run`](./cli.md#keploy-ui-run) (`keploy` CLI `v3.9.24+`). See [what works today](../running-keploy/ui-capture.md#what-works-today).
-:::
+**Beta.** UI Testing is in beta. This walkthrough covers viewing flows and journeys in the Console; to replay journeys as Playwright tests, use [`keploy ui run`](./cli.md#keploy-ui-run) (`keploy` CLI `v3.9.24+`). See [what works today](../running-keploy/ui-capture.md#what-works-today).
 
 ## What you'll do {#what-youll-do}
 
@@ -90,7 +88,7 @@ UI Testing is in beta. This walkthrough covers viewing flows and journeys in the
 
 ## 1. Set up {#set-up}
 
-Follow steps 1 to 4 of the [dashboard quickstart](./quickstart-dashboard.md):
+Follow steps 1 to 4 of the [Console quickstart](./quickstart-dashboard.md):
 
 1. [Get the sample shop](./quickstart-dashboard.md#get-the-sample-shop).
 2. [Open UI Testing → UI Flows](./quickstart-dashboard.md#open-ui-flows) with your app selected.
@@ -114,7 +112,7 @@ npm run demo:visits
 
 `npm run demo:visits` drives five visits through the shop in a headless Chromium, using the endpoint and key from `.env`. It stays six seconds on each page, so that each page's calls stay in that page's flow. It ends each visit and marks it complete (`POST /ui/v1/sessions/<session id>/complete`, with the key), so Keploy turns it into flows within a minute or two instead of after 30 idle minutes. Each visit is printed with its session:
 
-```text
+```output
 visit 1/5: / > /products > /cart > /checkout -- session 5f0c… completed
 ```
 
@@ -204,11 +202,13 @@ The same flows and journeys are on the [Keploy Public API](../running-keploy/pub
 **Capture status.** The same state as the card's, with the counts and the most recent sessions:
 
 ```bash
-curl https://api.keploy.io/client/v1/apps/<appId>/ui/capture-status \
+curl https://api.keploy.io/client/v1/apps/APP_ID/ui/capture-status \
   -H "Authorization: Bearer kep_YOUR_API_KEY"
 ```
 
-```json
+Replace `APP_ID` with your Keploy app's ID.
+
+```output
 {
   "data": {
     "state": "FLOWS_READY",
@@ -245,14 +245,16 @@ This response is shortened: `recentSessions` lists the five sessions, newest fir
 **Flows.** Each flow with its name, session and counts. `GET …/ui/flows/<flowId>` returns one flow's steps and network calls:
 
 ```bash
-curl https://api.keploy.io/client/v1/apps/<appId>/ui/flows \
+curl https://api.keploy.io/client/v1/apps/APP_ID/ui/flows \
   -H "Authorization: Bearer kep_YOUR_API_KEY"
 
-curl https://api.keploy.io/client/v1/apps/<appId>/ui/flows/<flowId> \
+curl https://api.keploy.io/client/v1/apps/APP_ID/ui/flows/FLOW_ID \
   -H "Authorization: Bearer kep_YOUR_API_KEY"
 ```
 
-```json
+Replace `APP_ID` with your Keploy app's ID and `FLOW_ID` with a flow's ID.
+
+```output
 {
   "data": {
     "id": "2276a4a5-73c9-4815-be09-b7dc8c483c09",
@@ -299,16 +301,16 @@ curl https://api.keploy.io/client/v1/apps/<appId>/ui/flows/<flowId> \
 }
 ```
 
-This is the flow from step 5, shortened to two of its five steps and two of its four calls. A flow's step and call `timestamp`s are in milliseconds. The API returns less than the dashboard: a step says that a value was typed (`hasValue`) and never what, and URLs come without their query, so the search's call has no `?q=kettle`. [What an agent sees](./agents.md#what-an-agent-sees) lists what is left out.
+This is the flow from step 5, shortened to two of its five steps and two of its four calls. A flow's step and call `timestamp`s are in milliseconds. The API returns less than the Keploy Console: a step says that a value was typed (`hasValue`) and never what, and URLs come without their query, so the search's call has no `?q=kettle`. [What an agent sees](./agents.md#what-an-agent-sees) lists what is left out.
 
 **Journeys.** The same plan as the **Journeys** tab:
 
 ```bash
-curl https://api.keploy.io/client/v1/apps/<appId>/ui/journeys \
+curl https://api.keploy.io/client/v1/apps/APP_ID/ui/journeys \
   -H "Authorization: Bearer kep_YOUR_API_KEY"
 ```
 
-```json
+```output
 {
   "data": {
     "planId": "55d10d00-14df-48d8-adfd-a3375c552f29",
@@ -354,7 +356,7 @@ Pages that use the key stop recording within about 30 seconds. The key stays in 
 **Delete the app** if you made it for this walkthrough. Deleting an app needs an API key with the `admin` scope:
 
 ```bash
-curl -X DELETE https://api.keploy.io/client/v1/apps/<appId> \
+curl -X DELETE https://api.keploy.io/client/v1/apps/APP_ID \
   -H "Authorization: Bearer kep_YOUR_ADMIN_KEY"
 ```
 
@@ -367,7 +369,7 @@ curl -X DELETE https://api.keploy.io/client/v1/apps/<appId> \
 ## Related
 
 - [UI Testing overview](../running-keploy/ui-capture.md)
-- [Dashboard quickstart](./quickstart-dashboard.md)
+- [Console quickstart](./quickstart-dashboard.md)
 - [UI Capture errors and warnings](./errors.md)
 - [@keploy/capture-sdk 3.1.0 release notes](./capture-sdk-3-1-0-release-notes.md)
 - [Keploy Public API](../running-keploy/public-api.md)

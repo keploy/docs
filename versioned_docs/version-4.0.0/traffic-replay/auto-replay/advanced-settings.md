@@ -1,7 +1,7 @@
 ---
 id: advanced-settings
 title: Advanced settings
-sidebar_label: Overview
+sidebar_label: Advanced settings
 pagination_label: Auto-replay advanced settings
 description: "The advanced auto-replay settings: API timeout, the replay pod's CPU and memory, a Mongo password, freeze time, a replay image, environment variables, and noise fields."
 keywords:

@@ -224,7 +224,7 @@ You need:
    The first run downloads Jackson, JUnit and Maven's plugins. Then the tests
    run:
 
-   ```
+   ```output
    [INFO] Scanning for projects...
    …
    [INFO] -------------------------------------------------------
@@ -254,7 +254,7 @@ Run the same test command under `keploy mock record`:
 keploy mock record --local -c "mvn test"
 ```
 
-```
+```output
 🐰 Keploy: INFO  Recording mocks for your test command  {"mock-set": "default", "program": "mvn", "args": 1}
 🐰 Keploy: INFO  pointing Java at a merged keploy truststore via JAVA_TOOL_OPTIONS (the JDK's cacerts is left untouched)  {"truststore": "/tmp/keploy-java-truststore-1000.jks", …}
 🐰 Keploy: INFO  Starting Application :  {"program": "mvn", "args": 1}
@@ -334,7 +334,7 @@ the call as your app made it.
    mvn test
    ```
 
-   ```
+   ```output
    [INFO] Running com.example.BillingTest
    [ERROR] Tests run: 2, Failures: 0, Errors: 2, Skipped: 0, Time elapsed: 0.277 s <<< FAILURE! -- in com.example.BillingTest
    [ERROR] com.example.BillingTest.proUserBill -- Time elapsed: 0.258 s <<< ERROR!
@@ -355,7 +355,7 @@ the call as your app made it.
    keploy mock replay --local -c "mvn test"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "mvn", "args": 1, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "mvn", "args": 1}
    …
@@ -399,7 +399,7 @@ recording.
    keploy mock replay --local -c "mvn test"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "mvn", "args": 1, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "mvn", "args": 1}
    …
@@ -438,7 +438,7 @@ recording.
    keploy mock record --local -c "mvn test"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Recording mocks for your test command  {"mock-set": "default", "program": "mvn", "args": 1}
    🐰 Keploy: INFO  Starting Application :  {"program": "mvn", "args": 1}
    …
@@ -462,7 +462,7 @@ recording.
    keploy mock replay --local -c "mvn test"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "mvn", "args": 1, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "mvn", "args": 1}
    …
@@ -489,7 +489,7 @@ recording.
    echo "exit code: $?"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "mvn", "args": 1, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "mvn", "args": 1}
    …
@@ -524,7 +524,7 @@ Commit `keploy.yml` and the `keploy/` folder with your code:
 git add . && git status --short
 ```
 
-```
+```output
 A  .gitignore
 A  UsersApi.java
 A  keploy.yml

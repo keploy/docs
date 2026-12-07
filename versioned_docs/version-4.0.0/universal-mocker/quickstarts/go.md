@@ -231,7 +231,7 @@ You need:
    go test -count=1 ./...
    ```
 
-   ```
+   ```output
    ok  	example.com/orders	0.057s
    ?   	example.com/orders/cmd/rates	[no test files]
    ```
@@ -247,7 +247,7 @@ Run the same test command under `keploy mock record`:
 keploy mock record --local -c "go test -count=1 ./..."
 ```
 
-```
+```output
 🐰 Keploy: INFO  Recording mocks for your test command  {"mock-set": "default", "program": "go", "args": 3}
 🐰 Keploy: INFO  Starting Application :  {"program": "go", "args": 3}
 ok  	example.com/orders	0.023s
@@ -307,7 +307,7 @@ spec:
    go test -count=1 ./...
    ```
 
-   ```
+   ```output
        orders_test.go:22: dial tcp [::1]:5432: connect: connection refused
    FAIL
    FAIL	example.com/orders	0.003s
@@ -319,7 +319,7 @@ spec:
    keploy mock replay --local -c "go test -count=1 ./..."
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "go", "args": 3, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "go", "args": 3}
    ok  	example.com/orders	0.146s
@@ -355,7 +355,7 @@ call from the recording.
    keploy mock replay --local -c "go test -count=1 ./..."
    ```
 
-   ```
+   ```output
    --- FAIL: TestTotalInGBP (0.00s)
        orders_test.go:27: pq: keploy-pg-v3: no recorded invocation matched (hash=…e6592f0c76da currentTest= binds=6); …
    FAIL
@@ -379,7 +379,7 @@ call from the recording.
    keploy mock record --local -c "go test -count=1 ./..."
    ```
 
-   ```
+   ```output
    ok  	example.com/orders	0.039s
    🐰 Keploy: INFO  recorded mocks  {"mocks": 15, "mock-set": "default"}
    🐰 Keploy: INFO  test command finished successfully  {"phase": "record"}
@@ -394,7 +394,7 @@ call from the recording.
    keploy mock replay --local -c "go test -count=1 ./..."
    ```
 
-   ```
+   ```output
    ok  	example.com/orders	0.145s
    🐰 Keploy: INFO  mock replay summary  {"loaded": 15, "consumed": 12, "missed": 0}
    🐰 Keploy: INFO  this replay ran with every dependency answered from the recording  {"mock-set": "default", "served": 12}
@@ -463,7 +463,7 @@ reports a result per test.
    keploy mock record
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  wrote per-test mock mappings  {"tests": 3, "mock-set": "default"}
    🐰 Keploy: INFO  recorded mocks  {"mocks": 15, "mock-set": "default"}
    🐰 Keploy: INFO  test command finished successfully  {"phase": "record"}
@@ -483,7 +483,7 @@ reports a result per test.
    keploy mock status
    ```
 
-   ```
+   ```output
    === KEPLOY NEXT ===
    phase:    recorded
    summary:  1 recording(s); not yet proven to run with the dependencies off: default (never replayed on this machine).
@@ -502,7 +502,7 @@ reports a result per test.
    keploy mock replay
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  mock replay summary  {"loaded": 15, "consumed": 12, "missed": 0}
    🐰 Keploy: INFO  this replay ran with every dependency answered from the recording  {"mock-set": "default", "served": 12}
    keploy: default: 3 test(s) ran: 3 passed, 0 failed (0 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
@@ -524,7 +524,7 @@ reports a result per test.
    keploy mock replay
    ```
 
-   ```
+   ```output
    keploy: default: 3 test(s) ran: 2 passed, 1 failed (0 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
    FAILED  .::TestTotalInUSD: the test failed
    VERDICT  failed: the test command exited 1
@@ -541,7 +541,7 @@ Commit `keploy.yml` and the `keploy/` folder with your code:
 git status --short
 ```
 
-```
+```output
 ?? cmd/
 ?? go.mod
 ?? go.sum

@@ -84,5 +84,7 @@ A maximum recording duration, filters applied to every recording, and how replay
 Every value the chart takes, with its default, is in [Helm values](/traffic-replay/helm-values/), or in the chart itself:
 
 ```bash
-helm show values oci://docker.io/keploy/k8s-proxy-chart --version <version>
+helm show values oci://docker.io/keploy/k8s-proxy-chart --version CHART_VERSION
 ```
+
+Replace `CHART_VERSION` with the k8s-proxy chart version.

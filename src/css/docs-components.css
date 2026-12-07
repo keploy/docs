@@ -23,10 +23,11 @@
   --kd-surface-2: #f4f4f5;
   --kd-border: #e9e9ec;
   --kd-border-strong: #d9d9de;
-  /* The edge of a card or control, where the border is what separates it
-     from the page. 3.4:1 on white and 3.3:1 on --kd-surface (WCAG 1.4.11
-     asks for 3:1). Separators, rails and table lines keep --kd-border. */
-  --kd-edge: #8a8a93;
+  /* The edge of a card or control: firmer than --kd-border, but kept soft
+     so cards don't look outlined (about 2:1 on white; the card's shadow
+     and hover state also set it apart). Separators, rails and table lines
+     keep --kd-border. */
+  --kd-edge: #b8b8c0;
   --kd-text: #18181b;
   --kd-text-2: #3f3f46;
   --kd-text-3: #71717a;
@@ -50,8 +51,8 @@ html[data-theme="dark"] {
   --kd-surface-2: #26262b;
   --kd-border: #2e2e34;
   --kd-border-strong: #3a3a41;
-  /* 3.6:1 on --kd-bg and 3.4:1 on the home cards (#1f1f23). */
-  --kd-edge: #70707a;
+  /* Soft in dark mode too: about 2:1 on --kd-bg. */
+  --kd-edge: #4e4e57;
   --kd-text: #f4f4f5;
   --kd-text-2: #d4d4d8;
   --kd-text-3: #a1a1aa;
@@ -82,7 +83,7 @@ html[data-theme="dark"] {
   display: inline-flex;
   padding: 2px;
   gap: 2px;
-  border: 1px solid var(--kd-edge);
+  border: 1px solid var(--kd-border-strong);
   border-radius: 8px;
   background: var(--kd-surface-2);
 }
@@ -1006,14 +1007,17 @@ ul.table-of-contents .table-of-contents__link:hover {
    above (ul ul .table-of-contents__link), which is !important too. */
 ul.table-of-contents .table-of-contents__link.table-of-contents__link--active,
 ul.table-of-contents
-  .table-of-contents__link.table-of-contents__link--active:hover {
+  .table-of-contents__link.table-of-contents__link--active:hover,
+ul.table-of-contents .table-of-contents__link.kd-toc-first,
+ul.table-of-contents .table-of-contents__link.kd-toc-first:hover {
   /* --kd-orange-deep, not -strong: 5.2:1 on white, where -strong is 3.6:1. */
   color: var(--kd-orange-deep) !important;
   border-left-color: var(--kd-orange) !important;
 }
 /* Once the script has placed the marker, it draws the orange and the link's
    own border stays part of the rail. */
-ul.table-of-contents.kd-toc-ready .table-of-contents__link--active {
+ul.table-of-contents.kd-toc-ready .table-of-contents__link--active,
+ul.table-of-contents.kd-toc-ready .table-of-contents__link.kd-toc-first {
   border-left-color: var(--kd-border) !important;
 }
 ul.table-of-contents::after {
@@ -1065,7 +1069,8 @@ ul.table-of-contents .kd-toc-step::before {
   font-weight: 600;
   color: var(--kd-text-3);
 }
-ul.table-of-contents .kd-toc-step.table-of-contents__link--active::before {
+ul.table-of-contents .kd-toc-step.table-of-contents__link--active::before,
+ul.table-of-contents .kd-toc-step.kd-toc-first::before {
   color: inherit;
 }
 
@@ -1366,12 +1371,12 @@ html[data-theme="dark"]
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /* 24px, the minimum touch target, and side by side: overlapping icons
-     would shrink each one's target below it. */
+  /* 24px each, stacked so each overlaps the one before it. The hovered or
+     focused icon comes to the front and grows. */
   width: 24px;
   height: 24px;
   padding: 0;
-  border: 1px solid var(--kd-edge);
+  border: 1px solid var(--kd-border-strong);
   border-radius: 999px;
   background: var(--kd-bg);
   box-shadow: 0 0 0 2px var(--kd-bg);
@@ -1383,7 +1388,7 @@ html[data-theme="dark"]
     box-shadow 0.16s var(--kd-ease);
 }
 .kd-ask__item + .kd-ask__item {
-  margin-left: 4px;
+  margin-left: -5px;
 }
 .kd-ask__item:hover,
 .kd-ask__item:focus-visible,
@@ -1544,7 +1549,8 @@ html[data-theme="dark"]
 /* ---------- Code blocks ----------
  * One container. The border, radius and background sit on the block itself;
  * the <pre> and <code> inside are transparent, so there is no box in a box.
- * The copy button shows on hover or keyboard focus (always on touch screens).
+ * The copy button is always shown, in quiet grey, so touch and keyboard
+ * readers can find it too.
  */
 .theme-code-block {
   position: relative;
@@ -1575,9 +1581,10 @@ html[data-theme="dark"] .theme-code-block {
   font-family: var(--ifm-font-family-monospace);
   font-size: 13px !important;
   line-height: 1.65 !important;
+  /* Long lines scroll sideways instead of wrapping, so YAML keeps its
+     indentation. Docusaurus then shows its own wrap toggle on the block. */
   overflow-x: auto;
-  white-space: pre-wrap;
-  word-break: break-word;
+  white-space: pre;
 }
 .theme-code-block pre.prism-code > code {
   display: block;
@@ -1688,19 +1695,30 @@ html[data-theme="dark"] .theme-code-block {
   margin-bottom: 0;
 }
 
-/* Copy (and word-wrap) buttons: a 32px square, 9px in from the corner, so it
-   sits centred in a one-line block. */
+/* Copy (and word-wrap) buttons: 28px squares, 8px in from the block's
+   top-right corner. */
 .theme-code-block [class*="buttonGroup"] {
-  top: 9px;
-  right: 9px;
+  top: 8px;
+  right: 8px;
   column-gap: 4px;
+}
+/* Anchor the buttons to the block's own top-right corner, not to the code
+   area under the language label, so a one-line block keeps them in its
+   corner instead of pushed to its bottom edge. A block with a title bar
+   keeps them under the title. */
+.theme-code-block:not(:has([class*="codeBlockTitle"])) {
+  position: relative;
+}
+.theme-code-block:not(:has([class*="codeBlockTitle"]))
+  [class*="codeBlockContent"] {
+  position: static;
 }
 .theme-code-block [class*="buttonGroup"] button {
   position: static !important;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   padding: 0 !important;
   border: 1px solid var(--kd-border) !important;
   border-radius: 8px !important;
@@ -1708,14 +1726,29 @@ html[data-theme="dark"] .theme-code-block {
   color: var(--kd-text-3) !important;
   line-height: 0;
   box-shadow: none !important;
+  /* Hidden until the block is hovered or focused, so the buttons never sit
+     on top of the code while you read it. Touch screens always show them. */
   opacity: 0 !important;
   transform: none !important;
   transition: opacity 0.15s var(--kd-ease), color 0.15s var(--kd-ease),
     border-color 0.15s var(--kd-ease), background-color 0.15s var(--kd-ease) !important;
 }
+/* Shown while the block is hovered, while a button has keyboard focus (a
+   mouse click doesn't count, so the buttons fade once the pointer leaves),
+   and while the copy button shows its tick. */
 .theme-code-block:hover [class*="buttonGroup"] button,
-.theme-code-block:focus-within [class*="buttonGroup"] button {
+.theme-code-block:has(:focus-visible) [class*="buttonGroup"] button,
+.theme-code-block:has(
+    button:is([class*="copyButtonCopied"], [aria-label="Copied"])
+  )
+  [class*="buttonGroup"]
+  button {
   opacity: 1 !important;
+}
+@media (hover: none) {
+  .theme-code-block [class*="buttonGroup"] button {
+    opacity: 1 !important;
+  }
 }
 .theme-code-block [class*="buttonGroup"] button:hover {
   border-color: var(--kd-border-strong) !important;
@@ -1768,11 +1801,6 @@ html[data-theme="dark"]
   [class*="copyButtonIcons"]::before {
   --kd-copy-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 }
-@media (hover: none) {
-  .theme-code-block [class*="buttonGroup"] button {
-    opacity: 1 !important;
-  }
-}
 @media (max-width: 768px) {
   .theme-code-block pre.prism-code {
     font-size: 12px !important;
@@ -1788,38 +1816,60 @@ html[data-theme="dark"]
 }
 
 /* ---------- Callouts (:::note, :::tip, :::info, :::warning, :::danger) ----------
- * Kept plain: a thin border, the page's own background (white in light mode,
- * like a code block), and one small icon on the left. Only warnings and
- * dangers colour their icon. No side bar, no shadow, no upper-case title.
+ * Each type has its own tint, border and icon colour, so a warning never
+ * looks like a code block: note and info blue, tip green, warning and
+ * caution amber, danger red. Body text stays the page's dark grey, at least
+ * 9:1 on every tint, and each icon is at least 3:1 on its tint.
  */
 .theme-admonition {
-  --kd-adm: var(--kd-text-3);
+  --kd-adm: #2563eb;
+  --kd-adm-bg: #eff6ff;
+  --kd-adm-border: #bfdbfe;
   position: relative;
   margin: 1.25rem 0 !important;
   padding: 14px 16px 14px 44px !important;
-  border: 1px solid #e4e4e7 !important;
+  border: 1px solid var(--kd-adm-border) !important;
   border-radius: 10px !important;
-  background: var(--kd-bg) !important;
+  background: var(--kd-adm-bg) !important;
   box-shadow: none !important;
   color: var(--kd-text-2) !important;
 }
-html[data-theme="dark"] .theme-admonition {
-  border-color: var(--kd-border) !important;
-  background: var(--kd-surface) !important;
+.theme-admonition-tip {
+  --kd-adm: #15803d;
+  --kd-adm-bg: #f0fdf4;
+  --kd-adm-border: #bbf7d0;
 }
 .theme-admonition-warning,
 .theme-admonition-caution {
   --kd-adm: #b45309;
+  --kd-adm-bg: #fffbeb;
+  --kd-adm-border: #fde68a;
 }
 .theme-admonition-danger {
   --kd-adm: #b91c1c;
+  --kd-adm-bg: #fef2f2;
+  --kd-adm-border: #fecaca;
+}
+html[data-theme="dark"] .theme-admonition {
+  --kd-adm: #60a5fa;
+  --kd-adm-bg: rgba(96, 165, 250, 0.1);
+  --kd-adm-border: rgba(96, 165, 250, 0.35);
+}
+html[data-theme="dark"] .theme-admonition-tip {
+  --kd-adm: #4ade80;
+  --kd-adm-bg: rgba(74, 222, 128, 0.08);
+  --kd-adm-border: rgba(74, 222, 128, 0.3);
 }
 html[data-theme="dark"] .theme-admonition-warning,
 html[data-theme="dark"] .theme-admonition-caution {
   --kd-adm: #fbbf24;
+  --kd-adm-bg: rgba(251, 191, 36, 0.08);
+  --kd-adm-border: rgba(251, 191, 36, 0.3);
 }
 html[data-theme="dark"] .theme-admonition-danger {
   --kd-adm: #f87171;
+  --kd-adm-bg: rgba(248, 113, 113, 0.1);
+  --kd-adm-border: rgba(248, 113, 113, 0.35);
 }
 .theme-admonition [class*="admonitionHeading"] {
   display: block;
@@ -1893,4 +1943,707 @@ html[data-theme="dark"]
   .navbar__items
   .navbar__link.navbar__link--active {
   color: var(--kd-orange);
+}
+
+/* Quickstart summary: a one-line dropdown under the title. The bar shows
+   the time; opened, it slides down to what you need and the done signal. */
+.kd-qs-summary {
+  margin: 0 0 28px;
+  border: 1px solid var(--kd-border);
+  border-radius: 10px;
+  background: var(--kd-surface);
+  transition: border-color 0.2s var(--kd-ease);
+}
+.kd-qs-summary.is-open,
+.kd-qs-summary:hover {
+  border-color: var(--kd-border-strong);
+}
+.kd-qs-summary__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--kd-text);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.kd-qs-summary__bar:focus-visible {
+  outline: 2px solid var(--kd-orange);
+  outline-offset: 2px;
+}
+.kd-qs-summary__time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--kd-border);
+  border-radius: 999px;
+  background: var(--kd-bg);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--kd-text);
+  white-space: nowrap;
+}
+.kd-qs-summary__time svg {
+  width: 14px;
+  height: 14px;
+  color: var(--kd-orange);
+}
+.kd-qs-summary__label {
+  flex: 1;
+  min-width: 0;
+}
+.kd-qs-summary__chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--kd-text-3);
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 0.2s var(--kd-ease);
+}
+.kd-qs-summary__bar:hover .kd-qs-summary__chevron {
+  color: var(--kd-text);
+}
+.kd-qs-summary.is-open .kd-qs-summary__chevron {
+  transform: rotate(180deg);
+}
+.kd-qs-summary__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.22s var(--kd-ease);
+}
+.kd-qs-summary.is-open .kd-qs-summary__panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.kd-qs-summary__clip {
+  min-height: 0;
+  overflow: hidden;
+}
+.kd-qs-summary__body {
+  margin: 0;
+  padding: 0 14px 4px;
+  border-top: 1px solid var(--kd-border);
+  transform: translateY(-6px);
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.kd-qs-summary.is-open .kd-qs-summary__body {
+  transform: none;
+}
+.kd-qs-summary__row {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--kd-border);
+  font-size: 14.5px;
+}
+.kd-qs-summary__row:first-child {
+  border-top: 0;
+}
+.kd-qs-summary dt {
+  margin: 0;
+  padding-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--kd-text-2);
+}
+.kd-qs-summary dd {
+  margin: 0;
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .kd-qs-summary__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .kd-qs-summary__bar {
+    font-size: 13.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kd-qs-summary,
+  .kd-qs-summary__chevron,
+  .kd-qs-summary__panel,
+  .kd-qs-summary__body {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Links in a page's text. Light: the deep orange, 5.2:1 on white (the  */
+/* old #e67643 was 3:1, under the 4.5:1 that body text needs). Dark:    */
+/* the strong orange, about 7.8:1 on the dark page. A thin underline    */
+/* marks a link, so colour is not the only signal. Links with a class   */
+/* (cards, buttons, heading anchors), callout links and the home page   */
+/* keep their own styles.                                               */
+/* ------------------------------------------------------------------ */
+.theme-doc-markdown
+  a:is(:not([class]), [class=""]):not(.kd-home a):not(.theme-admonition a) {
+  /* The headings' orange gradient on the words. Both ends pass 4.5:1 on
+     the page in each theme; `color` is the gradient's end, so the
+     underline and any icon take it. */
+  color: var(--kd-grad-text-to);
+  background: linear-gradient(
+    90deg,
+    var(--kd-grad-text-from) 0%,
+    var(--kd-grad-text-to) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  font-weight: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+  border-bottom: 0;
+}
+/* Code inside a link keeps its chip, with the text drawn normally. */
+.theme-doc-markdown
+  a:is(:not([class]), [class=""]):not(.kd-home a):not(.theme-admonition a)
+  code {
+  -webkit-text-fill-color: currentColor;
+  color: var(--kd-orange-deep) !important;
+}
+@media (forced-colors: active) {
+  .theme-doc-markdown
+    a:is(:not([class]), [class=""]):not(.kd-home a):not(.theme-admonition a) {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+.theme-doc-markdown
+  a:is(:not([class]), [class=""]):not(.kd-home a):not(
+    .theme-admonition a
+  ):hover {
+  text-decoration-color: currentColor;
+}
+
+/* ------------------------------------------------------------------ */
+/* Tables in a page: horizontal hairlines only, in the page's border    */
+/* colour (Infima draws every cell edge in a dark grey), and no stripes. */
+/* The header row sits on a slightly firmer line.                        */
+/* ------------------------------------------------------------------ */
+.theme-doc-markdown table:not([class]) thead,
+.theme-doc-markdown table:not([class]) tr {
+  border: 0;
+  background: transparent;
+}
+.theme-doc-markdown table:not([class]) :is(th, td) {
+  border-width: 0 0 1px;
+  border-style: solid;
+  border-color: var(--kd-border);
+  background: transparent;
+}
+.theme-doc-markdown table:not([class]) thead th {
+  border-bottom-color: var(--kd-border-strong);
+}
+
+/* ------------------------------------------------------------------ */
+/* Collapsibles (<details>): a plain row with a chevron and a light      */
+/* border, in place of Infima's cyan info box.                           */
+/* ------------------------------------------------------------------ */
+.theme-doc-markdown details.alert {
+  --docusaurus-details-decoration-color: var(--kd-border);
+  padding: 12px 16px;
+  border: 1px solid var(--kd-border-strong);
+  border-radius: 10px !important;
+  background: var(--kd-bg);
+  box-shadow: none;
+  color: var(--kd-text-2);
+}
+html[data-theme="dark"] .theme-doc-markdown details.alert {
+  background: var(--kd-surface);
+}
+.theme-doc-markdown details.alert > summary {
+  padding-left: 22px;
+  font-weight: 600;
+  color: var(--kd-text);
+}
+.theme-doc-markdown details.alert > summary::before {
+  top: 50%;
+  left: 4px;
+  width: 7px;
+  height: 7px;
+  border-style: solid;
+  border-color: var(--kd-text-3);
+  border-width: 0 1.75px 1.75px 0;
+  transform: translateY(-65%) rotate(-45deg);
+  transform-origin: 50% 50%;
+}
+.theme-doc-markdown details.alert[data-collapsed="false"] > summary::before,
+.theme-doc-markdown
+  details.alert[open]:not([class*="isBrowser"])
+  > summary::before {
+  transform: translateY(-75%) rotate(45deg);
+}
+
+/* ------------------------------------------------------------------ */
+/* Output blocks (```output): what a command prints. A grey surface,    */
+/* an "Output" label and no copy button, so a reader tells at a glance  */
+/* what to type and what comes back.                                    */
+/* ------------------------------------------------------------------ */
+.theme-code-block.language-output {
+  border-color: var(--kd-border) !important;
+  background: var(--kd-surface-2) !important;
+}
+html[data-theme="dark"] .theme-code-block.language-output {
+  background: var(--kd-bg) !important;
+}
+.theme-code-block.language-output::before {
+  content: "Output";
+  display: block;
+  padding: 10px 16px 0;
+  font-family: var(--ifm-font-family-base);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--kd-text-2);
+}
+.theme-code-block.language-output pre.prism-code > code {
+  padding-top: 8px !important;
+}
+.theme-code-block.language-output [class*="buttonGroup"] {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Code block labels: what a block is ("Terminal", "YAML", "Go"),       */
+/* taken from its language. A block with its own title (```yaml          */
+/* title="keploy.yml") shows the title instead. Output blocks have their */
+/* own "Output" label above.                                             */
+/* ------------------------------------------------------------------ */
+.theme-code-block.language-bash:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-sh:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-shell:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-console:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-zsh:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-powershell:not(
+    :has([class*="codeBlockTitle"])
+  )::before,
+.theme-code-block.language-ps1:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-yaml:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-yml:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-json:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-go:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-python:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-py:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-javascript:not(
+    :has([class*="codeBlockTitle"])
+  )::before,
+.theme-code-block.language-js:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-typescript:not(
+    :has([class*="codeBlockTitle"])
+  )::before,
+.theme-code-block.language-ts:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-java:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-xml:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-dockerfile:not(
+    :has([class*="codeBlockTitle"])
+  )::before,
+.theme-code-block.language-toml:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-groovy:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-ini:not(:has([class*="codeBlockTitle"]))::before,
+.theme-code-block.language-sql:not(:has([class*="codeBlockTitle"]))::before {
+  display: block;
+  padding: 10px 16px 0;
+  font-family: var(--ifm-font-family-base);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--kd-text-2);
+}
+.theme-code-block.language-bash:not(:has([class*="codeBlockTitle"]))::before {
+  content: "Terminal";
+}
+.theme-code-block.language-sh:not(:has([class*="codeBlockTitle"]))::before {
+  content: "Terminal";
+}
+.theme-code-block.language-shell:not(:has([class*="codeBlockTitle"]))::before {
+  content: "Terminal";
+}
+.theme-code-block.language-console:not(
+    :has([class*="codeBlockTitle"])
+  )::before {
+  content: "Terminal";
+}
+.theme-code-block.language-zsh:not(:has([class*="codeBlockTitle"]))::before {
+  content: "Terminal";
+}
+.theme-code-block.language-powershell:not(
+    :has([class*="codeBlockTitle"])
+  )::before {
+  content: "PowerShell";
+}
+.theme-code-block.language-ps1:not(:has([class*="codeBlockTitle"]))::before {
+  content: "PowerShell";
+}
+.theme-code-block.language-yaml:not(:has([class*="codeBlockTitle"]))::before {
+  content: "YAML";
+}
+.theme-code-block.language-yml:not(:has([class*="codeBlockTitle"]))::before {
+  content: "YAML";
+}
+.theme-code-block.language-json:not(:has([class*="codeBlockTitle"]))::before {
+  content: "JSON";
+}
+.theme-code-block.language-go:not(:has([class*="codeBlockTitle"]))::before {
+  content: "Go";
+}
+.theme-code-block.language-python:not(:has([class*="codeBlockTitle"]))::before {
+  content: "Python";
+}
+.theme-code-block.language-py:not(:has([class*="codeBlockTitle"]))::before {
+  content: "Python";
+}
+.theme-code-block.language-javascript:not(
+    :has([class*="codeBlockTitle"])
+  )::before {
+  content: "JavaScript";
+}
+.theme-code-block.language-js:not(:has([class*="codeBlockTitle"]))::before {
+  content: "JavaScript";
+}
+.theme-code-block.language-typescript:not(
+    :has([class*="codeBlockTitle"])
+  )::before {
+  content: "TypeScript";
+}
+.theme-code-block.language-ts:not(:has([class*="codeBlockTitle"]))::before {
+  content: "TypeScript";
+}
+.theme-code-block.language-java:not(:has([class*="codeBlockTitle"]))::before {
+  content: "Java";
+}
+.theme-code-block.language-xml:not(:has([class*="codeBlockTitle"]))::before {
+  content: "XML";
+}
+.theme-code-block.language-dockerfile:not(
+    :has([class*="codeBlockTitle"])
+  )::before {
+  content: "Dockerfile";
+}
+.theme-code-block.language-toml:not(:has([class*="codeBlockTitle"]))::before {
+  content: "TOML";
+}
+.theme-code-block.language-groovy:not(:has([class*="codeBlockTitle"]))::before {
+  content: "Groovy";
+}
+.theme-code-block.language-ini:not(:has([class*="codeBlockTitle"]))::before {
+  content: "INI";
+}
+.theme-code-block.language-sql:not(:has([class*="codeBlockTitle"]))::before {
+  content: "SQL";
+}
+.theme-code-block:is(
+    .language-bash,
+    .language-sh,
+    .language-shell,
+    .language-console,
+    .language-zsh,
+    .language-powershell,
+    .language-ps1,
+    .language-yaml,
+    .language-yml,
+    .language-json,
+    .language-go,
+    .language-python,
+    .language-py,
+    .language-javascript,
+    .language-js,
+    .language-typescript,
+    .language-ts,
+    .language-java,
+    .language-xml,
+    .language-dockerfile,
+    .language-toml,
+    .language-groovy,
+    .language-ini,
+    .language-sql
+  ):not(:has([class*="codeBlockTitle"]))
+  pre.prism-code
+  > code {
+  padding-top: 8px !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Home: "start from what you want to test" cards, below the product    */
+/* cards. Four side by side, built like the product cards: the reader's */
+/* situation, what it takes, then the product as the link.               */
+/* ------------------------------------------------------------------ */
+.kd-home__jobs {
+  margin: 0;
+}
+.kd-home__jobs .kd-home__or {
+  margin-top: 56px;
+}
+.kd-home__jobs-title {
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kd-text-3) !important;
+}
+.kd-home__job-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.kd-home__job-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--kd-edge);
+  border-radius: 14px;
+  background: var(--kd-home-card);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  color: inherit;
+  text-decoration: none !important;
+  transition: border-color 0.18s var(--kd-ease), box-shadow 0.18s var(--kd-ease),
+    transform 0.18s var(--kd-ease);
+}
+html[data-theme="dark"] .kd-home__job-card {
+  box-shadow: none;
+}
+.kd-home__job-card:hover {
+  border-color: var(--kd-orange);
+  box-shadow: 0 10px 28px -18px rgba(234, 88, 12, 0.45);
+  transform: translateY(-2px);
+  color: inherit;
+}
+.kd-home__job-text {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--kd-text);
+}
+/* The chips sit on one line: the time first, then what you need. */
+.kd-home__job-meta-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kd-home__job-meta {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--kd-border);
+  border-radius: 999px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--kd-text-2);
+  white-space: nowrap;
+}
+.kd-home__job-card:hover .kd-home__product-action svg {
+  transform: translateX(3px);
+}
+@media (max-width: 1200px) {
+  .kd-home__job-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .kd-home__job-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kd-home__job-card,
+  .kd-home__job-card:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Phone menu (the navbar's hamburger). The main panel reads as two      */
+/* groups: Products, each with its icon and one line on what it is, and  */
+/* Community, with Slack and GitHub as labelled rows instead of bare     */
+/* icons. The current product is highlighted the way the sidebar        */
+/* highlights the current page. The docs panel ("Back to main menu")     */
+/* keeps the sidebar's own styles.                                       */
+/* ------------------------------------------------------------------ */
+.navbar-sidebar {
+  background: var(--kd-bg);
+}
+.navbar-sidebar__brand {
+  height: 60px;
+  padding: 0 12px 0 16px;
+  border-bottom: 1px solid var(--kd-border);
+  box-shadow: none;
+}
+.navbar-sidebar__close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  border-radius: 10px;
+  color: var(--kd-text-2);
+  transition: background-color 0.15s var(--kd-ease);
+}
+.navbar-sidebar__close:hover {
+  background: var(--kd-surface-2);
+}
+.navbar-sidebar__close svg {
+  width: 16px;
+  height: 16px;
+}
+.navbar-sidebar__item.menu {
+  padding: 12px 10px 24px;
+}
+.navbar-sidebar__back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--kd-border);
+  border-radius: 10px;
+  background: var(--kd-surface);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--kd-text-2);
+}
+.navbar-sidebar__back:hover {
+  background: var(--kd-surface-2);
+  color: var(--kd-text);
+}
+
+/* The main panel's list: a "Products" label above the three products. */
+.navbar-sidebar__item:first-child > .menu__list::before {
+  content: "Products";
+  display: block;
+  padding: 6px 10px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kd-text-3);
+}
+.navbar-sidebar .menu__list-item:has(> .kd-nav-product) {
+  margin: 0 0 2px;
+}
+.navbar-sidebar .menu__link.kd-nav-product {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--kd-text);
+}
+.navbar-sidebar .menu__link.kd-nav-product::before {
+  content: "";
+  grid-row: span 2;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  -webkit-mask: var(--kd-nav-icon) center / 20px 20px no-repeat;
+  mask: var(--kd-nav-icon) center / 20px 20px no-repeat;
+  color: var(--kd-text-2);
+}
+.navbar-sidebar .menu__link.kd-nav-product::after {
+  content: var(--kd-nav-desc);
+  grid-column: 2;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--kd-text-3);
+}
+.navbar-sidebar .kd-nav-product--tr {
+  --kd-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m17 2 4 4-4 4'/%3E%3Cpath d='M3 11v-1a4 4 0 0 1 4-4h14'/%3E%3Cpath d='m7 22-4-4 4-4'/%3E%3Cpath d='M21 13v1a4 4 0 0 1-4 4H3'/%3E%3C/svg%3E");
+  --kd-nav-desc: "Tests from your Kubernetes traffic";
+}
+.navbar-sidebar .kd-nav-product--um {
+  --kd-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z'/%3E%3Cpath d='m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65'/%3E%3Cpath d='m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65'/%3E%3C/svg%3E");
+  --kd-nav-desc: "Run your tests without their dependencies";
+}
+.navbar-sidebar .kd-nav-product--ui {
+  --kd-nav-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 9 5 12 1.8-5.2L21 14Z'/%3E%3Cpath d='M7.2 2.2 8 5.1'/%3E%3Cpath d='m5.1 8-2.9-.8'/%3E%3Cpath d='M14 4.1 12 6'/%3E%3Cpath d='m6 12-1.9 2'/%3E%3C/svg%3E");
+  --kd-nav-desc: "UI tests from real user visits";
+}
+.navbar-sidebar .menu__link.kd-nav-product:hover {
+  background: var(--kd-surface-2);
+}
+.navbar-sidebar .menu__link.kd-nav-product.menu__link--active {
+  background: var(--kd-orange-tint);
+  color: var(--kd-orange-deep);
+}
+.navbar-sidebar .menu__link.kd-nav-product.menu__link--active::before {
+  color: var(--kd-orange);
+}
+
+/* Community: a divider and a label, then Slack and GitHub with names. */
+.navbar-sidebar .menu__list-item:has(> .header-slack-link) {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--kd-border);
+}
+.navbar-sidebar .menu__list-item:has(> .header-slack-link)::before {
+  content: "Community";
+  display: block;
+  padding: 0 10px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kd-text-3);
+}
+.navbar-sidebar .menu__link:is(.header-slack-link, .header-github-link) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--kd-text);
+}
+.navbar-sidebar .menu__link:is(.header-slack-link, .header-github-link):hover {
+  background: var(--kd-surface-2);
+  opacity: 1;
+}
+.navbar-sidebar
+  .menu__link:is(.header-slack-link, .header-github-link)::before {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background-size: 20px 20px;
+}
+.navbar-sidebar .menu__link.header-slack-link::after {
+  content: "Join the Slack community";
+}
+.navbar-sidebar .menu__link.header-github-link::after {
+  content: "Keploy on GitHub";
 }

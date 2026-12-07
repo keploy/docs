@@ -113,7 +113,7 @@ keploy test -c "java -jar target/XML-0.0.1-SNAPSHOT.jar" --delay 10
 
 Keploy starts the app, sends the recorded requests and compares the responses. A run on macOS with Keploy 3.9.31 that recorded four requests ended with:
 
-```text
+```output
   TESTRUN SUMMARY. For test-set: "test-set-0"
         Total tests:        4
         Total test passed:  4

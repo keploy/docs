@@ -57,8 +57,10 @@ This page is for tests you recorded on your machine with `keploy record`. For a 
 In the folder that holds `keploy/`, run:
 
 ```bash
-keploy test -c "<command that starts your app>" --delay 10
+keploy test -c "APP_COMMAND" --delay 10
 ```
+
+Replace `APP_COMMAND` with the command that starts your app.
 
 `--delay` is how many seconds Keploy waits for the app to start before it sends the first test. The command exits non-zero if any test fails, which fails the job.
 

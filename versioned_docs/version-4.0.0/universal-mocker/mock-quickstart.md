@@ -27,6 +27,11 @@ with the API switched off, and the tests still pass.
 You don't write any mock code, and the tests don't change. You don't need a
 Keploy account either: the recording stays in your repository.
 
+<QuickstartSummary
+needs={<>Linux, Python 3.10 or newer with its <code>venv</code> module, and Keploy. No Keploy account.</>}
+done={<>With the users API stopped, <code>keploy mock replay --local -c "python3 -m pytest -q"</code> prints <code>2 passed</code>.</>}
+/>
+
 Every output on this page comes from a real run of Keploy 3.9.4 on Linux.
 Some of Keploy's log lines are left out, long lines are trimmed (`…`), and
 timestamps are removed.
@@ -152,7 +157,7 @@ You need:
    python3 -m pytest -q
    ```
 
-   ```
+   ```output
    ..                                                                       [100%]
    2 passed in 0.01s
    ```
@@ -165,7 +170,7 @@ Run the same test command under `keploy mock record`:
 keploy mock record --local -c "python3 -m pytest -q"
 ```
 
-```
+```output
 🐰 Keploy: INFO  Recording mocks for your test command  {"mock-set": "default", "program": "python3", "args": 3}
 🐰 Keploy: INFO  Starting Application :  {"program": "python3", "args": 3}
 ..                                                                       [100%]
@@ -218,7 +223,7 @@ spec:
    python3 -m pytest -q
    ```
 
-   ```
+   ```output
    …
    E               urllib.error.URLError: <urlopen error [Errno 111] Connection refused>
    …
@@ -234,7 +239,7 @@ spec:
    keploy mock replay --local -c "python3 -m pytest -q"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "python3", "args": 3, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "python3", "args": 3}
    ..                                                                       [100%]
@@ -271,7 +276,7 @@ recording.
    keploy mock replay --local -c "python3 -m pytest -q"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "python3", "args": 3, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "python3", "args": 3}
    ..🐰 Keploy(agent): WARN  mock mismatch: no matching mock for outgoing call  {"protocol": "HTTP", "destination": "127.0.0.1:8085", "call": "GET /{}/{}", …}
@@ -308,7 +313,7 @@ recording.
    keploy mock replay --local -c "python3 -m pytest -q" --on-miss record
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "python3", "args": 3, "on-miss": "record"}
    🐰 Keploy: INFO  Starting Application :  {"program": "python3", "args": 3}
    ..🐰 Keploy(agent): INFO  on-miss: served an unrecorded call from the real dependency  {"Type": "http", "metadata": {"host":"127.0.0.1:8085","method":"GET","path":"/{}/{}",…}, "policy": "record"}
@@ -326,7 +331,7 @@ recording.
    keploy mock replay --local -c "python3 -m pytest -q"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "python3", "args": 3, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "python3", "args": 3}
    ...                                                                      [100%]
@@ -363,7 +368,7 @@ asks for it, and record again.
    echo "exit code: $?"
    ```
 
-   ```
+   ```output
    F..                                                                      [100%]
    =================================== FAILURES ===================================
    ______________________________ test_pro_user_bill ______________________________
@@ -392,7 +397,7 @@ Commit `keploy.yml` and the `keploy/` folder with your code:
 git add . && git status --short
 ```
 
-```
+```output
 A  .gitignore
 A  billing.py
 A  keploy.yml

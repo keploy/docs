@@ -196,9 +196,11 @@ toolchain and a sign-in:
 
 ```bash
 keploy login
-git clone <your repository> && cd <your repository>
+git clone REPOSITORY_URL && cd REPOSITORY_FOLDER
 KEPLOY_PROVEN=1 keploy mock replay
 ```
+
+Replace `REPOSITORY_URL` with your repository's clone URL and `REPOSITORY_FOLDER` with the folder it clones into.
 
 The replay reads the committed `keploy.yml` and `keploy.lock`, downloads the
 recordings the lock pins, and runs the suite with every dependency off. With
@@ -253,8 +255,7 @@ passes. Keploy logs the rejection on its own output with the variable to set, so
 check there if scoping stops taking effect after an upgrade.
 :::
 
-:::caution Run tests one at a time
-Per-test scoping keeps tests apart only when they run one after another:
+**Run tests one at a time.** Per-test scoping keeps tests apart only when they run one after another:
 `go test -p 1 -parallel 1`, Playwright `--workers=1`, jest `--runInBand`, pytest
 without `-n`. Sending the test process's PID as `pid` (Node `process.pid`, Python
 `os.getpid()`) does not keep tests that run at the same time apart. At record, a
@@ -287,7 +288,6 @@ each test's begin with `"canSkip": true` and its end, never with `pid`, `at`,
 skips that test and either sends no end for it or sends one with
 `"outcome": "skipped"`. An end of a skipped test that says another outcome, or
 none, means the test ran: Keploy refuses it (`409 not_open`).
-:::
 
 **pytest** (`conftest.py`):
 

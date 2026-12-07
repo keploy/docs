@@ -185,7 +185,7 @@ You need:
    npx playwright test
    ```
 
-   ```
+   ```output
    Running 2 tests using 1 worker
      ✓  1 tests/billing.spec.js:3:1 › pro user bill (114ms)
      ✓  2 tests/billing.spec.js:10:1 › free user bill (79ms)
@@ -200,7 +200,7 @@ Run the same test command under `keploy mock record`:
 keploy mock record --local -c "npx playwright test"
 ```
 
-```
+```output
 🐰 Keploy: INFO  Recording mocks for your test command  {"mock-set": "default", "program": "npx", "args": 2}
 🐰 Keploy: INFO  Starting Application :  {"program": "npx", "args": 2}
 🐰 Keploy(agent): INFO  self-call passed through to the run's own listener; the real handler answers it, not a mock  {"destination": "127.0.0.1:3000", …}
@@ -268,7 +268,7 @@ spec:
    npx playwright test
    ```
 
-   ```
+   ```output
    Running 2 tests using 1 worker
      ✘  1 tests/billing.spec.js:3:1 › pro user bill (5.1s)
      ✘  2 tests/billing.spec.js:10:1 › free user bill (5.1s)
@@ -297,7 +297,7 @@ spec:
    keploy mock replay --local -c "npx playwright test"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "npx", "args": 2, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "npx", "args": 2}
    🐰 Keploy(agent): INFO  self-call passed through to the run's own listener; the real handler answers it, not a mock  {"destination": "127.0.0.1:3000", …}
@@ -351,7 +351,7 @@ makes calls, over HTTP, so the tests pass either way.
    keploy mock replay --local -c "npx playwright test"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "npx", "args": 2, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "npx", "args": 2}
    🐰 Keploy(agent): INFO  self-call passed through to the run's own listener; the real handler answers it, not a mock  {"destination": "127.0.0.1:3000", …}
@@ -395,7 +395,7 @@ makes calls, over HTTP, so the tests pass either way.
    keploy mock record --local -c "npx playwright test"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Recording mocks for your test command  {"mock-set": "default", "program": "npx", "args": 2}
    🐰 Keploy: INFO  Starting Application :  {"program": "npx", "args": 2}
    🐰 Keploy(agent): INFO  self-call passed through to the run's own listener; the real handler answers it, not a mock  {"destination": "127.0.0.1:3000", …}
@@ -420,7 +420,7 @@ makes calls, over HTTP, so the tests pass either way.
    keploy mock replay --local -c "npx playwright test"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "npx", "args": 2, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "npx", "args": 2}
    🐰 Keploy(agent): INFO  self-call passed through to the run's own listener; the real handler answers it, not a mock  {"destination": "127.0.0.1:3000", …}
@@ -457,7 +457,7 @@ out. Record again, as this step does.
    echo "exit code: $?"
    ```
 
-   ```
+   ```output
    Running 3 tests using 1 worker
      ✘  1 tests/billing.spec.js:3:1 › pro user bill (5.1s)
      ✓  2 tests/billing.spec.js:10:1 › free user bill (105ms)
@@ -493,7 +493,7 @@ Commit `keploy.yml` and the `keploy/` folder with your code:
 git add . && git status --short
 ```
 
-```
+```output
 A  .gitignore
 A  app.js
 A  keploy.yml

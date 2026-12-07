@@ -48,11 +48,13 @@ The default. Tests, mocks and reports are stored in Keploy Cloud, and you use th
 
 ```bash
 helm upgrade --install k8s-proxy oci://docker.io/keploy/k8s-proxy-chart \
-  --version <version> --namespace keploy --create-namespace \
-  --set keploy.accessKey=<access-key> \
-  --set keploy.clusterName=<cluster-name> \
+  --version CHART_VERSION --namespace keploy --create-namespace \
+  --set keploy.accessKey=ACCESS_KEY \
+  --set keploy.clusterName=CLUSTER_NAME \
   --set keploy.tunnel.enabled=true
 ```
+
+Replace `CHART_VERSION` with the k8s-proxy chart version, `ACCESS_KEY` with the cluster's access key from the Keploy Console and `CLUSTER_NAME` with the cluster's name in Keploy.
 
 - `keploy k8s connect` runs this for you, with the tunnel.
 - To expose the proxy yourself instead of using the tunnel, replace the last line with `--set keploy.ingressUrl=https://keploy-proxy.example.com`. See [How Keploy reaches the cluster](#how-keploy-reaches-the-cluster).
@@ -66,9 +68,7 @@ What it means for you:
 </TabItem>
 <TabItem value="self-hosted" label="Self-hosted (Enterprise)">
 
-:::note Enterprise plan
-Self-hosted is part of the [Enterprise plan](/traffic-replay/plans/#enterprise). [Talk to us](https://calendar.app.google/cXVaj6hbMUjvmrnt9) to set it up.
-:::
+**Enterprise plan.** Self-hosted is part of the [Enterprise plan](/traffic-replay/plans/#enterprise). [Talk to us](https://calendar.app.google/cXVaj6hbMUjvmrnt9) to set it up.
 
 Your tests, mocks and reports stay in your network. The proxy stores metadata in a database you run and recordings in your object storage. The Keploy Console (in your browser) and CI talk to the proxy directly. The proxy sends four things to its configured API server (`keploy.apiServerUrl`, `https://api.keploy.io` by default or your own self-hosted API server):
 
@@ -94,9 +94,7 @@ The full setup, with the Helm command and every value it takes, is in [Self-host
 | Install with             | `keploy k8s connect`, or the Console | The Console's Helm command                                                                                                                           |
 | What leaves your network | Recorded test data                   | Sign-in, heartbeats, usage metering, and a daily bug summary (unless `bugSummary.enabled=false`), all sent to `keploy.apiServerUrl` (see list above) |
 
-:::tip Keep the access key out of your values file
-For GitOps (Argo CD, Flux), create a Secret yourself and point the chart at it with `keploy.existingSecret=<secret-name>`. The key name defaults to `access-key`; change it with `keploy.existingSecretKey`.
-:::
+**Keep the access key out of your values file.** For GitOps (Argo CD, Flux), create a Secret yourself and point the chart at it with `keploy.existingSecret=<secret-name>`. The key name defaults to `access-key`; change it with `keploy.existingSecretKey`.
 
 ### How Keploy reaches the cluster {#how-keploy-reaches-the-cluster}
 
@@ -137,7 +135,7 @@ keploy k8s login
 
 It prints a page and a code:
 
-```text
+```output
 summary:  Sign-in waiting for approval: https://app.keploy.io/activate (code ABCD-EFGH)
 ```
 
@@ -195,12 +193,14 @@ kubectl config current-context
 <CLI>
 
 ```bash
-keploy k8s connect --context <context> --name orders-staging
+keploy k8s connect --context KUBE_CONTEXT --name orders-staging
 ```
+
+Replace `KUBE_CONTEXT` with the cluster's kube context, from `kubectl config get-contexts`.
 
 It registers the cluster, installs the chart into the `keploy` namespace, and waits for the first heartbeat. That usually takes under a minute.
 
-```text
+```output
 summary:  Cluster "kind-keploy" is connected to Keploy (tunnel, proxy 3.8.36).
 run:      keploy k8s apps --context kind-keploy
 ```
@@ -235,10 +235,10 @@ Every flag is in the [`keploy k8s` reference](/traffic-replay/cli-keploy-k8s/#ke
 4. Run the command against the cluster. It looks like this:
 
    ```bash
-   helm upgrade --install k8s-proxy oci://docker.io/keploy/k8s-proxy-chart --version <version> \
+   helm upgrade --install k8s-proxy oci://docker.io/keploy/k8s-proxy-chart --version CHART_VERSION \
      --namespace keploy --create-namespace \
-     --set keploy.accessKey='<access-key>' \
-     --set keploy.clusterName='<cluster-name>' \
+     --set keploy.accessKey='ACCESS_KEY' \
+     --set keploy.clusterName='CLUSTER_NAME' \
      --set selfHosted=false \
      --set keploy.tunnel.enabled=true
    ```
@@ -256,7 +256,7 @@ kubectl get pods -n keploy
 keploy k8s status
 ```
 
-```text
+```output
 NAME                         READY   STATUS    RESTARTS   AGE
 k8s-proxy-8499f465dd-nf6d8   1/1     Running   0          30s
 k8s-proxy-daemonset-8v428    1/1     Running   0          30s

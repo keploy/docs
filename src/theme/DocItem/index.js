@@ -21,7 +21,10 @@ import Head from "@docusaurus/Head";
 import MDXContent from "@theme/MDXContent";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
-import {useDocsVersion} from "@docusaurus/plugin-content-docs/client";
+import {
+  useDocsSidebar,
+  useDocsVersion,
+} from "@docusaurus/plugin-content-docs/client";
 import {KeployCloud} from "@site/src/components/KeployCloud";
 import MarkdownPageActions from "@site/src/components/MarkdownPageActions";
 import {PageActionsProvider} from "@site/src/components/PageActionsAfterTitle";
@@ -37,9 +40,23 @@ import {
   withTrailingSlash,
 } from "@site/src/schema/siteEntities";
 
+// Product sidebars in versioned_sidebars/version-4.0.0-sidebars.json, and the
+// product name each one's pages carry in the docsearch:product meta tag.
+const PRODUCT_BY_SIDEBAR = {
+  trafficReplay: "Traffic Replay",
+  universalMocker: "Universal Mocker",
+  uiTesting: "UI Testing",
+  apiTesting: "API Testing",
+};
+
 export default function DocItem(props) {
   const {content: DocContent} = props;
   const {metadata, frontMatter, assets} = DocContent;
+  // The product a page belongs to, from the sidebar it is shown in. Algolia's
+  // DocSearch crawler reads it (docsearch:product) to group results by product.
+  const docsSidebar = useDocsSidebar();
+  const searchProduct =
+    PRODUCT_BY_SIDEBAR[docsSidebar?.name || metadata?.sidebar] || null;
   const {
     keywords: frontMatterKeywords,
     hide_title: hideTitle,
@@ -346,6 +363,9 @@ export default function DocItem(props) {
             limit, so title hygiene doesn't trade the duplicate-h1 warning for a
             title-too-long one; skipped if the title already ends in the brand. */}
         <title>{docTitle}</title>
+        {searchProduct && (
+          <meta name="docsearch:product" content={searchProduct} />
+        )}
         {/* Point agents at this page's Markdown twin and at the llms.txt
             index. Agents follow links like these rather than guessing URLs
             (Vercel/Ora and Ahrefs agent-traffic studies, 2026). */}

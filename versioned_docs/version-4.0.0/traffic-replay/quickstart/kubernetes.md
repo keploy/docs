@@ -14,19 +14,13 @@ keywords:
 interface_switch: true
 ---
 
-This guide connects a Kubernetes cluster to Keploy, records one service's live traffic, and replays the recorded tests against a build. Use a cluster that already serves traffic, such as staging. For a local trial, a [kind](https://kind.sigs.k8s.io/) cluster with a sample app works too.
+This guide connects a Kubernetes cluster to Keploy, records one service's live traffic, and replays the recorded tests against a build. Use a cluster that already serves traffic, such as staging. For a local trial, a [kind](https://kind.sigs.k8s.io/) cluster with a sample app works too. New to Traffic Replay? [Learn how it works](/traffic-replay/overview/) first.
 
-<CLI>
-
-**You need:** `kubectl` pointed at the cluster, `helm` 3.8 or later, and Docker on the machine where you replay.
-
-</CLI>
-
-<Console>
-
-**You need:** a Keploy account, and `kubectl` and `helm` 3.8 or later pointed at the cluster, with permission to create a namespace, to run the install command the Console gives you. Recording and replay then run in the cluster, so you don't need the Keploy CLI.
-
-</Console>
+<QuickstartSummary
+time="About 15 minutes"
+needs={<>A Keploy account, and <code>kubectl</code> and <code>helm</code> 3.8 or later pointed at the cluster, with permission to create a namespace. From the CLI, also Docker on the machine where you replay. From the Console you don't need the Keploy CLI: recording and replay run in the cluster. Need a security review first? See <a href="/docs/traffic-replay/security/">Security and data</a>.</>}
+done={<>The cluster shows <strong>Active</strong>, and a replay of the recorded tests passes. From the CLI, <code>keploy cloud replay</code> ends with a summary such as <code>Total tests: 10, Total test passed: 10, Total test failed: 0</code>.</>}
+/>
 
 <Steps>
 
@@ -77,7 +71,7 @@ keploy k8s connect
 
 The CLI asks which kube context to use (or pass `--context`), installs k8s-proxy with Helm into the `keploy` namespace, and waits for its first heartbeat, for up to 5 minutes. It usually takes under a minute, and ends with:
 
-```text
+```output
 summary:  Cluster "kind-keploy" is connected to Keploy (tunnel, proxy 3.8.36).
 run:      keploy k8s apps --context kind-keploy
 ```
@@ -104,7 +98,7 @@ On a local kind cluster, the node agent needs the BPF filesystem, which kind doe
 
 <Screenshot src="/img/traffic-replay/console/connect-cluster.webp" alt="The Connect New Cluster dialog: the agent prompt, the Helm install command with the access key hidden, Advanced settings, and the Connect to Cluster button" width="600" />
 
-4. The Console opens the cluster's page. It shows **Setup pending** and "Waiting for the agent to check in", with the same command under **Finish setup**. Once the proxy's first heartbeat arrives, usually within a minute, the page turns into the cluster's dashboard and shows **Active**. It checks by itself for the first 2 minutes; after that, click **Check now**.
+4. The Console opens the cluster's page. It shows **Setup pending** until k8s-proxy connects, usually within a minute, with the same command under **Finish setup**. Then it shows **Active**. The page checks by itself for the first 2 minutes; after that, click **Check now**. While it waits, the page says "Waiting for the agent to check in": here "the agent" means k8s-proxy.
 
 </Console>
 
@@ -121,7 +115,7 @@ keploy k8s apps
 
 `keploy k8s apps` lists the deployments as `<namespace>.<deployment>`, with how many pods are ready, and prints the command that records each:
 
-```text
+```output
 summary:  2 deployment(s) in "kind-keploy": shop.mongodb (1/1 ready), shop.orders (1/1 ready).
 ```
 
@@ -157,7 +151,7 @@ Let real traffic flow for a while. On a staging cluster that may already be happ
 keploy k8s record status --app shop.orders
 ```
 
-```text
+```output
 summary:  Recording shop/orders: running, 10 test case(s) and 14 mock(s) captured, 1 pod(s) recording, running 29s.
 ```
 
@@ -167,7 +161,7 @@ summary:  Recording shop/orders: running, 10 test case(s) and 14 mock(s) capture
 
 1. Open the cluster and, on the **Deployments** tab, click **Record** next to the deployment.
 2. Work through the three steps: **Pods** (how many replicas to record, and an optional auto-stop), **Record config** (filters and deduplication) and **Auto replay** (when the auto-replays run). The defaults suit a first recording.
-3. Click **Start Recording**. The pods restart once so the agent can attach, and the Console opens the live recording, with its captured tests counting up.
+3. Click **Start Recording**. The pods restart once so the Keploy agent can attach, and the Console opens the live recording, with its captured tests counting up.
 
 Let real traffic flow for a while. On a staging cluster that may already be happening; on a local cluster, send a few requests yourself.
 
@@ -191,7 +185,7 @@ Click **Stop recording** on the live recording.
 
 Keploy **auto-replays** the captured tests in the cluster, against the same build. The first round starts 5 minutes after the first tests are captured, and each later round starts 5 minutes after the previous one ends. When the recording stops, one more round replays the tests no round has reached yet. Every round first waits 10 seconds for your app to start. Auto-replay marks fields that change on every call as noise, and marks a test it can't replay as **Unreplayable**, which leaves it out of pull-request runs. The result shows up in the Console, under the deployment's **Auto-Replay History**, and on the CLI:
 
-```text
+```output
 summary:  shop/orders has 1 recorded test set(s). 10 replayable, 0 unreplayable. Latest auto-replay: 10 passed, 0 failed, 0 noisy of 10.
 run:      keploy cloud replay --app shop.orders --cluster kind-keploy
 ```

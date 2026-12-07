@@ -16,7 +16,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-This page shows how to set filters when you start a recording on a deployment from the Keploy dashboard. Filters control which requests Keploy records: you can limit recording to some paths, methods, hosts or headers, or exclude traffic you don't need.
+This page shows how to set filters when you start a recording on a deployment from the Keploy Console. Filters control which requests Keploy records: you can limit recording to some paths, methods, hosts or headers, or exclude traffic you don't need.
 
 Filters are **optional**. If none are configured, Keploy records **all traffic** on the selected pods.
 
@@ -105,7 +105,7 @@ Once you click Next, Keploy proceeds to Step 3 (Auto replay config) to complete 
 
 ## Filters for local recordings (keploy.yml)
 
-When you record with the CLI (`keploy record`), set filters in `record.filters` in `keploy.yml` instead. They work differently from the dashboard filters:
+When you record with the CLI (`keploy record`), set filters in `record.filters` in `keploy.yml` instead. They work differently from the Console filters:
 
 - They only **exclude**: a request that matches is not recorded. There is no include mode.
 - The fields of one filter are combined with `matchType`, which defaults to `OR`. So a filter with a path and `urlMethods: ["GET"]` skips every GET request, whatever its path. Set `matchType: "AND"` to require every field to match.

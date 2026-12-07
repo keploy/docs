@@ -177,7 +177,7 @@ You need:
    docker compose ps
    ```
 
-   ```
+   ```output
    NAME           IMAGE         COMMAND                  SERVICE   CREATED         STATUS                  PORTS
    shop-cache-1   redis:7       "docker-entrypoint.s…"   cache     2 seconds ago   Up 1 second (healthy)   0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp
    shop-db-1      postgres:16   "docker-entrypoint.s…"   db        2 seconds ago   Up 1 second (healthy)   0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
@@ -189,7 +189,7 @@ You need:
    python3 -m pytest -q
    ```
 
-   ```
+   ```output
    ..                                                                       [100%]
    2 passed in 0.12s
    ```
@@ -202,7 +202,7 @@ Run the same test command under `keploy mock record`:
 keploy mock record --local -c "python3 -m pytest -q"
 ```
 
-```
+```output
 🐰 Keploy: INFO  Recording mocks for your test command  {"mock-set": "default", "program": "python3", "args": 3}
 🐰 Keploy: INFO  Starting Application :  {"program": "python3", "args": 3}
 ..                                                                       [100%]
@@ -222,7 +222,7 @@ Keploy recorded the tests' calls to both services in
 grep '^kind:' keploy/default/mocks.yaml | sort | uniq -c
 ```
 
-```
+```output
      15 kind: PostgresV3
       8 kind: Redis
 ```
@@ -266,7 +266,7 @@ the rows it returned.
    python3 -m pytest -q
    ```
 
-   ```
+   ```output
    …
    E           redis.exceptions.ConnectionError: Error 111 connecting to 127.0.0.1:6379. Connection refused.
    …
@@ -282,7 +282,7 @@ the rows it returned.
    keploy mock replay --local -c "python3 -m pytest -q"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "python3", "args": 3, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "python3", "args": 3}
    ..                                                                       [100%]
@@ -303,7 +303,7 @@ Commit `keploy.yml` and the `keploy/` folder with your code:
 git add . && git status --short
 ```
 
-```
+```output
 A  .gitignore
 A  compose.yaml
 A  db/init.sql

@@ -29,8 +29,9 @@ This guide walks you through deploying **Keploy's `k8s-proxy`** using **ArgoCD**
 
 If you already use ArgoCD to manage your applications, adding Keploy requires **just two files**—an ArgoCD Application YAML and a Contour HTTPProxy YAML. No changes to your existing app code or manifests.
 
-> [!NOTE]
-> This guide assumes you have already completed the [Kubernetes Setup](/docs/keploy-cloud/kubernetes) and have a running Kind cluster with Keploy connected.
+:::note
+This guide assumes you have already completed the [Kubernetes Setup](/docs/keploy-cloud/kubernetes) and have a running Kind cluster with Keploy connected.
+:::
 
 ---
 
@@ -105,8 +106,9 @@ kubectl patch svc envoy -n projectcontour --type='json' -p='[
 
 This puts the **HTTPS listener on NodePort 30080** (mapped to the host) and the HTTP listener on 30081.
 
-> [!TIP]
-> For cloud clusters (EKS/GKE/AKS), skip this patch. The default LoadBalancer type works—your cloud provider assigns an external IP automatically.
+:::tip
+For cloud clusters (EKS/GKE/AKS), skip this patch. The default LoadBalancer type works: your cloud provider assigns an external IP automatically.
+:::
 
 ### 2.3 Verify Contour
 
@@ -137,8 +139,9 @@ kubectl -n keploy create secret generic keploy-credentials \
   --from-literal=access-key="<YOUR_ACCESS_KEY>"
 ```
 
-> [!WARNING]
-> Never commit access keys to Git. Use `existingSecret` in Helm values or a secrets manager (Sealed Secrets, Vault, External Secrets Operator).
+:::warning
+Never commit access keys to Git. Use `existingSecret` in Helm values or a secrets manager (Sealed Secrets, Vault, External Secrets Operator).
+:::
 
 ---
 
@@ -253,8 +256,9 @@ k8s-proxy (port 8080)        ← terminates TLS itself
 
 Envoy looks at the **SNI** (Server Name Indication)—the hostname in the TLS Client Hello—to decide where to route the connection. It then passes the encrypted bytes straight through to the `k8s-proxy` without inspecting them. This is why the `fqdn` in the HTTPProxy must match the hostname the client uses.
 
-> [!NOTE]
-> SNI matching means you **must** access the `k8s-proxy` using the hostname (e.g. `https://your-host:30080`), not the raw IP address. Add an `/etc/hosts` entry if needed.
+:::note
+SNI matching means you **must** access the `k8s-proxy` using the hostname (e.g. `https://your-host:30080`), not the raw IP address. Add an `/etc/hosts` entry if needed.
+:::
 
 ---
 

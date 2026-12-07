@@ -101,12 +101,14 @@ Replays write nothing to the source cluster. Reports and the Console's views are
 3. Point the proxy at it:
 
    ```bash
-   helm upgrade k8s-proxy oci://docker.io/keploy/k8s-proxy-chart --version <CHART_VERSION> \
+   helm upgrade k8s-proxy oci://docker.io/keploy/k8s-proxy-chart --version CHART_VERSION \
      -n keploy --reuse-values \
      --set autoReplay.mode=cluster \
      --set autoReplay.kubeconfigSecret.name=replay-kubeconfig \
      --set autoReplay.namespace=keploy-replay
    ```
+
+   Replace `CHART_VERSION` with the k8s-proxy chart version.
 
    The chart reads the `kubeconfig` key of the Secret (`autoReplay.kubeconfigSecret.key`) and mounts it at `/etc/keploy/replay` (`autoReplay.kubeconfigSecret.mountPath`). To pull from a private registry, set `autoReplay.imagePullSecrets`.
 
