@@ -1,0 +1,265 @@
+name: Docs Performance
+
+# Keeps every docs page fast and light. Each PR and each push to main builds
+# the site once, then checks budgets.json:
+#   1. bundle: the JS every page's HTML loads, the JS every doc page loads,
+#      the largest chunk, all JS and the CSS, against ceilings and against
+#      main;
+#   2. images: new image files over the size or dimension budget, new GIFs,
+#      and raster <img>s without width/height or hot-linked from other hosts
+#      that main does not have;
+#   3. Lighthouse CI (@lhci/cli, pinned in .github/perf): budgets.json's pages,
+#      mobile, 3 runs each, the median of each metric against per-page
+#      ceilings (errors) and the site's targets (warnings), and against main;
+#   4. React hydration errors on those pages (a failed hydration renders the
+#      whole page again on the client).
+# A push to main also keeps its numbers (artifact perf-baseline) as what
+# later PRs compare against. The PR comment is posted by
+# docs-performance-comment.yml (workflow_run), so PRs from forks, whose
+# token here is read-only, get one too.
+#
+# A regression you mean to ship: a maintainer adds the
+# perf-regression-accepted label and re-runs this job. Comparisons with main
+# then warn; budgets.json's ceilings still fail.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # gh run download of main's baseline, and the PR's labels.
+  actions: read
+  pull-requests: read
+
+concurrency:
+  # A newer push to a PR replaces its run. Each main push is its own group,
+  # so none is cancelled: each leaves the baseline for the PRs after it.
+  group: docs-performance-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Chrome for Testing, pinned so Lighthouse numbers move only when this
+  # line does. Bump it with @lhci/cli in .github/perf/package.json, in a PR
+  # of its own: that PR's timing deltas are the new Chrome's, not its code's.
+  CHROME_VERSION: "158.0.8127.107"
+
+jobs:
+  perf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          # A PR checks out its merge commit; HEAD^1 is then the main it
+          # merges into, which the image check diffs against. The build's
+          # last-update dates do not change any byte budgets.json checks.
+          fetch-depth: 2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22.x
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      # webpack's persistent cache (node_modules/.cache, about 1 GB). On
+      # 2026-12-07 a build from main's cache took 31 s instead of 142 s and
+      # wrote byte-identical JS and CSS. Only main's runs save it, so no PR
+      # feeds another PR's build, and its key holds every file that shapes
+      # the build besides the content, so a PR that changes one builds cold.
+      - name: Webpack cache key
+        id: webpack
+        env:
+          INPUTS: >-
+            ${{ hashFiles('yarn.lock', 'package.json', 'patches/**', 'plugins/**', 'docusaurus.config.js',
+            'babel.config.js', 'postcss.config.js', 'tailwind.config.js') }}
+        run: echo "prefix=docs-webpack-$RUNNER_OS-$INPUTS-" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the webpack cache
+        uses: actions/cache/restore@v4
+        with:
+          path: node_modules/.cache
+          key: ${{ steps.webpack.outputs.prefix }}${{ github.sha }}
+          restore-keys: ${{ steps.webpack.outputs.prefix }}
+
+      - name: Build
+        run: yarn build
+
+      - name: Save the webpack cache
+        if: github.event_name == 'push'
+        uses: actions/cache/save@v4
+        with:
+          path: node_modules/.cache
+          key: ${{ steps.webpack.outputs.prefix }}${{ github.sha }}
+
+      - name: Bundle and image facts
+        run: |
+          mkdir -p "$RUNNER_TEMP/perf/report"
+          node scripts/check-asset-budgets.js stats build > "$RUNNER_TEMP/perf/stats.json"
+
+      - name: New image files
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-asset-budgets.js images HEAD^1 HEAD > "$RUNNER_TEMP/perf/images.json"
+
+      - name: Set up Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@4f8e94349a351df0f048634f25fec36c3c91eded  # v2.1.1
+        with:
+          chrome-version: ${{ env.CHROME_VERSION }}
+
+      - name: Cache the Lighthouse CI install
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: lhci-${{ runner.os }}-${{ hashFiles('.github/perf/package-lock.json') }}
+
+      - name: Install Lighthouse CI
+        run: npm ci --prefix .github/perf --no-audit --no-fund
+
+      # collect, assert and upload as three steps, so an assertion failure
+      # still uploads its reports and a failed upload (a public service) does
+      # not fail the job. The verdict step below fails the job.
+      - name: Lighthouse CI collect (mobile, 3 runs a page)
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+          PERF_SITE_DIR: ${{ runner.temp }}/site
+        run: |
+          mkdir -p "$PERF_SITE_DIR"
+          ln -s "$GITHUB_WORKSPACE/build" "$PERF_SITE_DIR/docs"
+          .github/perf/node_modules/.bin/lhci collect --config=./lighthouserc.js
+
+      - name: Lighthouse CI assert
+        id: assert
+        env:
+          PERF_SITE_DIR: ${{ runner.temp }}/site
+        run: |
+          set +e
+          .github/perf/node_modules/.bin/lhci assert --config=./lighthouserc.js
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Lighthouse CI upload (temporary public storage)
+        continue-on-error: true
+        env:
+          PERF_SITE_DIR: ${{ runner.temp }}/site
+        run: .github/perf/node_modules/.bin/lhci upload --config=./lighthouserc.js
+
+      - name: Get main's baseline
+        id: baseline
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The run on main for the exact commit this PR merges into, else
+          # the newest finished one that left a baseline.
+          base_sha=$(git rev-parse HEAD^1)
+          dir="$RUNNER_TEMP/perf/baseline"
+          runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow docs-performance.yml \
+            --branch main --event push --status completed --limit 20 \
+            --json databaseId,headSha --jq '.[] | "\(.databaseId) \(.headSha)"') || runs=""
+          ordered=$(
+            printf '%s\n' "$runs" | awk -v s="$base_sha" '$2 == s'
+            printf '%s\n' "$runs" | awk -v s="$base_sha" '$2 != s'
+          )
+          tries=0
+          while read -r id sha; do
+            [ -n "$id" ] || continue
+            tries=$((tries + 1))
+            [ "$tries" -le 6 ] || break
+            rm -rf "$dir"
+            if gh run download "$id" --repo "$GITHUB_REPOSITORY" --name perf-baseline --dir "$dir" 2>/dev/null; then
+              if [ "$sha" = "$base_sha" ]; then
+                label="main ${sha:0:7} (the commit this PR merges into)"
+              else
+                label="main ${sha:0:7}, the newest baseline"
+                label+=" (this PR merges into ${base_sha:0:7}, whose run has none yet)"
+              fi
+              echo "found=true" >> "$GITHUB_OUTPUT"
+              echo "label=$label" >> "$GITHUB_OUTPUT"
+              echo "Baseline: $label, run $id"
+              exit 0
+            fi
+          done <<< "$ordered"
+          echo "found=false" >> "$GITHUB_OUTPUT"
+          echo "::warning::No baseline from main was found: only budgets.json's ceilings are checked," \
+            "not the comparison with main."
+
+      - name: Check budgets
+        id: report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          BASELINE: ${{ steps.baseline.outputs.found }}
+          BASE_LABEL: ${{ steps.baseline.outputs.label }}
+        run: |
+          out="$RUNNER_TEMP/perf"
+          node scripts/check-asset-budgets.js lhr .lighthouseci > "$out/lighthouse.json"
+          args=(--budgets budgets.json --stats "$out/stats.json" --lighthouse "$out/lighthouse.json"
+            --assertions .lighthouseci/assertion-results.json --links .lighthouseci/links.json
+            --md "$out/report/comment.md" --json "$out/report/report.json")
+          if [ "$BASELINE" = true ]; then
+            args+=(--base-stats "$out/baseline/stats.json" --base-lighthouse "$out/baseline/lighthouse.json"
+              --base-label "$BASE_LABEL")
+          fi
+          if [ "$EVENT" = pull_request ]; then
+            args+=(--images "$out/images.json")
+            # Labels now, not as the event had them: adding the label and
+            # re-running the job is how a maintainer accepts a regression.
+            labels=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.labels[].name') ||
+              { echo "::warning::Could not read the PR's labels: perf-regression-accepted not applied."; labels=""; }
+            if printf '%s\n' "$labels" | grep -qx perf-regression-accepted; then
+              args+=(--override)
+            fi
+            echo "$PR" > "$out/report/pr-number"
+          fi
+          set +e
+          node scripts/check-asset-budgets.js report "${args[@]}"
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          cat "$out/report/comment.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the report for the PR comment
+        if: always() && github.event_name == 'pull_request' && steps.report.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-report
+          path: ${{ runner.temp }}/perf/report/
+          retention-days: 7
+
+      - name: Keep the baseline for PRs
+        if: always() && github.event_name == 'push' && steps.report.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-baseline
+          path: |
+            ${{ runner.temp }}/perf/stats.json
+            ${{ runner.temp }}/perf/lighthouse.json
+          retention-days: 90
+
+      - name: Keep the Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Verdict
+        env:
+          ASSERT: ${{ steps.assert.outputs.exit }}
+          REPORT: ${{ steps.report.outputs.exit }}
+        run: |
+          if [ "$ASSERT" != 0 ] || [ "$REPORT" != 0 ]; then
+            echo "::error::Docs performance budgets failed (lhci assert exit $ASSERT," \
+              "budgets exit $REPORT): see the job summary or the PR comment."
+            exit 1
+          fi
+          echo "All docs performance budgets hold."
