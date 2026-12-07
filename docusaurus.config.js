@@ -329,6 +329,11 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
       };
     },
     "docusaurus-tailwindcss-loader",
+    // The docs as one graph of nodes and edges, at /docs/map/.
+    [
+      path.resolve(__dirname, "plugins/docs-map"),
+      {version: CURRENT_DOCS_VERSION, path: "map"},
+    ],
     // Old URLs and the pages that replaced them: see src/redirects.js, where
     // a moved page's old URL is added. scripts/verify-moved-urls.js checks
     // each one in the built site.

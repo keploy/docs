@@ -1,0 +1,761 @@
+/*
+ * The docs map (/docs/map/). Colours come from the docs tokens
+ * (src/css/docs-components.css), so light and dark follow the site.
+ */
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+.main {
+  height: calc(100vh - var(--ifm-navbar-height));
+  height: calc(100dvh - var(--ifm-navbar-height));
+  min-height: 520px;
+}
+
+.shell {
+  display: flex;
+  height: 100%;
+  background: var(--kd-bg);
+  color: var(--kd-text);
+}
+
+/* Product colours, matching the map's nodes. */
+.p0 {
+  --pc: #f97316;
+  --pc-light: #ffd9bd;
+}
+.p1 {
+  --pc: #f59e0b;
+  --pc-light: #fde7a6;
+}
+.p2 {
+  --pc: #ef4444;
+  --pc-light: #ffc9bd;
+}
+:global(html[data-theme="dark"]) .p0 {
+  --pc: #ff914d;
+  --pc-light: #ffe0c7;
+}
+:global(html[data-theme="dark"]) .p1 {
+  --pc: #fbbf24;
+  --pc-light: #fff3c4;
+}
+:global(html[data-theme="dark"]) .p2 {
+  --pc: #fb6a4a;
+  --pc-light: #ffd0c4;
+}
+
+/* ------------------------------------------------------------ panel */
+
+.panel {
+  position: relative;
+  flex: none;
+  width: 440px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border-right: 1px solid var(--kd-border);
+  background: var(--kd-bg);
+  transition: width 0.5s var(--kd-ease);
+}
+
+.shell[data-mode="page"] .panel {
+  width: min(700px, 52vw);
+}
+
+.panelBar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--kd-border);
+  background: color-mix(in srgb, var(--kd-bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.iconBtn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--kd-border);
+  border-radius: 999px;
+  background: var(--kd-bg);
+  color: var(--kd-text-2);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
+}
+.iconBtn:hover {
+  border-color: var(--kd-edge);
+  background: var(--kd-surface-2);
+  color: var(--kd-text);
+}
+.iconBtn:active {
+  transform: scale(0.94);
+}
+.iconBtn:focus-visible,
+.listItem:focus-visible,
+.card:focus-visible,
+.toolBtn:focus-visible,
+.legendItem:focus-visible,
+.pagerBtn:focus-visible,
+.primaryBtn:focus-visible,
+.ghostBtn:focus-visible {
+  outline: 2px solid var(--kd-orange);
+  outline-offset: 2px;
+}
+
+.crumbs {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+  font-family: var(--kd-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kd-text-3);
+}
+.crumbs button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.crumbs button:hover {
+  color: var(--kd-orange-strong);
+}
+.crumbSep {
+  opacity: 0.5;
+}
+
+.panelBody {
+  padding: 28px 32px 48px;
+  animation: panelIn 0.45s var(--kd-ease) both;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.eyebrow {
+  margin: 0 0 14px;
+  font-family: var(--kd-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kd-text-3);
+}
+
+.title {
+  margin: 0 0 12px;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--kd-text);
+}
+
+.lede {
+  margin: 0 0 12px;
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--kd-text-2);
+}
+
+.note {
+  margin: 0 0 22px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--kd-text-3);
+}
+
+/* Product cards on the intro. */
+.cards {
+  display: grid;
+  gap: 10px;
+}
+
+.card {
+  display: block;
+  width: 100%;
+  padding: 14px 16px 15px 18px;
+  border: 1px solid var(--kd-border);
+  border-radius: var(--kd-radius);
+  background: linear-gradient(90deg, var(--pc) 0 3px, transparent 3px),
+    var(--kd-surface);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.25s var(--kd-ease), border-color 0.25s,
+    box-shadow 0.25s;
+}
+.card:hover,
+.cardHot {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--pc) 45%, var(--kd-border));
+  box-shadow: 0 10px 28px -16px color-mix(in srgb, var(--pc) 70%, transparent);
+}
+
+.cardTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardTitle {
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--kd-text);
+}
+
+.cardCount {
+  flex: none;
+  font-family: var(--kd-mono);
+  font-size: 11px;
+  color: var(--kd-text-3);
+}
+
+.cardText {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--kd-text-2);
+}
+
+/* Legend for the dot sizes. */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 24px 0 0;
+  font-size: 0.85rem;
+  color: var(--kd-text-3);
+}
+.key > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.key dt,
+.key dd {
+  margin: 0;
+}
+.keyDot {
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffe0c7, #ff914d 55%, #c2410c);
+}
+.keyHub {
+  width: 14px;
+  height: 14px;
+  box-shadow: 0 0 10px rgba(255, 145, 77, 0.6);
+}
+.keySection {
+  width: 9px;
+  height: 9px;
+}
+.keyPage {
+  width: 5px;
+  height: 5px;
+}
+.keySoon {
+  width: 8px;
+  height: 8px;
+  background: none;
+  border: 1.2px dashed #ff914d;
+}
+
+.stats {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--kd-border);
+  font-family: var(--kd-mono);
+  font-size: 11.5px;
+  color: var(--kd-text-3);
+}
+
+/* Lists of children. */
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  margin: 28px 0 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--kd-border);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--kd-text-3);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list li {
+  margin: 0;
+}
+
+.listItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--kd-border);
+  background: none;
+  color: var(--kd-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, padding 0.25s var(--kd-ease);
+}
+.listItem:hover,
+.listItemHot {
+  padding-left: 12px;
+  background: var(--kd-surface-2);
+}
+.listItemSoon {
+  opacity: 0.6;
+}
+
+.listLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+.listLabelSection {
+  font-weight: 600;
+}
+
+.listMeta {
+  flex: none;
+  font-family: var(--kd-mono);
+  font-size: 11.5px;
+  color: var(--kd-text-3);
+}
+
+.chev {
+  flex: none;
+  color: var(--kd-text-3);
+  transition: transform 0.25s var(--kd-ease), color 0.2s;
+}
+.listItem:hover .chev,
+.listItemHot .chev {
+  transform: translateX(3px);
+  color: var(--kd-orange-strong);
+}
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 35%,
+    var(--pc-light),
+    var(--pc) 60%
+  );
+  box-shadow: 0 0 8px color-mix(in srgb, var(--pc) 55%, transparent);
+}
+
+/* Buttons. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 4px;
+}
+
+.primaryBtn,
+.ghostBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.2s var(--kd-ease), box-shadow 0.2s, background 0.2s;
+}
+.primaryBtn {
+  border: 0;
+  background: linear-gradient(135deg, #ff914d, #f2553a);
+  color: #fff;
+  box-shadow: 0 6px 18px -8px rgba(242, 85, 58, 0.7);
+}
+.primaryBtn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -8px rgba(242, 85, 58, 0.8);
+}
+.ghostBtn {
+  border: 1px solid var(--kd-edge);
+  background: transparent;
+  color: var(--kd-text);
+}
+.ghostBtn:hover {
+  background: var(--kd-surface-2);
+  color: var(--kd-text);
+  text-decoration: none;
+}
+
+/* A page. */
+.pageMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.chip,
+.chipLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border: 1px solid var(--kd-border);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: var(--kd-text-2);
+}
+.chipLink {
+  margin-left: auto;
+  color: var(--kd-orange-deep);
+  text-decoration: none;
+}
+.chipLink:hover {
+  border-color: var(--kd-orange);
+  color: var(--kd-orange-deep);
+  text-decoration: none;
+}
+
+.markdown {
+  font-size: 0.97rem;
+}
+.markdown img,
+.markdown video,
+.markdown iframe {
+  max-width: 100%;
+}
+.markdown pre {
+  max-width: 100%;
+}
+.markdown > header h1 {
+  margin-top: 0.6rem;
+}
+/* The interface switch sticks under the panel's own bar, not the navbar. */
+.markdown :global(.kd-iface-switch) {
+  top: 53px;
+}
+
+.docFallback {
+  margin: 20px 0;
+  color: var(--kd-text-2);
+}
+
+.skeleton {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.skeleton span {
+  display: block;
+  height: 13px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--kd-surface-2) 0%,
+    var(--kd-border) 50%,
+    var(--kd-surface-2) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 32px;
+}
+
+.pagerBtn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--kd-border);
+  border-radius: var(--kd-radius);
+  background: var(--kd-surface);
+  color: var(--kd-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.25s var(--kd-ease);
+}
+.pagerBtn:hover {
+  transform: translateY(-1px);
+  border-color: var(--kd-orange);
+}
+.pagerNext {
+  grid-column: 2;
+  align-items: flex-end;
+  text-align: right;
+}
+.pagerLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--kd-text-3);
+}
+.pagerTitle {
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------ stage */
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: radial-gradient(
+      900px 600px at 55% 45%,
+      rgba(255, 145, 77, 0.07),
+      transparent 65%
+    ),
+    radial-gradient(
+      700px 500px at 80% 90%,
+      rgba(239, 68, 68, 0.04),
+      transparent 70%
+    ),
+    #fcfcfd;
+}
+:global(html[data-theme="dark"]) .stage {
+  background: radial-gradient(
+      900px 600px at 55% 45%,
+      rgba(255, 145, 77, 0.07),
+      transparent 65%
+    ),
+    radial-gradient(
+      700px 500px at 80% 90%,
+      rgba(248, 113, 113, 0.04),
+      transparent 70%
+    ),
+    #141416;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+.canvas:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--kd-orange);
+}
+
+.hint {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid var(--kd-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kd-bg) 80%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--kd-mono);
+  font-size: 11.5px;
+  color: var(--kd-text-3);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: opacity 0.6s, transform 0.6s var(--kd-ease);
+  animation: hintIn 0.8s 1.4s var(--kd-ease) both;
+}
+.hintGone {
+  opacity: 0;
+  transform: translate(-50%, -8px);
+}
+@keyframes hintIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+
+.dock {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+  animation: dockIn 0.7s 0.9s var(--kd-ease) both;
+}
+@keyframes dockIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.legend,
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--kd-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kd-bg) 82%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px -16px rgba(0, 0, 0, 0.4);
+  pointer-events: auto;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--kd-text-2);
+  font-family: var(--kd-mono);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.legendItem:hover,
+.legendOn {
+  background: var(--kd-surface-2);
+  color: var(--kd-text);
+}
+.legendCount {
+  color: var(--kd-text-3);
+  font-size: 11px;
+}
+
+.toolBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--kd-text-2);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+.toolBtn:hover {
+  background: var(--kd-surface-2);
+  color: var(--kd-text);
+}
+.toolBtn:active {
+  transform: scale(0.92);
+}
+
+/* ------------------------------------------------------------ narrow */
+
+@media (max-width: 996px) {
+  .main {
+    height: auto;
+    min-height: 0;
+  }
+  .shell {
+    flex-direction: column;
+    height: auto;
+  }
+  .stage {
+    order: -1;
+    flex: none;
+    height: 58vh;
+    min-height: 360px;
+  }
+  .panel,
+  .shell[data-mode="page"] .panel {
+    width: 100%;
+    overflow: visible;
+    border-right: 0;
+    border-top: 1px solid var(--kd-border);
+  }
+  .panelBar {
+    top: var(--ifm-navbar-height);
+  }
+  .panelBody {
+    padding: 22px 16px 40px;
+  }
+  .markdown :global(.kd-iface-switch) {
+    top: calc(var(--ifm-navbar-height) + 53px);
+  }
+  .legendItem {
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+  .hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panelBody,
+  .hint,
+  .dock {
+    animation: none;
+  }
+  .panel,
+  .card,
+  .listItem {
+    transition: none;
+  }
+}
