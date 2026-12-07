@@ -223,9 +223,14 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
     // `yarn start` a /docs/<page>.md request would fall through to the app
     // and show the home page. This serves the copy from the last
     // `yarn build` when there is one, and otherwise says how to get it.
+    /** @param {import("@docusaurus/types").LoadContext} context */
     function devMarkdownCopiesPlugin(context) {
       return {
         name: "dev-markdown-copies",
+        /**
+         * @param {unknown} _config
+         * @param {boolean} isServer
+         */
         configureWebpack(_config, isServer) {
           if (isServer || process.env.NODE_ENV !== "development") return {};
           const fs = require("fs");
@@ -233,10 +238,15 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
           const base = context.baseUrl; // "/docs/"
           return {
             devServer: {
+              /**
+               * @param {any[]} middlewares
+               * @param {unknown} devServer
+               */
               setupMiddlewares(middlewares, devServer) {
                 // Keep Docusaurus's own dev middleware: this option replaces
                 // its setupMiddlewares rather than adding to it.
                 try {
+                  /** @type {any} */
                   const evalSourceMap = require("@docusaurus/core/lib/commands/utils/legacy/evalSourceMapMiddleware");
                   middlewares.unshift(
                     (evalSourceMap.default || evalSourceMap)(devServer)
@@ -246,6 +256,11 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
                 }
                 middlewares.unshift({
                   name: "dev-markdown-copies",
+                  /**
+                   * @param {import("http").IncomingMessage} req
+                   * @param {import("http").ServerResponse} res
+                   * @param {() => void} next
+                   */
                   middleware(req, res, next) {
                     const url = decodeURIComponent(
                       (req.url || "").split("?")[0]
@@ -283,9 +298,11 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
     // keep those links. plugin-client-redirects writes an HTML redirect for a
     // moved page but nothing at its .md address, which S3 would answer with a
     // 404. This writes a short note there that names the new .md copy.
+    /** @param {import("@docusaurus/types").LoadContext} context */
     function movedMarkdownCopiesPlugin(context) {
       return {
         name: "moved-markdown-copies",
+        /** @param {{outDir: string}} props */
         async postBuild({outDir}) {
           const site = `${context.siteConfig.url}${context.baseUrl}`; // https://keploy.io/docs/
           for (const {from, to} of redirects) {
@@ -293,13 +310,10 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
             const target = toPath.replace(/^\/|\/$/g, "");
             const md = `${site}${target}.md`;
             const page = `${site}${target}/${fragment ? `#${fragment}` : ""}`;
-            for (const f of [].concat(from)) {
+            for (const f of Array.isArray(from) ? from : [from]) {
               // Tag pages never had a Markdown copy.
               if (f.startsWith("/tags/")) continue;
-              const file = path.join(
-                outDir,
-                `${f.replace(/^\/|\/$/g, "")}.md`
-              );
+              const file = path.join(outDir, `${f.replace(/^\/|\/$/g, "")}.md`);
               if (fs.existsSync(file)) continue;
               fs.mkdirSync(path.dirname(file), {recursive: true});
               fs.writeFileSync(
