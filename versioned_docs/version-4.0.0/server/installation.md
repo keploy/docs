@@ -915,7 +915,7 @@ Nothing else to set up.
 </TabItem>
 <TabItem value="self-hosted" label="Self-hosted (Enterprise)">
 
-On the Enterprise plan, Keploy's k8s-proxy keeps your tests, mocks and reports in your own database (MongoDB or MySQL) and object storage. The CLI then talks to your proxy instead of Keploy Cloud. The proxy still sends Keploy its sign-in, its heartbeats and a daily bug summary: see [What still goes to Keploy](/docs/traffic-replay/connect-cluster/self-hosted/).
+On the Enterprise plan, Keploy's k8s-proxy keeps your tests, mocks and reports in your own database (MongoDB or MySQL) and object storage. The CLI then talks to your proxy instead of Keploy Cloud. The proxy still sends its configured API server (`keploy.apiServerUrl`, `https://api.keploy.io` by default or your own self-hosted API server) its sign-in, its heartbeats, usage metering for each recording and replay (namespace, deployment, pod and node names, test and mock counts, resource use, and recorded endpoint paths without bodies), and a daily bug summary: see [What still goes to Keploy](/docs/traffic-replay/connect-cluster/self-hosted/).
 
 1. Install k8s-proxy as self-hosted: see [Self-hosted](/docs/traffic-replay/connect-cluster/self-hosted/).
 2. Sign the CLI in through the proxy: see [Point the CLI at it](/docs/traffic-replay/connect-cluster/self-hosted/#point-the-cli-at-it).

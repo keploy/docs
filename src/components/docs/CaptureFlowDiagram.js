@@ -36,7 +36,7 @@ const SIDECAR = [
 ];
 const SIDECAR_NOTES = [
   "On stop, the pods restart again to remove it",
-  "Agent needs eBPF caps (privileged on low-latency)",
+  "Root agent with eBPF caps",
 ];
 
 const LEGEND_TOP = 372;

@@ -34,18 +34,18 @@ Where the recording is kept depends on the path you choose.
 | Checks each test on its own | No                                                         | No                                                    | Yes: each test is replayed offline before it's kept                        |
 | CI gets the recording from  | Your repository                                            | Keploy Cloud                                          | Keploy Cloud, as `keploy.lock` pins it                                     |
 
-The `keploy mock` CLI quickstarts use `--local` and need no account. The VS Code extension and `keploy record` ask you to sign in with a free account. The diagram above shows the shared path, with Keploy Cloud in it.
+The `keploy mock` CLI quickstarts use `--local` and need no account. The VS Code extension and `keploy record` ask you to sign in with a free account. The diagram above shows the Cloud/Proven path, with Keploy Cloud in it.
 
 **`KEPLOY_PROVEN=1`** with `--lock keploy.lock` checks each test before it is kept: Keploy replays the test with the dependencies off before publishing the recording to Keploy Cloud.
 
-**A Keploy branch** is a copy of your app's recordings in Keploy Cloud, named after your git branch, the way a git branch is a copy of your code. On the shared path, what you record on a git branch goes to the Keploy branch of the same name, and reaches main's recordings when the pull request merges.
+**A Keploy branch** is a copy of your app's recordings in Keploy Cloud, named after your git branch, the way a git branch is a copy of your code. On the Cloud and Proven paths, what you record on a git branch goes to the Keploy branch of the same name, and reaches main's recordings when the pull request merges.
 
 ## The loop
 
 <Lifecycle steps={[
 {title: "Record", text: "your tests run against the real dependencies; Keploy saves each call"},
 {title: "Replay", text: "the tests run again with the dependencies off, answered from the recording"},
-{title: "Commit", text: "local path: the recording; shared path: keploy.yml and keploy.lock"},
+{title: "Commit", text: "Local: keploy/<set>; Cloud: keploy.yml; Proven: keploy.yml and keploy.lock"},
 {title: "Replay in CI", text: "every pull request runs with the dependencies off"},
 ]} />
 
@@ -57,7 +57,7 @@ Run `keploy mock record --local -c "<your test command>"` (or omit `--local` onc
 
 Run `keploy mock replay --local -c "<your test command>"` (or omit `--local` to replay from Keploy Cloud). The dependencies can be off. Keploy answers each call with its recorded answer. A call Keploy can't match to any recording gets an error instead of a real answer (`--on-miss fail`, the default), and the replay names it. By default, the run fails when a test fails on that error, and `--strict` fails it on any such call. See [Times, dates and ids that change](./guides/changing-values.md#a-replay-of-the-whole-run) and [Network isolation in replay](./guides/network-isolation.md).
 
-### The shared path: check every test, then share
+### The Proven path: check every test, then share
 
 With `KEPLOY_PROVEN=1`, `keploy mock record` also replays each test with the dependencies off before it keeps the recording. A test that doesn't replay is set aside, with the reason and the next step. See [Prove each test offline](./mock-your-tests.md#proven).
 

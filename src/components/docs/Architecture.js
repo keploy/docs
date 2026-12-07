@@ -77,7 +77,7 @@ export function Architecture({mode = "saas"}) {
         </title>
         <desc id={`${id}-d`}>
           {selfHosted
-            ? "In your Kubernetes cluster, a Keploy agent in your service's pod, or a node agent in the keploy namespace, captures traffic for k8s-proxy. k8s-proxy keeps metadata, branches and reviews in your database and recordings in your object storage, and runs auto-replay pods. Your tests, mocks and reports stay in your network. k8s-proxy sends Keploy Cloud its sign-in, its heartbeats and a daily bug summary: bug counts and unsalted hash keys of pull requests, with no test data. The Keploy Console and your CI runner reach k8s-proxy at its ingress; CI replays the tests against each pull request's image."
+            ? "In your Kubernetes cluster, a Keploy agent in your service's pod, or a node agent in the keploy namespace, captures traffic for k8s-proxy. k8s-proxy keeps metadata, branches and reviews in your database and recordings in your object storage, and runs auto-replay pods. Your tests, mocks and reports stay in your network. k8s-proxy sends its configured API server (keploy.apiServerUrl, https://api.keploy.io by default or your own self-hosted API server) its sign-in, its heartbeats, usage metering for each recording and replay (namespace, deployment, pod and node names, test and mock counts, resource use, and recorded endpoint paths without bodies), and a daily bug summary: bug counts and unsalted hash keys of pull requests, with no test data. The Keploy Console and your CI runner reach k8s-proxy at its ingress; CI replays the tests against each pull request's image."
             : "In your Kubernetes cluster, a Keploy agent in your service's pod, or a node agent in the keploy namespace, captures traffic for k8s-proxy. k8s-proxy keeps the tests and mocks in sync with Keploy Cloud and runs auto-replay pods. Your CI runner replays the tests against each pull request's image and reports to Keploy Cloud."}
         </desc>
         <defs>
@@ -282,7 +282,7 @@ export function Architecture({mode = "saas"}) {
               d="M532 308 H554"
               markerEnd={`url(#${id}-arrow)`}
             />
-            {/* sign-in and heartbeat only: no test data goes to Keploy */}
+            {/* sign-in, heartbeats, usage metering, and optional bug summary only: no test data goes to Keploy */}
             <path
               className="kd-arch__plain kd-arch__dashed"
               d="M480 284 H518 V100 H538"
@@ -340,10 +340,15 @@ export function Architecture({mode = "saas"}) {
               <span>
                 The Console at app.keploy.io, for sign-in and your clusters.
                 Your browser loads the data from k8s-proxy&apos;s ingress.
-                k8s-proxy sends Keploy its sign-in, its heartbeats and a daily
-                bug summary (bug counts and unsalted hash keys of pull requests,
-                no test data). <code>bugSummary.enabled=false</code> turns the
-                summary off.
+                k8s-proxy sends its configured API server (
+                <code>keploy.apiServerUrl</code>,{" "}
+                <code>https://api.keploy.io</code> by default or your own API
+                server) its sign-in, its heartbeats, usage metering for each
+                recording and replay (namespace, deployment, pod and node names,
+                test and mock counts, resource use, and recorded endpoint paths,
+                no bodies), and a daily bug summary (bug counts and unsalted
+                hash keys of pull requests, no test data).{" "}
+                <code>bugSummary.enabled=false</code> turns the summary off.
               </span>
             </li>
           </>

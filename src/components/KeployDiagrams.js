@@ -667,7 +667,10 @@ export function KubernetesDiagram() {
           agent, the default for keploy k8s connect, or as a sidecar the webhook
           injects, the Helm chart default. With selfHosted false, Keploy cloud
           stores tests, mocks and reports. With selfHosted true, MongoDB and
-          object storage run in the cluster and the cloud gets a heartbeat only.
+          object storage run in the cluster and the configured API server
+          (keploy.apiServerUrl, https://api.keploy.io by default or your own API
+          server) receives sign-in, heartbeats, usage metering, and a daily bug
+          summary only.
         </desc>
         <rect
           className="kd-b kd-acc"
@@ -739,7 +742,7 @@ export function KubernetesDiagram() {
           object storage (objectStorage): mocks
         </text>
         <text className="kd-m" x="560" y="216" textAnchor="middle">
-          cloud gets a heartbeat only
+          sign-in, heartbeats, metering, bug summary
         </text>
         <line
           className="kd-l"
