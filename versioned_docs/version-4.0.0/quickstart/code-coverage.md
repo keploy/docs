@@ -35,13 +35,13 @@ When `keploy test` replays your tests, Keploy can measure which lines of your ap
 
 ## What to install for each language
 
-| Language   | What you need                                                  | Current version                       | Guide                                                   |
-| ---------- | -------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------- |
-| Go         | No package. Build with `go build -cover`                       | Go 1.20 or later                      | [Go](/docs/server/sdk-installation/go/)                 |
-| Java (line coverage) | JaCoCo agent `0.8.13`, added by Keploy (or `--jacoco-agent-path`)                        | `0.8.13`               | [Java](/docs/server/sdk-installation/java/)             |
-| Java (dynamic dedup) | `io.keploy:keploy-sdk`, which bundles JaCoCo; attach only `keploy-sdk.jar`               | `2.4.0` (min `2.3.0`)  | [Java](/docs/server/sdk-installation/java/)             |
-| JavaScript | [`nyc`](https://www.npmjs.com/package/nyc)                     | `18.0.0`                              | [JavaScript](/docs/server/sdk-installation/javascript/) |
-| Python     | [`coverage`](https://pypi.org/project/coverage/) (coverage.py) | `7.18.0`                              | [Python](/docs/server/sdk-installation/python/)         |
+| Language             | What you need                                                              | Current version       | Guide                                                   |
+| -------------------- | -------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------- |
+| Go                   | No package. Build with `go build -cover`                                   | Go 1.20 or later      | [Go](/docs/server/sdk-installation/go/)                 |
+| Java (line coverage) | JaCoCo agent `0.8.13`, added by Keploy (or `--jacoco-agent-path`)          | `0.8.13`              | [Java](/docs/server/sdk-installation/java/)             |
+| Java (dynamic dedup) | `io.keploy:keploy-sdk`, which bundles JaCoCo; attach only `keploy-sdk.jar` | `2.4.0` (min `2.3.0`) | [Java](/docs/server/sdk-installation/java/)             |
+| JavaScript           | [`nyc`](https://www.npmjs.com/package/nyc)                                 | `18.0.0`              | [JavaScript](/docs/server/sdk-installation/javascript/) |
+| Python               | [`coverage`](https://pypi.org/project/coverage/) (coverage.py)             | `7.18.0`              | [Python](/docs/server/sdk-installation/python/)         |
 
 The Java agent collects per-test coverage for [dynamic deduplication](/docs/server/sdk-installation/java/) (Enterprise). It does not record traffic or mock dependencies.
 

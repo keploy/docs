@@ -30,10 +30,10 @@ To record and replay your tests' HTTPS calls, Keploy adds its own certificate au
 ## What differs on Windows
 
 - **Windows on Arm.** Keploy doesn't support it yet: its Windows capture runs only on x64. On an Arm PC, the extension says so, downloads no CLI and starts no command. To use Keploy there, run it in WSL, as the [Windows guide](/docs/installation/windows-installation/#option-2-install-keploy-with-wsl) shows.
-- **No desktop.** A session with no desktop, such as a CI runner's service, an OpenSSH session or a scheduled task, can't show the certificate prompt. Keploy then gives its certificate to Node, Python, OpenSSL and curl, Cargo and Java apps through the variables each one reads. Go and .NET apps read only the Windows store: trust the certificate once from a desktop session as the same Windows user, or run the `certutil -user -addstore ROOT` command Keploy prints.
+- **No desktop.** A session with no desktop, such as a CI runner's service, an OpenSSH session or a scheduled task, can't show the certificate prompt. Keploy then gives its certificate to Node, Python, OpenSSL and curl, Cargo and Java apps through the variables each one reads. Go and .NET apps read only the Windows store: trust the certificate once from a desktop session as the same Windows user, or run the `certutil -user -addstore ROOT` command Keploy prints. For machine-store, Administrator, LocalSystem and NETWORK SERVICE runners, see [Troubleshoot Keploy on Windows](/docs/installation/windows-installation/#troubleshoot-keploy-on-windows).
 - **DNS.** A name in your Windows `hosts` file is answered by Windows itself. Every other lookup goes through Keploy, as on Linux.
 - **Updating the CLI.** Windows doesn't let a running `keploy.exe` be replaced. While a record or replay runs, the extension says so and leaves it; select **Retry** when the run ends.
-- **From a terminal.** The same `keploy mock record` and `keploy mock replay` commands run in PowerShell or Command Prompt, with no administrator.
+- **From a terminal.** The same `keploy mock record` and `keploy mock replay` commands run in PowerShell or Command Prompt, with no administrator. See [Mock your tests](/docs/universal-mocker/mock-your-tests/) and [Windows installation](/docs/installation/windows-installation/).
 
 ## Troubleshooting
 

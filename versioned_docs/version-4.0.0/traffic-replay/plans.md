@@ -23,7 +23,7 @@ There's no plan to request first and no sales call needed.
 
 | Plan                   | Replay usage                                                                             |
 | ---------------------- | ---------------------------------------------------------------------------------------- |
-| Playground (free)      | Up to a monthly limit                                                                    |
+| Playground (free)      | 10,000 tests run plus mocks used a month                                                 |
 | Pro Trial              | Up to an allowance that lasts until the trial's expiry date. It doesn't renew each month |
 | Enterprise Trial       | No limit                                                                                 |
 | Pro, Scale, Enterprise | Metered or unlimited, by plan                                                            |

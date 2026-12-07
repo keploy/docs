@@ -201,7 +201,7 @@ test:
 <a id="global-noise"></a>
 <a id="advanced-noise-filtering"></a>
 
-[Noisy fields](/docs/concepts/general-glossary/#3-noisy-field), such as timestamps and IDs, change on every run. `test.globalNoise` tells Keploy to ignore them for all test sets (`global`), for one test set (`test-sets`), or for one endpoint (`endpoints`, see [Endpoint noise](#endpoint-noise)). It works for JSON and XML responses.
+[Noisy fields](/docs/concepts/general-glossary/#3-noisy-field), such as timestamps and IDs, change on every run. `test.globalNoise` tells Keploy to ignore them for all test sets (`global`), for one test set (`test-sets`), or for one endpoint (`endpoints`, see [Endpoint noise](#endpoint-noise)). All three keys are optional; `endpoints` defaults to `[]`. It works for JSON and XML responses.
 
 ```yaml
 test:

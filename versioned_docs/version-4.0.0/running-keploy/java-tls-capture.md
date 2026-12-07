@@ -33,8 +33,9 @@ To capture HTTPS traffic from Java workloads, Keploy attaches a lightweight
 in-JVM agent (`keploy-jsse-agent.jar`) via `-javaagent` when recorded pods
 start. If a recorded Java pod makes outbound HTTPS calls without that agent
 active (or unable to reach the Keploy capture listener), Keploy reports a
-`java_tls_not_captured` capture warning and pauses auto-replay for the affected
-test sets so incomplete mocks do not cause false failures.
+`java_tls_not_captured` capture warning and pauses further auto-replay only
+after the first auto-replay round fails on an uncaptured HTTPS call, so
+incomplete mocks do not cause repeated false failures.
 
 ---
 
@@ -58,7 +59,8 @@ If a Java workload is reporting `java_tls_not_captured`, make sure Java TLS
 capture and admission preload are enabled in your Helm release:
 
 ```bash
-helm upgrade <release> keploy/k8s-proxy -n <keploy-namespace> \
+helm upgrade k8s-proxy oci://docker.io/keploy/k8s-proxy-chart -n keploy \
+  --version <installed chart version> \
   --reuse-values \
   --set daemonset.jvmAgent.enabled=true \
   --set daemonset.jvmAgent.preload=auto \
@@ -124,9 +126,9 @@ already running before Java TLS capture was enabled must be re-recorded:
    recording if it is still running.
 2. Start a new recording for the Java deployment. Keploy restarts the targeted
    pods under capture so each JVM starts with `keploy-jsse-agent.jar` attached.
-3. If you intentionally want to replay an older paused recording without its
-   missing Java HTTPS mocks, open the **Auto-replay paused** notice in the
-   dashboard and select **Replay anyway**.
+3. While the recording is still running, if you intentionally want to replay an
+   older paused recording without its missing Java HTTPS mocks, open the
+   **Auto-replay paused** notice in the dashboard and select **Replay anyway**.
 
 ---
 

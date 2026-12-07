@@ -35,7 +35,7 @@ visible={false}
 steps={[
 {
 name: "Install Keploy",
-text: "Install the Keploy CLI: on Linux or macOS (Apple Silicon) with the install script from https://keploy.io/install.sh, or on Windows (x86-64) as keploy.exe from PowerShell (https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). The app runs natively on Linux, macOS and Windows.",
+text: "Install the Keploy CLI: on Linux or macOS (Apple silicon, or Intel from Keploy 3.9.23) with the install script from https://keploy.io/install.sh, or on Windows (x86-64) as keploy.exe from PowerShell (https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). The app runs natively on Linux, macOS and Windows.",
 },
 {
 name: "Clone and build the sample app",
@@ -56,7 +56,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
-In this quickstart you record and replay tests for a small Spring Boot API that returns XML (serialized with JAXB). It runs natively on Linux, macOS (Apple Silicon) and Windows (x86-64).
+In this quickstart you record and replay tests for a small Spring Boot API that returns XML (serialized with JAXB). It runs natively on Linux, macOS (Apple silicon, or Intel from Keploy 3.9.23) and Windows (x86-64).
 
 import InstallReminder from '@site/src/components/InstallReminder';
 

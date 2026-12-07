@@ -124,7 +124,7 @@ Your agent records once during the setup. Record again yourself whenever you add
 
    <Screenshot src="/img/universal-mocker/vscode/31-work-branch.webp" alt="The extension offering to create a keploy work branch before it records" />
 
-4. The extension runs `KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock` in a terminal. It sets `KEPLOY_PROVEN=1` for you: the `--lock` flag exists only with it, so typing the command without that variable fails. When the record ends, the checklist says **Recorded: _n_ tests in Keploy Cloud**.
+4. The extension runs `KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock` in a terminal. It sets `KEPLOY_PROVEN=1` for you: the `--lock` flag exists only with it, so typing the command without that variable fails. On Windows, the first record asks you to trust Keploy MITM CA: select **Yes**. See [Windows](/universal-mocker/vscode/windows/#trust-keploys-certificate). When the record ends, the checklist says **Recorded: _n_ tests in Keploy Cloud**.
 
    One case differs. If the project's only recordings were made without `KEPLOY_PROVEN=1` (for example, with `keploy mock record` typed in a terminal), the extension stays on that path: it runs `keploy mock record --local`, with no `--lock` and no `KEPLOY_PROVEN=1`. Those recordings stay on your machine, and they carry no per-test results.
 

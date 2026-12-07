@@ -17,6 +17,7 @@ Keploy records the calls your app makes to its dependencies, including encrypted
 | Connects to a dependency with a **client certificate** (mutual TLS), such as a MongoDB that requires one | [Client TLS Private Key](#client-tls-private-key)      |
 | Logs in to a database with **SCRAM-SHA-256-PLUS**                                                        | [SCRAM-SHA-256-PLUS Channel Binding Shim](#scram-shim) |
 | Must keep talking to the **real** dependency while Keploy captures packets                               | [Capture TLS in Passthrough Mode](#tls-passthrough)    |
+| Runs on the **JVM** and calls **HTTPS**                                                                  | [Java TLS capture](/running-keploy/java-tls-capture/)  |
 
 All three are in **Start Recording**, step **Record config**, under **Advanced settings**.
 

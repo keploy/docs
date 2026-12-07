@@ -27,15 +27,15 @@ Flags are written in kebab-case (`--container-name`, `--test-sets`). Keploy stil
 
 These flags work with every command.
 
-| Flag               | What it does                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------------ |
-| `--config-path`    | Folder that holds `keploy.yml`. Default: the current folder.                               |
-| `--debug`          | Print debug logs.                                                                          |
-| `--json`           | Print output as JSON, for the commands that support it.                                    |
-| `--storage-format` | How test cases, mocks, reports and mappings are saved on disk: `yaml` (default) or `json`. |
-| `--disable-ansi`   | Turn off colors in the logs.                                                               |
-| `--k8s-proxy-auth` | Sign in through a self-hosted `k8s-proxy` instead of the API server. See [login](#login).  |
-| `-v, --version`    | Print the Keploy version.                                                                  |
+| Flag               | What it does                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--config-path`    | Folder that holds `keploy.yml`. Default: the current folder.                                                                                                                                                                                                                                                                                                                                                    |
+| `--debug`          | Print debug logs.                                                                                                                                                                                                                                                                                                                                                                                               |
+| `--json`           | Print output as JSON, for the commands that support it.                                                                                                                                                                                                                                                                                                                                                         |
+| `--storage-format` | How test cases, mocks, reports and mappings are saved on disk: `yaml` (default) or `json`.                                                                                                                                                                                                                                                                                                                      |
+| `--disable-ansi`   | Turn off colors in the logs.                                                                                                                                                                                                                                                                                                                                                                                    |
+| `--k8s-proxy-auth` | Authenticate through a self-hosted `k8s-proxy` instead of the API server. Defaults on when `--k8s-proxy-url`, `KEPLOY_K8S_PROXY_URL`, or a login saved by `keploy login --k8s-proxy-url` provides a proxy URL (`cloud.k8sProxyUrl` in `keploy.yml` alone does not); pass `--k8s-proxy-auth=false` to opt out. See [Point the CLI at it](/docs/traffic-replay/connect-cluster/self-hosted/#point-the-cli-at-it). |
+| `-v, --version`    | Print the Keploy version.                                                                                                                                                                                                                                                                                                                                                                                       |
 
 ## Commands at a glance
 
@@ -260,18 +260,18 @@ keploy login [flags]
 keploy logout
 ```
 
-| Flag              | What it does                                                                                                                              |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `--no-wait`       | Print the sign-in link and code and exit. Collect the session later with `--finish`. For machines with no browser and for AI agents.      |
-| `--finish`        | Collect the session for a `--no-wait` sign-in. Waits up to 70 seconds, and you can run it again until the code expires.                   |
-| `--attempt`       | With `--finish`: collect only the sign-in with this attempt ID.                                                                           |
-| `--new`           | With `--no-wait`: drop the waiting code and start a new one.                                                                              |
-| `--fresh`         | Sign in again in the browser, for actions that need a recent sign-in, such as creating service accounts. Refused while an API key is set. |
-| `--json`          | With `--no-wait` or `--finish`: print one JSON `NEXT` block on stdout, logs on stderr.                                                    |
-| `--show`          | Print the API key (last 4 characters) and `k8s-proxy` URL in use, and where each comes from, without signing in.                          |
-| `--manual-login`  | Type an API key in the terminal instead of using a browser.                                                                               |
-| `--api-key`       | Use this API key. `keploy login --api-key` saves the checked key in `~/.keploy/cred.yaml`.                                                |
-| `--k8s-proxy-url` | Sign in against a self-hosted `k8s-proxy`. Saves the key and URL in `~/.keploy/cred.yaml`, so later commands need neither.                |
+| Flag              | What it does                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--no-wait`       | Print the sign-in link and code and exit. Collect the session later with `--finish`. For machines with no browser and for AI agents.                                                                                                                                                                                                                                                                                           |
+| `--finish`        | Collect the session for a `--no-wait` sign-in. Waits up to 70 seconds, and you can run it again until the code expires.                                                                                                                                                                                                                                                                                                        |
+| `--attempt`       | With `--finish`: collect only the sign-in with this attempt ID.                                                                                                                                                                                                                                                                                                                                                                |
+| `--new`           | With `--no-wait`: drop the waiting code and start a new one.                                                                                                                                                                                                                                                                                                                                                                   |
+| `--fresh`         | Sign in again in the browser, for actions that need a recent sign-in, such as creating service accounts. Refused while an API key is set.                                                                                                                                                                                                                                                                                      |
+| `--json`          | With `--no-wait` or `--finish`: print one JSON `NEXT` block on stdout, logs on stderr.                                                                                                                                                                                                                                                                                                                                         |
+| `--show`          | Print the API key (last 4 characters) and `k8s-proxy` URL in use, and where each comes from, without signing in.                                                                                                                                                                                                                                                                                                               |
+| `--manual-login`  | Type an API key in the terminal instead of using a browser.                                                                                                                                                                                                                                                                                                                                                                    |
+| `--api-key`       | Use this API key. `keploy login --api-key` saves the checked key in `~/.keploy/cred.yaml`.                                                                                                                                                                                                                                                                                                                                     |
+| `--k8s-proxy-url` | Self-hosted `k8s-proxy` ingress URL to sign in against (falls back to `KEPLOY_K8S_PROXY_URL`). Setting it turns on `--k8s-proxy-auth` by default (pass `--k8s-proxy-auth=false` to opt out), checks the key at that proxy, and saves both key and URL in `~/.keploy/cred.yaml` (mode `0600`) so later commands need neither. See [Point the CLI at it](/docs/traffic-replay/connect-cluster/self-hosted/#point-the-cli-at-it). |
 
 ```bash
 # Sign-in split in two steps, for headless machines and AI agents
@@ -282,6 +282,15 @@ keploy login --finish --json
 In CI, don't sign in. Set `KEPLOY_API_KEY` from a secret instead; [`service-account`](#service-account) creates one.
 
 `--fresh` is refused while `KEPLOY_API_KEY` or `~/.keploy/cred.yaml` holds an API key, because Keploy always presents the API key first. Unset the variable or run `keploy logout` first. For a fresh sign-in in two steps, run `keploy login --no-wait --fresh --json`, then the `--finish` command in the JSON `run` field (it includes `--attempt=<id>`).
+
+### Mutually exclusive flags and constraints
+
+- `--no-wait` cannot be combined with `--finish`, `--manual-login`, or `--show`.
+- `--finish` cannot be combined with `--no-wait`, `--manual-login`, `--new`, `--show`, or `--fresh`.
+- `--fresh` cannot be combined with `--finish`, `--manual-login`, `--api-key`, or `--show`.
+- `--show` cannot be combined with `--no-wait`, `--finish`, `--manual-login`, or `--fresh`.
+- `--json` works only with `--no-wait` or `--finish`; `--new` works only with `--no-wait`; `--attempt` works only with `--finish`.
+- `--no-wait`, `--finish`, and `--fresh` sign in with the api-server, not through `k8s-proxy`: pass `--k8s-proxy-auth=false`, unset `KEPLOY_K8S_PROXY_URL` / `KEPLOY_K8S_PROXY_AUTH`, or run `keploy logout` to remove a saved self-hosted login.
 
 ## app
 
@@ -295,7 +304,7 @@ Without `--name`, the app is named after the git repository's folder, or the cur
 
 ## service-account
 
-Creates a scoped API key for CI. The key belongs to a service account that holds one role on one Keploy app. An admin of the app's organization approves it once in the browser, and Keploy saves the key to a GitHub Actions secret or a file. Keploy never prints the key unless you pass `--print-key`.
+Creates a scoped API key for CI. The key belongs to a service account that holds one role on one Keploy app. An admin of the app's organization signs in again in the browser before approving it, and Keploy refuses any role the admin is not allowed to grant. An existing service account matching `--name` is reused if it holds only this role on this app (or no roles yet). Keploy saves the key to a GitHub Actions secret or a file, and never prints the key unless you pass `--print-key`.
 
 ```bash
 keploy service-account key create --role <ROLE> (--to-gh-secret <NAME> | --to-file <PATH> | --print-key) [flags]
@@ -317,17 +326,18 @@ keploy service-account key create --app <app-id> --role MOCK_READER --to-file ~/
 | `ATG_RUNNER`  | Paid          | Run API test suites in CI (`keploy test-suite --cloud`).             |
 | `ITG_RUNNER`  | Paid          | Replay recorded integration tests in CI (`keploy cloud replay`).     |
 
-| Flag                              | What it does                                                                                              |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `--app`                           | App ID. Default: `mock.appId` in `keploy.yml`.                                                            |
-| `--role`                          | The one role the service account holds.                                                                   |
-| `--to-gh-secret`                  | Save the key as this GitHub Actions secret, through `gh`. `--repo` picks another repository.              |
-| `--to-file`                       | Save the key to a new file with mode `0600`. Refused inside a git repository unless git ignores the file. |
-| `--print-key`                     | Print the key on stdout.                                                                                  |
-| `--name`, `--key-name`            | Service account and key names. Default: `ci-<role>-<app id>`.                                             |
-| `--ttl-days`                      | Days until the key expires, 1 to 365. Default: 90.                                                        |
-| `--rotate`                        | Revoke the account's other keys once the new one exists.                                                  |
-| `--no-wait`, `--finish`, `--json` | Split the approval in two steps, for AI agents.                                                           |
+| Flag                              | What it does                                                                                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--app`                           | App ID. Default: `mock.appId` in `keploy.yml`.                                                                                                                       |
+| `--role`                          | The one role the service account holds.                                                                                                                              |
+| `--to-gh-secret`                  | Save the key as this GitHub Actions secret, through `gh`. `--repo [HOST/]OWNER/REPO` picks another repository (valid only with `--to-gh-secret`).                    |
+| `--to-file`                       | Save the key to a new file with mode `0600`. Never overwrites an existing file, and is refused inside a git repository unless git ignores the file.                  |
+| `--print-key`                     | Print the key on stdout.                                                                                                                                             |
+| `--name`                          | Service account name. Default: `ci-<role>-<app id>`. Reused if it holds only this role on this app.                                                                  |
+| `--key-name`                      | Key name. Default: the service account name.                                                                                                                         |
+| `--ttl-days`                      | Days until the key expires, 1 to 365. Default: 90.                                                                                                                   |
+| `--rotate`                        | Revoke the account's other keys once the new one exists.                                                                                                             |
+| `--no-wait`, `--finish`, `--json` | Split the approval in two steps, for AI agents. `--finish` takes no key or destination flags; `--json` reports `auth_pending`, `sa_key_created`, or `sa_key_failed`. |
 
 Pass exactly one of `--to-gh-secret`, `--to-file` or `--print-key`. On the Free plan, an organization keeps one live service-account key across `MOCK_READER`, `UI_READER` and `UI_RUNNER`; pass `--rotate` to replace it.
 
@@ -337,7 +347,7 @@ keploy service-account key create --role MOCK_READER --to-gh-secret KEPLOY_API_K
 keploy service-account key create --finish --json
 ```
 
-While the approval is pending, `--finish` exits with code `5` and `phase: "auth_pending"`; run it again. When the key is created but can't be saved (for example, `gh secret set` fails), Keploy writes it once to `~/.keploy/sa-key-recovery.json` (mode `0600`) and reports `store_failed`. Fix the problem and run `keploy service-account key create --finish` to save it, or delete the file and revoke the key in **Settings > Service accounts**.
+While the approval is pending, `--finish` exits with code `5` and `phase: "auth_pending"`; run it again. Once saved, `--finish --json` returns `phase: "sa_key_created"` (or `phase: "sa_key_failed"` on failure). When the key is created but can't be saved (for example, `gh secret set` fails), Keploy writes it once to `~/.keploy/sa-key-recovery.json` (mode `0600`) and reports `store_failed`. While `~/.keploy/sa-key-recovery.json` is waiting, Keploy refuses to create a new key. Fix the problem and run `keploy service-account key create --finish` to save it, or delete the file and revoke the key in **Settings > Service accounts**.
 
 See [Run the replay in CI](/docs/universal-mocker/guides/ci/) for full CI workflows.
 

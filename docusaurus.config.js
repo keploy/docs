@@ -378,6 +378,8 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
         <span class="footer__separators"> | </span>
         <a class="footer__link-item" href="/privacy-policy">Privacy Policy</a>
         <span class="footer__separators"> | </span>
+        <a class="footer__link-item" href="/docs/concepts/reference/glossary/">Glossary</a>
+        <span class="footer__separators"> | </span>
         <a class="footer__link-item" href="/docs/llms.txt">llms.txt</a>
       </div>
       `,

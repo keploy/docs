@@ -40,15 +40,15 @@ On `main` or `master`, the agent first switches to a work branch named `keploy/<
 
 ## Which agent gets the task
 
-| Agent                  | Where the skill goes   | Where the task goes                                                                         |
-| ---------------------- | ---------------------- | ------------------------------------------------------------------------------------------- |
-| Claude Code (chat)     | `.claude/skills`       | A new Claude Code conversation                                                              |
-| Claude Code (terminal) | `.claude/skills`       | An integrated terminal in your project, running `claude` with the task as its first message |
-| GitHub Copilot         | `.github/instructions` | The chat, in agent mode                                                                     |
-| Cursor's agent         | `.cursor/rules`        | Your clipboard: paste it into the agent chat                                                |
+| Agent                  | Where the skill goes   | Where the task goes                                                                                                                                                                                                                                   |
+| ---------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code (chat)     | `.claude/skills`       | A new Claude Code conversation                                                                                                                                                                                                                        |
+| Claude Code (terminal) | `.claude/skills`       | An integrated terminal in your project (bash, zsh, fish, or PowerShell), running `claude` with the task as its first message; if `claude`'s path can't be safely passed to your shell, no terminal opens and Keploy copies the task to your clipboard |
+| GitHub Copilot         | `.github/instructions` | The chat, in agent mode                                                                                                                                                                                                                               |
+| Cursor's agent         | `.cursor/rules`        | Your clipboard: paste it into the agent chat                                                                                                                                                                                                          |
 
 - **Claude Code is used when it's installed**, as its VS Code extension or as the `claude` CLI. With both, Keploy asks once which one, and remembers it for the workspace.
-- **With no Claude Code**, Keploy asks once per workspace which agent gets the setup.
+- **Never silently handed to Copilot.** A Claude Code user is never silently handed off to GitHub Copilot or another agent. With no Claude Code installed, Keploy asks once per workspace which agent gets the setup. If a workspace remembered Claude Code and neither its extension nor the `claude` CLI is present anymore, Keploy copies the task to your clipboard and tells you rather than switching agents.
 - **To change the choice**, run **Keploy: Hand the setup to another agent**. **Keploy: Hand the setup to my agent** hands the task over again to the remembered one.
 
 ## Set it up yourself

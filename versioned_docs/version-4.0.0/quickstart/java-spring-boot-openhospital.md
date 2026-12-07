@@ -41,7 +41,7 @@ visible={false}
 steps={[
 {
 name: "Install Keploy",
-text: "Install the Keploy CLI: on Linux or macOS (Apple Silicon) with the install script from https://keploy.io/install.sh, or on Windows (x86-64) as keploy.exe from PowerShell (https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively).",
+text: "Install the Keploy CLI: on Linux or macOS (Apple silicon, or Intel from Keploy 3.9.23) with the install script from https://keploy.io/install.sh, or on Windows (x86-64) as keploy.exe from PowerShell (https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively).",
 },
 {
 name: "Set up the core and the database",
@@ -67,7 +67,7 @@ import InstallReminder from '@site/src/components/InstallReminder';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
-In this quickstart you record tests for the OpenHospital API by clicking through its web UI, then replay them with Keploy. The project has three parts: the core, the API and the UI. Keploy tests the backend, so you start the API under Keploy and run the UI as it is. It runs natively on Linux, macOS (Apple Silicon) and Windows (x86-64).
+In this quickstart you record tests for the OpenHospital API by clicking through its web UI, then replay them with Keploy. The project has three parts: the core, the API and the UI. Keploy tests the backend, so you start the API under Keploy and run the UI as it is. It runs natively on Linux, macOS (Apple silicon, or Intel from Keploy 3.9.23) and Windows (x86-64).
 
 <InstallReminder />
 

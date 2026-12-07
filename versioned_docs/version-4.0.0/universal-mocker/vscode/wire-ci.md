@@ -50,6 +50,8 @@ keploy service-account key create --role MOCK_READER --to-gh-secret KEPLOY_API_K
 
 Keploy asks you to sign in again in the browser, stores the key as the repository's secret through `gh`, and never prints it. Only an admin of the app's company can approve the key: if you aren't one, ask an admin to run the command. The notification's **Copy the key command** button copies it.
 
+**Copy the key command** needs Keploy CLI 3.9.13 or later; with an older or unreadable CLI the notification offers **Clear pin and update** or **Update CLI** beside **Open the CI key page**. See [Make a CI key](/universal-mocker/guides/ci/#step-1-make-a-ci-key).
+
 With a Keploy that has no `service-account` command, an admin makes the key at [Settings > Service accounts](https://app.keploy.io/settings/service-accounts) (the notification's **Open the CI key page** button), and you store it:
 
 ```bash
@@ -74,7 +76,7 @@ A teammate who clones the repository signs in and replays. The replay reads the 
 ## Troubleshooting
 
 - **"There is no keploy.lock yet, so CI has no recordings to replay".** Record your tests first, then wire CI.
-- **"Keploy: Wire CI for this project needs Keploy CLI 3.9.13 or later".** Select **Update CLI**, or **Clear pin and update** if `keploy.cli.version` pins an older version.
+- **"Keploy: Wire CI for this project needs Keploy CLI 3.9.13 or later".** Select **Update CLI**, or **Clear pin and update** if `keploy.cli.version` pins an older version. Other extension commands keep working on older pinned CLIs.
 - **The CI row doesn't tick for a project in a subfolder.** A step at the repository's root counts only when it names the project: it runs in the project's folder (`working-directory`, `cd`, or `--lock <folder>/keploy.lock`), or gives a unique `--name`. A step that names no project counts only for a `keploy.yml` at the repository's root.
 - **The step says it needs Git.** Turn `git.enabled` on, or install Git.
 - **Stuck?** Write to support@keploy.io.

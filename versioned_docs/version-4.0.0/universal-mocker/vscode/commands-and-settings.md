@@ -61,13 +61,13 @@ The extension works in the folder whose `keploy.yml` has a `mock` section, also 
 
 ## Untrusted workspaces
 
-In a workspace you haven't trusted, the Keploy view opens and explains itself, but recording, replaying and sign-in stay off until you trust the folder: Keploy runs your project's own test command, which is code execution.
+In a workspace you haven't trusted, the Keploy view opens and explains itself, but recording, replaying and sign-in stay off until you trust the folder: Keploy runs your project's own test command, which is code execution. In an untrusted workspace with more than one project folder, **Keploy: Record** and **Keploy: Replay** refuse for workspace trust before asking which folder to use.
 
 ## What goes out
 
 On a replay, none of your dependencies are contacted: recorded calls are answered from the recording, and a call that wasn't recorded is refused instead of sent, so a test that needs it fails. What does go out:
 
-- **DNS.** A lookup the recording doesn't have goes to your resolver.
+- **DNS.** A DNS lookup the recording doesn't have is answered by Keploy, not sent to your resolver, unless `test.allowEgress` lists `dns`.
 - **Keploy Cloud.** Signed in, each recording is uploaded to Keploy Cloud, with any credentials it captured, and downloaded before a replay. To keep credentials off Keploy's servers, record against test credentials.
 - **Telemetry**, as below.
 
@@ -77,12 +77,8 @@ The extension sends product-analytics events: which setup steps you reach, how W
 
 - **What they carry:** VS Code's machine ID, and values as the extension saw them, including file paths, hostnames, IP addresses, repository names, email addresses and the text of an error.
 - **What they never carry:** source code or file contents. API keys, tokens, passwords and `Authorization` values are redacted before an event leaves your machine.
-- **Where they go:** `telemetry.keploy.io`, keyed by the machine ID. While you're signed in, the same event also goes to `api.keploy.io` with your session.
+- **Where they go:** `telemetry.keploy.io`, keyed by the machine ID. While you're signed in, the same event also goes to `api.keploy.io` with your session. While telemetry is on and a setup flow is active (a day from Set up or the sign-in that started it), the extension sets `KEPLOY_SESSION` in integrated terminals and on the `keploy` commands in the task handed to your coding agent so CLI runs (from CLI 3.9.5) join the flow.
 
-**To turn it off,** set `keploy.telemetry.enabled` to `false`, or set VS Code's `telemetry.telemetryLevel` to `off`. Either one stops the extension's own events, and sets `KEPLOY_DISABLETELE=true` on every Keploy CLI the extension starts and on every new integrated terminal.
+**To turn it off,** set `keploy.telemetry.enabled` to `false`, or set VS Code's `telemetry.telemetryLevel` to `off`. Either one stops the extension's own events, sets `KEPLOY_DISABLETELE=true` (and no `KEPLOY_SESSION`) on every Keploy CLI the extension starts, on every new integrated terminal (including an agent's terminal), and on every `keploy` command in the task handed to your coding agent.
 
-That doesn't yet quiet all of the CLI:
-
-- On Linux, a CLI not running as root starts its agent with `sudo`, which drops `KEPLOY_DISABLETELE`. Set `disableTele: true` in `keploy.yml` to stop the agent's usage pings.
-- CLI sign-in events don't yet honour either setting.
-- Keploy's server records activity through your signed-in account (sign-ins, uploaded recordings and replays, CI runs) as part of the service.
+Keploy's server still records activity through your signed-in account (sign-ins, uploaded recordings and replays, CI runs) as part of the service.

@@ -26,13 +26,13 @@ Where the recording is kept depends on the path you choose.
 
 ## Three ways to store and check recordings
 
-|                             | Local                                                                  | Cloud (default once signed in)                         | Proven (shared + verified)                                                 |
-| --------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------- |
-| Turn it on                  | Pass `--local` (or set `mock.local: true` in `keploy.yml`)             | Default when signed in (`keploy login`, `mock.appId`)  | Set `KEPLOY_PROVEN=1` with `--lock keploy.lock`                            |
-| Keploy account              | Not needed                                                             | Needed: you sign in                                    | Needed: you sign in                                                        |
-| Where the recording is kept | In your repository, under `keploy/<set>`. You commit it                | In Keploy Cloud                                        | In Keploy Cloud. Your repository keeps only `keploy.yml` and `keploy.lock` |
-| Checks each test on its own | No                                                                     | No                                                     | Yes: each test is replayed offline before it's kept                        |
-| CI gets the recording from  | Your repository                                                        | Keploy Cloud                                           | Keploy Cloud, as `keploy.lock` pins it                                     |
+|                             | Local                                                      | Cloud (default once signed in)                        | Proven (shared + verified)                                                 |
+| --------------------------- | ---------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------- |
+| Turn it on                  | Pass `--local` (or set `mock.local: true` in `keploy.yml`) | Default when signed in (`keploy login`, `mock.appId`) | Set `KEPLOY_PROVEN=1` with `--lock keploy.lock`                            |
+| Keploy account              | Not needed                                                 | Needed: you sign in                                   | Needed: you sign in                                                        |
+| Where the recording is kept | In your repository, under `keploy/<set>`. You commit it    | In Keploy Cloud                                       | In Keploy Cloud. Your repository keeps only `keploy.yml` and `keploy.lock` |
+| Checks each test on its own | No                                                         | No                                                    | Yes: each test is replayed offline before it's kept                        |
+| CI gets the recording from  | Your repository                                            | Keploy Cloud                                          | Keploy Cloud, as `keploy.lock` pins it                                     |
 
 The `keploy mock` CLI quickstarts use `--local` and need no account. The VS Code extension and `keploy record` ask you to sign in with a free account. The diagram above shows the shared path, with Keploy Cloud in it.
 

@@ -12,7 +12,7 @@ keywords:
   - keploy cloud replay
 ---
 
-Keploy turns real traffic from your Kubernetes environment into regression tests that run on every pull request.
+Keploy turns real traffic from your Kubernetes environment into regression tests that run on every pull request. Every plan, including the free one, includes Traffic Replay.
 
 It records the requests a service receives in a Kubernetes cluster, such as staging or production, and every call the service makes to its databases, queues and other APIs while it answers them. Each request, with the response the service sent, becomes a **test**. The calls to databases, queues and APIs become **mocks**. On every pull request, Keploy runs the tests against the pull request's build, answers each dependency call from the mocks, and shows you which responses changed.
 

@@ -11,11 +11,19 @@ const fs = require("fs");
 const path = require("path");
 
 const REPO_ROOT = path.resolve(__dirname, "..");
-const DEV_DIR = path.join(
+const TR_PLANS_FILE = path.join(
   REPO_ROOT,
   "versioned_docs",
   "version-4.0.0",
-  "developer"
+  "traffic-replay",
+  "plans.md"
+);
+const TR_OVERVIEW_FILE = path.join(
+  REPO_ROOT,
+  "versioned_docs",
+  "version-4.0.0",
+  "traffic-replay",
+  "overview.md"
 );
 const K8S_SETUP_FILES = [
   path.join(
@@ -41,17 +49,7 @@ const FORBID_TEXT = /Keploy account on the Enterprise plan/i;
 
 const errors = [];
 
-const devFiles = fs
-  .readdirSync(DEV_DIR)
-  .filter((f) => f.endsWith(".md") || f.endsWith(".mdx"))
-  .sort()
-  .map((f) => path.join(DEV_DIR, f));
-
-if (devFiles.length === 0) {
-  errors.push(`no markdown files found in ${DEV_DIR}`);
-}
-
-const allChecked = [...devFiles, ...K8S_SETUP_FILES];
+const allChecked = [...K8S_SETUP_FILES];
 
 for (const file of allChecked) {
   const rel = path.relative(REPO_ROOT, file);
@@ -67,13 +65,24 @@ for (const file of allChecked) {
   }
 }
 
-for (const allowanceFile of ["overview.md", "ci.md"]) {
-  const full = path.join(DEV_DIR, allowanceFile);
-  const rel = path.relative(REPO_ROOT, full);
-  const src = fs.readFileSync(full, "utf8");
-  if (!/10,000 tests run plus mocks used/i.test(src)) {
+{
+  const plansRel = path.relative(REPO_ROOT, TR_PLANS_FILE);
+  const plansSrc = fs.readFileSync(TR_PLANS_FILE, "utf8");
+  if (!/10,000 tests run plus mocks used/i.test(plansSrc)) {
     errors.push(
-      `${rel}: missing Free plan monthly allowance (10,000 tests run plus mocks used)`
+      `${plansRel}: missing Free plan monthly allowance (10,000 tests run plus mocks used)`
+    );
+  }
+  if (FORBID_TEXT.test(plansSrc)) {
+    errors.push(
+      `${plansRel}: must not claim an Enterprise-only plan prerequisite`
+    );
+  }
+  const overviewRel = path.relative(REPO_ROOT, TR_OVERVIEW_FILE);
+  const overviewSrc = fs.readFileSync(TR_OVERVIEW_FILE, "utf8");
+  if (!/every plan, including the free one/i.test(overviewSrc)) {
+    errors.push(
+      `${overviewRel}: missing statement that every plan, including the free one, includes Traffic Replay`
     );
   }
 }
@@ -109,6 +118,24 @@ if (buildDir) {
     if (FORBID_TEXT.test(html)) {
       errors.push(
         `${rel}: built HTML still claims an Enterprise-only plan prerequisite`
+      );
+    }
+  }
+  const plansHtmlPath = path.join(
+    buildDir,
+    "traffic-replay",
+    "plans",
+    "index.html"
+  );
+  if (!fs.existsSync(plansHtmlPath)) {
+    errors.push(
+      `traffic-replay/plans.md: built HTML missing at ${plansHtmlPath}`
+    );
+  } else {
+    const plansHtml = fs.readFileSync(plansHtmlPath, "utf8");
+    if (!/10,000 tests run plus mocks used/i.test(plansHtml)) {
+      errors.push(
+        `traffic-replay/plans.md: built HTML missing Free plan monthly allowance (10,000 tests run plus mocks used)`
       );
     }
   }

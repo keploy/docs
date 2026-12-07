@@ -81,7 +81,7 @@ A test can also fail because it makes a call the recording doesn't have. Keploy 
 ## Troubleshooting
 
 - **"Keploy: there is nothing to replay yet".** Record your tests first with **Keploy: Record**.
-- **"A Keploy replay is already running".** A replay you started is still active in its terminal. Wait for it to end, then start the new one.
+- **"A Keploy replay is already running".** A replay you started is still active in its terminal. Wait for it to end, then start the new one; you can start the next run as soon as the previous one ends, even while Keploy is still reading status.
 - **Replay green doesn't tick after your agent's replay.** It ticks only when that replay's report carries `runnerExitCode: 0`, covers every unskipped test in `keploy.lock` and has no failures. Otherwise, run **Keploy: Replay** in VS Code.
 - **A Testing view item never turns green.** An item passes only when the replay you started exited 0 and its result says no test failed. A run whose result is missing, or replaced by a later replay of the same set, isn't marked passed.
 

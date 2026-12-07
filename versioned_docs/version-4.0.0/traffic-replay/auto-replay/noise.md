@@ -41,6 +41,8 @@ Use it when a field is noise on one endpoint but meaningful on another. Click **
 - **The method** (optional) and **the path.** `{id}` in a path matches one segment, so `/orders/{id}` covers every order.
 - **The field paths,** starting at the top of the body. That field and everything under it are ignored, on this endpoint only.
 
+You can also define per-endpoint noise rules in `keploy.yml` (see [Endpoint noise](/running-keploy/configuration-file/#endpoint-noise)); `keploy.yml` rules apply before the Console's.
+
 ## Noise in requests is a different setting
 
 All of the above is about your app's **responses**. When the **requests your app sends** to a dependency change on every call, the mock can't be matched. That's [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/).

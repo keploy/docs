@@ -38,7 +38,40 @@ keywords:
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import HowTo from '@site/src/components/HowTo';
 import RunWherePicker from '@site/src/components/RunWherePicker';
+
+<HowTo
+name="Record and replay your app with Keploy"
+description="Install the Keploy CLI, sign in, record your app's API calls as tests and mocks, and replay them."
+totalTime="PT5M"
+estimatedCost={{currency: "USD", value: "0"}}
+tools={["A terminal", "curl"]}
+supplies={["Linux (kernel >= 5.10, with sudo), macOS (Apple silicon, or Intel from CLI 3.9.23), or Windows on x86-64"]}
+visible={false}
+steps={[
+{
+name: "Download and install the Keploy binary",
+text: "On Linux or macOS, run: source /dev/stdin <<<\"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')\". On Windows, download and decompress https://keploy.io/ent/dl/latest/enterprise_windows_amd64.exe.gz as keploy.exe into a folder on your PATH.",
+url: "#install",
+},
+{
+name: "Sign in",
+text: "Run: keploy login, and approve the code it shows in your browser.",
+url: "#sign-in",
+},
+{
+name: "Record API calls for your app",
+text: "Run: keploy record -c \"CMD_TO_RUN_APP\" (for example, keploy record -c \"go run main.go\"), send your app some requests, then press Ctrl+C.",
+url: "#record",
+},
+{
+name: "Replay the recorded tests",
+text: "Run: keploy test -c \"CMD_TO_RUN_APP\" --delay 10 to replay the test cases with every dependency mocked.",
+url: "#replay",
+},
+]}
+/>
 
 Keploy starts your app, records each request it serves as a **test**, and each call it makes to answer it (a database query, another service) as a **mock**. `keploy test` then replays the requests, answers every call from the mocks, and compares the responses. Your database and the services your app calls don't need to run.
 
@@ -99,7 +132,7 @@ Make sure your Linux kernel version is **5.10 or higher**.
 source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
-**Prerequisites:** `bash`, `curl`, and `sha256sum` (from `coreutils`, or `shasum`, required to verify downloads). `gzip` is optional: with it, the download is smaller. `keploy update` requires no external tools.
+**Prerequisites:** `bash`, `curl`, and `sha256sum` (from `coreutils`, or `shasum`, required to verify downloads). `gzip` is recommended for ~64% smaller downloads; when `gzip` is absent, the installer falls back to the SHA-256-verified uncompressed binary. `keploy update` requires no external tools.
 
 #### 2. Verify the installation
 

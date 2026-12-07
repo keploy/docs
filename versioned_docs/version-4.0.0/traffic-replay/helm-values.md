@@ -48,11 +48,13 @@ Self-hosted is part of the [Enterprise plan](/traffic-replay/plans/#enterprise).
 
 ## Capture
 
-| Value                | Default | Description                                                                                                                                                                                                                |
-| -------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `daemonset.enabled`  | `false` | Capture with a node agent on each node (eBPF) instead of an injected sidecar. `keploy k8s connect` turns it on by default.                                                                                                 |
-| `recording.readOnly` | `false` | Give the proxy a minimal RBAC role with no write verbs. Needs `daemonset.enabled=true`. Auto-replay doesn't run with it yet: see [Read-only recording](/traffic-replay/record-traffic/record-config/#read-only-recording). |
-| `watchNamespace`     | `[]`    | Limit the proxy to these namespaces.                                                                                                                                                                                       |
+| Value                        | Default | Description                                                                                                                                                                                                                |
+| ---------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `daemonset.enabled`          | `false` | Capture with a node agent on each node (eBPF) instead of an injected sidecar. `keploy k8s connect` turns it on by default.                                                                                                 |
+| `daemonset.jvmAgent.enabled` | `true`  | Attach `keploy-jsse-agent.jar` to capture outbound HTTPS calls from JVM workloads in DaemonSet mode. See [Java TLS capture](/running-keploy/java-tls-capture/).                                                            |
+| `daemonset.jvmAgent.preload` | `auto`  | Admission-time JVM agent preload (`auto`, `on`, or `off`; chart 3.8.33+). Namespaced or external-webhook installs set `on`.                                                                                                |
+| `recording.readOnly`         | `false` | Give the proxy a minimal RBAC role with no write verbs. Needs `daemonset.enabled=true`. Auto-replay doesn't run with it yet: see [Read-only recording](/traffic-replay/record-traffic/record-config/#read-only-recording). |
+| `watchNamespace`             | `[]`    | Limit the proxy to these namespaces.                                                                                                                                                                                       |
 
 ## Auto-replay
 

@@ -89,7 +89,7 @@ keploy dedup
 Keploy writes `duplicates.yaml`, which lists the test cases it found to be duplicates. See [Remove the duplicates](#remove-the-duplicates).
 
 :::note
-If the test run logs `dynamic dedup: tests of this test set were not measured`, Keploy collected no coverage and writes no `dedupData.yaml`, so `keploy dedup` has nothing to read. Check that the app imports `go-sdk/v3/keploy` and was built with the flags above. In a test with CLI 3.9.31 on macOS, with the app running natively, this happened and no `dedupData.yaml` was written.
+If the test run logs `dynamic dedup: tests of this test set were not measured`, Keploy collected no coverage and writes no `dedupData.yaml`, so `keploy dedup` has nothing to read. Check that the app imports `go-sdk/v3/keploy` and was built with the flags above. On macOS, native Go dynamic deduplication is not supported and produces no `dedupData.yaml`; run in Linux or Docker to measure Go coverage.
 :::
 
 ## Java apps
