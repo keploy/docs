@@ -1,7 +1,7 @@
 ---
 id: mock-your-tests
 title: Mock Your Own Tests (pytest, go test, jest)
-sidebar_label: Mock Your Tests
+sidebar_label: Mock your tests
 description: Use Keploy as a language-agnostic mocking and service virtualization tool for your existing test suite — record the real dependency calls your tests make, then replay them so the suite runs without the real dependencies.
 tags:
   - mocks
@@ -36,17 +36,34 @@ The recorded mocks act as virtual services for your dependencies, which makes th
 
 :::note Redis must be running with the open-source Keploy
 
-The open-source `keploy` (for example, installed with `--oss`) neither records nor mocks Redis: it passes your tests' Redis calls through to the real Redis server in `keploy mock record` and in `keploy mock replay`, so any Redis server your tests use must be running and reachable during the replay too. [Keploy Enterprise](/docs/keploy-cloud/cloud-installation/), which the [install script](/docs/server/installation/) installs by default, records and mocks Redis. With `--local`, which keeps the recording on your machine, it needs no account: the [Docker Compose quickstart](/docs/universal-mocker/quickstarts/docker-compose/) records and replays Redis that way. To keep recordings in Keploy Cloud, a free account is enough; free-tier runs are subject to a usage allowance. See [Redis Support](/docs/dependencies/redis/).
+The open-source `keploy` (for example, installed with `--oss`) neither records nor mocks Redis: it passes your tests' Redis calls through to the real Redis server in `keploy mock record` and in `keploy mock replay`, so any Redis server your tests use must be running and reachable during the replay too. [Keploy Enterprise](/docs/keploy-cloud/cloud-installation/), which the [install script](/docs/server/install/) installs by default, records and mocks Redis. With `--local`, which keeps the recording on your machine, it needs no account: the [Docker Compose quickstart](/docs/universal-mocker/quickstarts/docker-compose/) records and replays Redis that way. To keep recordings in Keploy Cloud, a free account is enough; free-tier runs are subject to a usage allowance. See [Redis Support](/docs/dependencies/redis/).
 
 :::
 
 Keploy propagates your test runner's **exit code**, so it drops straight into CI.
 
-Using VS Code? The [Keploy VS Code extension](/docs/running-keploy/utg-vscode-extension/)
+Using VS Code? The [Keploy VS Code extension](/docs/universal-mocker/vscode/)
 installs the CLI, signs you in and hands the setup to your coding agent, which
 runs these commands. Its
-[troubleshooting table](/docs/running-keploy/utg-vscode-extension/#troubleshoot)
+[troubleshooting table](/docs/universal-mocker/vscode/troubleshooting/)
 explains the messages it shows.
+
+<AgentPrompt>
+
+I want my existing test suite to run with its databases, queues and APIs switched off, using Keploy's `keploy mock`. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, check my OS (Linux needs `sudo` for Keploy's agent; macOS 13 or later; Windows 10 or 11 on x64 with Keploy 3.9.19 or later), find my test command (TEST_COMMAND) and the dependencies my tests call, and whether they run in Docker. On macOS, use the test runner itself, not a launcher such as `npm test`, and not Apple's `/usr/bin/python3`. If Keploy is missing, install it as the page's Installation link shows and tell me what you installed.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: keep recordings in my repo with `--local` (no sign-in), or in Keploy Cloud (the default, after `keploy login`); a named set with `--name SET_NAME`; and whether I want each test proven offline with `KEPLOY_PROVEN=1`.
+3. With my dependencies up, record with `keploy mock record -c "TEST_COMMAND"` (plus `--local` if I chose it) and check that the mocks were written (`keploy/default/mocks.yaml` with `--local`).
+4. With the dependencies off (ask me before you stop any), replay with `keploy mock replay -c "TEST_COMMAND"` with the same flags, and show me what passed and failed. With the open-source `keploy`, Redis must stay up.
+5. If a call missed its mock, name it. If the new call is expected, start that dependency and replay with `--on-miss record` to append it, then replay again with it off.
+6. If I chose `KEPLOY_PROVEN=1`: add my framework's integration (`github.com/keploy/go-sdk/v3` with `defer keploytest.T(t)()` for Go, `@keploy/playwright` for Playwright), set `mock.command` in `keploy.yml`, run `keploy app create` unless I keep recordings local, record with `KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock`, and follow the `NEXT` block `keploy mock status` prints until the replay is green.
+7. Check it worked: with the dependencies off, the replay's `mock replay summary` shows no missed call and my tests pass, or with `KEPLOY_PROVEN=1` it ends with `VERDICT  passed`.
+8. Tell me what you did and what changed, and what to commit (`keploy/` for local recordings, or `keploy.yml` and `keploy.lock`), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
+
+Stop and ask me before you sign in to Keploy, create a Keploy app, stop my services, or commit. When sign-in or `sudo` needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
 
 ## Quick start
 
@@ -196,9 +213,11 @@ toolchain and a sign-in:
 
 ```bash
 keploy login
-git clone <your repository> && cd <your repository>
+git clone REPOSITORY_URL && cd REPOSITORY_FOLDER
 KEPLOY_PROVEN=1 keploy mock replay
 ```
+
+Replace `REPOSITORY_URL` with your repository's clone URL and `REPOSITORY_FOLDER` with the folder it clones into.
 
 The replay reads the committed `keploy.yml` and `keploy.lock`, downloads the
 recordings the lock pins, and runs the suite with every dependency off. With
@@ -253,8 +272,7 @@ passes. Keploy logs the rejection on its own output with the variable to set, so
 check there if scoping stops taking effect after an upgrade.
 :::
 
-:::caution Run tests one at a time
-Per-test scoping keeps tests apart only when they run one after another:
+**Run tests one at a time.** Per-test scoping keeps tests apart only when they run one after another:
 `go test -p 1 -parallel 1`, Playwright `--workers=1`, jest `--runInBand`, pytest
 without `-n`. Sending the test process's PID as `pid` (Node `process.pid`, Python
 `os.getpid()`) does not keep tests that run at the same time apart. At record, a
@@ -287,7 +305,6 @@ each test's begin with `"canSkip": true` and its end, never with `pid`, `at`,
 skips that test and either sends no end for it or sends one with
 `"outcome": "skipped"`. An end of a skipped test that says another outcome, or
 none, means the test ran: Keploy refuses it (`409 not_open`).
-:::
 
 **pytest** (`conftest.py`):
 
@@ -401,8 +418,9 @@ macOS, also start the test runner itself rather than through a launcher such as
 `npm test` or a wrapper script, and use a Homebrew or uv Python (or a virtualenv
 built on one), not Apple's `/usr/bin/python3` — see
 [running natively on macOS](/docs/installation/macos-installation/#option-1-run-keploy-natively).
-On Intel Macs, install via `keploy.io/install.sh` (CLI 3.9.23 or later); the
-Homebrew formula is Apple silicon (arm64) only.
+Keploy needs macOS 13 (Ventura) or later. On Intel Macs, install with
+`keploy.io/install.sh` (CLI 3.9.23 or later): the Homebrew formula is Apple
+silicon (arm64) only.
 
 Natively on Windows (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and
 Amazon SQS), Keploy understands the same services as Linux and macOS; the

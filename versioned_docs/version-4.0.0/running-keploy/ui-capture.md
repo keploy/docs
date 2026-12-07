@@ -2,7 +2,7 @@
 id: ui-capture
 title: Capture real user flows from your web app
 sidebar_label: Overview
-description: Keploy UI Testing records real user sessions in your web app and turns each visit into UI flows and journeys, in the dashboard, the REST API or MCP.
+description: Keploy UI Testing records real user sessions in your web app, turns each visit into UI flows and journeys, and replays the most common journeys as Playwright tests. Read them in the Keploy Console, the REST API or MCP.
 tags:
   - UI testing
   - UI capture
@@ -26,23 +26,42 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-Keploy UI Testing records how real people use your web app. A small browser SDK, `@keploy/capture-sdk`, records each visit in your users' browsers and masks personal data before anything leaves the browser. Keploy turns each visit into **UI flows**, the steps a user took on each page and the network calls those steps made, and into **journeys**: the paths visits take through your pages, each with its share of sessions. You read them in the Keploy dashboard, over the REST API, or from an AI agent through MCP.
+Keploy UI Testing turns what real users do in your web app into Playwright tests. It's for teams that want end-to-end tests of the paths their users actually take, without writing those tests by hand.
 
-**New here?** The [dashboard quickstart](../ui-capture/quickstart-dashboard.md) records your first flows from a sample shop in about 10 minutes, and the [walkthrough](../ui-capture/walkthrough-dashboard.md) goes on to journeys.
+1. **Record.** A small browser SDK, `@keploy/capture-sdk`, records each **visit** in your users' browsers and masks personal data before anything leaves the browser.
+2. **Group.** Keploy splits each visit into **UI flows**, one for each page: the steps taken there and the network calls they made. It joins a visit's flows into its **journey**, the path the visit took through your pages, and counts each journey's share of sessions.
+3. **Replay.** `keploy ui run` replays the most common journeys as Playwright tests, with the recorded network calls mocked.
+
+You read flows and journeys in the Keploy Console, over the REST API, or from a coding agent through MCP. [Keploy terms](/docs/concepts/keploy-terms/) explains the words these pages use.
+
+**New here?** The [Console quickstart](../ui-capture/quickstart-dashboard.md) records your first flows from a sample shop in about 10 minutes, and the [walkthrough](../ui-capture/walkthrough-dashboard.md) goes on to journeys.
 
 :::note Beta
 UI Testing is in beta. Recording visits, viewing flows and journeys, and replaying journeys as Playwright tests with `keploy ui run` (`keploy` CLI `v3.9.24+`, Linux and macOS) all work today: see [What works today](#what-works-today).
 :::
 
+<AgentPrompt>
+
+I want to set up Keploy UI Testing on my own web app, from nothing to my first UI flows in the Keploy Console. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it and the Install the SDK page it links.
+
+1. Check my setup before you change anything: my framework and bundler (React and Vite, Next.js App Router, plain HTML with no bundler, or another bundler), my package manager, my Node.js version, where my app starts, and whether `@keploy/capture-sdk` is already installed. Install it yourself as a runtime dependency with `npm install @keploy/capture-sdk` (or the same package with my package manager), and tell me what you installed.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: whether I use Keploy Cloud (endpoint `https://api.keploy.io/ui/v1/ingest`) or self-host (my API server's URL followed by `/ui/v1/ingest`), which Keploy app to record into (one app per environment, so staging or CI visits stay out of production's journeys), and whether to keep the default `privacyMode: "balanced"` or use `"strict"` for a public site.
+3. Ask me to sign in at https://app.keploy.io, select the app in the header, open **UI Testing → UI Flows**, click **Create ingest key**, and copy the key at once: it is shown only once. Only an ingest key goes in my frontend; a personal access token does not work there.
+4. Add the SDK as https://keploy.io/docs/ui-capture/install-sdk/ shows for my framework: the endpoint and key in my build's configuration (check that git ignores the env file), and a module that calls `KeployCapture.init` once with `endpoint`, `apiKey`, my privacy mode and an `onError` that returns early on `KUI_E_CAPTURE_DECLINED`. Import it before my app's own code, never from a React `useEffect`.
+5. Build and run my app yourself, open it in a browser that sends neither Do Not Track nor Global Privacy Control (ask me to if you can't drive a browser), and click through a few pages. Check that a session id is logged and that each `POST` to `/ui/v1/ingest` is answered `200`.
+6. A visit becomes flows 30 minutes after its last activity. To see flows sooner, close the tab and complete the visit as the Console quickstart shows: `curl -X POST https://api.keploy.io/ui/v1/sessions/SESSION_ID/complete -H "X-API-Key: INGEST_KEY"`.
+7. Check it worked: under **3. Check that sessions arrive** in the Keploy Console, **Sessions received** and **Flows extracted** go up and the card says **Flows are ready**. The **Flows** tab lists a flow for each page visited, and a flow opens on its steps and network calls.
+8. Tell me what you did and what changed, then offer the next step: replay my most common journeys as Playwright tests in CI with `keploy ui run` (https://keploy.io/docs/ui-capture/ci/).
+
+Stop and ask me before you create an app or an ingest key, commit, push or deploy. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code, and never put an API key or a CI key into a file that git tracks (an ingest key is public by design and goes where the page shows).
+
+</AgentPrompt>
+
 ## How UI capture works {#how-ui-capture-works}
 
-1. **An ingest key** connects the SDK to one Keploy app. It can only post recordings into that app, so it is safe to ship in your page's JavaScript. See [Ingest keys and environments](../ui-capture/ingest-keys.md).
-2. **The capture SDK** runs in your users' browsers. It records the page with [rrweb](https://github.com/rrweb-io/rrweb) and every `fetch` and `XMLHttpRequest` call the page makes, masks personal data in the browser, and posts the recording to Keploy's `/ui/v1/ingest` in batches.
-3. **Keploy ends a visit** after 30 minutes without activity, or at once when the visit is completed with `POST /ui/v1/sessions/<session id>/complete`. It then extracts the visit's flows, usually within a few minutes.
-4. **Each page of a visit is its own flow**, a route change in a single-page app included, and Keploy chains a visit's flows into its journey. Every journey figure counts sessions: one page load of your app, its in-app navigation included.
-5. **You read them** in the dashboard under **UI Testing → UI Flows**, or an agent reads them through the REST API or MCP.
+Keploy records visits with the capture SDK, turns each visit into flows and a journey, and replays the journeys as Playwright tests. [How UI Testing works](/docs/ui-testing/how-it-works/) walks through each step and defines **flow** and **journey**.
 
-Each visit's flows are listed per app in the dashboard:
+Each visit's flows are listed per app in the Console:
 
 <img src="/docs/img/ui-capture/ui-capture-flows.webp" alt="The Flows tab's table of flows, each with its name, session, last update time and status, under the note that each route is its own flow since SDK 3.1.0" width="100%" />
 
@@ -55,30 +74,32 @@ Each flow is the sequence of steps a user took on one page, with the network cal
 | What                                               | Status | Where                                                                                              |
 | -------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------- |
 | Recording visits, masking in the browser           | Beta   | `@keploy/capture-sdk` 3.2.0                                                                        |
-| Flows: each page's steps and network calls         | Beta   | Dashboard **Flows** tab; REST and MCP (`listUIFlows`, `getUIFlow`)                                 |
-| Journeys, and the share of sessions that took each | Beta   | Dashboard **Journeys** tab; REST and MCP (`uiJourneys`, `uiJourneyImpact`)                         |
+| Flows: each page's steps and network calls         | Beta   | Console **Flows** tab; REST and MCP (`listUIFlows`, `getUIFlow`)                                   |
+| Journeys, and the share of sessions that took each | Beta   | Console **Journeys** tab; REST and MCP (`uiJourneys`, `uiJourneyImpact`)                           |
 | Replaying journeys as Playwright tests, with mocks | Beta   | `keploy` CLI `v3.9.24+` on Linux and macOS ([`keploy ui run`](../ui-capture/cli.md#keploy-ui-run)) |
 
-[Features and availability](../ui-capture/features.md) lists every feature, where you use it and its status. The SDK only records: generating and running tests is handled by the `keploy` CLI (`keploy ui run`), locally or in CI, with recorded network calls mocked so no live backend is required. (Clicking **Generate Test** on a flow's page in the dashboard only creates a `PENDING` test run record; use `keploy ui run` to execute and upload journey runs.)
+[Features and availability](../ui-capture/features.md) lists every feature, where you use it and its status. The SDK only records: generating and running tests is handled by the `keploy` CLI (`keploy ui run`), locally or in CI, with recorded network calls mocked so no live backend is required. (Clicking **Generate Test** on a flow's page in the Console only creates a `PENDING` test run record; use `keploy ui run` to execute and upload journey runs.)
 
 ## Set up UI capture
 
 You can set it up three ways, and they produce the same result: an ingest key for your app, and the SDK in your frontend.
 
-### In the dashboard {#set-up-ui-capture-in-the-dashboard}
+### In the Keploy Console {#set-up-ui-capture-in-the-dashboard}
 
-Open **UI Testing → UI Flows**, select your app in the header, and follow the setup card: create an ingest key, add the SDK, and check that sessions arrive. The [dashboard quickstart](../ui-capture/quickstart-dashboard.md) walks through it with a sample shop, and the [walkthrough](../ui-capture/walkthrough-dashboard.md) continues to flows and journeys.
+Open **UI Testing → UI Flows**, select your app in the header, and follow the setup card: create an ingest key, add the SDK, and check that sessions arrive. The [Console quickstart](../ui-capture/quickstart-dashboard.md) walks through it with a sample shop, and the [walkthrough](../ui-capture/walkthrough-dashboard.md) continues to flows and journeys.
 
 ### With the REST API {#set-up-ui-capture-with-the-rest-api}
 
 Every step is available on the [Keploy Public API](./public-api.md) at `https://api.keploy.io/client/v1`. You need an API key: `write` scope to create or revoke an ingest key, `read` scope to read capture status, flows and journeys. One call mints an ingest key and returns the SDK's endpoint, its install command and an `init` snippet with the key in it:
 
 ```bash
-curl -X POST "https://api.keploy.io/client/v1/apps/<appId>/ui/ingest-keys" \
+curl -X POST "https://api.keploy.io/client/v1/apps/APP_ID/ui/ingest-keys" \
   -H "Authorization: Bearer kep_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"name": "storefront prod"}'
 ```
+
+Replace `APP_ID` with your Keploy app's ID.
 
 The [REST API reference](../ui-capture/rest-api.md) covers each call, from minting and revoking ingest keys to capture status, flows, journeys and test runs, with the answers it returns.
 
@@ -124,7 +145,7 @@ Masking happens in the browser, before anything is sent, so Keploy's server neve
 - **A body the SDK could not redact** is never recorded in the clear: it is recorded as not captured. [`KUI_E_BODY_WORKER_UNAVAILABLE`](../ui-capture/errors.md#kui-e-body-worker-unavailable) describes both markers.
 - **Visitors who send Do Not Track or Global Privacy Control** are not recorded, by default.
 
-The dashboard shows a flow's recorded URLs and calls to people on your team who can view the app. The [REST API and MCP](../ui-capture/agents.md#what-an-agent-sees) return less.
+The Keploy Console shows a flow's recorded URLs and calls to people on your team who can view the app. The [REST API and MCP](../ui-capture/agents.md#what-an-agent-sees) return less.
 
 [Privacy and masking](../ui-capture/privacy.md) covers every rule, and what each mode still records.
 
@@ -141,7 +162,7 @@ The dashboard shows a flow's recorded URLs and calls to people on your team who 
 
 ## Troubleshooting {#troubleshooting}
 
-[Troubleshooting](../ui-capture/troubleshooting.md) lists what goes wrong most often, each with its cause and fix: nothing arriving, sessions in another app, visits that have not become flows, cut bodies, build errors, and what agents and the dashboard run into. An SDK error or warning names a `KUI_E_` code, and [UI Capture errors and warnings](../ui-capture/errors.md) explains each one: what happened, why, and how to fix it.
+[Troubleshooting](../ui-capture/troubleshooting.md) lists what goes wrong most often, each with its cause and fix: nothing arriving, sessions in another app, visits that have not become flows, cut bodies, build errors, and what agents and the Keploy Console run into. An SDK error or warning names a `KUI_E_` code, and [UI Capture errors and warnings](../ui-capture/errors.md) explains each one: what happened, why, and how to fix it.
 
 ## Where did a section go? {#where-did-a-section-go}
 
@@ -150,8 +171,8 @@ This page used to be the whole UI capture guide. Each of the old guide's section
 | Section of the old guide                 | Now in                                                                                               |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | How UI Capture works                     | [How UI capture works](#how-ui-capture-works), on this page                                          |
-| Before you begin                         | [Dashboard quickstart: Before you begin](../ui-capture/quickstart-dashboard.md#before-you-begin)     |
-| Set up UI Capture in the dashboard       | [Dashboard quickstart](../ui-capture/quickstart-dashboard.md)                                        |
+| Before you begin                         | [Console quickstart: Before you begin](../ui-capture/quickstart-dashboard.md#before-you-begin)       |
+| Set up UI Capture in the dashboard       | [Console quickstart](../ui-capture/quickstart-dashboard.md)                                          |
 | Install the SDK                          | [Install the SDK](../ui-capture/install-sdk.md)                                                      |
 | SDK options                              | [SDK options and API: CaptureConfig](../ui-capture/sdk-reference.md#captureconfig)                   |
 | What the SDK records, and what it masks  | [Privacy and masking](../ui-capture/privacy.md)                                                      |
@@ -167,7 +188,7 @@ This page used to be the whole UI capture guide. Each of the old guide's section
 
 ## Related
 
-- [Dashboard quickstart](../ui-capture/quickstart-dashboard.md)
+- [Console quickstart](../ui-capture/quickstart-dashboard.md)
 - [From first visit to journeys](../ui-capture/walkthrough-dashboard.md)
 - [UI Capture errors and warnings](../ui-capture/errors.md)
 - [@keploy/capture-sdk 3.2.0 release notes](../ui-capture/capture-sdk-3-2-0-release-notes.md)

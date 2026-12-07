@@ -1,8 +1,8 @@
 ---
 id: recording-filters
 title: Recording Filters
-sidebar_label: Recording Filters
-displayed_sidebar: sidebarExplanation
+sidebar_label: Filters
+pagination_label: Recording filters
 description: Configure filters to control which requests Keploy records
 tags:
   - recording filters
@@ -16,15 +16,13 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-Keploy lets you configure **filters when starting a recording on any deployment**. Filters give you precise control over which requests get captured. You can limit recording to specific paths, methods, hosts, or headers, or explicitly exclude traffic you do not need.
+This page shows how to set filters when you start a recording on a deployment from the Keploy Console. Filters control which requests Keploy records: you can limit recording to some paths, methods, hosts or headers, or exclude traffic you don't need.
 
 Filters are **optional**. If none are configured, Keploy records **all traffic** on the selected pods.
 
-## Where to Configure Filters
+## Where to configure filters
 
 Filters are configured in **Step 2 (Record config)** of the **Start Recording** flow.
-
-<!-- where to configure image goes here -->
 
 ![Where to configure filters](https://keploy-devrel.s3.us-west-2.amazonaws.com/landing/where-to-configure.png)
 
@@ -42,11 +40,11 @@ Each filter runs in one of two modes:
 - Exclude: Requests that match this filter **will be dropped and not recorded**.
 - Include: Only requests that match this filter **will be recorded**. Everything else is ignored.
 
-> **Note:**
-> Use **Exclude** when you want to record most traffic but remove noise like health checks, probes, or irrelevant endpoints.
-> Use **Include** when you only want to record a specific subset of traffic.
+:::tip
+Use **Exclude** to record most traffic but drop noise such as health checks and probes. Use **Include** to record only a specific subset of traffic.
+:::
 
-## Filter Fields
+## Filter fields
 
 Each filter supports the following fields. You can fill **one or more**. Only the fields you populate are evaluated.
 
@@ -72,44 +70,50 @@ Each filter supports the following fields. You can fill **one or more**. Only th
 
 You can add multiple header conditions using **+ Add Header**.
 
-## How Filter Logic Works
+## How filter logic works
 
 All fields within a single filter are combined with AND logic. A request must satisfy every field you have filled in for the filter to match.
 
 For example, if you set Path to `/api/v1/.*` and Methods to `GET`, `POST`, only GET or POST requests to paths under `/api/v1/` will match. A GET to `/health` would not.
 
-> **Note:**
-> If you add multiple filters, each filter is evaluated independently. A request is recorded if it matches any one of the configured filters.
+:::note
+If you add several filters, each one is evaluated on its own. A request matches when it matches any one of them.
+:::
 
-## Example: Include Filter with Regex Header
+## Example: include filter with a regex header
 
 This filter captures only requests where a specific header value matches a regular expression pattern.
 The filter is set to Include mode, meaning all other traffic is ignored.
 
-<!-- start recording image goes here -->
-
 ![Include filter with regex header](https://keploy-devrel.s3.us-west-2.amazonaws.com/landing/start-recording.png)
 
-## Example: Include Filter with Exact Header
+## Example: include filter with an exact header
 
 This example shows an `Include` filter matching on a header key with the exact value `true`. This is the simplest form of header-based filtering. Only requests carrying that header with that value will be recorded.
 
-<!-- start-recording-1 image goes here -->
-
 ![Include filter with exact header](https://keploy-devrel.s3.us-west-2.amazonaws.com/landing/start-recording-1.png)
 
-## Client TLS Private Key
+## Client TLS private key
 
 If your services communicate over mutual TLS (mTLS), you can upload the Client TLS Private Key on the same screen before proceeding. Accepted formats are PEM and KEY, with a maximum size of 100KB.
 
 If your services do not use mTLS, leave this section empty and proceed.
 
-## After Filters Are Applied
+## After filters are applied
 
 Once you click Next, Keploy proceeds to Step 3 (Auto replay config) to complete the recording setup. After a recording starts, there is no in-UI view of which specific requests are being captured. Keploy applies your filters in the background and records all matching traffic into test cases automatically.
 
+## Filters for local recordings (keploy.yml)
+
+When you record with the CLI (`keploy record`), set filters in `record.filters` in `keploy.yml` instead. They work differently from the Console filters:
+
+- They only **exclude**: a request that matches is not recorded. There is no include mode.
+- The fields of one filter are combined with `matchType`, which defaults to `OR`. So a filter with a path and `urlMethods: ["GET"]` skips every GET request, whatever its path. Set `matchType: "AND"` to require every field to match.
+
+See [Skip requests while recording](/docs/running-keploy/configuration-file/#skip-requests-while-recording) for the format.
+
 ## Related
 
-- [Adding a custom Mock](/docs/running-keploy/custom-mocks/) — supply mocks for filtered dependencies.
-- [Keploy Passthrough](/docs/running-keploy/keploy-passthrough/) — let selected calls hit the real service.
-- [Configuration File](/docs/running-keploy/configuration-file/) — persist filter settings.
+- [Custom HTTP mocks](/docs/running-keploy/custom-mocks/): supply mocks for filtered dependencies.
+- [Keploy passthrough](/docs/running-keploy/keploy-passthrough/): let selected calls reach the real service.
+- [Configuration file](/docs/running-keploy/configuration-file/): set filters for local recordings.

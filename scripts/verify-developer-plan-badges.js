@@ -1,9 +1,9 @@
-// Verifies that Kubernetes developer-workflow pages carry the full plan badge
-// ("Free, Teams, Scale, Enterprise") matching api-server's IntegrationTesting
-// plan entitlements (Free, Teams, Scale, Enterprise), do not claim an
-// Enterprise-only plan prerequisite on Kubernetes setup pages, and when a
-// Docusaurus build directory is supplied, render all four plan chips in the
-// built HTML.
+// Verifies that Traffic Replay plans/overview pages and live Kubernetes
+// developer/setup pages reflect full IntegrationTesting plan entitlements
+// (Free/Playground, Pro, Scale, Enterprise), state the Free plan monthly
+// allowance (10,000 tests run plus mocks used), do not claim an Enterprise-only
+// plan prerequisite, and when a Docusaurus build directory is supplied, verify
+// the rendered HTML as well.
 //
 // Usage: node scripts/verify-developer-plan-badges.js [build dir]
 const fs = require("fs");
@@ -15,6 +15,20 @@ const DEV_DIR = path.join(
   "versioned_docs",
   "version-4.0.0",
   "developer"
+);
+const TR_PLANS_FILE = path.join(
+  REPO_ROOT,
+  "versioned_docs",
+  "version-4.0.0",
+  "traffic-replay",
+  "plans.md"
+);
+const TR_OVERVIEW_FILE = path.join(
+  REPO_ROOT,
+  "versioned_docs",
+  "version-4.0.0",
+  "traffic-replay",
+  "overview.md"
 );
 const K8S_SETUP_FILES = [
   path.join(
@@ -35,19 +49,33 @@ const K8S_SETUP_FILES = [
 
 const WANT_BADGE =
   '<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />';
-const WANT_CHIPS = ["Free", "Teams", "Scale", "Enterprise"];
+const WANT_CHIPS = ["Playground", "Pro", "Scale", "Enterprise"];
 const FORBID_TEXT = /Keploy account on the Enterprise plan/i;
 
 const errors = [];
 
-const devFiles = fs
-  .readdirSync(DEV_DIR)
-  .filter((f) => f.endsWith(".md") || f.endsWith(".mdx"))
-  .sort()
-  .map((f) => path.join(DEV_DIR, f));
-
-if (devFiles.length === 0) {
-  errors.push(`no markdown files found in ${DEV_DIR}`);
+const EXPECTED_DEV_PAGES = 9;
+let devFiles = [];
+if (!fs.existsSync(DEV_DIR)) {
+  errors.push(
+    `${path.relative(
+      REPO_ROOT,
+      DEV_DIR
+    )}: directory missing (expected ${EXPECTED_DEV_PAGES} developer pages)`
+  );
+} else {
+  devFiles = fs
+    .readdirSync(DEV_DIR)
+    .filter((f) => f.endsWith(".md") || f.endsWith(".mdx"))
+    .sort()
+    .map((f) => path.join(DEV_DIR, f));
+  if (devFiles.length !== EXPECTED_DEV_PAGES) {
+    errors.push(
+      `${path.relative(REPO_ROOT, DEV_DIR)}: found ${
+        devFiles.length
+      } developer pages, expected ${EXPECTED_DEV_PAGES}`
+    );
+  }
 }
 
 const allChecked = [...devFiles, ...K8S_SETUP_FILES];
@@ -66,13 +94,24 @@ for (const file of allChecked) {
   }
 }
 
-for (const allowanceFile of ["overview.md", "ci.md"]) {
-  const full = path.join(DEV_DIR, allowanceFile);
-  const rel = path.relative(REPO_ROOT, full);
-  const src = fs.readFileSync(full, "utf8");
-  if (!/10,000 tests run plus mocks used/i.test(src)) {
+{
+  const plansRel = path.relative(REPO_ROOT, TR_PLANS_FILE);
+  const plansSrc = fs.readFileSync(TR_PLANS_FILE, "utf8");
+  if (!/10,000 tests run plus mocks used/i.test(plansSrc)) {
     errors.push(
-      `${rel}: missing Free plan monthly allowance (10,000 tests run plus mocks used)`
+      `${plansRel}: missing Free plan monthly allowance (10,000 tests run plus mocks used)`
+    );
+  }
+  if (FORBID_TEXT.test(plansSrc)) {
+    errors.push(
+      `${plansRel}: must not claim an Enterprise-only plan prerequisite`
+    );
+  }
+  const overviewRel = path.relative(REPO_ROOT, TR_OVERVIEW_FILE);
+  const overviewSrc = fs.readFileSync(TR_OVERVIEW_FILE, "utf8");
+  if (!/every plan, including the free one/i.test(overviewSrc)) {
+    errors.push(
+      `${overviewRel}: missing statement that every plan, including the free one, includes Traffic Replay`
     );
   }
 }
@@ -111,6 +150,47 @@ if (buildDir) {
       );
     }
   }
+  const plansHtmlPath = path.join(
+    buildDir,
+    "traffic-replay",
+    "plans",
+    "index.html"
+  );
+  if (!fs.existsSync(plansHtmlPath)) {
+    errors.push(
+      `traffic-replay/plans.md: built HTML missing at ${plansHtmlPath}`
+    );
+  } else {
+    const plansHtml = fs.readFileSync(plansHtmlPath, "utf8");
+    if (!/10,000 tests run plus mocks used/i.test(plansHtml)) {
+      errors.push(
+        `traffic-replay/plans.md: built HTML missing Free plan monthly allowance (10,000 tests run plus mocks used)`
+      );
+    }
+    if (FORBID_TEXT.test(plansHtml)) {
+      errors.push(
+        `traffic-replay/plans.md: built HTML still claims an Enterprise-only plan prerequisite`
+      );
+    }
+  }
+  const overviewHtmlPath = path.join(
+    buildDir,
+    "traffic-replay",
+    "overview",
+    "index.html"
+  );
+  if (!fs.existsSync(overviewHtmlPath)) {
+    errors.push(
+      `traffic-replay/overview.md: built HTML missing at ${overviewHtmlPath}`
+    );
+  } else {
+    const overviewHtml = fs.readFileSync(overviewHtmlPath, "utf8");
+    if (!/every plan, including the free one/i.test(overviewHtml)) {
+      errors.push(
+        `traffic-replay/overview.md: built HTML missing statement that every plan, including the free one, includes Traffic Replay`
+      );
+    }
+  }
 }
 
 if (errors.length > 0) {
@@ -122,6 +202,6 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `OK: ${allChecked.length} Kubernetes developer/setup pages verified` +
+  `OK: ${allChecked.length} Kubernetes badge pages + Traffic Replay plans/overview verified` +
     (buildDir ? ` (source + built HTML in ${buildDir})` : " (source)")
 );

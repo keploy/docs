@@ -134,7 +134,7 @@ go get github.com/keploy/go-sdk/v3@latest
 go build -cover -covermode=atomic -coverpkg=./... -o main .
 ```
 
-See [Dynamic Deduplication for Golang Applications](/docs/keploy-cloud/deduplication/#for-golang-applications) for the full native and Docker setup.
+See [Dynamic Deduplication for Golang Applications](/docs/keploy-cloud/deduplication/#go-apps) for the full native and Docker setup.
 
 ## Related
 

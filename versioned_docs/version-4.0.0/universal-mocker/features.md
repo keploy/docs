@@ -2,6 +2,7 @@
 id: features
 title: Universal Mocker features
 sidebar_label: Features
+pagination_label: Universal Mocker features
 description: Every capability of Keploy's Universal Mocker (keploy mock), each with a link to the page that shows it. Record and replay any test command, check each test on its own, share recordings through keploy.lock and Keploy branches, re-record one test, keep replays off the real network, and handle values that change.
 tags:
   - universal mocker
@@ -72,7 +73,7 @@ Keploy Cloud needs a sign-in.
 | [Turn on the recording pin](./guides/keploy-yml-and-lock.md#turn-on-the-apps-recording-pin)              | `keploy mock pin on` makes every replay of the app read `keploy.lock`.                                                                                     |
 | [Publish a staged recording](./guides/keploy-yml-and-lock.md#publish-a-staged-recording)                 | When a record's own publish fails, Keploy keeps the recording in a staging folder and prints the line that publishes it.                                   |
 | [Replay a teammate's recordings](./mock-your-tests.md#proven-team)                                       | A teammate signs in, clones the repository and replays. The replay downloads the recordings `keploy.lock` pins.                                            |
-| [List a branch's recordings for the dashboard](./reference.md#keploy-mock-register)                      | `keploy mock register` lists `keploy.lock`'s recordings in Keploy Cloud under the git branch.                                                              |
+| [List a branch's recordings for the Console](./reference.md#keploy-mock-register)                        | `keploy mock register` lists `keploy.lock`'s recordings in Keploy Cloud under the git branch.                                                              |
 | [Use the mock registry](/docs/keploy-cloud/mock-registry/)                                               | `keploy mock upload` uploads mocks to Keploy's mock registry, and `keploy mock download` downloads them.                                                   |
 
 ## Re-record only what changed
@@ -129,6 +130,6 @@ UDP that isn't DNS, ICMP and raw sockets aren't intercepted. See
 | [Linux, macOS, Windows and Docker](./overview.md#check-what-it-supports) | Record and replay on Linux, on macOS (Apple silicon, and Intel from CLI 3.9.23) with no sudo, on Windows 10 and 11 on x64 with no administrator, and through a `docker run` or `docker compose` command. |
 | [Databases, queues and APIs](./overview.md#check-what-it-supports)       | HTTP, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka and more. The overview lists each one for Linux, macOS and Windows.                                                                                 |
 | [Notes for each dependency](./guides/dependencies.md)                    | Keploy tells dependencies apart by their first bytes, on any port, and reads TLS with its own CA. The page also covers PostgreSQL and MySQL logins, Redis blocking pops and SQS polls at replay.         |
-| [VS Code](/docs/running-keploy/utg-vscode-extension/)                    | The Keploy VS Code extension installs the Keploy CLI, signs you in, hands the project setup to Claude Code (extension or CLI), GitHub Copilot or Cursor, and wires CI for every project and CI system.   |
+| [VS Code](/docs/universal-mocker/vscode/)                                | The Keploy VS Code extension installs the Keploy CLI, signs you in, hands the project setup to Claude Code (extension or CLI), GitHub Copilot or Cursor, and wires CI for every project and CI system.   |
 | [Coding agents](./guides/coding-agents.md)                               | `keploy skill install mock` gives Claude Code, Cursor, Codex, GitHub Copilot or Antigravity the steps to record and replay your tests, following each NEXT block.                                        |
 | [Every command and flag](./reference.md)                                 | Each `keploy mock` command and flag, the `keploy.yml` keys, the environment variables and the exit codes.                                                                                                |

@@ -1,7 +1,7 @@
 ---
 id: deduplication
-title: Dynamic Deduplication
-sidebar_label: Dynamic Deduplication
+title: Dynamic deduplication (local CLI)
+sidebar_label: Dynamic deduplication (local CLI)
 description: "Use Keploy dynamic deduplication to identify redundant test cases and save time and resources."
 tags:
   - explanation
@@ -22,85 +22,81 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
 
-## Why Dynamic Deduplication? ❄️
+Dynamic deduplication finds recorded test cases that run the same code and removes the extra ones, so your test suite stays small without losing coverage. It works for Go and Java apps.
 
-When developing or maintaining a software, it is common for test suites to grow in size. This often results in redundancy, as many test cases cover the same functions or scenarios. This is where Test Deduplication comes into play.
+This page is for the `keploy` CLI on your machine. For a recording from Kubernetes, it's a switch in the Console: see [Dynamic deduplication in Traffic Replay](/docs/traffic-replay/record-traffic/dynamic-deduplication/).
 
-It simplifies the testing process by identifying redundant test cases, which saves time and resources while keeping the testcases that add value to the overall coverage of the application.
+## How it works
 
-## Usage 🛠️
-
-To collect coverage for dynamic deduplication, run:
+1. Run `keploy test --dedup`. Keploy collects code coverage for each test case and saves it in `dedupData.yaml`.
+2. Run `keploy dedup`. Keploy groups test cases that ran the same lines and returned the same status code, and lists the extra ones in `duplicates.yaml`.
+3. Run `keploy dedup --rm` to move the duplicates out of your test sets.
 
 ```bash
-keploy test -c "docker compose up" --containerName containerName --dedup
+keploy test -c "docker compose up" --container-name CONTAINER_NAME --dedup
 ```
 
-### For Golang Applications
+Replace `CONTAINER_NAME` with your app's container name.
 
-#### 1. Pre-requisite
+## Go apps
 
-Install `github.com/keploy/go-sdk/v3` (**`>= v3.4.1`** is required for safe duplicate removal):
+### 1. Add the Keploy Go SDK
+
+Install `github.com/keploy/go-sdk/v3`. Safe duplicate removal needs **v3.4.1 or later**:
 
 ```bash
 go get github.com/keploy/go-sdk/v3@latest
 ```
 
-Ensure your `go.mod` resolves `github.com/keploy/go-sdk/v3` to `v3.4.1` or newer.
+Check that your `go.mod` resolves `github.com/keploy/go-sdk/v3` to `v3.4.1` or newer.
 
-Add the following blank import at the top of your `main` package:
+Add this blank import to your `main` package:
 
 ```go
 import _ "github.com/keploy/go-sdk/v3/keploy"
 ```
 
-#### 2. Build Configuration
+### 2. Build with coverage
 
-Update the `go build` command in your Dockerfile (or native build script) to include coverage flags. These are required for deduplication to calculate coverage accurately.
-
-```bash
-RUN go build -cover -covermode=atomic -coverpkg=./... -o /app/main .
-```
-
-#### 3. Dockerfile Configuration (Important for Docker Users)
-
-The runtime image needs no Go toolchain, so slim and distroless images work. It needs a writable `/tmp`.
-
-#### 4. Run Deduplication
-
-For Docker, run:
+Add the coverage flags to the `go build` command in your Dockerfile or build script. Deduplication needs them to measure coverage:
 
 ```bash
-keploy test -c "docker compose up" --containerName containerName --dedup
+go build -cover -covermode=atomic -coverpkg=./... -o /app/main .
 ```
 
-For Native, run:
+### 3. Docker: keep /tmp writable
+
+The runtime image needs no Go toolchain, so a distroless image works. Keploy shares coverage data through `/tmp`, so keep `/tmp` writable in the app container.
+
+### 4. Find and remove duplicates
+
+Run the tests with `--dedup`. For Docker:
+
+```bash
+keploy test -c "docker compose up" --container-name CONTAINER_NAME --dedup
+```
+
+For a native app:
 
 ```bash
 keploy test -c ./main --dedup
 ```
 
-This will generate a `dedupData.yaml` file.
-
-After this, run:
+Keploy writes `dedupData.yaml`. Then run:
 
 ```bash
 keploy dedup
 ```
 
-This command will create a `duplicates.yaml` file which will contain all the test cases which were found to be duplicate.
+Keploy writes `duplicates.yaml`, which lists the test cases it found to be duplicates. See [Remove the duplicates](#remove-the-duplicates).
 
-In order to remove all the duplicate test cases, run the following command:
+:::note
+If the test run logs `dynamic dedup: tests of this test set were not measured`, Keploy collected no coverage and writes no `dedupData.yaml`, so `keploy dedup` has nothing to read. Check that the app imports `go-sdk/v3/keploy` and was built with the flags above. Native Go dynamic deduplication can fail to write `dedupData.yaml` on macOS (seen with CLI 3.9.31); run in Linux or Docker if coverage is not measured.
+:::
 
-```bash
-keploy dedup --rm
-```
+## Java apps
 
-`keploy dedup` keeps up to 3 tests of each duplicate group and lists the others. To keep another number, run `keploy dedup --keep N` (1 to 10) before `keploy dedup --rm`; `--rm` itself doesn't use `--keep`. `keploy dedup --rm` moves the listed duplicates to `dedupDropped/`. Run `keploy dedup --restore` within 30 days to bring them back.
-
-### For Java Applications
-
-#### 1. Pre-requisite
+### 1. Get the Keploy Java agent
 
 Java dynamic deduplication requires **`io.keploy:keploy-sdk` `>= 2.3.0`** (current release: **`2.4.0`**).
 
@@ -163,7 +159,7 @@ java \
   -jar target/app.jar
 ```
 
-#### 2. Build Configuration
+### 2. Build the app
 
 Build the application before running Keploy so the Java class files are available for coverage analysis:
 
@@ -173,7 +169,7 @@ mvn clean package -DskipTests
 
 By default, the SDK scans Maven `target/classes`, Gradle `build/classes/java/main`, executable jars, Spring Boot `BOOT-INF/classes`, servlet `WEB-INF/classes`, and runtime classpath archives. For custom layouts or restricted Docker images, set `KEPLOY_JAVA_CLASS_DIRS` to the class directories or archives that should be analyzed. For shaded or uber-jar Docker images, copy the compiled application classes into the image and point `KEPLOY_JAVA_CLASS_DIRS` at that directory so dependency classes do not participate in dedup signatures.
 
-#### 3. Dockerfile Configuration (Important for Docker Users)
+### 3. Docker: copy the agent into the image
 
 When you use Docker or Docker Compose, copy your app jar, `keploy-sdk.jar`, and compiled classes into the runtime image, and attach only `keploy-sdk.jar` in the entrypoint:
 
@@ -191,12 +187,12 @@ ENTRYPOINT ["java", \
 
 Keploy injects a shared `keploy-sockets-vol:/tmp` mount into both the application container and the Keploy agent container at replay time so the dedup sockets are visible on both sides. Keep `/tmp` writable in the container; do not add a conflicting `/tmp` bind mount or `tmpfs`. Restricted containers (non-root user, read-only root filesystem, dropped capabilities) work as long as `/tmp` stays writable.
 
-#### 4. Run Deduplication
+### 4. Find and remove duplicates
 
 For Docker, run:
 
 ```bash
-keploy test -c "docker compose up" --container-name containerName --dedup --language java
+keploy test -c "docker compose up" --container-name CONTAINER_NAME --dedup --language java
 ```
 
 For Native, run:
@@ -211,24 +207,32 @@ This produces `dedupData.yaml`, a per-testcase coverage map (`testSetID/testCase
 keploy dedup
 ```
 
-This reads `dedupData.yaml` and writes `duplicates.yaml`, listing the testcases that dedup marked redundant (grouped by test-set). To remove those testcases from the local Keploy test set:
+This reads `dedupData.yaml` and writes `duplicates.yaml`, listing the test cases that are duplicates, grouped by test set.
+
+## Remove the duplicates
 
 ```bash
 keploy dedup --rm
 ```
 
-`keploy dedup` keeps up to 3 tests of each duplicate group and lists the others. To keep another number, run `keploy dedup --keep N` (1 to 10) before `keploy dedup --rm`; `--rm` itself doesn't use `--keep`. `keploy dedup --rm` moves the listed duplicates to `dedupDropped/`. Run `keploy dedup --restore` within 30 days to bring them back.
+`keploy dedup` keeps up to 3 test cases of each group of duplicates and lists the others in `duplicates.yaml`. To keep another number, run `keploy dedup --keep N` (1 to 10) before `keploy dedup --rm`: `--rm` itself doesn't use `--keep`. `--rm` moves the listed test cases into a `dedupDropped/` folder in your project. You can restore them for 30 days.
 
-### On Kubernetes
+| Flag        | What it does                                                                                                               |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `--rm`      | Move the duplicates into `dedupDropped/`.                                                                                  |
+| `--keep`    | How many passing test cases to keep in each group of duplicates (1 to 10). Keploy keeps the most different requests first. |
+| `--restore` | Move the test cases in `dedupDropped/` back into their test sets.                                                          |
+| `--purge`   | Delete the test cases in `dedupDropped/` for good.                                                                         |
 
-Turn on **Dynamic deduplication** on the **Record config** step of the **Start Recording** dialog. Keploy removes duplicates during auto-replay. Removed test cases can't be restored.
+## On Kubernetes
+
+Turn on **Dynamic deduplication** on the **Record config** step of the **Start Recording** dialog. Keploy removes duplicates during auto-replay. Removed test cases can't be restored. See [Dynamic deduplication in Traffic Replay](/docs/traffic-replay/record-traffic/dynamic-deduplication/).
 
 - **Java**: change nothing in your app. Keploy adds its coverage agent to the replay pod. Don't add `keploy-sdk.jar` or a JaCoCo agent to your image. The app must be compiled for Java 26 or below (Java 27 from k8s-proxy 3.9.0).
-- **Go**: build the image as in [For Golang Applications](#for-golang-applications), with `-cover -covermode=atomic`. Your admin sets `dedupCoverage.language: go` in the k8s-proxy Helm values. The setting is for the whole installation: Java or Go.
+- **Go**: build the image as in [Go apps](#go-apps), with `-cover -covermode=atomic`. Your admin sets `dedupCoverage.language: go` in the k8s-proxy Helm values. The setting is for the whole installation: Java or Go.
 
 ## Related
 
-- [Static Deduplication](/docs/keploy-cloud/static-deduplication/) — drop duplicate shapes at record time.
-- [Auto Test Generation](/docs/keploy-cloud/auto-test-generation/) — generate tests from an OpenAPI schema.
-- [Cloud Replay Command Reference](/docs/keploy-cloud/cloud-replay/) — replay with the `--dedup` flag.
-- [LLM Workflow (Smart Tests)](/docs/keploy-cloud/smart-set-agent/) — deduplicated smart-set workflow.
+- [Static deduplication](/docs/keploy-cloud/static-deduplication/): drop duplicate request shapes while recording.
+- [`keploy cloud replay` reference](/docs/traffic-replay/cli-keploy-cloud/#keploy-cloud-replay): replay with the `--dedup` flag.
+- [LLM workflow (smart tests)](/docs/keploy-cloud/smart-set-agent/): the deduplicated smart-set workflow.

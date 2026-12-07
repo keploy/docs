@@ -119,7 +119,7 @@ curl -k -X POST -H "Content-Type: application/json" -d '{"name":"Sarthak Shnygle
 
 This will return the response:
 
-```json
+```output
 {
   "id": 1,
   "name": "Sarthak Shnygle",
@@ -135,7 +135,7 @@ curl -k http://localhost:5249/api/user
 
 This will return the OTP verification response:
 
-```json
+```output
 [
   {
     "id": 1,

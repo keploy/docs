@@ -25,7 +25,7 @@ Native Windows support covers apps in **Go, Node.js, Python and Java** on **Wind
 
 `keploy record` and `keploy test` sign you in before they run. The first time you use either, Keploy prints a URL and opens your browser at [app.keploy.io](https://app.keploy.io) to sign in; the session is then cached in `%USERPROFILE%\.keploy\tokens.yaml` and reused.
 
-- **No browser available** (a remote shell, a container): run with `--manual-login` and paste an API key from your Keploy dashboard when prompted.
+- **No browser available** (a remote shell, a container): run with `--manual-login` and paste an API key from your Keploy Console when prompted.
 - **CI, or any non-interactive run**: set `KEPLOY_API_KEY` (or pass `--api-key`) and Keploy skips the sign-in prompt entirely.
 - **Offline**: the local mock loop — `keploy mock record --local` and `keploy mock replay --local` — is the one pair that runs without signing in. While you are signed out it logs a harmless `failed to validate user role` line and then runs normally. This is the mock loop, not a replacement for `keploy record` and `keploy test` — see [Mock your tests](/docs/universal-mocker/mock-your-tests/).
 
@@ -45,7 +45,7 @@ A free account is enough to record and replay. Free-tier runs are subject to a u
 
 :::note The VS Code extension
 
-From version 3.1.9, the [Keploy VS Code extension](/docs/running-keploy/utg-vscode-extension/#run-it-on-windows) sets Keploy up on Windows. It installs the CLI by itself into `%LOCALAPPDATA%\.keploy\bin`, the folder the steps below use, and keeps it at Keploy CLI 3.9.26 or later, so in VS Code's terminals you don't need step 1. To run `keploy` in other terminals, still add the folder to your user `Path`: run step 1's script, or only its `$dir = ...` line and the last four lines. If you installed Keploy before, the cleanup under step 1 still applies: an older `keploy.exe` earlier on your `Path` wins over the extension's in VS Code's terminals too. If you used version 3.0 of the extension, 3.1 removes the CLI copy 3.0 put in `%APPDATA%\.keploy\bin`; a `keploy.exe` you put there yourself stays.
+From version 3.1.9, the [Keploy VS Code extension](/docs/universal-mocker/vscode/windows/) sets Keploy up on Windows. It installs the CLI by itself into `%LOCALAPPDATA%\.keploy\bin`, the folder the steps below use, and keeps it at Keploy CLI 3.9.26 or later, so in VS Code's terminals you don't need step 1. To run `keploy` in other terminals, still add the folder to your user `Path`: run step 1's script, or only its `$dir = ...` line and the last four lines. If you installed Keploy before, the cleanup under step 1 still applies: an older `keploy.exe` earlier on your `Path` wins over the extension's in VS Code's terminals too. If you used version 3.0 of the extension, 3.1 removes the CLI copy 3.0 put in `%APPDATA%\.keploy\bin`; a `keploy.exe` you put there yourself stays.
 
 :::
 
@@ -201,7 +201,7 @@ If you already have WSL, Go to Step 2.
 
 ## What's Next?
 
-### 🎬 [Start Capturing Test Cases](/docs/server/installation/)
+### 🎬 [Start Capturing Test Cases](/docs/server/install/)
 
 Begin recording your API calls and automatically generate test cases with Keploy.
 

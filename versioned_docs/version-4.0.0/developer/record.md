@@ -23,6 +23,22 @@ import ProductTier from '@site/src/components/ProductTier';
 
 Keploy records live traffic on your deployment's pods. Each request your app receives becomes a test case, and each outgoing call your app makes, such as a database query or an HTTP call to another service, is saved as a mock.
 
+<AgentPrompt divider="Or do it manually">
+
+I want to record test cases and mocks from my Kubernetes deployment's live traffic with Keploy. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `kubectl get pods -n keploy` and check every pod is `Running`. If Keploy isn't installed, stop and point me to https://keploy.io/docs/developer/setup.md.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: which deployment to record, how many pods (1 by default; requests that reach other pods aren't captured), an optional **Auto-stop after**, any filters, and static deduplication (on by default) or dynamic deduplication (Java and Go only, and not with static). The defaults suit a first recording.
+3. Starting a recording restarts the pods I record, so confirm with me that a restart is fine now. Starting it is a click: ask me to open **Clusters**, my cluster, the **Deployments** tab, then **Record**, work through **Pods**, **Record config** and **Auto replay** with my choices, and click **Start Recording**. Wait until I say the **Active recording** page is open, and ask me for the pod names under **Record pod status**.
+4. Send traffic: if my app has a URL you can reach, call it, or run my test suite against it. If not, run `kubectl port-forward -n NAMESPACE pod/RECORDED_POD 8080:CONTAINER_PORT` to a recorded pod (never `svc/...`) and send requests with `curl http://localhost:8080/ENDPOINT`. If only a jump host reaches the app, use `ssh -N -L 8080:APP_ADDRESS:PORT USER@JUMP_HOST`. Cover the endpoints and edge cases I want tests for.
+5. Check it worked: ask me to confirm the **Active recording** page's test case and mock counts went up. With static deduplication, each distinct request shape becomes one test case, so repeats don't add tests.
+6. When I'm done, ask me to click **Stop recording**. Tell me a final auto-replay round runs, then walk me through reviewing the test cases on **Recordings** (**Map**, **Raw**, **Mocks** and **Noise**) and marking fields that change on every call, such as timestamps, as noise.
+7. Tell me what you did and what changed, then offer the next step: see what auto-replay found (https://keploy.io/docs/developer/auto-replay.md).
+
+Stop and ask me before you send any request to my app or open a tunnel to it. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## Start a recording
 
 :::caution Pods restart

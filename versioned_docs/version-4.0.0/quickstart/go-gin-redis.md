@@ -109,7 +109,7 @@ curl --location 'localhost:3001/api/getVerificationCode?email=something@gmail.co
 
 This returns the OTP response:
 
-```
+```output
 {
   "status": "true",
   "message": "OTP Generated successfully",
@@ -130,7 +130,7 @@ curl --location 'localhost:3001/api/verifyCode' \
 
 This returns the OTP verification response:
 
-```bash
+```output
 {
   "status": "true",
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ2YWx1ZSI6ImdtYWlsLmNvbSIsImV4cCI6MTY5ODc1ODIyNn0.eVrNACUY93g-5tu8fxb2BEOs1wn2iCe8wVpUYU6OLSE",
@@ -260,7 +260,7 @@ Happy coding! ✨👩‍💻👨‍💻✨
 
 A sample user authentication app to test Keploy integration capabilities using Gin and Redis.
 
-This runs natively on Linux, and from Keploy **3.9.25** on macOS (Apple Silicon, and Intel Macs via the install script) and Windows (x86-64) too — see [Installing Keploy](/docs/server/installation/). On macOS or Windows with an older version, [update Keploy](/docs/running-keploy/cli-commands/#update) or use the [Docker steps](#using-docker-compose-) above.
+This runs natively on Linux, and from Keploy **3.9.25** on macOS (Apple Silicon, and Intel Macs via the install script) and Windows (x86-64) too — see [Installing Keploy](/docs/server/install/). On macOS or Windows with an older version, [update Keploy](/docs/running-keploy/cli-commands/#update) or use the [Docker steps](#using-docker-compose-) above.
 
 <EnterpriseInstallReminder />
 
@@ -311,7 +311,7 @@ curl --location 'localhost:3001/api/getVerificationCode?email=something@gmail.co
 
 This will return the OTP response:
 
-```json
+```output
 {
   "status": "true",
   "message": "OTP Generated successfully",
@@ -333,7 +333,7 @@ curl --location 'localhost:3001/api/verifyCode' \
 
 This will return the OTP verification response:
 
-```json
+```output
 {
   "status": "true",
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ2YWx1ZSI6ImdtYWlsLmNvbSIsImV4cCI6MTY5ODc1ODIyNn0.eVrNACUY93g-5tu8fxb2BEOs1wn2iCe8wVpUYU6OLSE",

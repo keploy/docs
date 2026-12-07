@@ -113,7 +113,7 @@ curl --request POST \
 
 Here's a peek of what you get:
 
-```json
+```output
 {
   "id": 1,
   "name": "Bubbles",
@@ -224,7 +224,7 @@ curl --request GET --url http://localhost:8010/products
 
 Example response:
 
-```json
+```output
 [{"id": 1, "name": "Bubbles", "price": 123}]
 ```
 
@@ -312,7 +312,7 @@ curl --request POST \
 
 And... voila! A Product entry appears:
 
-```json
+```output
 {
   "id": 1,
   "name": "Bubbles",
@@ -427,7 +427,7 @@ curl --request GET --url http://localhost:8010/products
 
 Example response:
 
-```json
+```output
 [{"id": 1, "name": "Bubbles", "price": 123}]
 ```
 

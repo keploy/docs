@@ -1,8 +1,8 @@
 ---
 id: java-tls-capture
 title: Enable Java TLS Capture in Kubernetes
-sidebar_label: Java TLS Capture
-description: Why Java HTTPS calls need Keploy's in-JVM JSSE agent in Kubernetes, how to enable it in the k8s-proxy Helm chart, how to re-record in the dashboard, and how to verify capture.
+sidebar_label: Java TLS capture
+description: Why Java HTTPS calls need Keploy's in-JVM JSSE agent in Kubernetes, how to enable it in the k8s-proxy Helm chart, how to re-record in the Console, and how to verify capture.
 tags:
   - kubernetes
   - k8s proxy
@@ -33,8 +33,9 @@ To capture HTTPS traffic from Java workloads, Keploy attaches a lightweight
 in-JVM agent (`keploy-jsse-agent.jar`) via `-javaagent` when recorded pods
 start. If a recorded Java pod makes outbound HTTPS calls without that agent
 active (or unable to reach the Keploy capture listener), Keploy reports a
-`java_tls_not_captured` capture warning and pauses auto-replay for the affected
-test sets so incomplete mocks do not cause false failures.
+`java_tls_not_captured` capture warning and pauses further auto-replay only
+after the first auto-replay round fails on an uncaptured HTTPS call, so
+incomplete mocks do not cause repeated false failures.
 
 ---
 
@@ -58,12 +59,15 @@ If a Java workload is reporting `java_tls_not_captured`, make sure Java TLS
 capture and admission preload are enabled in your Helm release:
 
 ```bash
-helm upgrade <release> keploy/k8s-proxy -n <keploy-namespace> \
+helm upgrade RELEASE oci://docker.io/keploy/k8s-proxy-chart -n KEPLOY_NAMESPACE \
+  --version CHART_VERSION \
   --reuse-values \
   --set daemonset.jvmAgent.enabled=true \
   --set daemonset.jvmAgent.preload=auto \
   --set daemonset.scheduling.webhook.install=true
 ```
+
+Replace `RELEASE` with the k8s-proxy Helm release name (usually `k8s-proxy`), `KEPLOY_NAMESPACE` with the namespace k8s-proxy runs in (usually `keploy`), and `CHART_VERSION` with the chart version you have installed.
 
 Check the following cluster settings that can prevent injection or delivery:
 
@@ -114,19 +118,19 @@ and that the deployment rolls onto the mutated pod when you start recording.
 
 ---
 
-## Re-record from the Keploy Dashboard
+## Re-record from the Keploy Console
 
 Java TLS capture is configured on the cluster rather than as a per-run UI
 toggle. Because a JVM only loads `-javaagent` at process startup, pods that were
 already running before Java TLS capture was enabled must be re-recorded:
 
-1. Open the **Recordings** page in the Keploy Dashboard and stop the affected
+1. Open the **Recordings** page in the Keploy Console and stop the affected
    recording if it is still running.
 2. Start a new recording for the Java deployment. Keploy restarts the targeted
    pods under capture so each JVM starts with `keploy-jsse-agent.jar` attached.
-3. If you intentionally want to replay an older paused recording without its
-   missing Java HTTPS mocks, open the **Auto-replay paused** notice in the
-   dashboard and select **Replay anyway**.
+3. While the recording is still running, if you intentionally want to replay an
+   older paused recording without its missing Java HTTPS mocks, open the
+   **Auto-replay paused** notice in the Console and select **Replay anyway**.
 
 ---
 
@@ -137,11 +141,13 @@ already running before Java TLS capture was enabled must be re-recorded:
 Inspect a pod running under an active recording:
 
 ```bash
-kubectl exec -n <app-namespace> <pod-name> -- sh -c '
+kubectl exec -n APP_NAMESPACE POD_NAME -- sh -c '
   env | grep -E "JAVA_TOOL_OPTIONS|_JAVA_OPTIONS"
   ls -l /keploy-jsse/ /keploy/ 2>/dev/null
 '
 ```
+
+Replace `APP_NAMESPACE` with the app's namespace and `POD_NAME` with one of the app's pods.
 
 You should see `-javaagent:...keploy-jsse-agent.jar` in `_JAVA_OPTIONS`
 (admission injection) or `JAVA_TOOL_OPTIONS` (node preload or Sidecar mode),
@@ -152,9 +158,11 @@ with `keploy-jsse-agent.jar` present in `/keploy-jsse/` or `/keploy/`.
 In DaemonSet mode, inspect the data-plane agent logs on the pod's node:
 
 ```bash
-kubectl logs -n <keploy-namespace> -l app.kubernetes.io/component=data-plane --tail=100 \
+kubectl logs -n KEPLOY_NAMESPACE -l app.kubernetes.io/component=data-plane --tail=100 \
   | grep -iE "JSSE|JVM PRELOAD"
 ```
+
+Replace `KEPLOY_NAMESPACE` with the namespace k8s-proxy runs in, usually `keploy`.
 
 At startup, the agent logs `JSSE: per-pod capture transports` confirming that
 `podLoopback` or `podUnixSocket` is ready. If the preload could not attach
@@ -162,7 +170,7 @@ At startup, the agent logs `JSSE: per-pod capture transports` confirming that
 `JVM PRELOAD BAIL OBSERVED` along with the reason (for example, JVM option
 limits or missing permissions).
 
-### 3. Confirm clean capture in the dashboard
+### 3. Confirm clean capture in the Console
 
 Send HTTPS requests through the recorded Java service and verify that:
 
@@ -174,6 +182,7 @@ Send HTTPS requests through the recorded Java service and verify that:
 
 ## Related
 
-- [Kubernetes Live Record & Replay using Keploy Proxy](/docs/quickstart/k8s-proxy/)
-- [K8s Proxy DaemonSet Architecture & Auto-Replay Environments](/docs/running-keploy/k8s-proxy-daemonset-architecture/)
+- [Traffic Replay quickstart](/docs/traffic-replay/quickstart/kubernetes/)
+- [DaemonSet vs sidecar](/docs/traffic-replay/connect-cluster/capture-mode/): the two capture modes, and how each works.
+- [Replay environments](/docs/running-keploy/k8s-proxy-daemonset-architecture/): where auto-replay runs.
 - [Fix "could not record an app's bytes" warnings](/docs/running-keploy/capture-loss/)

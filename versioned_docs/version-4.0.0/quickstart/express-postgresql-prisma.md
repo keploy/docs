@@ -114,7 +114,7 @@ npm run generate
 npm run migrate init
 ```
 
-```bash
+```output
 root@Linus:~/samples-typescript/express-postgresql-prisma# npm run migrate init
 
 > task-manager@1.0.0 migrate
@@ -155,7 +155,7 @@ nt in 50ms
 npm run dev
 ```
 
-```bash
+```output
 Server is listening at PORT 3000
 
     Server: http://localhost:3000
@@ -174,7 +174,7 @@ Now we walkthrough how to leverage Keploy to automatically generate test cases f
 keploy record -c "npm start"
 ```
 
-```bash
+```output
 root@Linus:~/samples-typescript/express-postgresql-prisma# keploy record -c "npm start"
 🐰 Keploy: 2024-08-28T09:48:30+05:30    INFO    config file not found; proceeding with flags only
 
@@ -418,7 +418,7 @@ keploy test -c "docker compose up" --container-name "express-postgresql-prisma-a
 
 Keploy will replay the recorded interactions and validate the responses against the expected results.
 
-```bash
+```output
 Node.js v22.7.0
 🐰 Keploy: 2024-08-28T10:14:14+05:30    WARN    To enable storing mocks in cloud please use disableMockUpload flag/configuration
 

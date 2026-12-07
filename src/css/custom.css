@@ -8,44 +8,10 @@ div[class*="codeBlockContainer"] button[class*="copyButton"]:focus-visible {
   transform: translateY(0);
 }
 
-body[data-docs-root] *,
-.docs-wrapper *,
-.main-wrapper *,
-.docItemContainer *,
-.menu *,
-.menu__list *,
-.menu__link *,
-.table-of-contents *,
-.markdown *,
-.table-of-contents__link *,
-.table-of-contents__link--active *,
-.menu__link--active *,
-.doc-meta *,
-.doc-meta__tier *,
-.doc-meta__version *,
-.doc-meta__availability * {
-  font-family: "DM Sans", sans-serif !important;
-}
-
-/* --- Revert code blocks to default monospace font --- */
-body[data-docs-root] code,
-body[data-docs-root] code *,
-body[data-docs-root] pre,
-body[data-docs-root] pre *,
-body[data-docs-root] kbd,
-body[data-docs-root] kbd *,
-body[data-docs-root] samp,
-body[data-docs-root] samp *,
-.markdown code,
-.markdown code *,
-.markdown pre,
-.markdown pre *,
-.prism-code,
-.prism-code * {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    "Liberation Mono", "Courier New", monospace !important;
-}
-
+/* Fonts come from --ifm-font-family-base / --ifm-font-family-monospace (see the
+   typography block at the end of this file). The old universal "force DM Sans
+   !important" and "force monospace !important" rules were removed: they
+   overrode every component and made sizes impossible to tune. */
 /* --- End Force DM Sans on Docs Pages --- */
 /* stylelint-disable docusaurus/copyright-header */
 /**
@@ -63,16 +29,21 @@ body[data-docs-root] samp *,
   /* Hotfix: Changed primary color to black to resolve conflict with Docusaurus' default primary orange after disabling Tailwind preflight CSS. Added font size and line height adjustments to compensate for the removal of Tailwind preflight. */
 
   /* --ifm-color-primary-lighter: #ffb575; */
-  font-size: 18px;
-  line-height: 1.6;
   --ifm-color-primary: #000;
 
-  /* Inline code variables - Global Override */
-  --ifm-code-background: #fff7ed !important;
-  --ifm-code-color: #c2410c !important;
-  --ifm-code-padding-horizontal: 0.4rem !important;
-  --ifm-code-padding-vertical: 0.2rem !important;
-  --ifm-code-border-radius: 6px !important;
+  /* Inline code tokens. Brand-coloured text on a barely visible neutral box
+     (the Cloudflare docs pattern): orange carries the brand, the faint box marks
+     where the code starts and ends. Swap to text-only by setting
+     --kp-icode-bg and --kp-icode-border to transparent and --kp-icode-pad-x to 0. */
+  --kp-icode-fg: #c2410c; /* 5.2:1 on white */
+  --kp-icode-bg: rgba(15, 23, 42, 0.04);
+  --kp-icode-border: rgba(15, 23, 42, 0.08);
+  --kp-icode-pad-y: 0.08em;
+  --kp-icode-pad-x: 0.32em;
+  --kp-icode-radius: 5px;
+  --ifm-code-background: var(--kp-icode-bg);
+  --ifm-code-color: var(--kp-icode-fg);
+  --ifm-code-border-radius: var(--kp-icode-radius);
 
   --ifm-color-primary-lighter: #fff;
   --ifm-color-primary: #ff914d;
@@ -145,6 +116,10 @@ main {
   width: 100% !important;
 }
 
+/* Docusaurus puts .docs-wrapper on <html> itself, so the white rule above
+   painted the root white in dark mode: visible when you overscroll (macOS
+   rubber-band) above the navbar or below the footer. */
+html[data-theme="dark"].docs-wrapper,
 html[data-theme="dark"] .docs-wrapper,
 html[data-theme="dark"] .main-wrapper,
 html[data-theme="dark"] [class*="docPage"],
@@ -167,10 +142,10 @@ html[data-theme="dark"] {
   --ifm-color-primary-light: #ffd0a0;
   --ifm-color-primary-lightest: #ffceb1;
 
-  /* Dark mode code variables */
-  --ifm-code-background: rgba(251, 146, 60, 0.2) !important;
-  --ifm-code-color: #fb923c !important;
-  --ifm-code-border-color: rgba(251, 146, 60, 0.4) !important;
+  /* Dark mode inline code tokens */
+  --kp-icode-fg: #ff914d; /* about 7:1 on the dark page */
+  --kp-icode-bg: rgba(255, 255, 255, 0.06);
+  --kp-icode-border: rgba(255, 255, 255, 0.1);
   --ifm-link-color: var(--ifm-color-primary-lighter);
   --ifm-menu-color-active: var(--ifm-color-primary-lighter);
   --ifm-navbar-link-hover-color: var(--ifm-color-primary-lighter);
@@ -252,183 +227,12 @@ h3,
 h4,
 .menu__list,
 .navbar {
-  /* "Aeonik" removed: it was referenced here but never defined via @font-face,
-     so it always fell through to the system stack below. */
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji",
-    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   scroll-margin-top: 130px !important;
-}
-
-.menu__list {
-  @apply text-sm;
 }
 
 /* otherwise external references in menu bar (see Go) have the icon screwed up */
 .menu__list-item > .menu__link > span {
   display: flex;
-}
-
-.menu__link--sublist:after {
-  /* Keep sidebar chevron size consistent with leaf items */
-  background: var(--ifm-menu-link-sublist-icon) 50% / 1.5rem 1.5rem;
-}
-
-/* Ensure category caret variants use the same icon size in the sidebar */
-div[class^="sidebar_"] .menu__link--sublist-caret:after {
-  background: var(--ifm-menu-link-sublist-icon) 50% / 1.5rem 1.5rem;
-  height: 1.5rem;
-  min-width: 1.5rem;
-}
-
-div[class^="sidebar_"] .menu__caret:before {
-  background: var(--ifm-menu-link-sublist-icon) 50% / 1.5rem 1.5rem;
-  height: 1.5rem;
-  width: 1.5rem;
-}
-
-div[class^="sidebar_"]
-  .menu__link.menu__link--active:not(.menu__link--sublist) {
-  padding-right: calc(var(--ifm-menu-link-padding-horizontal) - 2px);
-}
-
-/* Do not highlight category labels (that also have pages) as active; only leaf pages should be highlighted */
-div[class^="sidebar_"] .menu__link--sublist.menu__link--active {
-  color: inherit !important;
-  font-weight: inherit;
-}
-
-/* Do NOT bold category when on its own page */
-div[class^="sidebar_"]
-  .menu__list-item-collapsible--active
-  .menu__link--sublist {
-  color: inherit !important;
-  font-weight: inherit;
-}
-
-/* And keep color unchanged even on hover when on its own page */
-div[class^="sidebar_"]
-  .menu__list-item-collapsible--active
-  .menu__link--sublist:hover {
-  color: inherit !important;
-}
-
-/* Explicitly neutralize color when category link is both sublist and active (own page) */
-div[class^="sidebar_"]
-  .menu__list-item-collapsible--active
-  .menu__link--sublist.menu__link--active {
-  color: inherit !important;
-}
-
-/* When the category's own page is current, do not change its color/background/weight */
-div[class^="sidebar_"]
-  .menu__list-item-collapsible
-  .menu__link[aria-current="page"] {
-  color: inherit !important;
-  background: transparent !important;
-  font-weight: inherit !important;
-}
-
-div[class^="sidebar_"]
-  .menu__list-item-collapsible
-  .menu__link[aria-current="page"]:hover,
-div[class^="sidebar_"]
-  .menu__list-item-collapsible
-  .menu__link[aria-current="page"]:focus,
-div[class^="sidebar_"]
-  .menu__list-item-collapsible
-  .menu__link[aria-current="page"].menu__link--active {
-  color: inherit !important;
-  /* prevent extra link-layer background; container provides unified hover */
-  background-color: transparent !important;
-  font-weight: inherit !important;
-}
-
-/* Strong override: category with its own current page should use normal menu color (not active black) */
-div[class^="sidebar_"]
-  .menu__link--sublist.menu__link--active[aria-current="page"] {
-  color: var(--ifm-menu-color) !important;
-}
-
-/* Extra-specific guard: ensure normal color for category labels on their own page */
-div[class^="sidebar_"]
-  li.menu__list-item
-  > a.menu__link.menu__link--sublist[aria-current="page"],
-div[class^="sidebar_"]
-  li.menu__list-item
-  > a.menu__link.menu__link--sublist[aria-current="page"].menu__link--active,
-div[class^="sidebar_"]
-  li.menu__list-item
-  > div.menu__list-item-collapsible
-  > a.menu__link.menu__link--sublist[aria-current="page"] {
-  color: var(--ifm-menu-color) !important;
-  background: transparent !important;
-  font-weight: inherit !important;
-}
-
-/* Restore hover background for categories with their own page when hovering that link */
-div[class^="sidebar_"]
-  li.menu__list-item
-  > a.menu__link.menu__link--sublist[aria-current="page"]:hover,
-div[class^="sidebar_"]
-  li.menu__list-item
-  > div.menu__list-item-collapsible
-  > a.menu__link.menu__link--sublist[aria-current="page"]:hover {
-  /* prevent extra link-layer hover; container provides unified hover */
-  background-color: transparent !important;
-}
-
-/* Unify hover background for text + caret (arrow) when category has its own page */
-/* Use unified hover on container; clear child backgrounds to prevent double overlays */
-div[class^="sidebar_"] .menu__list-item-collapsible--active:hover {
-  background-color: var(--ifm-menu-color-background-hover) !important;
-}
-
-div[class^="sidebar_"]
-  .menu__list-item-collapsible--active:hover
-  > a.menu__link,
-div[class^="sidebar_"]
-  .menu__list-item-collapsible--active:hover
-  > .menu__caret {
-  background-color: transparent !important;
-}
-
-/* For categories with pages (collapsible) when NOT on their page: hover on arrow OR text gives one unified background */
-div[class^="sidebar_"]
-  .menu__list-item-collapsible:not(.menu__list-item-collapsible--active):hover {
-  background-color: var(--ifm-menu-color-background-hover) !important;
-}
-
-div[class^="sidebar_"]
-  .menu__list-item-collapsible:not(.menu__list-item-collapsible--active):hover
-  > a.menu__link,
-div[class^="sidebar_"]
-  .menu__list-item-collapsible:not(.menu__list-item-collapsible--active):hover
-  > .menu__caret {
-  background-color: transparent !important;
-}
-
-/* Ensure link text color does not change on hover in this specific case */
-div[class^="sidebar_"]
-  .menu__list-item-collapsible--active:hover
-  > a.menu__link {
-  color: inherit !important;
-}
-
-/* Remove background highlight when category's own page is active; keep hover behavior */
-div[class^="sidebar_"] .menu__list-item-collapsible--active {
-  background: transparent !important;
-}
-
-/* Parent style when a child page is active is handled below for light mode (orange) */
-
-/* Light mode: use orange color (no bold) for parent when a child page is active */
-html[data-theme="light"]
-  div[class^="sidebar_"]
-  .menu__list-item-collapsible:not(.menu__list-item-collapsible--active)
-  .menu__link--sublist.menu__link--active {
-  color: var(--ifm-color-primary) !important;
-  font-weight: inherit;
 }
 
 div[class^="sidebar_"] .button {
@@ -437,17 +241,6 @@ div[class^="sidebar_"] .button {
 
 div[class^="sidebar_"] .button svg {
   @apply mx-auto;
-}
-
-/* Prevent descenders (g, y, p) from clipping in sidebar, including when bold/active */
-div[class^="sidebar_"] .menu__link {
-  line-height: 1.5;
-  padding-bottom: calc(var(--ifm-menu-link-padding-vertical) + 1px);
-}
-
-div[class^="sidebar_"] .menu__link.menu__link--active {
-  line-height: 1.5;
-  /* ensure active/bold state also has enough leading */
 }
 
 /* TOC styles moved to modern sidebar section below */
@@ -819,16 +612,6 @@ td img {
   font-size: 0.95em;
 }
 
-[data-theme="light"] .prose :where(pre code):not(.not-prose) {
-  background-color: #ffffff;
-}
-
-[data-theme="light"]
-  .prose
-  :where(pre):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
-  background-color: #ffffff;
-}
-
 .header-github-link:hover {
   opacity: 0.6;
 }
@@ -864,6 +647,15 @@ td img {
 [data-theme="dark"] .header-slack-link::before {
   background: var(--slack-logo) no-repeat;
   background-size: 24px 24px;
+}
+
+/* One colour for the header icons: the Slack logo is drawn in the same ink
+   as the GitHub mark (black in light mode, white in dark mode). */
+.header-slack-link::before {
+  filter: grayscale(1) brightness(0);
+}
+[data-theme="dark"] .header-slack-link::before {
+  filter: grayscale(1) brightness(0) invert(1);
 }
 
 /* Announcement bar - custom marquee implementation.
@@ -1082,241 +874,6 @@ textarea {
 .chatwoot-ready .theme-back-to-top-button::after {
   -webkit-mask-size: 2.5rem 2.5rem;
   mask-size: 2.5rem 2.5rem;
-}
-
-/* ============================================
-   MODERN SIDEBAR NAVIGATION PANEL
-   ============================================ */
-
-/* Sidebar container - Navigation panel styling */
-div[class^="sidebar_"],
-.theme-doc-sidebar-container {
-  --sidebar-bg: #ffffff;
-  --sidebar-border: rgba(0, 0, 0, 0.08);
-  --sidebar-text: #374151;
-  --sidebar-text-muted: #6b7280;
-  --sidebar-hover: rgba(255, 145, 77, 0.06);
-  --sidebar-active-bg: rgba(255, 145, 77, 0.1);
-  --sidebar-active-border: #ff914d;
-  --sidebar-category-color: #ff914d;
-  --sidebar-category-bg: transparent;
-  --sidebar-nested-line: rgba(255, 145, 77, 0.15);
-}
-
-html[data-theme="dark"] div[class^="sidebar_"],
-html[data-theme="dark"] .theme-doc-sidebar-container {
-  --sidebar-bg: #18181b;
-  --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-text: #e5e7eb;
-  --sidebar-text-muted: #9ca3af;
-  --sidebar-hover: rgba(255, 145, 77, 0.1);
-  --sidebar-active-bg: rgba(255, 145, 77, 0.15);
-  --sidebar-active-border: #ff914d;
-  --sidebar-category-color: #ff914d;
-  --sidebar-category-bg: transparent;
-  --sidebar-nested-line: rgba(255, 145, 77, 0.2);
-}
-
-/* Sidebar background and border - FIXED positioning */
-.theme-doc-sidebar-container {
-  background: var(--sidebar-bg) !important;
-  border-right: 1px solid var(--sidebar-border) !important;
-  width: var(--doc-sidebar-width, 260px) !important;
-  min-width: var(--doc-sidebar-width, 260px) !important;
-  flex-shrink: 0;
-}
-
-/* Inner sidebar - sticky behavior */
-.theme-doc-sidebar-container > div {
-  position: sticky !important;
-  top: 0;
-  height: 100vh;
-  overflow-y: auto;
-  background: var(--sidebar-bg) !important;
-}
-
-aside.theme-doc-sidebar-container > div {
-  background: var(--sidebar-bg) !important;
-}
-
-/* Sidebar menu container padding */
-.theme-doc-sidebar-menu {
-  padding: 1rem 0.75rem !important;
-}
-
-div[class^="sidebar_"] .menu {
-  padding: 0.5rem;
-}
-
-/* ============================================
-   TOP-LEVEL CATEGORY ROWS - PURPLE HEADINGS
-   ============================================ */
-
-/* Top-level category styling - full-width rows */
-div[class^="sidebar_"] > nav > ul > li > .menu__list-item-collapsible,
-div[class^="sidebar_"] > nav > ul > li > a.menu__link--sublist {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  padding: 0.75rem 1rem;
-  margin: 0.25rem 0;
-  border-radius: 12px;
-  background: var(--sidebar-category-bg);
-  transition: all 0.15s ease;
-  font-weight: 600;
-  font-size: 0.875rem;
-  letter-spacing: 0.01em;
-  color: var(--sidebar-category-color);
-}
-
-div[class^="sidebar_"] > nav > ul > li > .menu__list-item-collapsible:hover,
-div[class^="sidebar_"] > nav > ul > li > a.menu__link--sublist:hover {
-  background: var(--sidebar-hover);
-}
-
-/* Top-level category label - PURPLE */
-div[class^="sidebar_"]
-  > nav
-  > ul
-  > li
-  > .menu__list-item-collapsible
-  > a.menu__link,
-div[class^="sidebar_"] > nav > ul > li > a.menu__link--sublist {
-  font-weight: 600;
-  font-size: 0.875rem;
-  letter-spacing: 0.01em;
-  text-transform: none;
-  color: var(--sidebar-category-color) !important;
-  background: transparent !important;
-  padding: 0;
-  flex: 1;
-}
-
-/* Divider between top-level categories */
-div[class^="sidebar_"] > nav > ul > li:not(:last-child) {
-  border-bottom: 1px solid var(--sidebar-border);
-  padding-bottom: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-/* ============================================
-   CHEVRON STYLING & ANIMATION - INVERTED
-   ============================================ */
-
-/* Chevron base styling */
-div[class^="sidebar_"] .menu__caret,
-div[class^="sidebar_"] .menu__link--sublist::after {
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Collapsed state - arrow points RIGHT (closed) */
-div[class^="sidebar_"] .menu__list-item--collapsed .menu__caret::before,
-div[class^="sidebar_"] .menu__list-item--collapsed .menu__link--sublist::after {
-  transform: rotate(-180deg);
-}
-
-/* Expanded state - arrow points DOWN (open) */
-div[class^="sidebar_"] .menu__caret::before,
-div[class^="sidebar_"] .menu__link--sublist::after {
-  transform: rotate(0deg);
-}
-
-/* Purple chevron for top-level categories */
-div[class^="sidebar_"] > nav > ul > li .menu__caret::before {
-  filter: hue-rotate(20deg) saturate(1.8);
-}
-
-/* ============================================
-   NESTED PAGES - QUIET & INDENTED
-   ============================================ */
-
-/* Nested items container */
-div[class^="sidebar_"] .menu__list .menu__list {
-  margin-left: 0.5rem;
-  padding-left: 1rem;
-  border-left: 2px solid var(--sidebar-nested-line);
-  margin-top: 0.25rem;
-}
-
-/* Nested page links */
-div[class^="sidebar_"] .menu__list .menu__list .menu__link {
-  font-size: 0.8125rem;
-  font-weight: 400;
-  color: var(--sidebar-text-muted);
-  padding: 0.5rem 0.75rem;
-  margin: 0.125rem 0;
-  border-radius: 8px;
-  transition: all 0.15s ease;
-}
-
-div[class^="sidebar_"] .menu__list .menu__list .menu__link:hover {
-  background: var(--sidebar-hover);
-  color: var(--sidebar-text);
-}
-
-/* Deeper nested levels */
-div[class^="sidebar_"] .menu__list .menu__list .menu__list {
-  margin-left: 0;
-  padding-left: 0.75rem;
-}
-
-div[class^="sidebar_"] .menu__list .menu__list .menu__list .menu__link {
-  font-size: 0.75rem;
-}
-
-/* ============================================
-   MODERN ACTIVE STATE
-   ============================================ */
-
-/* Active page - pill highlight with left accent */
-div[class^="sidebar_"]
-  .menu__link.menu__link--active:not(.menu__link--sublist) {
-  background: var(--sidebar-active-bg) !important;
-  color: var(--sidebar-active-border) !important;
-  font-weight: 600 !important;
-  border-radius: 8px;
-  position: relative;
-}
-
-/* Left accent indicator */
-div[class^="sidebar_"]
-  .menu__link.menu__link--active:not(.menu__link--sublist)::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 60%;
-  background: var(--sidebar-active-border);
-  border-radius: 0 2px 2px 0;
-}
-
-/* Hover states - subtle */
-div[class^="sidebar_"] .menu__link:hover {
-  background: var(--sidebar-hover);
-  color: var(--sidebar-text);
-}
-
-/* ============================================
-   CATEGORY ROW HOVER LIFT EFFECT
-   ============================================ */
-
-div[class^="sidebar_"] > nav > ul > li > .menu__list-item-collapsible {
-  transition: all 0.15s ease, box-shadow 0.15s ease;
-}
-
-div[class^="sidebar_"] > nav > ul > li > .menu__list-item-collapsible:hover {
-  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.08);
-}
-
-html[data-theme="dark"]
-  div[class^="sidebar_"]
-  > nav
-  > ul
-  > li
-  > .menu__list-item-collapsible:hover {
-  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.15);
 }
 
 /* ============================================
@@ -1776,104 +1333,7 @@ article.markdown blockquote p:last-child {
   margin-bottom: 0;
 }
 
-/* ============================================
-   CODE BLOCKS - WHITE BACKGROUND, NO PADDING
-   ============================================ */
-
-/* Code block container - White background, no padding */
-pre[class*="language-"],
-.prism-code {
-  background: #fcfcfd !important;
-  border-radius: 12px !important;
-  border: 1px solid rgba(226, 232, 240, 0.8) !important;
-  padding: 1rem 1.25rem !important;
-  margin: 0 !important;
-  font-size: 0.8125rem !important;
-  line-height: 1.6 !important;
-  overflow-x: auto;
-  max-width: 100%;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 16px rgba(0, 0, 0, 0.02) !important;
-  word-wrap: break-word;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-html[data-theme="dark"] pre[class*="language-"],
-html[data-theme="dark"] .prism-code {
-  background: #1e1e21 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
-}
-
-/* Code block wrapper - no margin */
-div[class*="codeBlockContainer"] {
-  border-radius: 12px !important;
-  overflow: hidden;
-  margin: 2rem 0 !important;
-  max-width: 100%;
-  transition: transform 0.2s ease;
-}
-
-/* Code block content wrapper */
-div[class*="codeBlockContent"] {
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-/* Code block header/title */
-div[class*="codeBlockTitle"] {
-  background: #f8fafc !important;
-  border-bottom: 1px solid #e2e8f0;
-  padding: 0.5rem 1rem !important;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #475569 !important;
-  letter-spacing: 0.01em;
-}
-
-html[data-theme="dark"] div[class*="codeBlockTitle"] {
-  background: #252528 !important;
-  border-bottom-color: rgba(255, 255, 255, 0.08);
-  color: #94a3b8 !important;
-}
-
-/* Copy button - floating & hidden until hover */
-div[class*="codeBlockContainer"] button[class*="copyButton"] {
-  opacity: 0 !important;
-  background: white !important;
-  border: 1px solid #e2e8f0 !important;
-  border-radius: 8px !important;
-  padding: 0.4rem !important;
-  color: #64748b !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05) !important;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  z-index: 10;
-}
-
-div[class*="codeBlockContainer"]:hover button[class*="copyButton"] {
-  opacity: 1 !important;
-  transform: translateY(0);
-}
-
-html[data-theme="dark"]
-  div[class*="codeBlockContainer"]
-  button[class*="copyButton"] {
-  background: #2d2d31 !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
-  color: #94a3b8 !important;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3) !important;
-}
-
-div[class*="codeBlockContainer"] button[class*="copyButton"]:hover {
-  background: #8b5cf6 !important;
-  border-color: #8b5cf6 !important;
-  color: white !important;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3) !important;
-}
+/* Code blocks: see "Code blocks" in docs-components.css. */
 
 /* Syntax highlighting - Light theme colors */
 .token.comment,
@@ -2038,23 +1498,24 @@ html[data-theme="dark"] .line-number::before {
   border-left: 2px solid #8b5cf6;
 }
 
-/* Inline code - subtle styling */
+/* Inline code: brand text, faint neutral box, tight padding (see --kp-icode-*) */
 article.markdown code:not(pre code),
 code:not(pre code) {
-  background: var(--ifm-code-background) !important;
-  color: var(--ifm-code-color) !important;
-  padding: var(--ifm-code-padding-vertical) var(--ifm-code-padding-horizontal) !important;
-  border-radius: var(--ifm-code-border-radius) !important;
-  font-size: 0.8125rem !important;
-  font-weight: 600 !important;
-  border: 1px solid rgba(251, 146, 60, 0.3) !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
-  margin: 0.125rem 0.125rem !important;
+  background: var(--kp-icode-bg) !important;
+  color: var(--kp-icode-fg) !important;
+  padding: var(--kp-icode-pad-y) var(--kp-icode-pad-x) !important;
+  border-radius: var(--kp-icode-radius) !important;
+  border: 1px solid var(--kp-icode-border) !important;
+  font-size: 0.875em !important;
+  font-weight: 450 !important;
+  box-shadow: none !important;
+  margin: 0 !important;
 }
 
-html[data-theme="dark"] article.markdown code:not(pre code),
-html[data-theme="dark"] code:not(pre code) {
-  border-color: rgba(251, 146, 60, 0.4) !important;
+/* Code inside a link or a heading takes that element's colour */
+a code:not(pre code),
+:is(h1, h2, h3, h4, h5, h6) code:not(pre code) {
+  color: inherit !important;
 }
 
 /* ============================================
@@ -2212,8 +1673,10 @@ html[data-theme="dark"] .table-of-contents__link:hover {
   border-left-color: #4b5563;
 }
 
-/* Active TOC link */
-.table-of-contents__link--active {
+/* Active TOC link (kd-toc-first: the first entry, lit while Docusaurus marks
+   none, at the top of the page; src/clientModules/tocMotion.js) */
+.table-of-contents__link--active,
+.table-of-contents__link.kd-toc-first {
   background: transparent !important;
   color: #ff914d !important;
   font-weight: 500 !important;
@@ -2221,7 +1684,8 @@ html[data-theme="dark"] .table-of-contents__link:hover {
   border-left: 2px solid #ff914d !important;
 }
 
-html[data-theme="dark"] .table-of-contents__link--active {
+html[data-theme="dark"] .table-of-contents__link--active,
+html[data-theme="dark"] .table-of-contents__link.kd-toc-first {
   background: transparent !important;
   color: #ff914d !important;
   border-left-color: #ff914d !important;
@@ -2393,14 +1857,12 @@ html[data-theme="dark"] .theme-edit-this-page:hover {
 .alert,
 .admonition,
 .tabs-container,
-.card,
-[class*="codeBlock"] {
+.card {
   border-radius: 14px !important;
 }
 
 /* Keploy orange accent on active states */
 a:hover,
-.menu__link:hover,
 .navbar__link:hover {
   color: #ff914d;
 }
@@ -2655,10 +2117,7 @@ html[data-theme="dark"] .admonition.admonition-info {
    ============================================ */
 
 /* Smooth transitions globally */
-.menu__link,
-.menu__caret,
-.table-of-contents__link,
-.menu__list-item-collapsible {
+.table-of-contents__link {
   transition: all 0.15s ease !important;
 }
 
@@ -2690,40 +2149,12 @@ div[class^="sidebar_"]::-webkit-scrollbar-thumb:hover,
 }
 
 /* Dark mode contrast fixes */
-html[data-theme="dark"] .menu__link {
-  color: var(--sidebar-text-muted);
-}
-
-html[data-theme="dark"] .menu__link:hover {
-  color: var(--sidebar-text);
-}
-
-html[data-theme="dark"]
-  div[class^="sidebar_"]
-  > nav
-  > ul
-  > li
-  > .menu__list-item-collapsible
-  > a.menu__link {
-  color: var(--sidebar-category-color) !important;
-}
 
 /* ============================================
    MOBILE SIDEBAR ADJUSTMENTS
    ============================================ */
 
 @media (max-width: 996px) {
-  .theme-doc-sidebar-container {
-    background: var(--sidebar-bg) !important;
-    width: 100% !important;
-    min-width: unset !important;
-  }
-
-  .theme-doc-sidebar-container > div {
-    position: relative !important;
-    height: auto;
-  }
-
   main[class*="docMainContainer"] {
     padding-top: 0 !important;
     max-width: 100%;
@@ -2736,12 +2167,6 @@ html[data-theme="dark"]
 
   [class*="docItemContainer"] {
     padding-right: 0;
-  }
-
-  div[class^="sidebar_"] > nav > ul > li:not(:last-child) {
-    border-bottom: none;
-    padding-bottom: 0.25rem;
-    margin-bottom: 0.25rem;
   }
 
   /* Hide TOC on mobile - it appears in mobile menu */
@@ -2757,24 +2182,7 @@ html[data-theme="dark"]
     margin: 1rem 0;
   }
 
-  /* Code blocks on mobile - white background, minimal padding */
-  pre[class*="language-"],
-  .prism-code {
-    padding: 0.5rem !important;
-    border-radius: 6px !important;
-    font-size: 0.75rem !important;
-    white-space: pre-wrap;
-    word-break: break-word;
-    overflow-x: auto;
-    max-width: 100%;
-    background: #fff !important;
-  }
-
-  div[class*="codeBlockContainer"] {
-    margin: 0.5rem 0;
-    max-width: 100%;
-    overflow: hidden;
-  }
+  /* Code blocks on mobile: see docs-components.css. */
 
   /* Content area on mobile */
   .col[class*="docItemCol"] {
@@ -2954,10 +2362,11 @@ article.markdown td {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1rem;
-  border-top: 2.5px solid var(--ifm-color-emphasis-200);
+  border-top: 1px solid var(--ifm-color-emphasis-200);
   padding-top: 2rem;
-  margin-top: 2rem;
-  margin-bottom: 3rem;
+  margin-top: 2.5rem;
+  /* The "Need help?" strip that follows brings its own top margin. */
+  margin-bottom: 0;
 }
 
 @media (min-width: 768px) {
@@ -3027,7 +2436,7 @@ article.markdown td {
 }
 
 [data-theme="dark"] .pagination-nav__link {
-  border-color: var(--ifm-color-emphasis-100) !important;
+  border-color: var(--ifm-color-emphasis-200) !important;
 }
 
 [data-theme="dark"] .pagination-nav__label {
@@ -3221,4 +2630,698 @@ html[data-theme="dark"] .docs-inline-footer__slack {
 .theme-doc-markdown:has(.developer-doc) p > img {
   margin-top: 1rem;
   margin-bottom: 1rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Keploy diagrams (src/components/KeployDiagrams.js)                  */
+/* Theme-aware through Infima variables.                               */
+/* ------------------------------------------------------------------ */
+.kd-figure {
+  margin: 1.25rem 0 1.75rem;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--ifm-background-color);
+}
+.kd-scroll {
+  overflow-x: auto;
+}
+.kd-svg {
+  display: block;
+  width: 100%;
+  min-width: 600px;
+  max-width: 820px;
+  height: auto;
+  font-family: var(--ifm-font-family-base);
+}
+.kd-b {
+  fill: var(--ifm-background-color);
+  stroke: var(--ifm-color-emphasis-300);
+  stroke-width: 1.5;
+}
+.kd-acc {
+  stroke: var(--ifm-color-primary);
+  stroke-width: 2;
+}
+.kd-dash {
+  stroke-dasharray: 6 5;
+}
+.kd-z {
+  fill: var(--ifm-color-emphasis-100);
+  stroke: var(--ifm-color-emphasis-200);
+}
+.kd-f {
+  fill: var(--ifm-color-emphasis-100);
+  stroke: var(--ifm-color-emphasis-300);
+}
+.kd-t {
+  fill: var(--ifm-font-color-base);
+  font-size: 15px;
+  font-weight: 600;
+}
+.kd-m {
+  fill: var(--ifm-color-emphasis-700);
+  font-size: 12.5px;
+}
+.kd-s {
+  fill: var(--ifm-color-emphasis-700);
+  font-size: 12px;
+  font-style: italic;
+}
+.kd-k {
+  fill: var(--ifm-color-emphasis-700);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.kd-c {
+  fill: var(--ifm-font-color-base);
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 12.5px;
+}
+.kd-l {
+  stroke: var(--ifm-color-emphasis-500);
+  stroke-width: 1.6;
+  fill: none;
+}
+.kd-d {
+  stroke-dasharray: 5 4;
+}
+.kd-head {
+  fill: var(--ifm-color-emphasis-500);
+}
+.kd-n {
+  fill: var(--ifm-color-primary);
+}
+.kd-nt {
+  fill: var(--ifm-background-color);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ */
+/* Typography (Dec 2026 rework). Measured against the Next.js, Stripe  */
+/* and Cloudflare docs: 16px body, 1.75 line height, 720px text column. */
+/* ------------------------------------------------------------------ */
+
+:root {
+  /* Type families */
+  --ifm-font-family-base: "DM Sans", system-ui, -apple-system, "Segoe UI",
+    Roboto, Helvetica, Arial, sans-serif;
+  --ifm-heading-font-family: var(--ifm-font-family-base);
+  --ifm-font-family-monospace: ui-monospace, SFMono-Regular, Menlo, Consolas,
+    "Liberation Mono", monospace;
+
+  /* Base size and rhythm: 16px root, 28px lines (same as Next.js docs) */
+  --ifm-font-size-base: 100%;
+  --ifm-line-height-base: 1.75;
+  --ifm-paragraph-margin-bottom: 1.25rem;
+
+  /* Headings: 1.25 / 1.5 / 2.25 scale, lighter weight */
+  --ifm-h1-font-size: 2.25rem;
+  --ifm-h2-font-size: 1.5rem;
+  --ifm-h3-font-size: 1.25rem;
+  --ifm-h4-font-size: 1.0625rem;
+  --ifm-heading-font-weight: 600;
+  --ifm-heading-line-height: 1.3;
+  --ifm-heading-margin-bottom: 0.75rem;
+
+  /* Code */
+  --ifm-code-font-size: 0.875em;
+  --ifm-code-padding-horizontal: 0.375em;
+  --ifm-code-padding-vertical: 0.125em;
+
+  /* Chrome sizes */
+  --ifm-menu-link-padding-vertical: 0.375rem;
+  --ifm-toc-padding-vertical: 0.25rem;
+
+  /* Docs headings (own vars: Infima re-sets --ifm-h2/h3-font-size on .markdown > h2/h3) */
+  --kp-h1: 2.25rem; /* 36px */
+  --kp-h2: 1.5rem; /* 24px */
+  --kp-h3: 1.25rem; /* 20px */
+  --kp-h4: 1.0625rem; /* 17px */
+
+  /* Docs text column */
+  --kp-measure: 48rem; /* 768px box, 720px of text after the 24px side padding; Next.js text is 716px */
+  --kp-text: #1f2937;
+  --kp-heading: #00163d;
+}
+
+html[data-theme="dark"] {
+  --kp-text: #d4d4d8;
+  --kp-heading: #f4f4f5;
+}
+
+html {
+  font-family: var(--ifm-font-family-base);
+  text-rendering: optimizeLegibility;
+}
+
+/* ---------- Content column ---------- */
+.theme-doc-markdown.markdown:not(:has(.docs-home)) {
+  max-width: var(--kp-measure);
+  margin-left: auto;
+  margin-right: auto;
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--kp-text);
+  font-feature-settings: "calt", "rlig";
+}
+
+.theme-doc-markdown.markdown:not(:has(.docs-home))
+  :is(p, li, td, th, blockquote) {
+  color: inherit;
+}
+
+/* tables and numbers line up */
+.theme-doc-markdown.markdown:not(:has(.docs-home)) :is(table, td, th) {
+  font-size: 0.875rem;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Headings ---------- */
+.theme-doc-markdown.markdown:not(:has(.docs-home)) :is(h1, h2, h3, h4) {
+  font-family: var(--ifm-heading-font-family);
+  color: var(--kp-heading);
+  font-weight: 600;
+}
+
+.theme-doc-markdown.markdown:not(:has(.docs-home)) h1 {
+  font-size: var(--kp-h1);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin: 0 0 1rem;
+}
+
+.theme-doc-markdown.markdown:not(:has(.docs-home)) h2 {
+  font-size: var(--kp-h2);
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  margin: 3rem 0 1rem;
+}
+
+.theme-doc-markdown.markdown:not(:has(.docs-home)) h3 {
+  font-size: var(--kp-h3);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  margin: 2rem 0 0.75rem;
+}
+
+.theme-doc-markdown.markdown:not(:has(.docs-home)) h4 {
+  font-size: var(--kp-h4);
+  line-height: 1.5;
+  margin: 1.5rem 0 0.5rem;
+}
+
+/* ---------- Code ---------- */
+.theme-doc-markdown.markdown:not(:has(.docs-home)) :not(pre) > code {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: var(--ifm-code-font-size);
+  vertical-align: baseline;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.theme-doc-markdown.markdown:not(:has(.docs-home))
+  :is(pre, pre code, .prism-code) {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.8125rem; /* 13px, same as Next.js */
+  /* line-height stays 1.6 from custom.css:1792 */
+}
+
+/* ---------- TOC, navbar ---------- */
+.table-of-contents__link {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.navbar__link {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 996px) {
+  :root {
+    --kp-h1: 1.875rem; /* 30px */
+    --kp-h2: 1.375rem; /* 22px */
+    --kp-h3: 1.125rem; /* 18px */
+  }
+}
+
+/* =====================================================================
+   KEPLOY DOCS SIDEBAR (Docusaurus 3.9 / Infima)
+   Drop-in replacement for the sidebar rules listed in sidebar.json
+   (spec.supersedes). Values are in px on purpose: :root font-size is
+   18px in custom.css, so rem would inflate every size by 12.5%.
+   Geometry: every guide line sits exactly under its parent label's
+   first letter; child text starts 12px to the right of the line.
+   ===================================================================== */
+
+/* ---------- 1. Tokens (light) ---------- */
+.theme-doc-sidebar-container,
+.navbar-sidebar {
+  --sb-bg: #ffffff;
+  --sb-border: rgba(0, 0, 0, 0.06);
+  --sb-text: #4b5563; /* 7.6:1 on white */
+  --sb-text-strong: #111827; /* 15.9:1 on the active bg */
+  --sb-text-muted: #6b7280; /* 4.8:1, section labels */
+  --sb-chevron: #9ca3af; /* decorative, row is the control */
+  --sb-guide: rgba(0, 0, 0, 0.08); /* = #ebebeb, 1.19:1 */
+  --sb-hover-bg: rgba(0, 0, 0, 0.035); /* = #f6f6f6 */
+  --sb-active-bg: rgba(0, 0, 0, 0.05); /* = #f2f2f2 */
+  --sb-marker: #ea580c; /* 3.6:1, meets 3:1 for UI parts */
+  --sb-focus: #c2410c; /* 5.2:1 */
+
+  --sb-font-size: 14px;
+  --sb-line-height: 20px;
+  --sb-pad-y: 6px; /* 6 + 20 + 6 = 32px row */
+  --sb-pad-x: 8px;
+  --sb-gap: 1px; /* 33px row pitch */
+  --sb-line-gap: 3px; /* line(1) + 3 + pad-x(8) = 12px indent */
+  --sb-radius: 6px;
+  --sb-marker-w: 2px;
+  --sb-marker-h: 16px;
+  --sb-fast: 120ms;
+  --sb-chevron-dur: 200ms;
+  --sb-ease: cubic-bezier(0.2, 0, 0, 1);
+  --sb-chevron-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M6 4l4 4-4 4'/></svg>");
+
+  /* keep names still read by scrollbar and mobile rules elsewhere */
+  --sidebar-bg: var(--sb-bg);
+  --sidebar-border: var(--sb-border);
+  --sidebar-text-muted: var(--sb-text-muted);
+
+  /* map onto Infima so stock theme pieces agree */
+  --ifm-menu-color: var(--sb-text);
+  --ifm-menu-color-active: var(--sb-text-strong);
+  --ifm-menu-color-background-hover: var(--sb-hover-bg);
+  --ifm-menu-color-background-active: var(--sb-active-bg);
+  --ifm-menu-link-padding-vertical: var(--sb-pad-y);
+  --ifm-menu-link-padding-horizontal: var(--sb-pad-x);
+}
+
+/* ---------- 2. Tokens (dark) ---------- */
+html[data-theme="dark"] .theme-doc-sidebar-container,
+html[data-theme="dark"] .navbar-sidebar {
+  --sb-bg: #18181b;
+  --sb-border: rgba(255, 255, 255, 0.06);
+  --sb-text: #a1a1aa; /* 6.9:1 */
+  --sb-text-strong: #fafafa; /* 14:1 on the active bg */
+  --sb-text-muted: #71717a;
+  --sb-chevron: #71717a;
+  --sb-guide: rgba(255, 255, 255, 0.09); /* = #2d2d30, 1.29:1 */
+  --sb-hover-bg: rgba(255, 255, 255, 0.04);
+  --sb-active-bg: rgba(255, 255, 255, 0.07);
+  --sb-marker: #ff914d; /* 7.9:1 */
+  --sb-focus: #ff914d;
+}
+
+/* ---------- 3. Container ---------- */
+.theme-doc-sidebar-container {
+  width: var(--doc-sidebar-width, 280px) !important;
+  min-width: var(--doc-sidebar-width, 280px) !important;
+  flex-shrink: 0;
+  background: var(--sb-bg) !important;
+  border-right: 1px solid var(--sb-border) !important;
+}
+
+.theme-doc-sidebar-container > div {
+  position: sticky !important;
+  top: 0;
+  height: 100vh;
+  background: var(--sb-bg) !important;
+}
+
+.theme-doc-sidebar-container nav.menu {
+  padding: 12px 12px 32px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.theme-doc-sidebar-container nav.menu:hover {
+  scrollbar-color: var(--sb-text-muted) transparent;
+}
+
+.theme-doc-sidebar-menu {
+  padding: 0 !important;
+}
+
+/* ---------- 4. Rows ---------- */
+.menu__list {
+  font-size: var(--sb-font-size);
+}
+
+.menu__list-item:not(:first-child) {
+  margin-top: var(--sb-gap);
+}
+
+.menu__link {
+  position: relative;
+  padding: var(--sb-pad-y) var(--sb-pad-x);
+  border-radius: var(--sb-radius);
+  font-size: var(--sb-font-size);
+  line-height: var(--sb-line-height);
+  font-weight: 400;
+  color: var(--sb-text);
+  background: transparent;
+  transition: color var(--sb-fast) ease, background-color var(--sb-fast) ease;
+}
+
+.menu__link:hover {
+  color: var(--sb-text-strong);
+  background: var(--sb-hover-bg);
+  text-decoration: none;
+}
+
+/* ---------- 5. Hierarchy ---------- */
+/* top-level categories: same size, heavier and darker. No dividers. */
+.menu
+  .theme-doc-sidebar-item-category-level-1
+  > .menu__list-item-collapsible
+  > .menu__link,
+.menu .theme-doc-sidebar-item-category-level-1 > .menu__link {
+  font-weight: 600;
+  color: var(--sb-text-strong);
+}
+
+.theme-doc-sidebar-item-category-level-1:not(:first-child) {
+  margin-top: 8px;
+}
+
+/* nested lists: the guide line */
+.menu__list .menu__list {
+  margin: var(--sb-gap) 0 0 var(--sb-pad-x); /* line under parent text */
+  padding-left: var(--sb-line-gap);
+  border-left: 1px solid var(--sb-guide);
+}
+
+/* ancestors of the current page: darker, medium weight, no fill */
+.menu__link--sublist.menu__link--active:not([aria-current="page"]) {
+  color: var(--sb-text-strong);
+  font-weight: 500;
+  background: transparent;
+}
+
+/* ---------- 6. Collapsible header (link + caret button) ---------- */
+.menu__list-item-collapsible {
+  position: relative;
+  border-radius: var(--sb-radius);
+  transition: background-color var(--sb-fast) ease;
+}
+
+.menu__list-item-collapsible:hover {
+  background: var(--sb-hover-bg);
+}
+
+.menu__list-item-collapsible > .menu__link,
+.menu__list-item-collapsible > .menu__link:hover,
+.menu__list-item-collapsible:hover > .menu__link {
+  background: transparent;
+}
+
+.menu__list-item-collapsible:hover > .menu__link {
+  color: var(--sb-text-strong);
+}
+
+.menu__caret {
+  padding: 0 var(--sb-pad-x);
+  margin-left: 0;
+  border-radius: var(--sb-radius);
+  background: transparent !important;
+}
+
+/* ---------- 7. Chevron: 16px, muted, right, points right -> down ---------- */
+.menu__link--sublist-caret::after,
+.menu__caret::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  margin-left: auto;
+  background: var(--sb-chevron);
+  -webkit-mask: var(--sb-chevron-icon) center / 16px 16px no-repeat;
+  mask: var(--sb-chevron-icon) center / 16px 16px no-repeat;
+  filter: none;
+  transform: rotate(90deg);
+  transition: transform var(--sb-chevron-dur) var(--sb-ease),
+    background-color var(--sb-fast) ease;
+}
+
+.menu__list-item--collapsed .menu__link--sublist-caret::after,
+.menu__list-item--collapsed .menu__caret::before {
+  transform: rotate(0deg);
+}
+
+.menu__link--sublist-caret:hover::after,
+.menu__list-item-collapsible:hover .menu__caret::before {
+  background: var(--sb-text-strong);
+}
+
+/* ---------- 8. Active page ---------- */
+.menu__link[aria-current="page"],
+.menu__list-item-collapsible--active {
+  background: var(--sb-active-bg);
+}
+
+.menu__link[aria-current="page"],
+.menu__list-item-collapsible--active > .menu__link {
+  color: var(--sb-text-strong);
+  font-weight: 500;
+}
+
+.menu__list-item-collapsible--active > .menu__link {
+  background: transparent;
+}
+
+/* short marker sitting on the parent's guide line (nested items only) */
+.menu__list .menu__list .menu__link[aria-current="page"]::before,
+.menu__list .menu__list .menu__list-item-collapsible--active::before {
+  content: "";
+  position: absolute;
+  left: calc(-1 * (var(--sb-line-gap) + 1px));
+  top: 50%;
+  width: var(--sb-marker-w);
+  height: var(--sb-marker-h);
+  margin-top: calc(var(--sb-marker-h) / -2);
+  border-radius: 1px;
+  background: var(--sb-marker);
+}
+
+/* ---------- 9. Section labels (non-link sidebar headings) ---------- */
+.theme-doc-sidebar-item-category-level-1 .sidebar-section-label,
+.menu .sidebar-section-label {
+  display: block;
+  margin: 16px 0 4px;
+  padding: 0 var(--sb-pad-x);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--sb-text-muted);
+}
+
+/* ---------- 10. Focus ---------- */
+.menu__link:focus-visible,
+.menu__caret:focus-visible {
+  outline: 2px solid var(--sb-focus);
+  outline-offset: -2px;
+  border-radius: var(--sb-radius);
+}
+
+.menu__link:focus:not(:focus-visible),
+.menu__caret:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ---------- 11. Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .theme-doc-sidebar-container *,
+  .theme-doc-sidebar-container *::before,
+  .theme-doc-sidebar-container *::after,
+  .navbar-sidebar *,
+  .navbar-sidebar *::before,
+  .navbar-sidebar *::after {
+    transition: none !important;
+  }
+}
+
+/* ---------- 12. Mobile drawer ---------- */
+@media (max-width: 996px) {
+  .theme-doc-sidebar-container {
+    width: 100% !important;
+    min-width: unset !important;
+    border-right: 0 !important;
+  }
+
+  .theme-doc-sidebar-container > div {
+    position: relative !important;
+    height: auto;
+  }
+
+  .navbar-sidebar .menu__link {
+    padding-top: 8px; /* 36px touch rows */
+    padding-bottom: 8px;
+  }
+}
+
+/* Docs home (/docs/, the "Overview" doc): render the original home page
+   unchanged, only inside the docs layout so the sidebar shows. No breadcrumb,
+   no 720px text column, the original 1024px content width. */
+article:has(.docs-home) .theme-doc-breadcrumbs {
+  display: none;
+}
+.theme-doc-markdown:has(.docs-home) {
+  max-width: none;
+  margin-top: 0;
+}
+
+/* ---- "Where does your app run?" picker (RunWherePicker.js) ---- */
+.run-where {
+  --rw-surface: #ffffff;
+  --rw-surface-solid: #ffffff;
+  --rw-border: #e5e7eb; /* gray-200 */
+  --rw-border-hover: #fdba74; /* orange-300 */
+  --rw-hover-bg: #fffaf5;
+  --rw-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --rw-shadow-hover: 0 6px 16px -6px rgba(234, 88, 12, 0.18);
+  --rw-title: #111827; /* gray-900 */
+  --rw-text: #4b5563; /* gray-600 */
+  --rw-accent: #c2410c; /* orange-700, 4.5:1 on white */
+  --rw-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  margin: 1.5rem 0 2rem;
+}
+html[data-theme="dark"] .run-where {
+  --rw-surface: rgba(255, 255, 255, 0.03);
+  --rw-surface-solid: #232326;
+  --rw-border: rgba(255, 255, 255, 0.08);
+  --rw-border-hover: rgba(251, 146, 60, 0.55);
+  --rw-hover-bg: rgba(251, 146, 60, 0.06);
+  --rw-shadow: none;
+  --rw-shadow-hover: none;
+  --rw-title: #f5f6f7;
+  --rw-text: #a1a1aa; /* zinc-400 */
+  --rw-accent: #fb923c; /* orange-400 */
+}
+.run-where__q {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ifm-heading-color);
+}
+.run-where__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.run-where__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--rw-border);
+  border-radius: 12px;
+  background: var(--rw-surface);
+  box-shadow: var(--rw-shadow);
+  color: inherit;
+  text-decoration: none !important;
+  transition: border-color 0.18s var(--rw-ease),
+    background-color 0.18s var(--rw-ease), box-shadow 0.18s var(--rw-ease),
+    transform 0.18s var(--rw-ease);
+}
+.run-where__card:hover {
+  border-color: var(--rw-border-hover);
+  background: var(--rw-hover-bg);
+  box-shadow: var(--rw-shadow-hover);
+  transform: translateY(-1px);
+  color: inherit;
+}
+.run-where__card:focus-visible,
+.run-where__agent:focus-visible {
+  outline: 2px solid var(--rw-accent);
+  outline-offset: 2px;
+}
+.run-where__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--rw-title);
+}
+.run-where__icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.run-where__desc {
+  flex: 1;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--rw-text);
+}
+.run-where__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--rw-accent);
+}
+.run-where__action svg {
+  transition: transform 0.18s var(--rw-ease);
+}
+.run-where__card:hover .run-where__action svg {
+  transform: translate(2px, 0);
+}
+.run-where__card[href^="#"]:hover .run-where__action svg {
+  transform: translate(0, 2px);
+}
+.run-where__agent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--rw-border);
+  border-radius: 12px;
+  background: var(--rw-surface);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--rw-text);
+  text-decoration: none !important;
+  transition: border-color 0.18s var(--rw-ease),
+    background-color 0.18s var(--rw-ease);
+}
+.run-where__agent-arrow {
+  flex: none;
+  margin-left: auto;
+  color: var(--rw-accent);
+}
+.run-where__agent:hover {
+  border-color: var(--rw-border-hover);
+  background: var(--rw-hover-bg);
+  color: var(--rw-text);
+}
+@media (max-width: 640px) {
+  .run-where__grid {
+    grid-template-columns: 1fr;
+  }
+  .run-where__icon {
+    margin-bottom: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .run-where__card,
+  .run-where__card:hover,
+  .run-where__action svg {
+    transition: none;
+    transform: none !important;
+  }
 }

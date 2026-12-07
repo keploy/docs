@@ -21,9 +21,18 @@ import Head from "@docusaurus/Head";
 import MDXContent from "@theme/MDXContent";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
-import {useDocsVersion} from "@docusaurus/plugin-content-docs/client";
+import {
+  useDocsSidebar,
+  useDocsVersion,
+} from "@docusaurus/plugin-content-docs/client";
 import {KeployCloud} from "@site/src/components/KeployCloud";
 import MarkdownPageActions from "@site/src/components/MarkdownPageActions";
+import {PageActionsProvider} from "@site/src/components/PageActionsAfterTitle";
+import {
+  InterfaceSwitch,
+  InterfaceSetProvider,
+  interfaceSetFrom,
+} from "@site/src/components/docs/InterfaceMode";
 import {
   organizationRef,
   websiteRef,
@@ -31,17 +40,33 @@ import {
   withTrailingSlash,
 } from "@site/src/schema/siteEntities";
 
+// Product sidebars in versioned_sidebars/version-4.0.0-sidebars.json, and the
+// product name each one's pages carry in the docsearch:product meta tag.
+const PRODUCT_BY_SIDEBAR = {
+  trafficReplay: "Traffic Replay",
+  universalMocker: "Universal Mocker",
+  uiTesting: "UI Testing",
+  apiTesting: "API Testing",
+};
+
 export default function DocItem(props) {
   const {content: DocContent} = props;
   const {metadata, frontMatter, assets} = DocContent;
+  // The product a page belongs to, from the sidebar it is shown in. Algolia's
+  // DocSearch crawler reads it (docsearch:product) to group results by product.
+  const docsSidebar = useDocsSidebar();
+  const searchProduct =
+    PRODUCT_BY_SIDEBAR[docsSidebar?.name || metadata?.sidebar] || null;
   const {
     keywords: frontMatterKeywords,
     hide_title: hideTitle,
     hide_table_of_contents: hideTableOfContents,
     toc_min_heading_level: tocMinHeadingLevel,
     toc_max_heading_level: tocMaxHeadingLevel,
+    interface_switch: interfaceSwitchSetting,
   } = frontMatter;
   const {description, title} = metadata;
+  const interfaceSet = interfaceSetFrom(interfaceSwitchSetting);
 
   // Get current version info to hide badge on latest version
   let isLatestVersion = true;
@@ -171,6 +196,10 @@ export default function DocItem(props) {
   const currentYear = new Date().getFullYear();
   const image = assets?.image ?? frontMatter?.image;
   const imageWithBaseUrl = useBaseUrl(image || "");
+  // A page left out of the sidebar can name the item it belongs under
+  // (front matter `sidebar_parent`); src/clientModules/sidebarActiveIntoView.js
+  // highlights that item, so the sidebar still shows where the reader is.
+  const sidebarParent = useBaseUrl(frontMatter?.sidebar_parent || "");
   const socialImage = image
     ? toAbsoluteUrl(siteConfig?.url, imageWithBaseUrl)
     : null;
@@ -334,6 +363,23 @@ export default function DocItem(props) {
             limit, so title hygiene doesn't trade the duplicate-h1 warning for a
             title-too-long one; skipped if the title already ends in the brand. */}
         <title>{docTitle}</title>
+        {searchProduct && (
+          <meta name="docsearch:product" content={searchProduct} />
+        )}
+        {/* Point agents at this page's Markdown twin and at the llms.txt
+            index. Agents follow links like these rather than guessing URLs
+            (Vercel/Ora and Ahrefs agent-traffic studies, 2026). */}
+        {markdownUrl && (
+          <link rel="alternate" type="text/markdown" href={markdownUrl} />
+        )}
+        {markdownUrl && (
+          <link
+            rel="alternate"
+            type="text/plain"
+            title="llms.txt"
+            href="/docs/llms.txt"
+          />
+        )}
         {description && <meta name="description" content={description} />}
         {normalizedMetaKeywords && (
           <meta name="keywords" content={normalizedMetaKeywords} />
@@ -381,7 +427,12 @@ export default function DocItem(props) {
             return React.createElement(tagName, {key: i, ...attrs});
           })}
       </Head>
-      <div className="row">
+      <div
+        className="row"
+        data-sidebar-parent={
+          frontMatter?.sidebar_parent ? sidebarParent : undefined
+        }
+      >
         <div
           className={clsx("col", {
             [styles.docItemCol]: !hideTableOfContents,
@@ -413,7 +464,7 @@ export default function DocItem(props) {
                 className={clsx(
                   ThemeClassNames.docs.docMarkdown,
                   "markdown",
-                  "md:prose-md prose mx-auto my-12 max-w-full px-2 lg:prose-lg md:px-6"
+                  "prose mx-auto my-12 px-2 md:px-6"
                 )}
               >
                 {/*
@@ -427,16 +478,43 @@ export default function DocItem(props) {
                     <Heading as="h1">{title}</Heading>
                   </header>
                 )}
-                {markdownUrl && <MarkdownPageActions mdUrl={markdownUrl} />}
-                <MDXContent>
-                  <MDXComponent />
-                </MDXContent>
+                {/* The actions row sits under the title: here when the
+                    DocItem renders the title, else under the page's own
+                    `# Title` (PageActionsAfterTitle.js). */}
+                {markdownUrl && shouldAddTitle && (
+                  <MarkdownPageActions mdUrl={markdownUrl} />
+                )}
+                <PageActionsProvider
+                  mdUrl={markdownUrl && !shouldAddTitle ? markdownUrl : null}
+                >
+                  {/* One interface switch for the page, under the title:
+                      CLI / Console or CLI / VS Code (front matter). */}
+                  {interfaceSet ? (
+                    <InterfaceSetProvider set={interfaceSet}>
+                      <InterfaceSwitch />
+                      <MDXContent>
+                        <MDXComponent />
+                      </MDXContent>
+                    </InterfaceSetProvider>
+                  ) : (
+                    <MDXContent>
+                      <MDXComponent />
+                    </MDXContent>
+                  )}
+                </PageActionsProvider>
               </div>
             </article>
+            {/* Previous / Next comes straight after the content, above the
+                "Need help?" strip, so the next page is the first thing a
+                reader meets at the end of a page. A page with neither (the
+                docs home) gets no paginator at all: an empty one still draws
+                its divider line. */}
+            {metadata.previous || metadata.next ? (
+              <DocPaginator previous={metadata.previous} next={metadata.next} />
+            ) : null}
             <div>
               <KeployCloud />
             </div>
-            <DocPaginator previous={metadata.previous} next={metadata.next} />
             <footer className="docs-inline-footer" aria-label="Docs footer">
               <div className="docs-inline-footer__social">
                 <a href="https://github.com/keploy/keploy" aria-label="GitHub">
