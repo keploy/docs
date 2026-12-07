@@ -40,6 +40,23 @@ You read flows and journeys in the Keploy Console, over the REST API, or from a 
 UI Testing is in beta. Recording visits, viewing flows and journeys, and replaying journeys as Playwright tests with `keploy ui run` (`keploy` CLI `v3.9.24+`, Linux and macOS) all work today: see [What works today](#what-works-today).
 :::
 
+<AgentPrompt>
+
+I want to set up Keploy UI Testing on my own web app, from nothing to my first UI flows in the Keploy Console. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it and the Install the SDK page it links.
+
+1. Check my setup before you change anything: my framework and bundler (React and Vite, Next.js App Router, plain HTML with no bundler, or another bundler), my package manager, my Node.js version, where my app starts, and whether `@keploy/capture-sdk` is already installed. Install it yourself as a runtime dependency with `npm install @keploy/capture-sdk` (or the same package with my package manager), and tell me what you installed.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: whether I use Keploy Cloud (endpoint `https://api.keploy.io/ui/v1/ingest`) or self-host (my API server's URL followed by `/ui/v1/ingest`), which Keploy app to record into (one app per environment, so staging or CI visits stay out of production's journeys), and whether to keep the default `privacyMode: "balanced"` or use `"strict"` for a public site.
+3. Ask me to sign in at https://app.keploy.io, select the app in the header, open **UI Testing → UI Flows**, click **Create ingest key**, and copy the key at once: it is shown only once. Only an ingest key goes in my frontend; a personal access token does not work there.
+4. Add the SDK as https://keploy.io/docs/ui-capture/install-sdk/ shows for my framework: the endpoint and key in my build's configuration (check that git ignores the env file), and a module that calls `KeployCapture.init` once with `endpoint`, `apiKey`, my privacy mode and an `onError` that returns early on `KUI_E_CAPTURE_DECLINED`. Import it before my app's own code, never from a React `useEffect`.
+5. Build and run my app yourself, open it in a browser that sends neither Do Not Track nor Global Privacy Control (ask me to if you can't drive a browser), and click through a few pages. Check that a session id is logged and that each `POST` to `/ui/v1/ingest` is answered `200`.
+6. A visit becomes flows 30 minutes after its last activity. To see flows sooner, close the tab and complete the visit as the Console quickstart shows: `curl -X POST https://api.keploy.io/ui/v1/sessions/SESSION_ID/complete -H "X-API-Key: INGEST_KEY"`.
+7. Check it worked: under **3. Check that sessions arrive** in the Keploy Console, **Sessions received** and **Flows extracted** go up and the card says **Flows are ready**. The **Flows** tab lists a flow for each page visited, and a flow opens on its steps and network calls.
+8. Tell me what you did and what changed, then offer the next step: replay my most common journeys as Playwright tests in CI with `keploy ui run` (https://keploy.io/docs/ui-capture/ci/).
+
+Stop and ask me before you create an app or an ingest key, commit, push or deploy. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code, and never put an API key or a CI key into a file that git tracks (an ingest key is public by design and goes where the page shows).
+
+</AgentPrompt>
+
 ## How UI capture works {#how-ui-capture-works}
 
 Keploy records visits with the capture SDK, turns each visit into flows and a journey, and replays the journeys as Playwright tests. [How UI Testing works](/docs/ui-testing/how-it-works/) walks through each step and defines **flow** and **journey**.

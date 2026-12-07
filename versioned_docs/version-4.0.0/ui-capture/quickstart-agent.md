@@ -173,6 +173,11 @@ To stop recording, ask the agent to revoke the ingest key: it lists the app's ke
 
 Deleting an app needs a personal access token with the **Admin** scope, which only organization admins can give. An OAuth sign-in cannot delete apps. To disconnect an agent that signed in with OAuth, revoke it under **Settings → Authorized apps**.
 
+## Next steps
+
+- [An agent onboards a web app](./walkthrough-agent.md): follow an agent through the whole setup, from the first visit to journeys.
+- [Replay journeys in CI](./ci.md): run `keploy ui run` from the shell on every pull request to replay your most common user journeys as Playwright tests against a preview or staging build, and check that each build still records visits.
+
 ## Related
 
 - [An agent onboards a web app](./walkthrough-agent.md)

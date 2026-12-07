@@ -32,6 +32,22 @@ Every output on this page comes from a real run of Keploy 3.9.4 and Playwright
 1.65.1 on Linux. Some of Keploy's log lines are left out, long lines are trimmed
 (`…`), and timestamps are removed.
 
+<AgentPrompt>
+
+I want my Playwright suite to pass with the API my web app calls switched off, using Keploy's `keploy mock`. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, check that I'm on Linux with Node.js 22 or newer and npm, that Chromium is installed for Playwright (`npx playwright install --with-deps chromium`), and that `playwright.config.js` starts my app with `webServer`, so the app runs inside the test command. If Keploy is missing, install it with the install command on the page (`https://keploy.io/install.sh`) and tell me what you installed. If I have no Playwright suite yet, build the page's sample `billing-web` app instead.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repo with `--local` (no Keploy account, as the page does), or in Keploy Cloud (I sign in first).
+3. With the API up, run `npx playwright test` once and check it passes, then record with `keploy mock record --local -c "npx playwright test"` and check it prints `recorded mocks`. The `self-call` lines are expected: my app answers the browser's requests itself.
+4. Add `keploy/*/tests/get-health-*.yaml` to `.gitignore`: Keploy 3.9.4 saves Playwright's `/health` check as a test case that the replay doesn't use.
+5. With the API off (ask me to stop it if you didn't start it), replay with `keploy mock replay --local -c "npx playwright test"`. If it shows a `Mock mismatch` line, show me it, start the API, and record again. Don't add the call with `--on-miss record` if my app calls with `fetch`.
+6. Check it worked: with the API off, the tests pass, the `mock replay summary` line shows `"missed": 0`, and Keploy prints `this replay ran with every dependency answered from the recording`.
+7. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
+
+Stop and ask me before you sign in to Keploy, stop a service you didn't start, delete files, or commit. When Keploy or Playwright asks for my `sudo` password or a sign-in, give me the command or link and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## Before you begin
 
 You need:

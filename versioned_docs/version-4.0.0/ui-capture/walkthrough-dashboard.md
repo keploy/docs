@@ -365,6 +365,7 @@ curl -X DELETE https://api.keploy.io/client/v1/apps/APP_ID \
 - [Install the SDK in your own app](./install-sdk.md), as early in its startup as you can.
 - [Set up UI capture from an AI agent](./quickstart-agent.md) through the Keploy MCP server.
 - [UI Capture errors and warnings](./errors.md): what each `KUI_E_` code means and how to fix it.
+- [Replay journeys in CI](./ci.md): run `keploy ui run` on every pull request to replay your most common user journeys as Playwright tests against a preview or staging build, and check that each build still records visits.
 
 ## Related
 

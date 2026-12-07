@@ -41,6 +41,23 @@ Keploy can be integrated with GitHub by two methods:-
 
 You can also [run cloud replay from your CI pipeline](#running-cloud-replay-in-ci).
 
+<AgentPrompt>
+
+I want GitHub Actions to replay my recorded Keploy tests on every push and pull request. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: that `keploy.yml` and the `keploy/` folder with my test sets are committed, the command that starts my app (CMD_TO_RUN_APP), the toolchain and dependency install it needs (for example Node with `npm install`), and what is already in `.github/workflows/`. If there are no recordings yet, stop and tell me to record first (https://keploy.io/docs/server/install.md).
+2. Ask me only what you can't find out yourself, and explain each choice in one line: a shell-script step that installs Keploy with the install command on the page and runs `keploy test`, or the `keploy/testgpt` action (amd64 runners only); and, if my tests were recorded from Kubernetes, `keploy cloud replay` instead.
+3. Ask me to add my Keploy API key as the repository secret `KEPLOY_API_KEY` (**Settings → Secrets and variables → Actions**). Never ask me to paste the key into this chat.
+4. Write `.github/workflows/keploy-test.yml` as the page shows: check out the commit, set up my toolchain, install Keploy, install my app's dependencies, then run `keploy test -c "CMD_TO_RUN_APP"` with `KEPLOY_API_KEY: ${{ secrets.KEPLOY_API_KEY }}` in the step's `env:`. Add `--delay` with enough seconds for my app to start.
+5. For `keploy cloud replay`, use the page's example with my `--app`, `--cluster`, `--namespace` and `--delay` values, and ask me for any you can't find.
+6. Commit the workflow, push, and show me the job's output.
+7. Check it worked: the job's log shows `TESTRUN SUMMARY` with `Total test failed: 0` and `test run completed` with `"passed overall": true`.
+8. Tell me what you did and what changed, then offer the next step: the same setup for GitLab CI (https://keploy.io/docs/ci-cd/gitlab.md) or Jenkins (https://keploy.io/docs/ci-cd/jenkins.md).
+
+Stop and ask me before you add or change a secret, commit, or push. When GitHub or Keploy needs me to sign in, give me the link and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## Shell Scripts
 
 GitHub scripts are the easiest way to integrate Keploy with GitHub. We will be using [express-mongoose](https://github.com/keploy/samples-typescript/tree/main/express-mongoose) sample-application for the example. You can either add the following script to your `github workflow` or create a new workflow `.github/workflows/keploy-test.yml`:-

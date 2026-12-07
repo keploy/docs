@@ -79,6 +79,23 @@ done={<>The Console's <strong>Flows</strong> tab lists your visits' flows, and a
 UI Testing is in beta. This quickstart covers setting up capture and reading your first flows in the Console; to replay journeys as Playwright tests afterward, see [`keploy ui run`](./cli.md#keploy-ui-run) and [what works today](../running-keploy/ui-capture.md#what-works-today).
 :::
 
+<AgentPrompt>
+
+I want to record my first UI flows with Keploy's sample React shop and read them in the Keploy Console. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: Node.js 22.22 or later, npm and git (`node --version`, `npm --version`, `git --version`). If one is missing or too old, tell me and offer to install it with the version manager or package manager I already use. Then clone `https://github.com/keploy/samples-typescript`, go to `ui-capture-react-shop`, copy `.env.example` to `.env`, run `npm ci`, and tell me what you installed.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: whether I use Keploy Cloud or self-host Keploy (self-hosted needs the endpoint from the setup card's snippet, my API server's URL followed by `/ui/v1/ingest`), and whether I already have an app in the Keploy Console to record into. If I have none, help me create one with this page's `POST https://api.keploy.io/client/v1/apps` call and a token with the **Write** scope that I generate under **Settings → API Keys**, and tell me an app's name can't be changed later.
+3. Ask me to sign in at https://app.keploy.io, select the app in the header, open **UI Testing → UI Flows**, and under **1. Create an ingest key** click **Create ingest key** (I need `testgen:run` on the app). Tell me to copy the key at once: it is shown only once.
+4. Check with `git check-ignore .env` that git ignores `.env`, then put the key in it as `VITE_KEPLOY_INGEST_KEY`, with `VITE_KEPLOY_INGEST_ENDPOINT=https://api.keploy.io/ui/v1/ingest` (or my self-hosted endpoint).
+5. Run `npm run build`, then start `npm run preview` in the background (it serves `http://localhost:4173`; don't use `npm run dev`). In a second terminal, run `npx playwright install chromium` once, then `npm run demo:visits`. Show me the output and check it prints five lines like `visit 1/5: / > /products > /cart > /checkout -- session ... completed`.
+6. Ask me to watch **3. Check that sessions arrive** in the Keploy Console: **Sessions received** should reach five, and **Flows extracted** should go up within a minute or two.
+7. Check it worked: the card says **Flows are ready**, the **Flows** tab lists flows such as `Fill on /products` or `Click on /cart`, and a flow opens on its **Step Timeline** and **Network Calls**, with the typed search masked.
+8. Tell me what you did and what changed, then offer the next step: add the SDK to my own app (https://keploy.io/docs/ui-capture/install-sdk/), then replay journeys in CI (https://keploy.io/docs/ui-capture/ci/).
+
+Stop and ask me before you create an app or an ingest key, commit, or push. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code, and never put an API key or a CI key into a file that git tracks (an ingest key is public by design and goes where the page shows).
+
+</AgentPrompt>
+
 ## Before you begin
 
 - A Keploy account. Sign in at [app.keploy.io](https://app.keploy.io).
@@ -255,6 +272,7 @@ This is not an error to fix. Keep `KUI_E_CAPTURE_DECLINED` out of your error tra
 - [From first visit to journeys](./walkthrough-dashboard.md): follow the five visits through capture status, flows and journeys, read the same data from a script, and clean up.
 - [Install the SDK in your own app](./install-sdk.md): the same `init` call, in a React and Vite app, a Next.js app or plain HTML pages.
 - [UI Capture errors and warnings](./errors.md): what each `KUI_E_` code the SDK reports means and how to fix it.
+- [Replay journeys in CI](./ci.md): run `keploy ui run` on every pull request to replay your most common user journeys as Playwright tests against a preview or staging build, and check that each build still records visits.
 
 ## Related
 

@@ -35,9 +35,9 @@
               "label": "Kubernetes"
             },
             {
-              "type": "link",
-              "label": "Docker (CLI)",
-              "href": "/server/install/"
+              "type": "html",
+              "value": "<span class=\"sidebar-locked\" title=\"Coming soon\"><svg aria-hidden=\"true\" viewBox=\"0 0 16 16\" width=\"13\" height=\"13\"><rect x=\"3\" y=\"7\" width=\"10\" height=\"7\" rx=\"1.5\"/><path d=\"M5.5 7V5a2.5 2.5 0 0 1 5 0v2\"/></svg><span class=\"sidebar-locked__label\">Docker</span><span class=\"sidebar-locked__tag\">Soon</span></span>",
+              "defaultStyle": true
             },
             {
               "type": "html",
@@ -87,7 +87,7 @@
             {
               "type": "doc",
               "id": "traffic-replay/connect-cluster/capture-mode",
-              "label": "DaemonSet vs sidecar"
+              "label": "DaemonSet v/s Sidecar"
             },
             {
               "type": "doc",
@@ -368,13 +368,18 @@
       "items": [
         {
           "type": "doc",
+          "id": "server/install",
+          "label": "Universal Mocker (CLI)"
+        },
+        {
+          "type": "doc",
           "id": "universal-mocker/vscode",
           "label": "VS Code extension"
         },
         {
           "type": "doc",
-          "id": "server/install",
-          "label": "Record and replay"
+          "id": "universal-mocker/security",
+          "label": "Security and data"
         }
       ],
       "className": "sidebar-group"
@@ -685,6 +690,11 @@
           "type": "doc",
           "id": "ui-capture/install-sdk",
           "label": "Install the capture SDK"
+        },
+        {
+          "type": "doc",
+          "id": "ui-capture/security",
+          "label": "Security and data"
         }
       ],
       "className": "sidebar-group"

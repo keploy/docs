@@ -30,6 +30,24 @@ The Keploy capture SDK, `@keploy/capture-sdk`, records what people do in your we
 
 The code on this page comes from the three [UI capture sample shops](https://github.com/keploy/samples-typescript): one small shop built with React and Vite (`ui-capture-react-shop`), with the Next.js App Router (`ui-capture-next-shop`), and as plain HTML pages with no bundler (`ui-capture-html-shop`). Each sample's CI visits it in Chromium and checks what its SDK sent.
 
+<AgentPrompt>
+
+I want to add the Keploy capture SDK to my own web app and check that its recordings reach Keploy. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: my framework and bundler (React and Vite, Next.js App Router, plain HTML with no bundler, or another bundler), my package manager, where my app starts, and whether `@keploy/capture-sdk` is already installed. Install it yourself as a runtime dependency, not a dev one, with `npm install @keploy/capture-sdk` (or the same package with my package manager), and tell me what you installed. With no bundler, also install `rrweb` at a version inside the SDK's range (the samples pin `2.2.2`). For another bundler, read this page's Bundlers and frameworks link first.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: whether I use Keploy Cloud (endpoint `https://api.keploy.io/ui/v1/ingest`) or self-host (my API server's URL followed by `/ui/v1/ingest`), and whether to keep the default `privacyMode: "balanced"` (typed values masked, visible text kept) or use `"strict"` for a public site (all visible text masked, no request or response bodies).
+3. Ask me for an ingest key for the app I want to record into: I create it in the Keploy Console under **UI Testing → UI Flows → Create ingest key**, and it is shown only once. Use one app and key per environment, so staging or CI visits stay out of production's journeys.
+4. Put the endpoint and key in my build's configuration as this page's tab for my framework shows: `VITE_KEPLOY_INGEST_ENDPOINT` and `VITE_KEPLOY_INGEST_KEY` for Vite, `NEXT_PUBLIC_KEPLOY_INGEST_ENDPOINT` and `NEXT_PUBLIC_KEPLOY_INGEST_KEY` for Next.js. Check with `git check-ignore` that git ignores the env file first.
+5. Write a capture module like this page's `src/keploy.ts`: call `KeployCapture.init` once, with `endpoint`, `apiKey`, my privacy mode and an `onError` that returns early on `KUI_E_CAPTURE_DECLINED` and logs every other code, then log `KeployCapture.getSessionId()`. In Next.js, start nothing on the server. Don't make rendering or routing wait for it.
+6. Start it before my app's own code: import it first in `src/main.tsx` for React and Vite, or from the root `instrumentation-client.ts` for the Next.js App Router. With no bundler, follow this page's Plain HTML tab (serve the whole `dist/` directory and add the import map for `rrweb`). Never call `init` in a React `useEffect`.
+7. Build and run my app yourself (rebuild after changing the env variables), and open it in a browser that sends neither Do Not Track nor Global Privacy Control. If you can't drive a browser, ask me to. Check that the console logs a session id and that the Network tab shows a `POST` to `/ui/v1/ingest` every few seconds, answered `200`.
+8. Check it worked: **Sessions received** goes up under **3. Check that sessions arrive** in the Keploy Console. If nothing is posted, look for a `KUI_E_` code in the console and explain it from the errors page; a `401` or `403` means the key is missing, unknown, expired, revoked or not an ingest key.
+9. Tell me what you did and what changed, then offer the next step: read my flows in the Keploy Console (https://keploy.io/docs/ui-capture/quickstart-dashboard/#see-your-flows), then replay journeys in CI (https://keploy.io/docs/ui-capture/ci/).
+
+Stop and ask me before you put any Keploy key other than an ingest key in my frontend, commit, push or deploy. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code, and never put an API key or a CI key into a file that git tracks (an ingest key is public by design and goes where the page shows).
+
+</AgentPrompt>
+
 ## Before you begin
 
 You need an **ingest key** for the Keploy app you want to record into, and the **ingest endpoint** the SDK sends to.

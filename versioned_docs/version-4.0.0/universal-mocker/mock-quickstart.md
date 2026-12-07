@@ -20,6 +20,10 @@ keywords:
 
 # Python quickstart: run pytest without the API it calls
 
+This quickstart tries Universal Mocker on a small Python sample. To run it on
+your own project instead, follow the
+[Universal Mocker quickstart](/docs/server/install/).
+
 In this quickstart, you build a small Python app whose tests call a users API.
 You record those calls once, with the API up. Then you run the same `pytest`
 with the API switched off, and the tests still pass.
@@ -35,6 +39,22 @@ done={<>With the users API stopped, <code>keploy mock replay --local -c "python3
 Every output on this page comes from a real run of Keploy 3.9.4 on Linux.
 Some of Keploy's log lines are left out, long lines are trimmed (`…`), and
 timestamps are removed.
+
+<AgentPrompt>
+
+I want to run my pytest suite with the API it calls switched off, using Keploy's `keploy mock`. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, check that I'm on Linux with Python 3.10 or newer and its `venv` module, and find my test command (TEST_COMMAND, for example `python3 -m pytest -q`) and the APIs my tests call. If Keploy is missing, install it with the install command on the page (`https://keploy.io/install.sh`) and tell me what you installed. If I have no pytest suite yet, build the page's sample `billing` app instead.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repo with `--local` (no Keploy account, as the page does), or keep it in Keploy Cloud (I sign in first).
+3. With the APIs up, run TEST_COMMAND once on its own and check it passes. Then record with `keploy mock record --local -c "TEST_COMMAND"` and check that it prints `recorded mocks` and `test command finished successfully`, and wrote `keploy.yml` and `keploy/default/mocks.yaml`.
+4. With the APIs off (ask me to stop any you didn't start), replay with `keploy mock replay --local -c "TEST_COMMAND"` and show me the output.
+5. If the `mock replay summary` line shows a missed call, show me the `Mock mismatch` line. With the API up again, add the call with `keploy mock replay --local -c "TEST_COMMAND" --on-miss record`, then replay once more with the API off. If a test fails with `"missed": 0`, tell me the failure is in my code or the test, not the recording.
+6. Check it worked: with the APIs off, the tests pass, the summary shows `"missed": 0`, and Keploy prints `this replay ran with every dependency answered from the recording`.
+7. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
+
+Stop and ask me before you sign in to Keploy, stop a service you didn't start, delete files, or commit. When Keploy asks for my `sudo` password or a sign-in, give me the command or link and wait: never type my password or a one-time code.
+
+</AgentPrompt>
 
 ## Before you begin
 

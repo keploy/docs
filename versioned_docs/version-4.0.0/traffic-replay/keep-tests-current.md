@@ -16,6 +16,22 @@ A recorded suite drifts as your service changes. Keploy keeps it current without
 - **New behaviour arrives through recordings.** After the change ships, record again, and the new behaviour becomes fresh tests (see [Record traffic](/traffic-replay/record-traffic/)).
 - **Tests Keploy can't replay are left out.** Auto-replay marks a test it can't replay as **Unreplayable** and leaves it out of pull-request runs (see [Unreplayable tests](/traffic-replay/auto-replay/unreplayable-tests/)).
 
+<AgentPrompt divider="Or do it manually">
+
+I want to keep my app's Keploy tests current on a pull request's Keploy branch: restore tests it shouldn't delete, bring it up to date with main, or merge it by hand. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, and if the Keploy CLI is missing, install it as the Kubernetes quickstart shows (https://keploy.io/docs/traffic-replay/quickstart/kubernetes.md) and tell me what you installed. Ask me for the app (APP, written as `namespace.deployment`) if I haven't said, then run `keploy cloud review list --app APP` to find the branch's name or ID (BRANCH) and tell me its state.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: restore (the branch deletes a test that should stay), rebase (main's tests changed since the branch was created), or merge by hand (my CI has no push-to-main run).
+3. To restore, run `keploy cloud restore-test --app APP --branch BRANCH` without `--test` to list what the branch deletes, and ask me which to bring back. Then run it with `--test TEST_SET/TEST` for each one and `-m "REASON"`, and tell me the branch now asks for review again.
+4. To rebase, run `keploy cloud branch-rebase --app APP --branch BRANCH`. If it lists conflicts, show me each one and ask whether to keep the branch's version or take main's, then run it again with a `--resolve` for each, such as `--resolve test_case:ID=branch` or `--resolve mock:ID=main`.
+5. To merge by hand, run `keploy cloud branch-merge --app APP --branch BRANCH`. It checks that the pull request merged and needs the branch's approval: never add `--force` or `--bypass-review` unless I say so.
+6. Check it worked: the restore or rebase finishes with no conflicts left, `keploy cloud review list --app APP` shows the branch's new state, and the next `keploy cloud replay` no longer fails because the branch is behind main.
+7. Tell me what you did and what changed, then offer the next step: re-run the pull request's check, or record the new behaviour after the release (https://keploy.io/docs/traffic-replay/record-traffic.md).
+
+Stop and ask me before you restore a test, resolve a conflict or merge a branch. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## Restore a deleted test
 
 If a branch deleted a test that should have stayed, bring it back as a new commit:

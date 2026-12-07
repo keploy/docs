@@ -14,6 +14,23 @@ interface_switch: true
 
 Auto-replay is the replay Keploy runs **inside your cluster**, against the same build a recording came from. If a test fails against the very build that produced it, that isn't a regression: something in the response changes on every call, such as a timestamp. Auto-replay finds those cases, so pull requests are only checked against tests that are stable.
 
+<AgentPrompt divider="Or do it manually">
+
+I want to check how Keploy's auto-replay went for my service, understand the result, and fix what stops it from replaying. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version` and `keploy k8s apps`. If the Keploy CLI is missing, install it as the Kubernetes quickstart shows (https://keploy.io/docs/traffic-replay/quickstart/kubernetes.md) and tell me what you installed. If I haven't named the app, ask me which one (APP, written as `namespace.deployment`).
+2. Run `keploy k8s status --app APP`. If the app has no recording yet, stop and point me to https://keploy.io/docs/traffic-replay/record-traffic.md. Otherwise explain the latest auto-replay in plain words: how many tests passed, failed and were noisy, and how many are replayable (they check pull requests) or unreplayable (left out).
+3. If a recording is still running, tell me when the next round comes: one interval (5 minutes by default) after the previous round ends, and one more round when the recording stops.
+4. If rounds fail or tests are unreplayable, look at the replay pods with `kubectl get pods -n keploy` (named after the deployment, such as `orders-rpl-212fb4`). If they can't pull the app's image, explain the two fixes in one line each and ask me which fits: `autoReplay.namespace` (the image is pulled with the app's ServiceAccount cloud identity: ECR, GCR, Artifact Registry or ACR) or `autoReplay.imagePullSecrets` (a private registry).
+5. Run `keploy k8s values`, show me the exact command it prints for that value, and run it once I agree.
+6. If tests fail only on dates or expiring tokens, explain time freezing (https://keploy.io/docs/traffic-replay/auto-replay/time-freezing.md). The initial delay, interval, mock noise detection and other settings are set in the Keploy Console's **Start Recording** dialog: tell me which to change and why, and I'll set them.
+7. Check it worked: after the next round, `keploy k8s status --app APP` shows the tests replayable, such as `10 replayable, 0 unreplayable. Latest auto-replay: 10 passed, 0 failed, 0 noisy of 10.`
+8. Tell me what you did and what changed, then offer the next step: run the stable tests on every pull request (https://keploy.io/docs/traffic-replay/run-in-ci.md).
+
+Stop and ask me before you change my k8s-proxy Helm values or start a new recording. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## When it runs
 
 <AutoReplayTimeline />

@@ -34,6 +34,24 @@ these two files. Each commit replays exactly the recordings its `keploy.lock` na
 read or write it run only with `KEPLOY_PROVEN=1` set. Without it, Keploy refuses
 them and names the variable to set.
 
+<AgentPrompt divider="Or do it manually">
+
+I want `keploy.yml` and `keploy.lock` set up for my project, so each commit replays exactly the recordings its lock pins. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, read my `keploy.yml` (`mock.command`, `mock.appId`, `mock.local`), look for a `keploy.lock`, check which git branch I'm on, and find the command CI runs my tests with (TEST_COMMAND). Each `keploy.lock` command here runs only with `KEPLOY_PROVEN=1`, and my tests need the integration that Mock your tests (https://keploy.io/docs/universal-mocker/mock-your-tests.md) names for my framework.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: recordings in Keploy Cloud (the default: commit `keploy.yml` and `keploy.lock`) or in my repo (`mock.local: true`: commit `keploy/`, and no lock is written); and the app name APP_NAME.
+3. Sign me in with `keploy login`, then run `keploy app create --name APP_NAME` and check that it prints `created app` and saved `mock.appId` in `keploy.yml`.
+4. Set `mock.command` to TEST_COMMAND, and commit `keploy.yml` before I record.
+5. With my dependencies up, make the first lock with `KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock`, and check its last lines say what it re-recorded and `commit keploy.lock with your change`. Never edit a digest in it by hand.
+6. Turn on the app's recording pin with `KEPLOY_PROVEN=1 keploy mock pin on`, then run `KEPLOY_PROVEN=1 keploy mock register` and check it prints `listed keploy.lock in Keploy Cloud under branch`.
+7. If a record or judge says it kept a recording under `.keploy-run/staging/`, run the `KEPLOY_PROVEN=1 keploy mock publish --from` line it printed.
+8. Check it worked: with my dependencies off, `KEPLOY_PROVEN=1 keploy mock replay` pulls the pinned recordings and ends with `VERDICT  passed`.
+9. Tell me what you did and what changed, then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
+
+Stop and ask me before you sign in, create a Keploy app, turn on the recording pin, commit, or push. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## What to commit
 
 | Where the recordings live                            | Commit                                                          | Keploy keeps out of git                                                                  |

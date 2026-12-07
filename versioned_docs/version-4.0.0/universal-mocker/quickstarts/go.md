@@ -29,6 +29,22 @@ Every output on this page comes from a real run of Keploy 3.9.4 on Linux, and
 was checked again with Keploy 3.9.34 on macOS. Some log lines are left out
 (`…`), long ones are trimmed, and timestamps are removed.
 
+<AgentPrompt>
+
+I want my `go test` suite to pass with its database and the APIs it calls switched off, then check each test on its own, using Keploy's `keploy mock`. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, check that I'm on Linux or macOS 13 or later with Go 1.21 or newer, and find which dependencies my tests call and how they run (Docker or local). If Keploy is missing, install it with the install command on the page (`https://keploy.io/install.sh`) and tell me what you installed. If I have no Go suite yet, build the page's sample `orders` package instead.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repo with `--local` (no Keploy account), or in Keploy Cloud (I sign in first); and whether to also check each test on its own (adds `github.com/keploy/go-sdk/v3` to my tests).
+3. With my dependencies up, run `go test -count=1 ./...` once, then record with `keploy mock record --local -c "go test -count=1 ./..."` and check it prints `recorded mocks`. Keep `-count=1`: without it, Go can print a cached result and there is nothing to record.
+4. With the dependencies off (ask me before you stop any), replay with `keploy mock replay --local -c "go test -count=1 ./..."`. If it shows a `Mock mismatch` line, show me it and its hint, start the dependencies, and record again: a new record replaces the set.
+5. If I want each test checked: `go get github.com/keploy/go-sdk/v3@v3.1.3`, make `defer keploytest.T(t)()` the first line of each test, set the `mock:` block in `keploy.yml` to `name: default`, `command: go test -p 1 -count=1 -json ./...` and `local: true`, then with the dependencies up remove the old `keploy/` folder and run `KEPLOY_PROVEN=1 keploy mock record`. Run `keploy mock status` and follow its `NEXT` block.
+6. Check it worked: with the dependencies off, the replay's `mock replay summary` shows `"missed": 0` and Keploy prints `this replay ran with every dependency answered from the recording`, and with per-test checks `KEPLOY_PROVEN=1 keploy mock replay` ends with `VERDICT  passed`.
+7. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder; a fresh machine runs `go mod download` before the replay), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
+
+Stop and ask me before you sign in to Keploy, stop or remove a container or service, delete the `keploy/` folder, or commit. When Keploy asks for my `sudo` password or a sign-in, give me the command or link and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## Before you begin
 
 You need:

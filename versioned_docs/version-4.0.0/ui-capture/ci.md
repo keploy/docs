@@ -29,6 +29,24 @@ You can run two kinds of UI Testing checks in CI:
 1. **Replay journeys as Playwright tests** (`keploy ui run`, in the `keploy` CLI `v3.9.24+`) against a local, preview, or staging build using production-recorded journeys or committed offline bundles, with no live backend required.
 2. **Verify that a build still records sessions** by serving the build with a CI ingest key, driving scripted visits, ending each one immediately, and confirming that Keploy turns every visit into flows.
 
+<AgentPrompt>
+
+I want to replay my production app's recorded UI journeys as Playwright tests in GitHub Actions on every pull request, with no live backend. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: my CI (this page's workflows are for GitHub Actions), my frontend's build and start commands and the URL it serves on, my Node.js version (`keploy ui` needs 20.19 or later, or 22.12 or later), whether `@playwright/test` is in my repo, whether `gh` is installed and signed in, and whether the `keploy` CLI is `v3.9.24` or later (`keploy --version`; `keploy ui` runs on Linux and macOS only). Install or update the CLI yourself with the install script at `https://keploy.io/install.sh`, and tell me what you installed.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: the ID of the Keploy app that records my production traffic (PROD_APP_ID), and whether CI should replay against a local build, as this page's workflow does, or a preview or staging URL.
+3. Create a scoped key, never a personal one: run `keploy service-account key create --app PROD_APP_ID --role UI_RUNNER --to-gh-secret KEPLOY_API_KEY`, and tell me an organization admin has to approve it once in the browser. Then ask me to add the repository variable `KEPLOY_PROD_APP_ID` with the app's ID.
+4. Before CI, try it on my machine: sign in with `keploy login` (I approve it in the browser), build and start my app, and run `keploy ui run --app PROD_APP_ID --base-url APP_URL --app-wait 60s`. Show me the output.
+5. Add `.github/workflows/ui-journey-replay.yml` as this page shows, with my own build and start commands and URL in place of `npm run build`, `npm run start` and `http://localhost:3000`.
+6. For a preview or staging URL, rely on the automatic origin aliasing, and add `--origin-map LIVE_ORIGIN=RECORDED_ORIGIN` only when the same method and path were recorded on more than one origin. Add `--ignore-https-errors` for a self-signed certificate, and `--storage-state ./storage-state.json` if the app expects pre-seeded cookies or `localStorage`.
+7. For pull requests that get no `KEPLOY_API_KEY`, offer to commit bundles recorded with `keploy ui explore` or `keploy ui record`, and replay them with `keploy ui run --bundle .keploy/ui-journeys --base-url http://localhost:3000`.
+8. Check it worked: the replay step exits `0` when every replayed journey passes. `1` means findings: run `keploy ui explain --app PROD_APP_ID` and tell me each failing journey's cause. `5` and `10` to `15` are sign-in, environment, nondeterminism or usage failures: tell me which, from the CLI page's exit codes.
+9. Tell me what you did and what changed, then offer the next step: the capture check on this page, which proves each build still records visits (it needs a CI app, its ingest key and a `UI_READER` key).
+
+Stop and ask me before you create a key, add a repository secret or variable, commit, push or open a pull request. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code, and never put an API key or a CI key into a file that git tracks.
+
+</AgentPrompt>
+
 ## What CI can do today {#what-ci-can-do-today}
 
 - **Replay journeys as Playwright tests.** The `keploy` CLI (`v3.9.24+`) runs `keploy ui run` against a local build or a preview/staging URL, mocking every recorded network call from your production recordings (or from offline local `--bundle` files). Cloud runs authenticate with a scoped `UI_RUNNER` service-account key in `KEPLOY_API_KEY`.

@@ -33,6 +33,23 @@ import {KubernetesDiagram} from '@site/src/components/KeployDiagrams';
 
 This guide walks you through creating a local **Kind** Kubernetes cluster and connecting it to **Keploy** using a **NodePort** (example: `30080`) so you can **live record and replay traffic** for Pods.
 
+<AgentPrompt>
+
+I want a local Kind cluster connected to Keploy, so I can record and replay its traffic. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: are `kind`, `kubectl` and `helm` installed, and does `keploy --version` work? Install what's missing yourself: Kind from https://kind.sigs.k8s.io/docs/user/quick-start/#installing-from-release-binaries, and the Keploy CLI as https://keploy.io/docs/server/install.md shows. Tell me what you installed.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: connect with the Keploy CLI (`keploy k8s setup`, the faster path), or with the page's NodePort Helm setup (when I want to choose the Helm values myself); and whether the cluster runs inside a VM.
+3. Write `kind-cluster.yaml` exactly as the page shows (a control-plane node mapping `containerPort: 30080` to `hostPort: 30080`), run `kind create cluster --config kind-cluster.yaml`, and check that `kubectl get pods --all-namespaces` shows every pod `Running`.
+4. CLI path: run `keploy k8s setup` with my `kubectl` context on the new cluster, and follow the next command it prints each time.
+5. Helm path: ask me to open https://app.keploy.io/clusters, click **Connect New Cluster**, enter a **Cluster Name** and the **Ingress URL** `http://localhost:30080`, and click **Connect**. Tell me the copied Helm command must set `proxy.insecure.enabled=true`, `service.type=NodePort`, `service.nodePort=30080` and `keploy.ingressUrl="http://localhost:30080"`, with the chart version from `helm show chart oci://docker.io/keploy/k8s-proxy-chart | grep '^version:'`. Ask me to run it in my own terminal, since it holds the access key.
+6. If the cluster runs inside a VM, ask me for its IP, user and SSH key, and set up the page's SSH port forward (`ssh -N -L 30080:VM_IP:30080 USERNAME@VM_IP -i SSH_KEY_PATH`) so `http://localhost:30080` reaches it.
+7. Check it worked: `kubectl get pods -n keploy` shows the `k8s-proxy` pod `Running`, and I can see the cluster's deployments on the Clusters page of the Keploy Console (ask me to confirm).
+8. Tell me what you did and what changed, then offer the next step: record a deployment's traffic (https://keploy.io/docs/traffic-replay/record-traffic.md).
+
+Stop and ask me before you install anything into the cluster, delete a cluster, or run `helm uninstall`. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 :::note
 This guide covers a **local Kind cluster**. To connect a hosted cluster (through the Keploy tunnel or an ingress URL), see [Connect a cluster](/docs/traffic-replay/connect-cluster/).
 :::

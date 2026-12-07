@@ -22,6 +22,25 @@ needs={<>A Keploy account, and <code>kubectl</code> and <code>helm</code> 3.8 or
 done={<>The cluster shows <strong>Active</strong>, and a replay of the recorded tests passes. From the CLI, <code>keploy cloud replay</code> ends with a summary such as <code>Total tests: 10, Total test passed: 10, Total test failed: 0</code>.</>}
 />
 
+<AgentPrompt>
+
+I want to connect my Kubernetes cluster to Keploy, record one service's live traffic as tests with mocks, and replay them against a build. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: `keploy --version`, `kubectl config get-contexts`, `helm version` (I need 3.8 or later) and `docker version` (the replay runs on this machine). Install or update the Keploy CLI yourself if it's missing, with the page's install script (`https://keploy.io/install.sh`), and tell me what you installed. Then run `keploy k8s status` and skip the steps it says are done.
+2. Sign me in with `keploy k8s login`: show me the page and the code, wait while I approve, then run `keploy k8s login --finish` (run it again if I approve after its 70 seconds).
+3. Ask me only what you can't find out yourself, and explain each choice in one line: which kube context to connect (never pick one yourself, and confirm with me before you add `--allow-production`), the cluster's name in Keploy (`--name`), and the capture mode (the default node agent, or `--mode sidecar` if my nodes can't run it). If I have no cluster, offer `keploy k8s connect --local`, which uses a local kind cluster.
+4. Run `keploy k8s connect --context KUBE_CONTEXT` with my choices, and check it ends with `Cluster "CLUSTER_NAME" is connected to Keploy`. If it stops with a command to run, such as the BPF mount on kind, show it to me, run it once I agree, then connect again.
+5. Run `keploy k8s apps`, suggest a service that gets steady traffic and calls a database or another service, and ask me to pick it (APP, written as `namespace.deployment`).
+6. Run `keploy k8s record start --app APP --confirm` (add `--container CONTAINER` if the pod has several). Ask me whether real traffic is flowing; if not, ask which endpoints to call and send requests through `kubectl port-forward`. Run `keploy k8s record status --app APP` until it shows test cases and mocks captured.
+7. When I say so, run `keploy k8s record stop --app APP` and tell me how many tests are replayable and unreplayable in its summary.
+8. Run the `keploy cloud replay --app APP --cluster CLUSTER_NAME` command the summary prints on its `run:` line, adding `--image IMAGE:TAG` if I want to test another build. Follow any next command Keploy prints.
+9. Check it worked: `keploy k8s status` shows the cluster connected, and the replay ends with a summary such as `Total tests: 10, Total test passed: 10, Total test failed: 0`. If any test failed, show me which and what changed.
+10. Tell me what you did and what changed, then offer the next step: run these tests on every pull request (https://keploy.io/docs/traffic-replay/run-in-ci.md).
+
+Stop and ask me before you install anything into my cluster, start a recording (it restarts every pod of the deployment once), or send requests to my app. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 <Steps>
 
 <CLI>

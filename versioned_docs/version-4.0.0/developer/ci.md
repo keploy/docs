@@ -28,6 +28,23 @@ Run `keploy cloud replay` in your CI pipeline to replay your recorded tests agai
 
 Every Keploy plan includes CI replay; the Free plan includes 10,000 tests run plus mocks used a month.
 
+<AgentPrompt>
+
+I want my app's recorded Keploy tests replayed in CI on every pull request and every push to main. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: find my CI system and its config, the step that builds the app's image, and any Keploy step already there. Keploy recognizes GitHub Actions, GitLab CI, CircleCI, Azure Pipelines, Bitbucket Pipelines, AWS CodeBuild, Jenkins and Woodpecker.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: the app (`namespace.deployment`) and the cluster's name; replay on the CI runner (the default) or in the cluster with `--trigger` (the cluster must be able to pull the image); and any pipeline options, such as `--require-approval` or `--approval-timeout` (default `30m`).
+3. Add the step from the page, on pull requests and on pushes to main: check out with full history (`fetch-depth: 0` on GitHub Actions), install Keploy with the page's install command (the script at `https://keploy.io/install.sh`), and run `keploy cloud replay --app "NAMESPACE.DEPLOYMENT" --cluster "CLUSTER_NAME" --image "IMAGE:TAG"` with the image the pipeline built.
+4. If Keploy doesn't recognize my CI system, set `KEPLOY_CI_PR_NUMBER`, `KEPLOY_CI_REPOSITORY`, `KEPLOY_CI_PR_SOURCE_BRANCH` and `KEPLOY_CI_PR_TARGET_BRANCH` on pull-request runs, and `KEPLOY_CI_BRANCH` on push runs.
+5. Read `KEPLOY_API_KEY` from a CI secret. Tell me to create the key under **Settings → API Keys** and store it as a CI secret myself: to merge branches it needs the `branch:merge` permission on the app, and a non-admin key keeps reviews required. On the Free plan, it's my own API key. Never ask me to paste the key into this chat.
+6. Show me the diff, then commit, push to a branch and open a pull request once I agree.
+7. Check it worked: the replay runs on that pull request and passes, or fails and prints the failed tests, the Keploy branch's name and link, and a `keploy cloud triage` command. If a run reports a conflict, list it with `keploy cloud branch-rebase --app "NAMESPACE.DEPLOYMENT" --branch "BRANCH"` and ask me which version to keep.
+8. Tell me what you did and what changed, then offer the next step: fix failing tests (https://keploy.io/docs/developer/fix-failing-tests.md).
+
+Stop and ask me before you create a key or a secret, change my CI config, commit, push or open a pull request. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## Add Keploy to your pipeline
 
 Run the replay on pull requests and on pushes to main. For example, with GitHub Actions:

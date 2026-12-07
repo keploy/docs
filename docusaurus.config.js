@@ -455,7 +455,12 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
         },
         {
           type: "doc",
-          docId: "universal-mocker/vscode",
+          // The Universal Mocker quickstart (server/install): install the
+          // CLI, then a switch between mocking your test suite and recording
+          // your running app. Its first paragraph links the overview and the
+          // sample apps. The VS Code extension is one way in, so it isn't
+          // the front door.
+          docId: "server/install",
           className: "kd-nav-product kd-nav-product--um",
           label: "Universal Mocker",
           position: "left",

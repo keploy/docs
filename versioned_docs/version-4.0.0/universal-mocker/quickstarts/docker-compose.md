@@ -34,6 +34,22 @@ Every output on this page comes from a real run of Keploy 3.9.4 on Linux. Some
 of Keploy's log lines are left out, long lines are trimmed (`…`), and timestamps
 are removed.
 
+<AgentPrompt>
+
+I want my tests to pass with the services in my compose file (such as PostgreSQL and Redis) stopped, using Keploy's `keploy mock`. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, check that I'm on Linux, that `docker compose` runs without `sudo`, which services my compose file starts and which ports it publishes, and find my test command (TEST_COMMAND, for example `python3 -m pytest -q`). If Keploy is missing, install it with the install command on the page (`https://keploy.io/install.sh`), which installs Keploy Enterprise, and tell me what you installed. If I have no such suite yet, build the page's sample `shop` app instead.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repo with `--local` (no Keploy account, as the page does), or in Keploy Cloud (I sign in first).
+3. Start the stack with `docker compose up -d --wait`, check every service shows `(healthy)` in `docker compose ps`, and run TEST_COMMAND once on its own.
+4. Record with `keploy mock record --local -c "TEST_COMMAND"`, check it prints `recorded mocks`, and count the calls by kind with `grep '^kind:' keploy/default/mocks.yaml | sort | uniq -c`.
+5. Stop the stack, then replay with `keploy mock replay --local -c "TEST_COMMAND"` and show me the output.
+6. Check it worked: with the stack down, the tests pass, the `mock replay summary` line shows `"missed": 0`, and Keploy prints `this replay ran with every dependency answered from the recording`.
+7. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
+
+Stop and ask me before you sign in to Keploy, run `docker compose down -v` (it removes the containers and the database's data), or commit. When Keploy asks for my `sudo` password or a sign-in, give me the command or link and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## Before you begin
 
 You need:

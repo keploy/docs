@@ -14,6 +14,23 @@ interface_switch: true
 
 A recording captures the requests one deployment receives, and the calls it makes to its dependencies while serving them, until you stop it. Each request becomes a **test**; each dependency call becomes a **mock**. Record where traffic is representative, such as staging.
 
+<AgentPrompt divider="Or do it manually">
+
+I want to record one Kubernetes service's live traffic with Keploy as tests and mocks. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: `keploy --version` and `keploy k8s status`. If the Keploy CLI is missing, install it as the Kubernetes quickstart shows (https://keploy.io/docs/traffic-replay/quickstart/kubernetes.md) and tell me what you installed. If no cluster is connected, stop and point me to https://keploy.io/docs/traffic-replay/connect-cluster.md. Then run `keploy k8s apps` to list what can be recorded.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: which app to record (APP, written as `namespace.deployment`; suggest one with steady traffic that calls a database or another service), and whether the CLI's defaults suit me. The CLI records every pod until it's stopped; to record fewer pods or set an auto-stop, I start it from the Keploy Console instead. If the pod has several containers, ask which is my app (`--container CONTAINER`).
+3. Run `keploy k8s record start --app APP --confirm` and check it prints `Recording is LIVE for ...`.
+4. Ask me whether real traffic is already flowing. If not, ask which endpoints to call, then run `kubectl port-forward -n NAMESPACE svc/SERVICE LOCAL_PORT:SERVICE_PORT` and send requests with `curl http://localhost:LOCAL_PORT/ENDPOINT`.
+5. Run `keploy k8s record status --app APP` and show me how many test cases and mocks it has captured. If the counters stay at 0, use the page's Troubleshooting table.
+6. When I say so, run `keploy k8s record stop --app APP`. If it fails with `tunnel_not_connected`, wait a few seconds and stop again.
+7. Check it worked: the stop summary shows the test cases captured and how many are replayable and unreplayable, and prints a `keploy cloud replay` command on its `run:` line. Explain what replayable, noisy and unreplayable mean, one line each.
+8. Tell me what you did and what changed, then offer the next step: run the tests on every pull request (https://keploy.io/docs/traffic-replay/run-in-ci.md), or replay them now with the `keploy cloud replay` command the summary printed.
+
+Stop and ask me before you start or stop a recording (starting restarts every pod of the deployment once, and in sidecar mode stopping restarts them again) and before you send any request to my app. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## Before you start
 
 - A [connected cluster](/traffic-replay/connect-cluster/).

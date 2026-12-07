@@ -2,7 +2,6 @@ import React from "react";
 import Link from "@docusaurus/Link";
 import {LuArrowDown, LuArrowRight, LuLaptop} from "react-icons/lu";
 import {FaDocker} from "react-icons/fa";
-import {SiKubernetes} from "react-icons/si";
 import AgentLogos from "@site/src/components/AgentLogos";
 
 // "Where does your app run?" picker for the top of the Record and Replay
@@ -72,15 +71,6 @@ const OPTIONS = [
     action: "Install below",
     href: "#install",
     onClick: preferDocker,
-  },
-  {
-    key: "k8s",
-    Icon: SiKubernetes,
-    title: "On Kubernetes",
-    description: "Record live traffic from your cluster.",
-    action: "Traffic Replay quickstart",
-    href: "/docs/traffic-replay/quickstart/kubernetes/",
-    away: true,
   },
 ];
 

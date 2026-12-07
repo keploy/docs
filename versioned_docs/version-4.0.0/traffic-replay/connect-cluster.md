@@ -16,6 +16,22 @@ Keploy reaches your services through **k8s-proxy**, a Helm chart you install onc
 
 <ConnectDiagram />
 
+<AgentPrompt>
+
+I want to connect my Kubernetes cluster to Keploy by installing k8s-proxy, and check that it reaches Keploy. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: `keploy --version`, `kubectl config get-contexts`, `helm version` (I need 3.8 or later) and `keploy k8s status` (it says whether a cluster is already connected). Install or update the Keploy CLI yourself if it's missing, with the install script from the Kubernetes quickstart (`https://keploy.io/install.sh`), and tell me what you installed. If `kubectl` or `helm` is missing, tell me: `connect` needs both.
+2. Sign me in with `keploy k8s login`: show me the page and the code, wait while I approve, then run `keploy k8s login --finish`. If the code expired (after 15 minutes), run `keploy k8s login --new`.
+3. Ask me only what you can't find out yourself, and explain each choice in one line: which kube context (never pick one yourself, and confirm with me before you add `--allow-production`), the cluster's name in Keploy (`--name`), where the data lives (Keploy Cloud, the default, or self-hosted on the Enterprise plan), how Keploy reaches the cluster (the Keploy tunnel, the default, or an ingress URL), and the capture mode (DaemonSet, the CLI's default, or `--mode sidecar`). If I can't get cluster-wide rights, offer `--namespace NAMESPACE`.
+4. If I pick self-hosted or an ingress URL, `keploy k8s connect` can't install it. Ask me to click **Connect New Cluster** in the Keploy Console, set **Advanced settings**, click **Connect to Cluster**, and run the copied Helm command in my own terminal, since it holds the access key. Then go to step 6.
+5. Otherwise run `keploy k8s connect --context KUBE_CONTEXT --name CLUSTER_NAME` with my flags, and check it ends with `Cluster "CLUSTER_NAME" is connected to Keploy`. If it stops (a cluster limit, no BPF filesystem on kind, or a timeout), show me what it said and use the page's Troubleshooting table.
+6. Check it worked: `kubectl get pods -n keploy` shows the `k8s-proxy-…` pod `Running` (plus one `k8s-proxy-daemonset-…` pod per node in DaemonSet mode), and `keploy k8s status` says the cluster is connected. Follow the next command it prints.
+7. Tell me what you did and what changed (the cluster's name, capture mode and proxy version), then offer the next step: record a service's traffic (https://keploy.io/docs/traffic-replay/record-traffic.md).
+
+Stop and ask me before you install anything into my cluster, change a setting with the commands `keploy k8s values` prints, rotate the access key, or run `helm uninstall`. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## Before you start
 
 <CLI>

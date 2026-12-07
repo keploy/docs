@@ -19,6 +19,25 @@ When `keploy cloud replay` fails a pull request, every failing test is one of tw
 
 The pull request's author sorts the failures. A reviewer approves the deletions. Both can do it from the CLI, from the Console, or through a coding agent.
 
+<AgentPrompt divider="Or do it manually">
+
+I want to sort out the Keploy failures on my pull request: fix the regressions, and get the intended changes accepted and reviewed. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, and install the Keploy CLI if it's missing, with the install script (`https://keploy.io/install.sh`) that https://keploy.io/docs/traffic-replay/run-in-ci.md shows. Then run `keploy cloud status` from the pull request's checkout (or add `--pr PR_NUMBER --repo OWNER/REPO`), and tell me the newest CI run, its Keploy branch, the review state and the next command. If nothing failed, say so and stop.
+2. Run `keploy cloud triage --run RUN_ID --app APP` (or `--pr PR_NUMBER` to find the run), and read each failure group's question and the failed tests it downloads to `.keploy-triage/`.
+3. For each group, compare the failing responses with my diff and give me your read in one line: `regression` (my change broke it), `intended` (the new behaviour is what I meant) or `not-code` (not caused by the code, such as an environment issue). Ask me to confirm each verdict: this is my decision.
+4. Record each verdict with `keploy cloud triage --run RUN_ID --group GROUP_ID --verdict VERDICT`.
+5. For a regression, propose the fix and make it once I agree. For `not-code`, tell me what to fix before the job is re-run.
+6. For intended changes, explain that accepting deletes the outdated tests on the pull request's Keploy branch, ask me who should review, then run `keploy cloud accept --run RUN_ID --app APP --reviewer REVIEWER` (without `--reviewer`, it lists who may review).
+7. Push, or re-run the CI job, once I agree.
+8. Check it worked: `keploy cloud status` shows the review requested or approved, and the CI step passes once the branch is approved. If the reviewer asks for changes, show me their message, and once I've answered, run `keploy cloud review request --app APP --branch BRANCH --reviewer REVIEWER -m "MESSAGE"`.
+9. If I'm the reviewer instead, run `keploy cloud review list` and `keploy cloud review diff --app APP --branch BRANCH`, explain what the branch deletes or restores, and run `keploy cloud review approve --app APP --branch BRANCH --head HEAD_SEQ` only when I say so.
+10. Tell me what you did and what changed, then offer the next step: restore a test the branch shouldn't delete (https://keploy.io/docs/traffic-replay/keep-tests-current.md).
+
+Stop and ask me before you record a verdict, accept changes, approve a branch, commit or push. Never edit a recorded test or mock to make the check pass. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## For the author
 
 <Steps>

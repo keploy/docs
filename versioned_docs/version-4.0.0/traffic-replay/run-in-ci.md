@@ -17,6 +17,22 @@ One CI step checks every pull request against the app's recorded tests: `keploy 
 
 This page is for tests recorded from Kubernetes. For tests recorded on your machine with `keploy record`, see [Run Keploy in CI](/ci-cd/overview/). For a test suite you mock with Universal Mocker, see [Run the replay in CI](/universal-mocker/guides/ci/).
 
+<AgentPrompt>
+
+I want every pull request checked against my app's recorded Keploy tests in CI. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: find my CI config (GitHub Actions, GitLab CI or Jenkins), the step that builds the app's image, and any Keploy step already there. Run `keploy --version`, and install the Keploy CLI if it's missing, with the page's install script (`https://keploy.io/install.sh`). Run `keploy k8s apps` and `keploy k8s status --app APP` to find the app and its cluster. If the app has no recorded tests, stop and point me to https://keploy.io/docs/traffic-replay/record-traffic.md.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: the cluster's name in Keploy, and whether the cluster is on Keploy Cloud (leave `KEPLOY_K8S_PROXY_URL` unset) or self-hosted (set it to the proxy's ingress URL, and `KEPLOY_TLS_SKIP_VERIFY=true` for a self-signed certificate).
+3. Add the step from the page for my CI: build the image, install Keploy, and run `keploy cloud replay --app APP --cluster CLUSTER_NAME --image IMAGE:TAG` with the image the pipeline just built, on pull requests and on pushes to main. On GitHub Actions keep `fetch-depth: 0` and `cancel-in-progress: false`; on GitLab CI set `GIT_DEPTH: 0`; on Jenkins add the `--ci-*` overrides only if it can't detect the pull request.
+4. Set up the key, stored as the CI secret `KEPLOY_API_KEY`. On a paid plan with GitHub Actions, run `keploy service-account key create --app APP_ID --role ITG_RUNNER --to-gh-secret KEPLOY_API_KEY` once I agree, and give me the link an org admin must approve. Otherwise, tell me to create a personal API key in the Keploy Console under **Settings → API Keys** and save it as the CI secret myself. Never use an org admin's key, and never ask me to paste a key into this chat.
+5. Show me the diff, then commit, push to a branch and open a pull request once I agree.
+6. Check it worked: the Keploy job runs on that pull request and passes, or fails with a run ID and a `keploy cloud triage` command in its output and job summary. Show me the result and follow the next command it prints.
+7. Tell me what you did and what changed, then offer the next step: what to do when the check fails (https://keploy.io/docs/traffic-replay/review-test-changes.md).
+
+Stop and ask me before you create a key or a secret, change my CI config, commit, push or open a pull request. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## What the step does
 
 | When                                                     | What happens                                                                                                                                                                   |

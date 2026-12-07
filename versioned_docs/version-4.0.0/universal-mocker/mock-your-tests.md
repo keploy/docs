@@ -48,6 +48,23 @@ runs these commands. Its
 [troubleshooting table](/docs/universal-mocker/vscode/troubleshooting/)
 explains the messages it shows.
 
+<AgentPrompt>
+
+I want my existing test suite to run with its databases, queues and APIs switched off, using Keploy's `keploy mock`. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, check my OS (Linux needs `sudo` for Keploy's agent; macOS 13 or later; Windows 10 or 11 on x64 with Keploy 3.9.19 or later), find my test command (TEST_COMMAND) and the dependencies my tests call, and whether they run in Docker. On macOS, use the test runner itself, not a launcher such as `npm test`, and not Apple's `/usr/bin/python3`. If Keploy is missing, install it as the page's Installation link shows and tell me what you installed.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: keep recordings in my repo with `--local` (no sign-in), or in Keploy Cloud (the default, after `keploy login`); a named set with `--name SET_NAME`; and whether I want each test proven offline with `KEPLOY_PROVEN=1`.
+3. With my dependencies up, record with `keploy mock record -c "TEST_COMMAND"` (plus `--local` if I chose it) and check that the mocks were written (`keploy/default/mocks.yaml` with `--local`).
+4. With the dependencies off (ask me before you stop any), replay with `keploy mock replay -c "TEST_COMMAND"` with the same flags, and show me what passed and failed. With the open-source `keploy`, Redis must stay up.
+5. If a call missed its mock, name it. If the new call is expected, start that dependency and replay with `--on-miss record` to append it, then replay again with it off.
+6. If I chose `KEPLOY_PROVEN=1`: add my framework's integration (`github.com/keploy/go-sdk/v3` with `defer keploytest.T(t)()` for Go, `@keploy/playwright` for Playwright), set `mock.command` in `keploy.yml`, run `keploy app create` unless I keep recordings local, record with `KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock`, and follow the `NEXT` block `keploy mock status` prints until the replay is green.
+7. Check it worked: with the dependencies off, the replay's `mock replay summary` shows no missed call and my tests pass, or with `KEPLOY_PROVEN=1` it ends with `VERDICT  passed`.
+8. Tell me what you did and what changed, and what to commit (`keploy/` for local recordings, or `keploy.yml` and `keploy.lock`), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
+
+Stop and ask me before you sign in to Keploy, create a Keploy app, stop my services, or commit. When sign-in or `sudo` needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## Quick start
 
 ```bash

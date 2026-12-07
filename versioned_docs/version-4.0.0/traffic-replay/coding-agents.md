@@ -11,6 +11,22 @@ keywords:
 
 Every Keploy command an agent needs prints a **NEXT** block: what happened, and the exact command to run next. The `keploy k8s`, `status`, `triage`, `accept` and `review` commands also answer in JSON with `--json`. A coding agent can therefore run the whole loop from a single instruction. It asks you only the questions it can't answer from the code: whether a changed response is intended.
 
+<AgentPrompt>
+
+I want you, my coding agent, set up to run Keploy for me: connect a cluster, fix a failed pull request and review Keploy branches. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, and tell me which coding agents you find on this machine (Claude Code, Cursor, Codex, Antigravity or GitHub Copilot). If the Keploy CLI is missing, install it as the Kubernetes quickstart shows (https://keploy.io/docs/traffic-replay/quickstart/kubernetes.md) and tell me what you installed. There's nothing else to install for you: every `keploy k8s` and `keploy cloud` command prints a NEXT block.
+2. Sign me in as that quickstart shows: give me the page and the code, and wait while I approve.
+3. Ask me only what you can't find out yourself, and explain each choice in one line: whether to add the optional CI skill (`keploy skill install ci`, which teaches you `keploy ci setup` and `keploy ci doctor`), for which agents (add `--agent github-copilot` for Copilot, which isn't detected), and whether to install it into this repository (`--project`) or my home directory.
+4. If I want it, run `keploy skill install ci` with my choices and show me the output.
+5. From now on, follow the NEXT block each Keploy command prints, and add `--json` to the `keploy k8s`, `status`, `triage`, `accept` and `review` commands when you need to read their output.
+6. Check it worked: `keploy --version` prints a version, sign-in succeeded, and the CI skill (if I chose it) installed for the agents I picked.
+7. Tell me what you did and what changed, then offer the next step, using the page's prompts: set Keploy up on a cluster with `keploy k8s setup`, sort out a failed Keploy check on my pull request, or review the Keploy branches waiting on me.
+
+Stop and ask me before you accept a change, approve a branch, push or commit. Never edit a recorded test or mock to make a pull request pass. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## Set up your agent
 
 There's nothing to install for the agent. Every `keploy k8s` and `keploy cloud` command prints a **NEXT** block, and the agent follows it. Install the Keploy CLI, sign in, and give your agent one of the prompts below.

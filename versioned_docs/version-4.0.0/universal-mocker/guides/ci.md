@@ -36,6 +36,23 @@ with passwordless `sudo`, no Keploy installed and every dependency switched
 off. The output is trimmed: timestamps, run folders and lines that don't matter
 are cut.
 
+<AgentPrompt>
+
+I want my Keploy-recorded tests to replay in CI on every pull request and every push to main, with no database or service running. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, check that `keploy.yml` and `keploy.lock` are committed from a record with `KEPLOY_PROVEN=1`, and find which CI my repo uses (`.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`), my project's language and how it installs its dependencies. If my recordings live in the repo (`mock.local: true`), skip the key, the key check and the comment step, and replay with `keploy mock replay --local`.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: which CI to wire, and whether to cache the recordings in `~/.cache/keploy/mocks`, keyed on `keploy.lock`.
+3. Make a CI key that holds only MOCK_READER: run `keploy service-account key create --role MOCK_READER --to-gh-secret KEPLOY_API_KEY --no-wait --json` for GitHub (or `--to-file ~/keploy-ci.key` for another CI), give me the link and code it prints, and run `keploy service-account key create --finish --json` once an admin approves. Only an admin of the app's company can approve it.
+4. On GitHub Actions with a Go or Node project, add `.github/workflows/keploy.yml` as the page shows, with the toolchain set up and dependencies installed (`go mod download`, `npm ci`) before the replay. For any other CI or language, run `keploy mock ci` (with `--ci gitlab`, `--ci jenkins` or `--ci other` if needed) and set up the steps it prints, with my project's install (such as `pip install -r requirements.txt`) before the replay.
+5. Keep the replay step as `keploy mock replay --lock keploy.lock --on-miss fail` with `KEPLOY_PROVEN=1` and `KEPLOY_INVOKER=ci`, on a Linux runner with passwordless `sudo`. Never drop `--on-miss fail` or add `--local` to it.
+6. Commit the workflow with `keploy.yml` and `keploy.lock`, push, and show me the job's output.
+7. Check it worked: the replay step ends with `VERDICT  passed`, and on a pull request the job comments the `keploy mock diff` table. If the job fails, match it to the page's "What fails the job" section and tell me the fix.
+8. Tell me what you did and what changed, then offer the next step: how recordings follow branches and pull requests (https://keploy.io/docs/universal-mocker/guides/branches-and-prs.md).
+
+Stop and ask me before you create the key, set a CI secret, commit, or push. When the key approval or a sign-in needs me, give me the link and code and wait: never type my password or a one-time code, and never print or commit the key.
+
+</AgentPrompt>
+
 ## What you need
 
 - `keploy.yml` and `keploy.lock` committed, from a record with

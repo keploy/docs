@@ -12,6 +12,22 @@ interface_switch: true
 
 Auto-replay runs on its own while you record. A **manual replay** is one you start yourself: to check a new build, to re-run after changing a setting, or to see a failure again.
 
+<AgentPrompt>
+
+I want to replay my app's recorded Keploy tests now, against the deployed build or a new image. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: `keploy --version`, and `docker version` if the replay runs on this machine. If the Keploy CLI is missing, install it as the Kubernetes quickstart shows (https://keploy.io/docs/traffic-replay/quickstart/kubernetes.md) and tell me what you installed. If I'm not signed in, run `keploy k8s login`, show me the page and the code, and run `keploy k8s login --finish` once I approve.
+2. Find the app and its cluster yourself with `keploy k8s apps` and `keploy k8s status --app APP`, which prints the replay command with them filled in. Ask me only if more than one app fits.
+3. Ask me only what you can't find out yourself, and explain each choice in one line: which build to test (the deployed image, or `--image IMAGE:TAG`), and where to run it (on this machine with Docker, or in the cluster with `--trigger --namespace NAMESPACE`, which needs no Docker here).
+4. Run `keploy cloud replay --app APP --cluster CLUSTER_NAME` with my choices, show me the output, and follow any next command it prints.
+5. Check it worked: each test set ends with a summary such as `Total tests: 10, Total test passed: 10, Total test failed: 0`. If tests failed, list them and tell me what changed in each response.
+6. If I need a setting only the Keploy Console's **Run Replay** dialog has, such as **Strict mock noise**, **Freeze time**, a Mongo password or environment variables, tell me which to set and why, and I'll start the replay there.
+7. Tell me what you did and what changed, then offer the next step: run the same replay on every pull request (https://keploy.io/docs/traffic-replay/run-in-ci.md), or find out why a test can't be replayed (https://keploy.io/docs/traffic-replay/auto-replay/unreplayable-tests.md).
+
+Stop and ask me before you start a replay inside my cluster with `--trigger`. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 <CLI>
 
 ## From the CLI

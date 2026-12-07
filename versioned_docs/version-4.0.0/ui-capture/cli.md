@@ -38,6 +38,23 @@ The `keploy` CLI handles three parts of UI Testing:
 
 To install the CLI, see [Install Keploy](../server/installation.md).
 
+<AgentPrompt>
+
+I want to replay my app's recorded UI journeys as Playwright tests on my machine with `keploy ui run`. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: my OS (`keploy ui` runs on Linux and macOS, not Windows), whether the `keploy` CLI is `v3.9.24` or later (`keploy --version`), Node.js 20.19 or later, or 22.12 or later, whether my repo has its own `@playwright/test`, and Chromium. Install or update what's missing yourself: the CLI with the install script at `https://keploy.io/install.sh`, and Chromium with `npx playwright install chromium`. Tell me what you installed.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: the Keploy app ID (APP_ID), the command that serves my frontend build and its URL (APP_URL), and whether to replay the app's journey plan from Keploy Cloud or local bundles offline with `--bundle .keploy/ui-journeys`.
+3. Sign me in: run `keploy login --no-wait --json`, give me the link and code, wait for me to approve, then run `keploy login --finish --json`. Skip this when `KEPLOY_API_KEY` is set and accepted.
+4. Run `keploy ui status --app APP_ID` and follow its `phase` and `next`. `no_sessions` or `waiting_for_flows` means there is nothing to replay yet: tell me and point me to https://keploy.io/docs/ui-capture/install-sdk/. Go on at `ready_to_run`.
+5. Start my frontend build in the background, then run `keploy ui run --app APP_ID --base-url APP_URL` (add `--app-wait` if it takes longer than 30 seconds to respond). Show me the JSON line it prints.
+6. If my build calls a different API host than the recording, rely on the automatic origin aliasing, and add `--origin-map LIVE_ORIGIN=RECORDED_ORIGIN` only when a finding says to. Add `--ignore-https-errors` for an unverified certificate, and `--storage-state` if the app needs pre-seeded cookies or `localStorage`.
+7. Check it worked: `keploy ui run` exits `0`, and `keploy ui status --app APP_ID` reports `verified_green`. On `1`, run `keploy ui explain --app APP_ID`, tell me each non-passing journey's `cause.kind` and failing step, and rerun one with `--journey JOURNEY_ID`. On `5`, sign in again; on `10` to `15`, tell me what this page's exit codes table says.
+8. Tell me what you did and where the results are (`.keploy-ui-results/verdict-document.json` and Playwright's report), then offer the next step: replay journeys in CI (https://keploy.io/docs/ui-capture/ci/).
+
+Stop and ask me before you add a dependency to my repo, commit the generated tests, or push. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code, and never put an API key or a CI key into a file that git tracks.
+
+</AgentPrompt>
+
 ## Sign in from a terminal or an agent {#keploy-login}
 
 ```bash

@@ -662,6 +662,11 @@ Pages that still use the key are refused within about 30 seconds. Then it delete
 - Pin a journey into the plan, or accept a change.
 - Run UI tests in CI with a `UI_READER` key: `UI_READER` only reads. Create a `UI_RUNNER` key with [`keploy service-account key create`](../running-keploy/cli-commands.md#service-account) to replay journeys in CI (see [Capture and replay in CI](./ci.md#create-ui-runner-key)).
 
+## Next steps
+
+- [Install the SDK in your own app](./install-sdk.md), as early in its startup as you can.
+- [Replay journeys in CI](./ci.md): run `keploy ui run` from the shell on every pull request to replay your most common user journeys as Playwright tests against a preview or staging build, and check that each build still records visits.
+
 ## Related
 
 - [AI agent quickstart](./quickstart-agent.md)

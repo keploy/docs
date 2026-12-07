@@ -1,8 +1,8 @@
 ---
 id: capture-mode
-title: DaemonSet vs sidecar
-sidebar_label: DaemonSet vs sidecar
-pagination_label: DaemonSet vs sidecar
+title: DaemonSet v/s Sidecar
+sidebar_label: DaemonSet v/s Sidecar
+pagination_label: DaemonSet v/s Sidecar
 description: "DaemonSet or sidecar: the two capture modes of k8s-proxy. How each captures your services' traffic, what each needs from the cluster, the defaults in the CLI and the Console, how to switch, and how each works."
 keywords:
   - daemonset

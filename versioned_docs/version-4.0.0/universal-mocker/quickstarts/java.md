@@ -32,6 +32,22 @@ Every output on this page comes from a real run of Keploy 3.9.4 on Linux.
 Some of Keploy's and Maven's log lines are left out, long lines are trimmed
 (`…`), and timestamps are removed.
 
+<AgentPrompt>
+
+I want my JUnit 5 tests to pass with `mvn test` while the API they call is switched off, using Keploy's `keploy mock`. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, check that I'm on Linux with a JDK 17 or newer and Maven 3.9 or newer, and find the APIs my tests call. If Keploy is missing, install it with the install command on the page (`https://keploy.io/install.sh`) and tell me what you installed. If I have no JUnit suite yet, build the page's sample `billing-java` app instead.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repo with `--local` (no Keploy account, as the page does), or in Keploy Cloud (I sign in first).
+3. With the API up, run `mvn test` once and check it ends in `BUILD SUCCESS`, so Maven has downloaded what it needs before the record.
+4. Record with `keploy mock record --local -c "mvn test"` and check it prints `recorded mocks`. The `Picked up JAVA_TOOL_OPTIONS` lines are expected.
+5. With the API off (ask me to stop it if you didn't start it), replay with `keploy mock replay --local -c "mvn test"`. If it shows a `Mock mismatch` line, show me it, start the API, and record again, or add only that call with `keploy mock replay --local --on-miss record -c "mvn test"`, then replay with the API off.
+6. Check it worked: with the API off, Maven ends in `BUILD SUCCESS`, the `mock replay summary` line shows `"missed": 0`, and Keploy prints `this replay ran with every dependency answered from the recording`.
+7. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder; a fresh machine runs `mvn -B test -Dtest='*#none' -Dsurefire.failIfNoSpecifiedTests=false` before the replay), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
+
+Stop and ask me before you sign in to Keploy, stop a service you didn't start, delete files, or commit. When Keploy asks for my `sudo` password or a sign-in, give me the command or link and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## Before you begin
 
 You need:

@@ -192,3 +192,4 @@ export {
 export {CaptureFlowDiagram} from "./CaptureFlowDiagram";
 export {CiOutcomesDiagram, BranchStatesDiagram} from "./ReviewDiagrams";
 export {PlatformPicker, Platform} from "./Platform";
+export {AgentPrompt} from "./AgentPrompt";

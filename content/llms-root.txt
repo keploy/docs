@@ -4,7 +4,8 @@ Keploy has four products. Pick the one that fits the job, start with its quickst
 
 ## Start here
 - [Traffic Replay quickstart](https://keploy.io/docs/traffic-replay/quickstart/kubernetes.md): Connect a Kubernetes cluster to Keploy, record a service's live traffic as tests with mocks, and replay them against a build, in about 15 minutes
-- [Universal Mocker quickstart (Python)](https://keploy.io/docs/universal-mocker/mock-quickstart.md): Record the HTTP calls a pytest suite makes with keploy mock record, then run the same tests with the API switched off. No Keploy account needed
+- [Universal Mocker quickstart](https://keploy.io/docs/server/install.md): Install the Keploy CLI, then mock your own test suite's dependencies with keploy mock, or record your running app with keploy record
+- [Universal Mocker sample (Python)](https://keploy.io/docs/universal-mocker/mock-quickstart.md): Record the HTTP calls a pytest suite makes with keploy mock record, then run the same tests with the API switched off. No Keploy account needed
 - [Universal Mocker in VS Code](https://keploy.io/docs/universal-mocker/vscode.md): Install the VS Code extension, sign in, then mock your test suite's dependencies or record your running app, and replay with the dependencies off
 - [UI Testing quickstart for coding agents](https://keploy.io/docs/ui-capture/quickstart-agent.md): Connect your coding agent to the Keploy MCP server and have it set up UI capture in your web app and read the first flows
 - [UI Testing Console quickstart](https://keploy.io/docs/ui-capture/quickstart-dashboard.md): Record visits to a sample React shop with the Keploy capture SDK and read them as UI flows in the Keploy Console, in about 10 minutes

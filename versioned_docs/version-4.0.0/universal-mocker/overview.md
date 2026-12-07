@@ -35,6 +35,23 @@ the words these pages use.
 
 ![Record once against the real dependencies, then replay with them switched off](/img/universal-mocker/record-replay.svg)
 
+<AgentPrompt>
+
+I want my own test suite to pass with its databases, queues and APIs switched off, using Keploy's Universal Mocker, from zero to a first green `keploy mock replay`. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, check my OS, find my repo's language, framework and test command (TEST_COMMAND), the dependencies my tests call, and whether Docker Compose starts them. Check each dependency against the page's dependency table and tell me about any that would only be saved as raw bytes.
+2. Pick the quickstart that matches my stack, read it, and tell me which one and why: Go (https://keploy.io/docs/universal-mocker/quickstarts/go.md), Python and pytest (https://keploy.io/docs/universal-mocker/mock-quickstart.md), Node.js and Jest (https://keploy.io/docs/universal-mocker/quickstarts/jest.md), Java with JUnit and Maven (https://keploy.io/docs/universal-mocker/quickstarts/java.md), Playwright (https://keploy.io/docs/universal-mocker/quickstarts/playwright.md), or services started by Docker Compose (https://keploy.io/docs/universal-mocker/quickstarts/docker-compose.md).
+3. If Keploy is missing, install it with that quickstart's install command and tell me what you installed.
+4. Ask me only what you can't find out yourself, and explain each choice in one line: keep recordings in my repo with `--local` (no Keploy account), or in Keploy Cloud (I sign in, `keploy.yml` names an app, and I record on a git branch other than main).
+5. With my dependencies up, run TEST_COMMAND once on its own, then record with `keploy mock record --local -c "TEST_COMMAND"`, using that quickstart's exact command for my stack, and show me the output.
+6. With the dependencies off (ask me before you stop any), replay with `keploy mock replay --local -c "TEST_COMMAND"`. If a call has no recording, show me the `Mock mismatch` line and fix it the way the quickstart says.
+7. Check it worked: with the dependencies off, my tests pass, the `mock replay summary` line shows `"missed": 0`, and Keploy prints `this replay ran with every dependency answered from the recording`.
+8. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder), then offer the next step: proving each test offline (https://keploy.io/docs/universal-mocker/mock-your-tests.md) or running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
+
+Stop and ask me before you sign in to Keploy, stop my services, delete files, or commit. When sign-in or `sudo` needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## Understand how it works
 
 1. **Record.** Run `keploy mock record -c "<your test command>"`. Your tests run

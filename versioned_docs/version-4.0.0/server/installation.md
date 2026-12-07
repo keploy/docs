@@ -1,10 +1,11 @@
 ---
 id: install
-title: "Quickstart: record and replay"
-sidebar_label: Record and replay
-pagination_label: "Quickstart: record and replay"
+title: "Universal Mocker quickstart"
+sidebar_label: Universal Mocker (CLI)
+pagination_label: "Universal Mocker quickstart"
+interface_switch: paths
 pagination_next: ci-cd/overview
-description: "Install the Keploy CLI on Linux, macOS or Windows, natively or with Docker, Podman, Lima or WSL, and sign in. Then record the API calls your app serves as tests and mocks, and replay them with every dependency off."
+description: "Install the Keploy CLI on Linux, macOS or Windows, natively or with Docker, Podman, Lima or WSL. Then mock your test suite's databases, queues and APIs with keploy mock, or record the API calls your running app serves as tests and mocks, and replay them with every dependency off."
 tags:
   - hello-world
   - linux
@@ -73,11 +74,61 @@ url: "#replay",
 ]}
 />
 
+<TestSuite>
+
+Universal Mocker runs the tests you already have with their databases, queues and APIs switched off. You run your test command under `keploy mock record` once, with the real dependencies up, and Keploy saves every call your tests make with its answer. After that, `keploy mock replay` runs the same command and answers each call from the recording. You write no mock code and change no test.
+
+</TestSuite>
+
+<RunningApp>
+
 Keploy starts your app, records each request it serves as a **test**, and each call it makes to answer it (a database query, another service) as a **mock**. `keploy test` then replays the requests, answers every call from the mocks, and compares the responses. Your database and the services your app calls don't need to run.
 
-This page is the whole path: install the CLI on your platform, sign in, record, replay and commit. Prefer your editor? Use the [VS Code extension](/docs/universal-mocker/vscode/).
+</RunningApp>
+
+This page is the whole path: install the CLI on your platform, sign in, record, replay and commit. To know more, read the [overview](/docs/universal-mocker/overview/). Want to try it on a sample app first? Follow the [Python sample](/docs/universal-mocker/mock-quickstart/), or the [Go](/docs/universal-mocker/quickstarts/go/), [Java](/docs/universal-mocker/quickstarts/java/), [Node.js (Jest)](/docs/universal-mocker/quickstarts/jest/), [Playwright](/docs/universal-mocker/quickstarts/playwright/) or [Docker Compose](/docs/universal-mocker/quickstarts/docker-compose/) quickstart. Prefer your editor? Use the [VS Code extension](/docs/universal-mocker/vscode/).
 
 <RunWherePicker />
+
+<TestSuite>
+
+<AgentPrompt>
+
+I want my existing test suite to run with its databases, queues and APIs switched off, using Keploy's Universal Mocker. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, check my OS (Linux needs `sudo` for Keploy's agent; macOS 13 or later; Windows 10 or 11 on x64), find my test command (TEST_COMMAND) and the dependencies my tests call. On macOS, use the test runner itself, not a launcher such as `npm test`. If Keploy is missing, install it the way the page's tab for my OS shows and tell me what you installed.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repository with `--local` (no sign-in), or in Keploy Cloud (the default, after `keploy login`).
+3. With my dependencies up, record with `keploy mock record -c "TEST_COMMAND"` (plus `--local` if I chose it), and check that the recording was written (`keploy/default/mocks.yaml` with `--local`).
+4. Ask me before you stop any dependency. With them off, replay with `keploy mock replay -c "TEST_COMMAND"` and the same flags, and show me what passed and failed. With the open-source `keploy`, Redis must stay up.
+5. If a call missed its recording and the new call is expected, start that dependency and replay with `--on-miss record` to add it, then replay again with it off.
+6. Check it worked: with the dependencies off, my tests pass as they did with them up.
+7. Tell me what you did and what to commit (`keploy.yml` and the `keploy/` folder for a local recording), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
+
+Stop and ask me before you sign in to Keploy, stop my services, or commit. When sign-in or `sudo` needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
+</TestSuite>
+
+<RunningApp>
+
+<AgentPrompt>
+
+I want Keploy installed on this machine, my app's API calls recorded as tests and mocks with `keploy record`, and those tests replayed with `keploy test` with every dependency mocked. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: my OS and architecture, `keploy --version`, whether my app runs natively or in Docker or Docker Compose, the command that starts it (CMD_TO_RUN_APP), and whether `keploy.yml` and a `keploy/` folder already hold recordings. If Keploy is missing, install it the way the page's tab for my OS shows (on Linux and macOS, `https://keploy.io/install.sh`; for Docker, also `docker network create keploy-network`), check `keploy --version`, and tell me what you installed.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: run natively or in Docker; keep data in Keploy Cloud (the default, a free account) or self-hosted (Enterprise plan); whether you send the requests to record (then ask me for the endpoints) or I do. On macOS, confirm the app's real executable with me (a built binary, `node server.js`, my JDK's `java`), not a launcher such as `npm start`.
+3. Sign me in with `keploy login`. With no browser here, run `keploy login --no-wait`, give me the link and code, and run `keploy login --finish` once I approve.
+4. Record from my project's folder with `keploy record -c "CMD_TO_RUN_APP"` (in Docker, my `docker run` or `docker compose up` command with `--container-name CONTAINER_NAME`). Send the requests, then stop with Ctrl+C, or use `--record-timer 2m` if you can't press it. Check it logs `Keploy has captured test cases` and ends with a `COMPLETE TESTRUN SUMMARY`.
+5. Replay with `keploy test -c "CMD_TO_RUN_APP" --delay 10` and show me what passed and failed. For a failure, show me the difference before you suggest anything.
+6. Check it worked: the replay's `COMPLETE TESTRUN SUMMARY` shows `Total test failed: 0` and a test report link.
+7. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder; `keploy/.gitignore` keeps `mocks.yaml` and `reports/` out), then offer the next step: replaying on every pull request (https://keploy.io/docs/ci-cd/overview.md).
+
+Stop and ask me before you change my shell profile, sign in, create a key, send requests to my app, or commit. When sign-in or `sudo` needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
+</RunningApp>
 
 <details>
 <summary>Prerequisites and supported platforms</summary>
@@ -93,13 +144,6 @@ On Windows on ARM, run Keploy in WSL.
 - **Docker route:** Docker Desktop 4.25.2 or later (macOS, Windows) or Docker Engine (Linux).
 - **Disk space:** about 400 MB free for the CLI (the binary is about 285 MB on macOS and 380 MB on Linux).
 - **Account:** a free [Keploy account](https://app.keploy.io) to record and replay.
-
-</details>
-
-<details>
-<summary>Want to mock your test suite instead?</summary>
-
-To record the calls your existing tests make, with no app to start and no requests to send, see [Mock your tests](/docs/universal-mocker/mock-quickstart/).
 
 </details>
 
@@ -587,6 +631,12 @@ The same two-step form works from shells that can't run the one-liner, such as f
 
 <a id="2-sign-in"></a>
 
+<TestSuite>
+
+To keep the recording in your repository with `--local`, you need no Keploy account: skip to [step 3](#record-tests). To keep it in Keploy Cloud and share it with your team, sign in.
+
+</TestSuite>
+
 You need a free Keploy account to record and replay.
 
 ```bash
@@ -758,6 +808,46 @@ You are on the Keploy <plan> plan.
 
 To explore what's available on each plan, see [keploy.io/pricing](https://keploy.io/pricing).
 
+<TestSuite>
+
+## 3. Record your tests' calls {#record-tests}
+
+With your dependencies running, run your test command under `keploy mock record`:
+
+```bash
+keploy mock record --local -c "TEST_COMMAND"
+```
+
+Replace `TEST_COMMAND` with the command that runs your tests, such as `pytest` or `go test ./...`. On macOS, start the test runner itself rather than through a launcher such as `npm test`. Your tests run against the real dependencies, and Keploy saves each call they make and its answer.
+
+`--local` keeps the recording in your repository, in `keploy/default/mocks.yaml`, and needs no Keploy account. Without it, Keploy keeps the recording in Keploy Cloud and asks you to sign in with `keploy login`. [How it works](/docs/universal-mocker/how-it-works/) explains the two paths.
+
+## 4. Replay with the dependencies off {#replay-tests}
+
+Stop the dependencies your tests call, then run the same command under `keploy mock replay`:
+
+```bash
+keploy mock replay --local -c "TEST_COMMAND"
+```
+
+Your tests run again, and Keploy answers each call from the recording. Keploy passes on your test runner's exit code, so the result reads the same as before. With the open-source `keploy`, Redis must stay up.
+
+A call that has no match in the recording gets an error, and the replay names it. If a new test made that call on purpose, start that dependency and add the call to the recording:
+
+```bash
+keploy mock replay --local -c "TEST_COMMAND" --on-miss record
+```
+
+Then stop the dependency and replay again. [On-miss policy](/docs/universal-mocker/mock-your-tests/#on-miss-policy) lists the other choices.
+
+## 5. Commit the recording {#commit-tests}
+
+Commit `keploy.yml` and the `keploy/` folder with your code. `keploy/.gitignore` keeps the run files from this machine's last replay out of git. Anyone who clones the project can now run `keploy mock replay --local -c "TEST_COMMAND"` with the dependencies off, and so can CI: see [Run in CI](/docs/universal-mocker/guides/ci/).
+
+</TestSuite>
+
+<RunningApp>
+
 ## 3. Record your app {#record}
 
 <a id="capturing-testcases"></a>
@@ -908,6 +998,8 @@ The `.gitignore` Keploy wrote keeps `keploy/reports/` and each `mocks.yaml` out 
 
 Then replay on every pull request: see [Run Keploy in CI](/docs/ci-cd/overview/).
 
+</RunningApp>
+
 ## Keploy Cloud or self-hosted {#cloud-or-self-hosted}
 
 Choose where your tests, mocks and reports are kept. The commands you run to record and replay are the same either way.
@@ -937,6 +1029,18 @@ To set up the plan, see [Get started on the Enterprise plan](/docs/keploy-cloud/
 
 ## Next step
 
+<TestSuite>
+
+Your tests now run with their dependencies off. Next:
+
+- [Run the replay in CI](/docs/universal-mocker/guides/ci/): replay on every pull request.
+- [Prove each test offline](/docs/universal-mocker/mock-your-tests/#proven): have Keploy replay each test on its own before it keeps the recording.
+- [Share recordings with your team](/docs/universal-mocker/guides/branches-and-prs/): keep them in Keploy Cloud, on a Keploy branch per git branch.
+
+</TestSuite>
+
+<RunningApp>
+
 You now have tests recorded from your running app. Replay them on every pull request:
 
 <CardGrid cols={1}>
@@ -944,6 +1048,8 @@ You now have tests recorded from your running app. Replay them on every pull req
     GitHub Actions, GitLab CI or Jenkins.
   </Card>
 </CardGrid>
+
+</RunningApp>
 
 ## Upgrade, pin a version, or uninstall
 
