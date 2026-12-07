@@ -742,7 +742,7 @@ export function KubernetesDiagram() {
           object storage (objectStorage): mocks
         </text>
         <text className="kd-m" x="560" y="216" textAnchor="middle">
-          sign-in, heartbeats, metering, bug summary
+          sends API server: sign-in, heartbeats, metering
         </text>
         <line
           className="kd-l"

@@ -54,13 +54,29 @@ const FORBID_TEXT = /Keploy account on the Enterprise plan/i;
 
 const errors = [];
 
-const devFiles = fs.existsSync(DEV_DIR)
-  ? fs
-      .readdirSync(DEV_DIR)
-      .filter((f) => f.endsWith(".md") || f.endsWith(".mdx"))
-      .sort()
-      .map((f) => path.join(DEV_DIR, f))
-  : [];
+const EXPECTED_DEV_PAGES = 9;
+let devFiles = [];
+if (!fs.existsSync(DEV_DIR)) {
+  errors.push(
+    `${path.relative(
+      REPO_ROOT,
+      DEV_DIR
+    )}: directory missing (expected ${EXPECTED_DEV_PAGES} developer pages)`
+  );
+} else {
+  devFiles = fs
+    .readdirSync(DEV_DIR)
+    .filter((f) => f.endsWith(".md") || f.endsWith(".mdx"))
+    .sort()
+    .map((f) => path.join(DEV_DIR, f));
+  if (devFiles.length !== EXPECTED_DEV_PAGES) {
+    errors.push(
+      `${path.relative(REPO_ROOT, DEV_DIR)}: found ${
+        devFiles.length
+      } developer pages, expected ${EXPECTED_DEV_PAGES}`
+    );
+  }
+}
 
 const allChecked = [...devFiles, ...K8S_SETUP_FILES];
 

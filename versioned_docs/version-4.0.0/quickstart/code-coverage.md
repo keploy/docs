@@ -52,7 +52,7 @@ The Java agent collects per-test coverage for [dynamic deduplication](/docs/serv
 3. Keploy writes the coverage for the run under `keploy/reports/`.
 4. Merge it with your unit test coverage using the language's own tool (`go tool covdata`, `nyc merge`, `coverage combine --append`).
 
-To skip coverage on a run, pass `--skip-coverage` to `keploy test`.
+To skip coverage on a run, pass `--skip-coverage` to `keploy test`. Note: if the JaCoCo `0.8.13` runtime agent is in `~/.m2`, Keploy also attaches it automatically during Java `--dedup` runs (which conflicts with `keploy-sdk.jar`); pass `--skip-coverage` on `--dedup` runs or keep that jar out of `~/.m2`.
 
 ## Try it on a sample
 

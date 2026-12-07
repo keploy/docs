@@ -76,6 +76,8 @@ Your tests, mocks and reports stay in your network. The proxy stores metadata in
 - Usage metering for each recording and replay: namespace, deployment, pod and node names, test and mock counts, resource use, and the recorded endpoint paths (URL paths and gRPC method names, no bodies).
 - A daily bug summary (bug counts and unsalted hash keys of pull requests, no test data); set `bugSummary.enabled=false` in the chart to turn it off.
 
+What it means for you:
+
 - **What you run:** k8s-proxy, a database for metadata (MongoDB or MySQL) and object storage for recordings (S3, GCS, Azure or MinIO).
 - **How Keploy reaches it:** an ingress URL you expose. A self-hosted proxy has no tunnel.
 - **How you install it:** with the Helm command from the Console, not with `keploy k8s connect`.
@@ -85,12 +87,12 @@ The full setup, with the Helm command and every value it takes, is in [Self-host
 </TabItem>
 </Tabs>
 
-|                          | Keploy Cloud                         | Self-hosted                                                                                                                                |
-| ------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Tests, mocks, reports    | In Keploy Cloud                      | In your database and object storage                                                                                                        |
-| Reaching the cluster     | Keploy tunnel or ingress URL         | Ingress URL only                                                                                                                           |
-| Install with             | `keploy k8s connect`, or the Console | The Console's Helm command                                                                                                                 |
-| What leaves your network | Recorded test data                   | Sign-in, heartbeats, usage metering (to `keploy.apiServerUrl`), and a daily bug summary unless `bugSummary.enabled=false` (see list above) |
+|                          | Keploy Cloud                         | Self-hosted                                                                                                                                          |
+| ------------------------ | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests, mocks, reports    | In Keploy Cloud                      | In your database and object storage                                                                                                                  |
+| Reaching the cluster     | Keploy tunnel or ingress URL         | Ingress URL only                                                                                                                                     |
+| Install with             | `keploy k8s connect`, or the Console | The Console's Helm command                                                                                                                           |
+| What leaves your network | Recorded test data                   | Sign-in, heartbeats, usage metering, and a daily bug summary (unless `bugSummary.enabled=false`), all sent to `keploy.apiServerUrl` (see list above) |
 
 :::tip Keep the access key out of your values file
 For GitOps (Argo CD, Flux), create a Secret yourself and point the chart at it with `keploy.existingSecret=<secret-name>`. The key name defaults to `access-key`; change it with `keploy.existingSecretKey`.
