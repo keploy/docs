@@ -163,7 +163,7 @@ keploy test -c 'docker compose up' --container-name "flask-web" --delay 10
 
 You can also check the test summary from your cli
 
-```bash
+```output
 <=========================================>
   COMPLETE TESTRUN SUMMARY.
         Total tests: 11

@@ -2,6 +2,7 @@
 id: overview
 title: Universal Mocker — service virtualization for the tests you already have
 sidebar_label: Overview
+pagination_label: Universal Mocker overview
 description: Keploy's Universal Mocker records the database, queue and API calls your own test suite makes, then replays them so go test, pytest, Jest, JUnit or Playwright runs with those dependencies switched off. Service virtualization with no mock code to write.
 tags:
   - universal mocker
@@ -29,26 +30,37 @@ databases, queues and other services, with each answer. After that,
 and answers each call from the recording.
 
 You write no mock code, and you change no test. Your test framework still
-decides which tests pass.
+decides which tests pass. [Keploy terms](/docs/concepts/keploy-terms/) explains
+the words these pages use.
 
 ![Record once against the real dependencies, then replay with them switched off](/img/universal-mocker/record-replay.svg)
+
+<AgentPrompt>
+
+I want my own test suite to pass with its databases, queues and APIs switched off, using Keploy's Universal Mocker, from zero to a first green `keploy mock replay`. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, check my OS, find my repo's language, framework and test command (TEST_COMMAND), the dependencies my tests call, and whether Docker Compose starts them. Check each dependency against the page's dependency table and tell me about any that would only be saved as raw bytes.
+2. Pick the quickstart that matches my stack, read it, and tell me which one and why: Go (https://keploy.io/docs/universal-mocker/quickstarts/go.md), Python and pytest (https://keploy.io/docs/universal-mocker/mock-quickstart.md), Node.js and Jest (https://keploy.io/docs/universal-mocker/quickstarts/jest.md), Java with JUnit and Maven (https://keploy.io/docs/universal-mocker/quickstarts/java.md), Playwright (https://keploy.io/docs/universal-mocker/quickstarts/playwright.md), or services started by Docker Compose (https://keploy.io/docs/universal-mocker/quickstarts/docker-compose.md).
+3. If Keploy is missing, install it with that quickstart's install command and tell me what you installed.
+4. Ask me only what you can't find out yourself, and explain each choice in one line: keep recordings in my repo with `--local` (no Keploy account), or in Keploy Cloud (I sign in, `keploy.yml` names an app, and I record on a git branch other than main).
+5. With my dependencies up, run TEST_COMMAND once on its own, then record with `keploy mock record --local -c "TEST_COMMAND"`, using that quickstart's exact command for my stack, and show me the output.
+6. With the dependencies off (ask me before you stop any), replay with `keploy mock replay --local -c "TEST_COMMAND"`. If a call has no recording, show me the `Mock mismatch` line and fix it the way the quickstart says.
+7. Check it worked: with the dependencies off, my tests pass, the `mock replay summary` line shows `"missed": 0`, and Keploy prints `this replay ran with every dependency answered from the recording`.
+8. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder), then offer the next step: proving each test offline (https://keploy.io/docs/universal-mocker/mock-your-tests.md) or running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
+
+Stop and ask me before you sign in to Keploy, stop my services, delete files, or commit. When sign-in or `sudo` needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
 
 ## Understand how it works
 
 1. **Record.** Run `keploy mock record -c "<your test command>"`. Your tests run
    against the real dependencies. Keploy sits between the two and saves each
    outgoing call and its answer.
-2. **Replay.** Run `keploy mock replay -c "<your test command>"`. The
-   dependencies can be off. Keploy answers each call with its recorded answer.
-   A call Keploy can't match to any recording gets an error instead of a real
-   answer (`--on-miss fail`, the default), and the replay names it. By
-   default, the run fails when a test fails on that error, and `--strict`
-   fails it on any such call. In a replay of the whole run, Keploy 3.9.4 and
-   later can answer a call with a new id from a similar recorded call: see
-   [Times, dates and ids that change](./guides/changing-values.md#a-replay-of-the-whole-run).
-   A DNS lookup the recording doesn't have doesn't fail a replay, and other UDP
-   (not DNS) isn't intercepted: see
-   [Network isolation in replay](./guides/network-isolation.md).
+2. **Replay.** Run `keploy mock replay -c "<your test command>"` with the
+   dependencies off. Keploy answers each call from the mocks. A call with no
+   matching mock gets an error, and the replay names it. See
+   [Calls the recording doesn't have](#calls-the-recording-doesnt-have).
 3. **Check every test on its own (optional).** With `KEPLOY_PROVEN=1`,
    `keploy mock record` also replays each test with the dependencies off before
    it keeps the recording. A test that doesn't replay is set aside, with the
@@ -68,17 +80,36 @@ decides which tests pass.
    test to its recordings. CI replays what `keploy.lock` pins.
    [keploy.yml and keploy.lock](./guides/keploy-yml-and-lock.md) explains both.
 
+### Calls the recording doesn't have
+
+- A call Keploy can't match to any recording gets an error instead of a real
+  answer (`--on-miss fail`, the default), and the replay names it.
+- By default, the run fails when a test fails on that error. `--strict` fails
+  it on any such call.
+- In a replay of the whole run, Keploy 3.9.4 and later can answer a call with
+  a new id from a similar recorded call. See
+  [Times, dates and ids that change](./guides/changing-values.md#a-replay-of-the-whole-run).
+- A DNS lookup the recording doesn't have doesn't fail a replay, and other UDP
+  (not DNS) isn't intercepted. See
+  [Network isolation in replay](./guides/network-isolation.md).
+
 ## Choose the right Keploy product
 
-| You want to…                                                                                     | Use                                                                       |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| Run the tests you already have (unit, integration, e2e) without their databases, queues and APIs | **Universal Mocker** (`keploy mock`)                                      |
-| Turn real traffic from a running app or a cluster into tests and mocks                           | [Integration Testing](/docs/server/install/) (`keploy record`, k8s-proxy) |
-| Generate API tests from a schema, a collection or live traffic with AI                           | [API Testing](/docs/running-keploy/api-test-generator/)                   |
+| Pick this if…                                                                                                 | Product                                                 |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| You already have tests (unit, integration, e2e) and want them to run without their databases, queues and APIs | **Universal Mocker** (`keploy mock`), this section      |
+| You want a complete regression suite built from real traffic, without writing tests                           | [Traffic Replay](/docs/traffic-replay/overview/)        |
+| You want UI tests built from what real users do in your web app                                               | [UI Testing](/docs/running-keploy/ui-capture/)          |
+| You want API tests generated with AI from a schema, a collection or live traffic                              | [API Testing](/docs/running-keploy/api-test-generator/) |
 
-The difference is who owns the tests. With Universal Mocker, your team owns
-the tests and records whenever a branch needs it. With Integration Testing,
-Keploy captures tests from an environment's traffic.
+The difference between the first two is who owns the tests. With Universal
+Mocker, your team writes the tests, and Keploy records and mocks what they
+call. With Traffic Replay, Keploy builds the tests from an environment's
+traffic.
+
+To record a single app on your own machine with `keploy record` and
+`keploy test`, see
+[Record and replay your app](/docs/server/install/).
 
 ## Check what it supports
 
@@ -96,37 +127,36 @@ and ends:
 
 **Platforms.**
 
-| Platform              | Record and replay | Per-test checks (`KEPLOY_PROVEN=1`) | Notes                                                                                                  |
-| --------------------- | ----------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Linux                 | Yes               | Yes                                 | Keploy's agent runs as root; Keploy starts it with sudo.                                               |
-| macOS (Apple silicon) | Yes               | Yes                                 | No sudo or admin rights needed.                                                                        |
-| Docker                | Yes               | Not yet                             | Pass a `docker run` or `docker compose` command.                                                       |
-| Windows (x64)         | Yes               | Yes                                 | Windows 10 or 11, Keploy 3.9.19 or later. No administrator needed. Windows on Arm isn't supported yet. |
+| Platform      | Record and replay | Per-test checks (`KEPLOY_PROVEN=1`) | Notes                                                                                                                                     |
+| ------------- | ----------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Linux         | Yes               | Yes                                 | Keploy's agent runs as root; Keploy starts it with sudo.                                                                                  |
+| macOS         | Yes               | Yes                                 | Apple silicon, and Intel Macs from Keploy 3.9.23 via the install script (Homebrew is Apple silicon only). No sudo or admin rights needed. |
+| Docker        | Yes               | Not yet                             | Pass a `docker run` or `docker compose` command.                                                                                          |
+| Windows (x64) | Yes               | Yes                                 | Windows 10 or 11, Keploy 3.9.19 or later. No administrator needed. Windows on Arm isn't supported yet.                                    |
 
-**Dependencies** in Keploy 3.9.4 and later (3.9.19 and later on Windows).
-"Raw bytes" means the calls are saved as raw bytes and usually don't replay.
-"As HTTPS" means the calls are recorded and replayed as plain HTTPS calls,
-without the SQS matching Keploy has on Linux. For those dependencies, run the
-tests on Linux: on a Mac, through a Docker command, so Keploy reads the calls on
-Linux; on Windows, in WSL.
+**Dependencies** in Keploy 3.9.25 and later, the same on all three platforms.
+Before 3.9.25, Redis, Kafka, Apache Pulsar and Amazon SQS need Linux: on macOS
+and Windows, those versions save Redis, Kafka and Pulsar calls as raw bytes, and
+SQS calls as plain HTTPS calls.
 
-| Dependency             | Linux | macOS     | Windows   |
-| ---------------------- | ----- | --------- | --------- |
-| HTTP and HTTPS, HTTP/2 | Yes   | Yes       | Yes       |
-| gRPC                   | Yes   | Yes       | Yes       |
-| PostgreSQL             | Yes   | Yes       | Yes       |
-| MySQL                  | Yes   | Yes       | Yes       |
-| MongoDB                | Yes   | Yes       | Yes       |
-| Amazon DynamoDB        | Yes   | Yes       | Yes       |
-| Aerospike              | Yes   | Yes       | Yes       |
-| Couchbase              | Yes   | Yes       | Yes       |
-| Memcached              | Yes   | Yes       | Yes       |
-| Apache HBase           | Yes   | Yes       | Yes       |
-| Apache ZooKeeper       | Yes   | Yes       | Yes       |
-| Redis                  | Yes   | Raw bytes | Raw bytes |
-| Kafka                  | Yes   | Raw bytes | Raw bytes |
-| Apache Pulsar          | Yes   | Raw bytes | Raw bytes |
-| Amazon SQS             | Yes   | As HTTPS  | As HTTPS  |
+| Dependency             | Linux | macOS | Windows |
+| ---------------------- | ----- | ----- | ------- |
+| HTTP and HTTPS, HTTP/2 | Yes   | Yes   | Yes     |
+| GraphQL                | Yes   | Yes   | Yes     |
+| gRPC                   | Yes   | Yes   | Yes     |
+| PostgreSQL             | Yes   | Yes   | Yes     |
+| MySQL                  | Yes   | Yes   | Yes     |
+| MongoDB                | Yes   | Yes   | Yes     |
+| Redis                  | Yes   | Yes   | Yes     |
+| Kafka                  | Yes   | Yes   | Yes     |
+| Amazon DynamoDB        | Yes   | Yes   | Yes     |
+| Amazon SQS             | Yes   | Yes   | Yes     |
+| Aerospike              | Yes   | Yes   | Yes     |
+| Couchbase              | Yes   | Yes   | Yes     |
+| Memcached              | Yes   | Yes   | Yes     |
+| Apache HBase           | Yes   | Yes   | Yes     |
+| Apache Pulsar          | Yes   | Yes   | Yes     |
+| Apache ZooKeeper       | Yes   | Yes   | Yes     |
 
 A call to any other TCP service is saved as raw bytes. It replays only when
 your tests send exactly the same bytes again.
@@ -135,15 +165,14 @@ some of them.
 
 ## Use it from VS Code
 
-The [Keploy VS Code extension](/docs/running-keploy/utg-vscode-extension/)
+The [Keploy VS Code extension](/docs/universal-mocker/vscode/)
 installs the Keploy CLI, signs you in, and hands the project setup to your
 coding agent (Claude Code's extension or `claude` CLI, GitHub Copilot, or
 Cursor's agent). Then you record, replay, review, and wire CI from the editor:
 **Wire CI** writes a GitHub Actions workflow for Go and Node projects, and gives
 Keploy's CI recipe (`keploy mock ci`, Keploy CLI 3.9.13 or later) for every
 other language and CI system (GitLab CI, Jenkins, Bitbucket, CircleCI, Azure,
-and the rest). The
-[VS Code walkthrough](./walkthroughs/vscode.md) shows each step.
+and the rest).
 
 Not on VS Code? Install Keploy's mocking skill for your coding agent with
 `keploy skill install mock`, and ask the agent to set it up:
@@ -164,11 +193,9 @@ Not on VS Code? Install Keploy's mocking skill for your coding agent with
 - [Docker Compose quickstart](./quickstarts/docker-compose.md): record the
   PostgreSQL and Redis calls of a `pytest` suite, then run it with the compose
   stack down.
-- [VS Code quickstart](./quickstarts/vscode.md): record and replay a Go test
-  suite from the VS Code extension.
-- [VS Code walkthrough](./walkthroughs/vscode.md): install the extension, let
-  your coding agent set the project up, then replay, see a red test, and wire
-  CI.
+- [VS Code extension](/docs/universal-mocker/vscode/): install the extension, let
+  your coding agent set the project up, then record, replay, see a red test,
+  and wire CI.
 - [Keploy Cloud walkthrough](./walkthroughs/dashboard.md): find a branch's
   recordings, review a pull request's changes, and merge them into main.
 - [Mock your own tests](./mock-your-tests.md): every option, per-test checks,

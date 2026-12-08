@@ -47,9 +47,7 @@ This walkthrough follows an AI agent through UI capture from start to finish, th
 
 Each step shows the tool call as the agent's MCP client sends it to `invoke_tool`, its answer, and what the agent does next. Every answer is from a real run with six visits to the shop, shortened and without its `meta` (but for the test runs' pagination), with IDs replaced and the server written as `api.keploy.io`. To connect your own agent first, follow the [AI agent quickstart](./quickstart-agent.md).
 
-:::note Beta
-UI Testing is in beta. This walkthrough covers onboarding capture and reading journeys and test runs over MCP; to replay journeys as Playwright tests from the CLI, see [`keploy ui run`](./cli.md#keploy-ui-run) and [What an agent cannot do yet](#what-an-agent-cannot-do-yet).
-:::
+**Beta.** UI Testing is in beta. This walkthrough covers onboarding capture and reading journeys and test runs over MCP; to replay journeys as Playwright tests from the CLI, see [`keploy ui run`](./cli.md#keploy-ui-run) and [What an agent cannot do yet](#what-an-agent-cannot-do-yet).
 
 ## What the agent does {#what-the-agent-does}
 
@@ -70,7 +68,7 @@ UI Testing is in beta. This walkthrough covers onboarding capture and reading jo
 
 The server runs in tool-search mode: its `tools/list` holds only `search_tools`, `get_tool_schema`, `invoke_tool` and four sign-in and setup tools. Its instructions, in the answer to the MCP `initialize` request, have a UI CAPTURE section that names the UI capture tools in the order an agent uses them. So the agent fetches all their schemas in one call:
 
-```json title="get_tool_schema"
+```output title="get_tool_schema"
 {
   "names": [
     "createApp",
@@ -107,7 +105,7 @@ The agent creates an app for the shop. An app for UI capture needs only a name, 
 }
 ```
 
-```json title="Answer (shortened)"
+```output title="Answer (shortened)"
 {
   "data": {
     "createdAt": 1795159503,
@@ -133,7 +131,7 @@ A tool's answer is the REST API's answer, with the HTTP status added as `status_
 }
 ```
 
-```json title="Answer"
+```output title="Answer"
 {
   "data": {
     "apiKey": "kep_YOUR_INGEST_KEY",
@@ -190,7 +188,7 @@ The `init` snippet sets only `endpoint` and `apiKey`, so the SDK runs with its d
 }
 ```
 
-```json title="Answer (shortened)"
+```output title="Answer (shortened)"
 {
   "data": {
     "explanation": "no session from the capture SDK has reached this app",
@@ -217,7 +215,7 @@ Here six visits were made in a headless Chromium, along three paths through the 
 
 While the first visit was still open, `uiCaptureStatus` said it was recording:
 
-```json title="Answer to uiCaptureStatus (shortened)"
+```output title="Answer to uiCaptureStatus (shortened)"
 {
   "data": {
     "explanation": "sessions are arriving; a visit becomes flows 30 minutes after its last activity",
@@ -253,11 +251,13 @@ While the first visit was still open, `uiCaptureStatus` said it was recording:
 A visit becomes flows `idleAfterSeconds`, 30 minutes, after its last activity. To have its flows at once, the agent ends each visit: it closes the visit's tab, then completes the session with the ingest key. `sdkSessionId` is the browser's own id for the visit: `uiCaptureStatus` lists it under `recentSessions`, as above, and it is what `KeployCapture.getSessionId()` returns, which the shop prints in the browser console:
 
 ```bash
-curl -X POST "https://api.keploy.io/ui/v1/sessions/<sdkSessionId>/complete" \
+curl -X POST "https://api.keploy.io/ui/v1/sessions/SESSION_ID/complete" \
   -H "X-API-Key: kep_YOUR_INGEST_KEY"
 ```
 
-```json title="Answer"
+Replace `SESSION_ID` with the session's ID.
+
+```output title="Answer"
 {
   "ok": true,
   "sessionId": "01056d9a-f9b9-48ef-baf7-15d8804cd7ab",
@@ -271,7 +271,7 @@ A tab left open on a completed session is refused at its next batch, which is wh
 
 The agent calls `uiCaptureStatus` once a minute. Flows are extracted every minute, so polling faster gains nothing.
 
-```json title="Answer to uiCaptureStatus (shortened)"
+```output title="Answer to uiCaptureStatus (shortened)"
 {
   "data": {
     "explanation": "flows have been extracted from recorded sessions",
@@ -317,7 +317,7 @@ The agent calls `uiCaptureStatus` once a minute. Flows are extracted every minut
 }
 ```
 
-```json title="Answer (shortened to 2 of 16 flows)"
+```output title="Answer (shortened to 2 of 16 flows)"
 {
   "data": [
     {
@@ -359,7 +359,7 @@ The six visits made 16 flows, one for each page each visit opened. A flow's name
 }
 ```
 
-```json title="Answer"
+```output title="Answer"
 {
   "data": {
     "clusterId": "16ba6a5d-a195-4ebb-9457-7f697bfc55c7",
@@ -435,7 +435,7 @@ This is visit 6 on the Products page. A step says that a value was typed (`hasVa
 }
 ```
 
-```json title="Answer (shortened)"
+```output title="Answer (shortened)"
 {
   "data": {
     "coveragePermille": 1000,
@@ -533,7 +533,7 @@ This is visit 6 on the Products page. A step says that a value was typed (`hasVa
 }
 ```
 
-```json title="Answer"
+```output title="Answer"
 {
   "data": {
     "affectedSessionPercentage": 83.33333333333333,
@@ -562,7 +562,7 @@ This is visit 6 on the Products page. A step says that a value was typed (`hasVa
 }
 ```
 
-```json title="Answer"
+```output title="Answer"
 {
   "error": {
     "code": "INVALID_PARAMETER",
@@ -583,7 +583,7 @@ This is visit 6 on the Products page. A step says that a value was typed (`hasVa
 }
 ```
 
-```json title="Answer"
+```output title="Answer"
 {
   "data": [],
   "meta": {
@@ -617,7 +617,7 @@ The agent revokes the ingest key, which it lists with `listUIIngestKeys` when it
 }
 ```
 
-```json title="Answer"
+```output title="Answer"
 {
   "data": {
     "id": "ec6ebf01-0250-49c5-b71c-554cfec6f0af",
@@ -638,7 +638,7 @@ Pages that still use the key are refused within about 30 seconds. Then it delete
 }
 ```
 
-```json title="Answer"
+```output title="Answer"
 {
   "data": {
     "deleted": true
@@ -661,6 +661,11 @@ Pages that still use the key are refused within about 30 seconds. Then it delete
 - Generate or run tests over MCP or REST: no MCP tool or public REST route creates, claims or completes a UI test run; run [`keploy ui run`](./cli.md#keploy-ui-run) (`keploy` CLI `v3.9.24+`) from the shell instead.
 - Pin a journey into the plan, or accept a change.
 - Run UI tests in CI with a `UI_READER` key: `UI_READER` only reads. Create a `UI_RUNNER` key with [`keploy service-account key create`](../running-keploy/cli-commands.md#service-account) to replay journeys in CI (see [Capture and replay in CI](./ci.md#create-ui-runner-key)).
+
+## Next steps
+
+- [Install the SDK in your own app](./install-sdk.md), as early in its startup as you can.
+- [Replay journeys in CI](./ci.md): run `keploy ui run` from the shell on every pull request to replay your most common user journeys as Playwright tests against a preview or staging build, and check that each build still records visits.
 
 ## Related
 

@@ -21,14 +21,14 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-The UI capture operations of the [Keploy Public API](../running-keploy/public-api.md) let a script or an AI agent do everything the dashboard's UI Testing pages do: mint the ingest key the capture SDK sends with, check that recordings arrive, and read flows, journeys and test runs. Each operation is also a tool of the same name on the Keploy MCP server: see [MCP tools](./mcp-tools.md).
+The UI capture operations of the [Keploy Public API](../running-keploy/public-api.md) let a script or an AI agent do everything the Keploy Console's UI Testing pages do: mint the ingest key the capture SDK sends with, check that recordings arrive, and read flows, journeys and test runs. Each operation is also a tool of the same name on the Keploy MCP server: see [MCP tools](./mcp-tools.md).
 
 The answers on this page are real: they were captured from an app with six recorded visits to the [React sample shop](https://github.com/keploy/samples-typescript/tree/main/ui-capture-react-shop), some through the REST API and some through the MCP server, which returns the same answer. IDs are replaced, `meta.request_id` and `meta.trace_id` are left out, and long lists are shortened.
 
 ## Base URL and authentication {#base-url-and-authentication}
 
 - **Base URL:** `https://api.keploy.io/client/v1`. When you self-host, your API server's URL followed by `/client/v1`.
-- **API key:** a personal access token from **Settings → API Keys** in the dashboard, in `Authorization: Bearer kep_...` or `X-API-Key: kep_...`. An ingest key is refused with `403`: it can only post recordings.
+- **API key:** a personal access token from **Settings → API Keys** in the Keploy Console, in `Authorization: Bearer kep_...` or `X-API-Key: kep_...`. An ingest key is refused with `403`: it can only post recordings.
 - **Scope and permission.** Each operation needs a scope on the key (`read`, `write` or `admin`) and a permission its owner holds on the app: `app:view` to read, `testgen:run` to mint or revoke an ingest key. A missing scope is `403` `INSUFFICIENT_SCOPE`; a missing permission is `403` `INSUFFICIENT_PERMISSION`, with the permission named.
 - **Service accounts.** A service-account key bound to the `UI_READER` role on an app may call that app's read operations, except listing its ingest keys. It may not create or delete apps, or mint or revoke ingest keys. `UI_READER` and `UI_RUNNER` are available on Free and paid plans (on the Free plan, an organization can keep one live service-account key across `MOCK_READER`, `UI_READER`, and `UI_RUNNER`). See [`keploy service-account key create`](../running-keploy/cli-commands.md#service-account).
 - **Rate limit:** 100 requests a minute per key, with `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` on each answer, and `429` `RATE_LIMITED` with `Retry-After` past it.
@@ -63,13 +63,15 @@ Mints an ingest key for the app and returns everything needed to install the cap
 | `ttlDays`  | integer | Optional. The key's lifetime in days, 1 to 365. Without it the key does not expire.                                                                       |
 
 ```bash
-curl -X POST "https://api.keploy.io/client/v1/apps/<appId>/ui/ingest-keys" \
+curl -X POST "https://api.keploy.io/client/v1/apps/APP_ID/ui/ingest-keys" \
   -H "Authorization: Bearer kep_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"name": "ci smoke"}'
 ```
 
-```json title="201 Created"
+Replace `APP_ID` with your Keploy app's ID.
+
+```output title="201 Created"
 {
   "data": {
     "key": {
@@ -114,11 +116,11 @@ curl -X POST "https://api.keploy.io/client/v1/apps/<appId>/ui/ingest-keys" \
 The app's ingest keys, newest first, revoked ones included, and never their secrets. `keyPrefix` matches the start of the `apiKey` a page ships.
 
 ```bash
-curl "https://api.keploy.io/client/v1/apps/<appId>/ui/ingest-keys" \
+curl "https://api.keploy.io/client/v1/apps/APP_ID/ui/ingest-keys" \
   -H "Authorization: Bearer kep_YOUR_API_KEY"
 ```
 
-```json
+```output
 {
   "data": [
     {
@@ -150,11 +152,13 @@ curl "https://api.keploy.io/client/v1/apps/<appId>/ui/ingest-keys" \
 `DELETE /client/v1/apps/{appId}/ui/ingest-keys/{keyId}` · MCP `revokeUIIngestKey` · scope `write`, permission `testgen:run`
 
 ```bash
-curl -X DELETE "https://api.keploy.io/client/v1/apps/<appId>/ui/ingest-keys/<keyId>" \
+curl -X DELETE "https://api.keploy.io/client/v1/apps/APP_ID/ui/ingest-keys/KEY_ID" \
   -H "Authorization: Bearer kep_YOUR_API_KEY"
 ```
 
-```json
+Replace `APP_ID` with your Keploy app's ID and `KEY_ID` with the ingest key's ID.
+
+```output
 {
   "data": {
     "id": "0a09758e-d08e-4354-913f-dfb79fbb52bc",
@@ -175,11 +179,11 @@ Pages that still ship the key are refused within about 30 seconds. A key that is
 Whether the capture SDK is delivering sessions and whether they have become flows, as a `state` to branch on, with an `explanation` and what to do `next`. It also returns the ingest `endpoint`, `idleAfterSeconds` (how long after its last activity a visit becomes flows), the number of sessions in all and by status, when the last batch arrived (`lastBatchAt`), the number of flows (`totalFlows`), and the ten most recent sessions.
 
 ```bash
-curl "https://api.keploy.io/client/v1/apps/<appId>/ui/capture-status" \
+curl "https://api.keploy.io/client/v1/apps/APP_ID/ui/capture-status" \
   -H "Authorization: Bearer kep_YOUR_API_KEY"
 ```
 
-```json title="While a visit is recording"
+```output title="While a visit is recording"
 {
   "data": {
     "state": "RECORDING",
@@ -241,11 +245,11 @@ The app's flows, usually one for each page a visit opened: its name, description
 | `status`        | Only flows in this status: `EXTRACTED`, `CLUSTERED`, `TEST_GENERATED`, `TEST_PASSED` or `TEST_FAILED`. |
 
 ```bash
-curl "https://api.keploy.io/client/v1/apps/<appId>/ui/flows?limit=2" \
+curl "https://api.keploy.io/client/v1/apps/APP_ID/ui/flows?limit=2" \
   -H "Authorization: Bearer kep_YOUR_API_KEY"
 ```
 
-```json
+```output
 {
   "data": [
     {
@@ -290,11 +294,13 @@ One flow in full: what [List flows](#list-flows) says of it, plus `stepList`, `n
 - **`outcome`:** the end state the recording proves: the path the flow's last click led to (`url`), or the elements the app added after its last answered call and still showed, each named by a selector and never by its text; the `viewport`, the window's size when the outcome was read; and `navigation`, how the next flow began. A flow extracted before extraction version 4 has none.
 
 ```bash
-curl "https://api.keploy.io/client/v1/apps/<appId>/ui/flows/<flowId>" \
+curl "https://api.keploy.io/client/v1/apps/APP_ID/ui/flows/FLOW_ID" \
   -H "Authorization: Bearer kep_YOUR_API_KEY"
 ```
 
-```json
+Replace `APP_ID` with your Keploy app's ID and `FLOW_ID` with a flow's ID.
+
+```output
 {
   "data": {
     "id": "248a8854-06ac-4189-936b-e7eb2bd55326",
@@ -368,11 +374,11 @@ Headers, bodies, typed values and URL queries are never returned, and path segme
 How the app's recorded visits move between pages. A node is a page path pattern, such as `/orders/:id`, with the number of flows on it and the share of sessions that reached it (`sessionPercentage`, 0 to 100); its `type` is `entry` when some session started there. A link is a move between two pages by a session's consecutive flows, with how often it happened (`value`) and at most five of the flows it led to (`flowIds`).
 
 ```bash
-curl "https://api.keploy.io/client/v1/apps/<appId>/ui/flow-graph" \
+curl "https://api.keploy.io/client/v1/apps/APP_ID/ui/flow-graph" \
   -H "Authorization: Bearer kep_YOUR_API_KEY"
 ```
 
-```json
+```output
 {
   "data": {
     "nodes": [
@@ -476,11 +482,11 @@ The app's journey plan: how its sessions move between pages, the journeys they t
 | `refresh`       | `true` computes a new plan now, from a minute after the last one was computed; before then the stored plan is answered. It needs `testgen:run` on the app and a key with the `write` scope. |
 
 ```bash
-curl "https://api.keploy.io/client/v1/apps/<appId>/ui/journeys" \
+curl "https://api.keploy.io/client/v1/apps/APP_ID/ui/journeys" \
   -H "Authorization: Bearer kep_YOUR_API_KEY"
 ```
 
-```json
+```output
 {
   "data": {
     "planId": "a89602ff-c783-4f8e-bc34-47a151adea19",
@@ -604,11 +610,13 @@ How many of a plan's sessions took at least one of a set of its journeys. It is 
 | `journeyIds`    | Required. 1 to 100 journey IDs, joined with commas. Each must be one of the plan's `journeys`. |
 
 ```bash
-curl "https://api.keploy.io/client/v1/apps/<appId>/ui/journeys/impact?planId=<planId>&journeyIds=<journeyId>,<journeyId>" \
+curl "https://api.keploy.io/client/v1/apps/APP_ID/ui/journeys/impact?planId=PLAN_ID&journeyIds=JOURNEY_ID,JOURNEY_ID" \
   -H "Authorization: Bearer kep_YOUR_API_KEY"
 ```
 
-```json
+Replace `APP_ID` with your Keploy app's ID, `PLAN_ID` with the journey plan's ID and `JOURNEY_ID` with a journey's ID.
+
+```output
 {
   "data": {
     "planId": "a89602ff-c783-4f8e-bc34-47a151adea19",
@@ -634,14 +642,14 @@ A journey ID the plan does not run is `400` `INVALID_PARAMETER`; a `planId` that
 
 The app's UI test runs, newest first, one summary each: `status`, `verdict`, a one-line `summary`, the `planId` it replays, the number of tests, a counter per verdict, the share of sessions its failing journeys stand for (`impact`) and their IDs (`failingJourneyIds`). It takes `offset` and `limit` (at most 100, default 20), and `meta.pagination` says whether more follow.
 
-UI test runs are created and uploaded by [`keploy ui run`](./cli.md#keploy-ui-run) (`keploy` CLI `v3.9.24+`); clicking **Generate Test** on a flow page in the dashboard only creates a `PENDING` run record. No public REST route starts a run. For an app with no runs:
+UI test runs are created and uploaded by [`keploy ui run`](./cli.md#keploy-ui-run) (`keploy` CLI `v3.9.24+`); clicking **Generate Test** on a flow page in the Keploy Console only creates a `PENDING` run record. No public REST route starts a run. For an app with no runs:
 
 ```bash
-curl "https://api.keploy.io/client/v1/apps/<appId>/ui/test-runs" \
+curl "https://api.keploy.io/client/v1/apps/APP_ID/ui/test-runs" \
   -H "Authorization: Bearer kep_YOUR_API_KEY"
 ```
 
-```json
+```output
 {
   "data": [],
   "meta": {
@@ -669,11 +677,11 @@ One run in full: what [List test runs](#list-test-runs) says of it, plus one res
 `DELETE /client/v1/apps/{appId}` · MCP `deleteApp` · scope `admin`
 
 ```bash
-curl -X DELETE "https://api.keploy.io/client/v1/apps/<appId>" \
+curl -X DELETE "https://api.keploy.io/client/v1/apps/APP_ID" \
   -H "Authorization: Bearer kep_YOUR_ADMIN_KEY"
 ```
 
-```json
+```output
 {
   "data": {
     "deleted": true
@@ -697,11 +705,13 @@ The capture SDK posts what it records to the ingest endpoint, `https://api.keplo
 Ends a visit at once, so Keploy turns it into flows within a minute or two instead of after 30 idle minutes, as a test or a CI recording should. `{sdkSessionId}` is the browser's id for the visit, which `KeployCapture.getSessionId()` returns. Close the visit's tab first: a tab left open on a completed session is refused at its next batch.
 
 ```bash
-curl -X POST "https://api.keploy.io/ui/v1/sessions/<sdkSessionId>/complete" \
+curl -X POST "https://api.keploy.io/ui/v1/sessions/SESSION_ID/complete" \
   -H "X-API-Key: kep_YOUR_INGEST_KEY"
 ```
 
-```json
+Replace `SESSION_ID` with the session's ID.
+
+```output
 {
   "ok": true,
   "sessionId": "01056d9a-f9b9-48ef-baf7-15d8804cd7ab",

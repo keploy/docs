@@ -68,7 +68,7 @@ Ways you can run this sample application.
 
 ## Installation Setup
 
-This runs natively on Linux, macOS (Apple Silicon) and Windows (x86-64) — see [Installing Keploy](/docs/server/installation/).
+This runs natively on Linux, macOS (Apple Silicon) and Windows (x86-64) — see [Installing Keploy](/docs/server/install/).
 
 #### Server
 

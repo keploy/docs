@@ -61,7 +61,7 @@ service running:
 keploy mock replay --local -c "go test -count=1 ./..."
 ```
 
-```
+```output
 🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "go", "args": 3, "on-miss": "fail"}
 🐰 Keploy(agent): WARN  mock mismatch: no matching mock for outgoing call  {"protocol": "HTTP", "destination": "{}:8091 #…", "call": "GET /{}", …}
 --- FAIL: TestBalance (0.00s)
@@ -104,7 +104,7 @@ func TestBalanceTolerant(t *testing.T) {
 keploy mock replay --local -c "go test -count=1 -v ./..."
 ```
 
-```
+```output
 === RUN   TestBalanceTolerant
     tolerant_test.go:17: ledger answer: 502 Bad Gateway
 --- PASS: TestBalanceTolerant (0.00s)
@@ -126,7 +126,7 @@ with the dependencies off. To fail such a run, add `--strict`:
 keploy mock replay --local --strict -c "go test -count=1 -v ./..."
 ```
 
-```
+```output
 🐰 Keploy: INFO  mock replay summary  {"loaded": 1, "consumed": 1, "missed": 1}
 …
 🐰 Keploy: ERROR  replay failed under --strict: recorded dependency calls were missed  {"missed": 1, "next_step": "a dependency contract drifted; re-record the set (keploy mock record) or add the new calls with --on-miss record"}
@@ -146,7 +146,7 @@ the real service:
 keploy mock replay --local --on-miss passthrough -c "go test -count=1 ./..."
 ```
 
-```
+```output
 🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "go", "args": 3, "on-miss": "passthrough"}
 🐰 Keploy(agent): INFO  real egress opened by onMiss passthrough (--on-miss passthrough): an HTTP call no mock answers goes to its real destination
 ok  	example.com/netiso	0.130s
@@ -171,7 +171,7 @@ answer, record or report them:
 keploy mock replay --local --pass-through-ports 8091 -c "go test -count=1 ./..."
 ```
 
-```
+```output
 🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "go", "args": 3, "on-miss": "fail"}
 🐰 Keploy(agent): INFO  real egress opened by bypassRules naming only a port: any host on these ports; the kernel hands their connections to the real destination, so keploy neither serves nor reports them  {"ports": [8091]}
 ok  	example.com/netiso	0.173s
@@ -183,7 +183,7 @@ ok  	example.com/netiso	0.173s
 With the ledger service stopped, the same replay fails the way the test
 would fail without Keploy, because the call goes to the real port:
 
-```
+```output
 --- FAIL: TestBalance (0.00s)
     balance_test.go:9: Get "http://localhost:8091/balance?account=42": dial tcp [::1]:8091: connect: connection refused
 ```
@@ -207,7 +207,7 @@ changes. `dns` is the only value Keploy takes. Any other is refused:
 keploy mock replay --local --allow-egress web -c "go test -count=1 -v ./..."
 ```
 
-```
+```output
 Error: test.allowEgress entry "web" is not one keploy can open; the supported entries are: dns
 ```
 
@@ -222,7 +222,7 @@ its real addresses without Keploy:
 go test -count=1 -v ./...
 ```
 
-```
+```output
 === RUN   TestLookup
     lookup_test.go:10: example.com: [104.20.23.154 172.66.147.243 2606:4700:91b5:72db:f276:0:ef6b:ff98] <nil>
 --- PASS: TestLookup (0.00s)
@@ -234,7 +234,7 @@ In a replay, Keploy answers the lookup itself:
 keploy mock replay --local -c "go test -count=1 -v ./..."
 ```
 
-```
+```output
 🐰 Keploy(agent): INFO  in this replay, a DNS query no mock answers is forwarded only to a resolver inside the replay's own network, and only for a name that network owns (one docker's resolver holds for the replay's networks, as the keploy CLI lists them, or one under the cluster domain); keploy answers every other name itself, and the host's and public resolvers are not asked
 …
 === RUN   TestLookup
@@ -263,7 +263,7 @@ With `--allow-egress dns`, the lookup goes to the real resolvers:
 keploy mock replay --local --allow-egress dns -c "go test -count=1 -v ./..."
 ```
 
-```
+```output
 🐰 Keploy(agent): INFO  real egress opened by test.allowEgress (dns): a DNS query no mock answers is forwarded to the resolvers in resolv.conf  {"resolvers": ["1.1.1.1", "8.8.8.8"]}
 …
 === RUN   TestLookup
@@ -301,7 +301,7 @@ Look for the `real egress opened by` line to know.
   names, for it.
 - **`keploy mock status`.** Its summary repeats the reason:
 
-  ```
+  ```output
   summary:  1 recording(s); not yet proven to run with the dependencies off: default (bypass rules send calls to :8091 to the real service).
   ```
 
@@ -311,7 +311,7 @@ Look for the `real egress opened by` line to know.
 
 Every replay also prints this line, with a port that changes on each run:
 
-```
+```output
 🐰 Keploy(agent): INFO  real egress opened by keploy mock's agent API port: any host on these ports; the kernel hands their connections to the real destination, so keploy neither serves nor reports them  {"ports": [62514]}
 ```
 
@@ -331,7 +331,7 @@ the replay doesn't stop it:
 keploy mock replay --local -c "go test -count=1 -v ./..."
 ```
 
-```
+```output
 === RUN   TestUDP
     udp_test.go:24: udp answer: "ping"
 --- PASS: TestUDP (0.00s)
@@ -343,7 +343,7 @@ ok  	example.com/netiso	0.170s
 
 With the echo service stopped, the test gets the real port's answer:
 
-```
+```output
     udp_test.go:22: no answer: read udp 127.0.0.1:43821->127.0.0.1:9999: read: connection refused
 ```
 

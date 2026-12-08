@@ -2,7 +2,7 @@
 id: ingest-keys
 title: "UI capture ingest keys: create, rotate and revoke them, one app per environment"
 sidebar_label: Ingest keys and environments
-description: What a Keploy UI ingest key can do, how to create, rotate and revoke one in the dashboard or the API, and why each environment gets its own app.
+description: What a Keploy UI ingest key can do, how to create, rotate and revoke one in the Keploy Console or the API, and why each environment gets its own app.
 tags:
   - UI testing
   - UI capture
@@ -20,7 +20,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-The capture SDK sends what it records with an **ingest key**, the `apiKey` you pass to `KeployCapture.init()`. This page says what an ingest key can do, how to create, rotate and revoke one in the dashboard or over the API, who may, and why each environment you record should have an app of its own.
+The capture SDK sends what it records with an **ingest key**, the `apiKey` you pass to `KeployCapture.init()`. This page says what an ingest key can do, how to create, rotate and revoke one in the Keploy Console or over the API, who may, and why each environment you record should have an app of its own.
 
 ## What an ingest key can do {#what-an-ingest-key-can-do}
 
@@ -33,7 +33,7 @@ An ingest key is issued for one Keploy app. It can post recordings into that app
 
 ## Create one {#create-one}
 
-### In the dashboard {#create-in-the-dashboard}
+### In the Keploy Console {#create-in-the-dashboard}
 
 1. Open **UI Testing → UI Flows** and select your app in the header. An app with no flows and no test runs shows the setup card on its own; otherwise the card is under the **Setup** tab.
 2. Under **1. Create an ingest key**, optionally type a name of up to 100 characters, such as `production web`. Without one, the key is named `web` and today's date, such as `web 2026-11-20`.
@@ -42,16 +42,18 @@ An ingest key is issued for one Keploy app. It can post recordings into that app
 
 <img src="/docs/img/ui-capture/ui-capture-key-created.webp" alt="The setup card after Create ingest key: the new key in a box that says it is shown only once, the install command, an init snippet with the endpoint and the key filled in, and the key listed under Ingest keys" width="100%" />
 
-A key created in the dashboard does not expire: its row under **Ingest keys** says `expires never`. To create one that expires, use the API. The [dashboard quickstart](./quickstart-dashboard.md#create-an-ingest-key) puts a new key into a sample shop.
+A key created in the Console does not expire: its row under **Ingest keys** says `expires never`. To create one that expires, use the API. The [Console quickstart](./quickstart-dashboard.md#create-an-ingest-key) puts a new key into a sample shop.
 
 ### With the REST API or MCP {#create-with-the-api}
 
 ```bash
-curl -X POST https://api.keploy.io/client/v1/apps/<appId>/ui/ingest-keys \
+curl -X POST https://api.keploy.io/client/v1/apps/APP_ID/ui/ingest-keys \
   -H "Authorization: Bearer kep_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"name": "production web", "ttlDays": 365}'
 ```
+
+Replace `APP_ID` with your Keploy app's ID.
 
 - **`name`** is optional, at most 100 bytes once spaces at either end are trimmed. Without one, the key is named `ui-capture` and today's date in UTC. `Web UI Session`, in any case, is reserved and refused.
 - **`ttlDays`** is optional: the key's lifetime, from 1 to 365 days. Without it, the key does not expire.
@@ -75,26 +77,28 @@ An app can have several active keys at once, so you can replace one without a ga
 
 1. Create a new key for the same app.
 2. Deploy your app with the new key.
-3. Wait until the old key is no longer used. Tabs that loaded your page before the deploy still send the old key until they reload. The key list shows each key's last use (**last used** in the dashboard, `lastUsedAt` over the API), which Keploy updates at most once every 5 minutes.
+3. Wait until the old key is no longer used. Tabs that loaded your page before the deploy still send the old key until they reload. The key list shows each key's last use (**last used** in the Keploy Console, `lastUsedAt` over the API), which Keploy updates at most once every 5 minutes.
 4. Revoke the old key.
 
 Each key in the list also shows its prefix (`keyPrefix`), the start of the key: it tells you which key a page ships.
 
 ## Revoke a key {#revoke-a-key}
 
-**In the dashboard**, open the setup card: under the **Setup** tab once the app has flows or test runs. Under **Ingest keys**, click the trash icon next to the key. The row asks you to confirm: **Pages using it stop recording.** Click **Revoke**.
+**In the Keploy Console**, open the setup card: under the **Setup** tab once the app has flows or test runs. Under **Ingest keys**, click the trash icon next to the key. The row asks you to confirm: **Pages using it stop recording.** Click **Revoke**.
 
 <img src="/docs/img/ui-capture/ui-capture-revoke.webp" alt="An ingest key's row asking to confirm the revoke, with the line Pages using it stop recording and the Revoke and Cancel buttons" width="100%" />
 
 **Over the API**, delete it by its id from the key list:
 
 ```bash
-curl https://api.keploy.io/client/v1/apps/<appId>/ui/ingest-keys \
+curl https://api.keploy.io/client/v1/apps/APP_ID/ui/ingest-keys \
   -H "Authorization: Bearer kep_YOUR_API_KEY"
 
-curl -X DELETE https://api.keploy.io/client/v1/apps/<appId>/ui/ingest-keys/<keyId> \
+curl -X DELETE https://api.keploy.io/client/v1/apps/APP_ID/ui/ingest-keys/KEY_ID \
   -H "Authorization: Bearer kep_YOUR_API_KEY"
 ```
+
+Replace `APP_ID` with your Keploy app's ID and `KEY_ID` with the ingest key's ID.
 
 The answer's `data` is `{"id": "<keyId>", "revoked": true}`. An id that is not one of this app's ingest keys is answered `404`. The list never returns a key's secret, and keeps revoked keys, marked `revoked`. An agent uses the MCP tools `listUIIngestKeys` and `revokeUIIngestKey`.
 
@@ -108,15 +112,15 @@ Pages that use a revoked key are refused **within about 30 seconds**: each Keplo
 | Revoke a key       | `testgen:run`         | `write`                                 |
 | List an app's keys | `app:view`            | `read`                                  |
 
-In the dashboard, creating or revoking a key also needs a sign-in less than 15 minutes old: past that, Keploy asks you to **Confirm it's you** first.
+In the Keploy Console, creating or revoking a key also needs a sign-in less than 15 minutes old: past that, Keploy asks you to **Confirm it's you** first.
 
 Organization admins and the app's App Admins have `testgen:run`. A plain member does not, unless an admin grants it.
 
-No service-account key can manage ingest keys: the server refuses every ingest-key operation (list, create, or revoke) to service accounts regardless of role (`MOCK_READER`, `UI_READER`, `UI_RUNNER`, `ATG_RUNNER`, `ITG_RUNNER`). Use your own API key, or the dashboard.
+No service-account key can manage ingest keys: the server refuses every ingest-key operation (list, create, or revoke) to service accounts regardless of role (`MOCK_READER`, `UI_READER`, `UI_RUNNER`, `ATG_RUNNER`, `ITG_RUNNER`). Use your own API key, or the Console.
 
 ## Related
 
-- [Dashboard quickstart](./quickstart-dashboard.md)
+- [Console quickstart](./quickstart-dashboard.md)
 - [Sessions and sampling](./sessions-and-sampling.md)
 - [Limits and sizes](./limits.md)
 - [Keploy Public API](../running-keploy/public-api.md)

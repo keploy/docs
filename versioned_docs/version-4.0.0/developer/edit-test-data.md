@@ -18,7 +18,7 @@ keywords:
 
 import ProductTier from '@site/src/components/ProductTier';
 
-<ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
 <div className="developer-doc" hidden />
 
@@ -67,6 +67,15 @@ The **Mocks** tab of a test case lists the outgoing calls that its replay is ans
 
 ![Edit mock dialog with the mock's YAML](/img/developer/edit-mock-dialog.webp)
 
+To edit one mock from a terminal instead, use `keploy mock patch`. The edit lands on the Keploy branch you name, not on main:
+
+```bash
+keploy mock patch \
+  --app <appUUID> --branch-id <branchUUID> \
+  --test-set-id <testSetUUID> --mock-id mock-54 \
+  --mock-yaml-file ./patched-mock.yaml
+```
+
 ## Mark a field as noise
 
 **Noise** is a field whose value changes on every run, such as a timestamp, a request ID or a token. Keploy ignores it when it compares the response with the recording.
@@ -103,4 +112,4 @@ A pull request's Keploy branch isn't merged by hand: commit the changes and get 
 
 - [Fix failing tests](/docs/developer/fix-failing-tests/): find out why a test failed, and work with branches.
 - [Mocks and stubs](/docs/concepts/reference/glossary/mocks/): what a mock is.
-- [Configuration file](/docs/running-keploy/configuration-file/#advanced-noise-filtering): noise settings for the local CLI.
+- [Configuration file](/docs/running-keploy/configuration-file/#ignore-noisy-fields): noise settings for the local CLI.

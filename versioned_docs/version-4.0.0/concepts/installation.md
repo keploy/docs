@@ -32,7 +32,7 @@ The install is the same whatever your plan. You need a free Keploy account to re
 
 ## Quick Installation Using CLI
 
-On **Linux** and **macOS** (Apple Silicon), install Keploy with:
+On **Linux** and **macOS**, install Keploy with:
 
 ```bash
  source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
@@ -40,37 +40,17 @@ On **Linux** and **macOS** (Apple Silicon), install Keploy with:
 
 The script installs Keploy in `~/.keploy/bin`, where it can [update itself](/docs/running-keploy/cli-commands/#update), and adds that folder to your `PATH`. On Linux, an install run as root or in a CI pipeline goes to `/usr/local/bin` instead.
 
-You should see something like this:
+Check it in a new terminal:
 
 ```bash
-       ▓██▓▄
-    ▓▓▓▓██▓█▓▄
-     ████████▓▒
-          ▀▓▓███▄      ▄▄   ▄               ▌
-         ▄▌▌▓▓████▄    ██ ▓█▀  ▄▌▀▄  ▓▓▌▄   ▓█  ▄▌▓▓▌▄ ▌▌   ▓
-       ▓█████████▌▓▓   ██▓█▄  ▓█▄▓▓ ▐█▌  ██ ▓█  █▌  ██  █▌ █▓
-      ▓▓▓▓▀▀▀▀▓▓▓▓▓▓▌  ██  █▓  ▓▌▄▄ ▐█▓▄▓█▀ █▓█ ▀█▄▄█▀   █▓█
-       ▓▌                           ▐█▌                   █▌
-        ▓
-
-Keploy CLI
-
-Available Commands:
-  example           Example to record and test via keploy
-  config --generate generate the keploy configuration file
-  record            record the keploy testcases from the API calls
-  test              run the recorded testcases and execute assertions
-  update            Update Keploy
-
-Flags:
-      --debug     Run in debug mode
-  -h, --help      help for keploy
-  -v, --version   version for keploy
-
-Use "keploy [command] --help" for more information about a command.
+keploy --version
 ```
 
-🎉 Wohoo! You are all set to use Keploy.
+The last line shows the version you installed (yours may be newer):
+
+```text
+Keploy 3.9.20
+```
 
 On **Windows** (x86-64), Keploy is a single `keploy.exe`, installed from PowerShell without Administrator — see [Run Keploy natively on Windows](/docs/installation/windows-installation/#option-1-run-keploy-natively).
 
@@ -81,7 +61,7 @@ On **Windows** (x86-64), Keploy is a single `keploy.exe`, installed from PowerSh
 
 **_Downloading and running Keploy in Docker_**
 
-With this method your application and Keploy's agent run in Docker, but the `keploy` CLI — which starts them both — runs on your machine. Use it when your app runs in containers, or on macOS and Windows when your app depends on services beyond HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper (on Windows, from Keploy 3.9.19): natively there, calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay.
+With this method your application and Keploy's agent run in Docker, but the `keploy` CLI — which starts them both — runs on your machine. Use it when your app runs in containers. Natively on Linux, macOS, and Windows (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS), Keploy understands the same services: HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper; calls to any other service are captured only as raw bytes and usually don't replay.
 
 1. Open up a terminal window.
 
@@ -91,7 +71,7 @@ With this method your application and Keploy's agent run in Docker, but the `kep
 docker network create keploy-network
 ```
 
-3. Install Keploy: on Linux and macOS with the command below, on Windows with [the PowerShell steps](/docs/installation/windows-installation/#option-1-run-keploy-natively). On macOS the CLI is Apple Silicon (arm64) only: Keploy doesn't support Intel Macs.
+3. Install Keploy: on Linux and macOS (Apple Silicon, and Intel Macs from CLI 3.9.23) with the command below, on Windows with [the PowerShell steps](/docs/installation/windows-installation/#option-1-run-keploy-natively).
 
 ```shell
  source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
@@ -102,13 +82,13 @@ docker network create keploy-network
 **Record:**
 
 ```bash
-keploy record -c "docker run -p <appPort>:<hostPort> --name <containerName> --network keploy-network <applicationImage>" --container-name "<containerName>" --buildDelay 60
+keploy record -c "docker run -p <hostPort>:<appPort> --name <containerName> --network keploy-network <applicationImage>" --container-name "<containerName>" --buildDelay 60
 ```
 
 **Test:**
 
 ```bash
-keploy test --c "docker run -p <appPort>:<hostPort>  --name <containerName> --network keploy-network <applicationImage>" --delay 10
+keploy test -c "docker run -p <hostPort>:<appPort>  --name <containerName> --network keploy-network <applicationImage>" --delay 10
 ```
 
 </details>
@@ -116,7 +96,7 @@ keploy test --c "docker run -p <appPort>:<hostPort>  --name <containerName> --ne
 <details>
 <summary>Install using Podman (Linux)</summary>
 
-Keploy also records and tests applications that run in rootful Podman on Linux, started with `podman run` or `podman compose`: see the **Podman** tab under Linux in [Installing Keploy](/docs/server/installation/).
+Keploy also records and tests applications that run in rootful Podman on Linux, started with `podman run` or `podman compose`: see the **Podman** tab under Linux in [Installing Keploy](/docs/server/install/).
 
 </details>
 
@@ -153,12 +133,17 @@ esac &&
 
 The same steps work inside **WSL** on Windows and inside a **Lima** VM on macOS.
 
-#### On macOS (Apple Silicon)
+#### On macOS
 
 ```bash
 (
-VER="$(curl -fsSL https://keploy.io/ent/dl/latest/release.txt | tr -d '[:space:]' | sed 's|^refs/tags/||; s|^v||')" &&
-  ASSET="enterprise_darwin_arm64" &&
+case "$(uname -m)" in
+  arm64) ARCH=arm64 ;;
+  x86_64) ARCH=amd64 ;;
+  *) echo "unsupported architecture: $(uname -m)" >&2; false ;;
+esac &&
+  VER="$(curl -fsSL https://keploy.io/ent/dl/latest/release.txt | tr -d '[:space:]' | sed 's|^refs/tags/||; s|^v||')" &&
+  ASSET="enterprise_darwin_${ARCH}" &&
   TMP="$(mktemp -d)" &&
   trap 'rm -rf "$TMP"' EXIT &&
   mkdir -p ~/.keploy/bin &&
@@ -173,7 +158,7 @@ VER="$(curl -fsSL https://keploy.io/ent/dl/latest/release.txt | tr -d '[:space:]
 export PATH="$HOME/.keploy/bin:$PATH"   # add this line to your ~/.zshrc too
 ```
 
-There is no Intel macOS build: Keploy doesn't support Intel Macs.
+Intel Mac (`enterprise_darwin_amd64`) builds are available from Keploy 3.9.23.
 
 #### On Windows (x86-64)
 

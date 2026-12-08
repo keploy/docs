@@ -11,7 +11,7 @@ import Link from "@docusaurus/Link";
 // real executable, built first. go run works but records its toolchain too.
 const COMMANDS = {
   default: {
-    go: "go run main.go",
+    go: "go run .",
     node: "npm start",
     java: "mvn spring-boot:run",
     python: "python app.py",
@@ -36,7 +36,7 @@ export default function StartKeploy({platform}) {
         boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
       }}
     >
-      <h3>🎬 Start Capturing Test Cases</h3>
+      <h3>Record and replay your app</h3>
 
       <Tabs>
         <TabItem value="go" label="Go">
