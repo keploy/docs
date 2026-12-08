@@ -30,6 +30,22 @@ Every output on this page comes from a real run of Keploy 3.9.4 on Linux.
 Some of Keploy's log lines are left out, long lines are trimmed (`…`), and
 timestamps are removed.
 
+<AgentPrompt>
+
+I want my Jest suite to pass with the API it calls switched off, using Keploy's `keploy mock`. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, check that I'm on Linux with Node.js 22 or newer and npm, and find the APIs my tests call. If Keploy is missing, install it with the install command on the page (`https://keploy.io/install.sh`) and tell me what you installed. If I have no Jest suite yet, build the page's sample `billing-node` app instead.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repo with `--local` (no Keploy account, as the page does), or in Keploy Cloud (I sign in first).
+3. With the API up, run `npx jest` once and check it passes, then record with `keploy mock record --local -c "npx jest"` and check it prints `recorded mocks`.
+4. With the API off (ask me to stop it if you didn't start it), replay with `keploy mock replay --local -c "npx jest"` and show me the output.
+5. If it shows a `Mock mismatch` line, show me it, start the API, and record again. Don't add the call with `--on-miss record`: in Keploy 3.9.4, a call added that way from `fetch` has no `Content-Length`, and the test times out. If a test fails with `"missed": 0`, tell me the failure is in my code or the test, not the recording.
+6. Check it worked: with the API off, Jest passes, the `mock replay summary` line shows `"missed": 0`, and Keploy prints `this replay ran with every dependency answered from the recording`.
+7. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder; a clone runs `npm ci` before the replay), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
+
+Stop and ask me before you sign in to Keploy, stop a service you didn't start, delete files, or commit. When Keploy asks for my `sudo` password or a sign-in, give me the command or link and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## Before you begin
 
 You need:
@@ -43,7 +59,7 @@ You need:
   source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
   ```
 
-  For other ways to install it, see [Installation](/docs/server/installation/).
+  For other ways to install it, see [Installation](/docs/server/install/).
 
 ## Step 1: Create the sample app
 
@@ -136,7 +152,7 @@ You need:
    npx jest
    ```
 
-   ```
+   ```output
    PASS ./billing.test.js
      ✓ pro user bill (15 ms)
      ✓ free user bill (3 ms)
@@ -155,7 +171,7 @@ Run the same test command under `keploy mock record`:
 keploy mock record --local -c "npx jest"
 ```
 
-```
+```output
 🐰 Keploy: INFO  Recording mocks for your test command  {"mock-set": "default", "program": "npx", "args": 1}
 🐰 Keploy: INFO  Starting Application :  {"program": "npx", "args": 1}
 PASS ./billing.test.js
@@ -215,7 +231,7 @@ spec:
    npx jest
    ```
 
-   ```
+   ```output
    FAIL ./billing.test.js
      ✕ pro user bill (10 ms)
      ✕ free user bill (1 ms)
@@ -238,7 +254,7 @@ spec:
    keploy mock replay --local -c "npx jest"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "npx", "args": 1, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "npx", "args": 1}
    PASS ./billing.test.js
@@ -285,7 +301,7 @@ recording.
    keploy mock replay --local -c "npx jest"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "npx", "args": 1, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "npx", "args": 1}
    FAIL ./billing.test.js
@@ -326,7 +342,7 @@ recording.
    keploy mock record --local -c "npx jest"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Recording mocks for your test command  {"mock-set": "default", "program": "npx", "args": 1}
    🐰 Keploy: INFO  Starting Application :  {"program": "npx", "args": 1}
    PASS ./billing.test.js
@@ -351,7 +367,7 @@ recording.
    keploy mock replay --local -c "npx jest"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "npx", "args": 1, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "npx", "args": 1}
    PASS ./billing.test.js
@@ -389,7 +405,7 @@ out. Record again, as this step does.
    echo "exit code: $?"
    ```
 
-   ```
+   ```output
    FAIL ./billing.test.js
      ✕ pro user bill (27 ms)
      ✓ free user bill (5 ms)
@@ -425,7 +441,7 @@ Commit `keploy.yml` and the `keploy/` folder with your code:
 git add . && git status --short
 ```
 
-```
+```output
 A  .gitignore
 A  billing.js
 A  billing.test.js

@@ -1,7 +1,8 @@
 ---
 id: python-filter
 title: Sample Python Apps
-sidebar_label: Sample Python Apps
+sidebar_label: Overview
+pagination_label: Sample Python apps
 description: "Browse sample Python applications with Keploy integration — quick start guides for automated API testing in Python."
 hide_table_of_contents: true
 ---

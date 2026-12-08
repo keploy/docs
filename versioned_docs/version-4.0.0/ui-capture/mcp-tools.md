@@ -80,14 +80,16 @@ curl https://api.keploy.io/client/v1/mcp \
     "method": "tools/call",
     "params": {
       "name": "invoke_tool",
-      "arguments": {"name": "uiCaptureStatus", "arguments": {"appId": "<appId>"}}
+      "arguments": {"name": "uiCaptureStatus", "arguments": {"appId": "APP_ID"}}
     }
   }'
 ```
 
+Replace `APP_ID` with your Keploy app's ID.
+
 The tool's answer is one text item: the REST API's JSON answer, with the HTTP status added as `status_code`. A refusal sets the result's `isError`, and its text carries the API's `error`, as here for `getUITestRun` with a run that does not exist:
 
-```json
+```output
 {
   "error": {
     "code": "RESOURCE_NOT_FOUND",
@@ -110,7 +112,7 @@ A REST operation's path and query parameters become `string`, `number` or `boole
 ## OAuth or API key {#oauth-or-api-key}
 
 - **OAuth.** A request with no credential is answered `401` with a `WWW-Authenticate` challenge that names the server's OAuth metadata, and an MCP client that supports OAuth signs in from it: you approve the sign-in in your browser. The token it gets has the `read` and `write` scopes, never `admin`, so it cannot call `deleteApp`. It works only through the MCP server, not on the REST API.
-- **An API key.** A personal access token from **Settings → API Keys** in the dashboard, or the one [`keploy mcp-install`](./cli.md#keploy-mcp-install) mints, in `Authorization: Bearer kep_...`. Give it the `read` and `write` scopes to set up capture; deleting an app needs `admin`, which only organization admins can give a token.
+- **An API key.** A personal access token from **Settings → API Keys** in the Keploy Console, or the one [`keploy mcp-install`](./cli.md#keploy-mcp-install) mints, in `Authorization: Bearer kep_...`. Give it the `read` and `write` scopes to set up capture; deleting an app needs `admin`, which only organization admins can give a token.
 - **A service-account key** bound to the `UI_READER` role on an app reads that app's capture status, flows, flow graph, journeys, impact and test runs. It cannot create or delete apps, list ingest keys, or mint or revoke them. `UI_READER` (and `UI_RUNNER` for CI replay) is available on Free and paid plans; on the Free plan, an organization can keep one live service-account key across `MOCK_READER`, `UI_READER`, and `UI_RUNNER`. See [`keploy service-account key create`](../running-keploy/cli-commands.md#service-account).
 
 An ingest key is not accepted: it can only post recordings.

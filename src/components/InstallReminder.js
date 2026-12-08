@@ -28,7 +28,7 @@ export default function InstallReminder() {
         system.
       </p>
       <Link
-        to="/docs/server/installation/"
+        to="/docs/server/install/"
         style={{
           display: "inline-block",
           marginTop: "0.5rem",

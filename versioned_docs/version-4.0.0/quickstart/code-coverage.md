@@ -1,79 +1,62 @@
 ---
 id: code-coverage
-title: Code Coverage
-sidebar_label: Code Coverage
-description: Learn what code coverage is and how it helps both QA and developers through schema, branch, and statement coverage.
+title: Test Coverage
+sidebar_label: Overview
+pagination_label: Test coverage
+description: How Keploy reports code coverage for your recorded tests in Go, Java, JavaScript and Python, what to install for each language, and how to merge it with unit test coverage.
 tags:
   - testing
   - code coverage
-  - qa
-  - devs
-  - software quality
+  - coverage
 keywords:
   - code coverage
+  - keploy coverage
+  - go coverage
+  - jacoco
+  - nyc
+  - coverage.py
   - schema coverage
-  - branch coverage
-  - statement coverage
-  - testing best practices
 ---
 
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
+import ProductTier from '@site/src/components/ProductTier';
 
-# Code Coverage 📊
+<ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
-Code coverage is a **metric that measures how much of your source code is executed while running automated tests**.  
-It helps teams understand the quality of their tests and identify untested areas of the codebase.
+When `keploy test` replays your tests, Keploy can measure which lines of your app's code those tests run. You can then merge that with your unit test coverage to see the total.
 
- <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/coverage-docs.png" alt="Keploy Record Test case" width="100%" />
+:::note You do not need an SDK to record or replay
+`keploy record` and `keploy test` work without any Keploy package in your app. The tools on this page are only for code coverage (and, for Java, dynamic deduplication).
+:::
 
-High code coverage does not always mean good tests, but it ensures that critical parts of your application are not left untested.
+## What Keploy reports
 
-<Tabs>
+- **Line coverage of your app**, per test run. Keploy writes it to `keploy/reports/test-run-N/coverage.yaml`, next to the test set reports.
+- **Schema coverage** for apps recorded from Kubernetes with [Traffic Replay](/docs/traffic-replay/overview/): how much of your API schema the recorded tests cover. See [Check coverage](/docs/developer/coverage/).
 
-  <TabItem value="qa" label="For QA">
+## What to install for each language
 
-## ✅ Schema Coverage
+| Language             | What you need                                                                                                                                                                                                        | Current version       | Guide                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------- |
+| Go                   | No package. Build with `go build -cover`                                                                                                                                                                             | Go 1.20 or later      | [Go](/docs/server/sdk-installation/go/)                 |
+| Java (line coverage) | JaCoCo runtime agent `0.8.13`. Keploy attaches it from your local Maven repository; fetch it once with `mvn dependency:get -Dartifact=org.jacoco:org.jacoco.agent:0.8.13:jar:runtime`, or pass `--jacoco-agent-path` | `0.8.13`              | [Java](/docs/server/sdk-installation/java/)             |
+| Java (dynamic dedup) | `io.keploy:keploy-sdk`, which bundles JaCoCo; attach only `keploy-sdk.jar`                                                                                                                                           | `2.4.0` (min `2.3.0`) | [Java](/docs/server/sdk-installation/java/)             |
+| JavaScript           | [`nyc`](https://www.npmjs.com/package/nyc)                                                                                                                                                                           | `18.0.0`              | [JavaScript](/docs/server/sdk-installation/javascript/) |
+| Python               | [`coverage`](https://pypi.org/project/coverage/) (coverage.py)                                                                                                                                                       | `7.18.0`              | [Python](/docs/server/sdk-installation/python/)         |
 
-Schema coverage measures how much of your **API schema** (endpoints, request/response fields, contracts) is exercised during testing.
+The Java agent collects per-test coverage for [dynamic deduplication](/docs/server/sdk-installation/java/) (Enterprise). It does not record traffic or mock dependencies.
 
- <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/qa_coverage.png" alt="qa-coverage" width="100%" />
+## How it works
 
-- Ensures all API fields are validated at least once
-- Detects missing test cases for optional/edge fields
-- Helps QA teams ensure **specification-to-implementation accuracy**
+1. Prepare your app for coverage: a `-cover` build for Go; for Java, the JaCoCo `0.8.13` runtime agent in `~/.m2` (or `--jacoco-agent-path`); `nyc` for JavaScript; `coverage` for Python.
+2. Run `keploy test -c "<command that starts your app>"`. Keploy starts the app, replays the tests and stops the app.
+3. Keploy writes the coverage for the run under `keploy/reports/`.
+4. Merge it with your unit test coverage using the language's own tool (`go tool covdata`, `nyc merge`, `coverage combine --append`).
 
-</TabItem>
+To skip coverage on a run, pass `--skip-coverage` to `keploy test`. Note: if the JaCoCo `0.8.13` runtime agent is in `~/.m2`, Keploy also attaches it automatically during Java `--dedup` runs (which conflicts with `keploy-sdk.jar`); pass `--skip-coverage` on `--dedup` runs or keep that jar out of `~/.m2`.
 
-<TabItem value="devs" label="For Devs">
+## Try it on a sample
 
-## 🛠️ Branch Coverage
-
-Branch coverage measures whether **all possible paths (if/else, switch cases, loops)** in the code have been executed by tests.
-
-- Ensures both true and false conditions are tested
-- Helps catch untested edge cases in logic
-- More thorough than statement coverage
-
----
-
-## 📌 Statement Coverage
-
-Statement coverage measures how many **individual lines/statements of code** are executed at least once during testing.
-
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/code-coverage.png" alt="Keploy Record Test case" width="100%" />
-
-- Easier to achieve than branch coverage
-- Provides a quick baseline of test completeness
-- Ensures no "dead code" is left untested
-
-</TabItem>
-
-</Tabs>
-
-## Related
-
-- [Sample Golang Apps](/docs/quickstart/golang-filter/) — Go samples to measure coverage.
-- [Sample Java Apps](/docs/quickstart/java-springboot-filter/) — Java samples with coverage reports.
-- [Sample Python Apps](/docs/quickstart/python-filter/) — Python samples to try coverage.
-- [Keploy Integration with PetClinic App](/docs/quickstart/pet-clinic/) — Java app with Jacoco coverage.
+- [Sample Go apps](/docs/quickstart/golang-filter/)
+- [Sample Java apps](/docs/quickstart/java-springboot-filter/)
+- [Sample Python apps](/docs/quickstart/python-filter/)
+- [PetClinic app](/docs/quickstart/pet-clinic/): a Java app with JaCoCo coverage.

@@ -2,7 +2,7 @@
 id: troubleshooting
 title: "Troubleshooting UI capture"
 sidebar_label: Troubleshooting
-description: What to do when Keploy UI capture records nothing, records into the wrong app, makes unexpected flows, cuts bodies, or an agent or the dashboard does not do what you expect.
+description: What to do when Keploy UI capture records nothing, records into the wrong app, makes unexpected flows, cuts bodies, or an agent or the Keploy Console does not do what you expect.
 tags:
   - UI testing
   - UI capture
@@ -20,7 +20,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-Each entry below is a symptom, its cause and what to do. When the SDK reports a `KUI_E_` code in the browser console or to `onError`, [UI Capture errors and warnings](./errors.md) has that code's own section. The app's [capture status](./rest-api.md#capture-status), on the dashboard's setup card or over the API, is the first thing to read: it says whether recordings arrive and whether they have become flows.
+Each entry below is a symptom, its cause and what to do. When the SDK reports a `KUI_E_` code in the browser console or to `onError`, [UI Capture errors and warnings](./errors.md) has that code's own section. The app's [capture status](./rest-api.md#capture-status), on the Keploy Console's setup card or over the API, is the first thing to read: it says whether recordings arrive and whether they have become flows.
 
 ## Setup {#setup}
 
@@ -28,7 +28,7 @@ Each entry below is a symptom, its cause and what to do. When the SDK reports a 
 
 **Cause:** `apiKey` holds a personal access token or another kind of Keploy key. The ingest endpoint takes only an ingest key.
 
-**Fix:** Create an ingest key for the app, in the dashboard or with `POST /client/v1/apps/<appId>/ui/ingest-keys`, and pass it as `apiKey`. See [Ingest keys and environments](./ingest-keys.md).
+**Fix:** Create an ingest key for the app, in the Keploy Console or with `POST /client/v1/apps/<appId>/ui/ingest-keys`, and pass it as `apiKey`. See [Ingest keys and environments](./ingest-keys.md).
 
 ### The console shows `401` on the posts to `/ui/v1/ingest` {#ingest-401}
 
@@ -50,9 +50,9 @@ Each entry below is a symptom, its cause and what to do. When the SDK reports a 
 
 ### Creating a key asks you to "Confirm it's you" {#confirm-its-you}
 
-**Cause:** Creating or revoking an ingest key in the dashboard needs a recent sign-in.
+**Cause:** Creating or revoking an ingest key in the Keploy Console needs a recent sign-in.
 
-**Fix:** Click **Sign in again** and sign in; the dashboard then creates the key. See [Create an ingest key](./quickstart-dashboard.md#create-an-ingest-key).
+**Fix:** Click **Sign in again** and sign in; the Console then creates the key. See [Create an ingest key](./quickstart-dashboard.md#create-an-ingest-key).
 
 ## Sessions {#sessions}
 
@@ -151,11 +151,13 @@ Each entry below is a symptom, its cause and what to do. When the SDK reports a 
 
 ```bash
 keploy ui run \
-  --app <app-id> \
+  --app APP_ID \
   --base-url https://preview.staging.example.com \
   --origin-map https://api.staging.example.com=https://api.example.com \
   --strict-origins
 ```
+
+Replace `APP_ID` with your Keploy app's ID.
 
 See [Map cross-origin APIs for staging and preview environments](./cli.md#cross-origin-api-replay).
 
@@ -244,7 +246,7 @@ See [Map cross-origin APIs for staging and preview environments](./cli.md#cross-
 
 **Fix:** Use a personal access token with the scope the operation needs. See [Errors an agent should handle](./agents.md#errors-an-agent-should-handle).
 
-## Dashboard {#dashboard}
+## Keploy Console {#dashboard}
 
 ### A panel says the figure "was never measured" {#never-measured}
 
@@ -254,9 +256,9 @@ See [Map cross-origin APIs for staging and preview environments](./cli.md#cross-
 
 ### A test run from **Generate Test** stays pending {#generate-test-pending}
 
-**Cause:** Clicking **Generate Test** on a flow's page in the dashboard creates a single-flow `PENDING` UI test run record on the server. That single-flow run remains pending because `keploy ui run` creates and executes a journey-plan run rather than claiming dashboard-created single-flow runs.
+**Cause:** Clicking **Generate Test** on a flow's page in the Console creates a single-flow `PENDING` UI test run record on the server. That single-flow run remains pending because `keploy ui run` creates and executes a journey-plan run rather than claiming single-flow runs created in the Console.
 
-**Fix:** Run your app's journey plan directly with `keploy ui run --app <app-id> --base-url http://localhost:3000` using the `keploy` CLI (`v3.9.24+`, Linux and macOS), which creates, executes, and uploads a new journey-plan run. See [Replay journeys with `keploy ui run`](./cli.md#keploy-ui-run).
+**Fix:** Run your app's journey plan directly with `keploy ui run --app APP_ID --base-url http://localhost:3000` using the `keploy` CLI (`v3.9.24+`, Linux and macOS), which creates, executes, and uploads a new journey-plan run. See [Replay journeys with `keploy ui run`](./cli.md#keploy-ui-run).
 
 ### The **Journeys** tab is empty {#journeys-tab-empty}
 

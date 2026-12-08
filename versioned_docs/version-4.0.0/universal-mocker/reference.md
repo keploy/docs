@@ -728,7 +728,7 @@ Keploy. The other codes are Keploy's own.
 Here is each code as Keploy 3.9.4 printed it, with `CI=true` and no
 sign-in, trimmed to the lines that matter:
 
-```text
+```output
 $ keploy mock bogus
 Error: unknown command "bogus" for "keploy mock"
 Run 'keploy mock --help' for usage.
@@ -777,7 +777,7 @@ replay whose test failed, from Keploy 3.9.4, trimmed:
 keploy mock status --json
 ```
 
-```json
+```output
 {
   "flow": "mock",
   "phase": "verified_red",

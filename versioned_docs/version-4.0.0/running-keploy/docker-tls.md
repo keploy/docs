@@ -62,8 +62,10 @@ import ProductTier from '@site/src/components/ProductTier';
 To capture test cases, **Execute** the following command within your application's **root directory**.
 
 ```shell
-keploy record -c "Docker_CMD_to_run_user_container --network <network_name>" --container-name "<container_name>"
+keploy record -c "Docker_CMD_to_run_user_container --network NETWORK_NAME" --container-name "CONTAINER_NAME"
 ```
+
+Replace `NETWORK_NAME` with the Docker network your app uses and `CONTAINER_NAME` with your app's container name.
 
 Make API calls using Postman , or cURL commands.
 
@@ -76,7 +78,7 @@ To execute the test cases, follow these steps in the **root directory** of your 
 When using **docker-compose** to start the application, it's important to ensure that the `--container-name` parameter matches the container name in your `docker-compose.yaml` file.
 
 ```shell
-keploy test -c "Docker_CMD_to_run_user_container --network <network_name>" --container-name "<container_name>" --delay 20
+keploy test -c "Docker_CMD_to_run_user_container --network NETWORK_NAME" --container-name "CONTAINER_NAME" --delay 20
 ```
 
 Voilà! 🧑🏻‍💻 We have the tests with data mocks running! 🐰🎉
@@ -92,7 +94,7 @@ client with its own `RootCAs`. Its call fails, and Keploy doesn't record it.
 `keploy record` says so when the recording ends, and names the test cases
 recorded while those calls failed:
 
-```text
+```output
 WARN  2 TLS handshake(s) with keploy's proxy failed while this recording ran (a client that does not trust keploy's CA rejects keploy's certificate); those calls are not recorded  {"testCases": ["get-pinned-1", "get-pinned-2"], ...}
 ```
 

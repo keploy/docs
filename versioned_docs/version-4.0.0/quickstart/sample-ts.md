@@ -2,7 +2,7 @@
 id: samples-typescript
 title: Typescript Sample Application
 sidebar_label: Typescript - Nhost
-description: The following sample app to test Keploy integration capabilities using Typescript and Nhost.
+description: Record and replay tests for a TypeScript Express app that uses an Nhost (Hasura GraphQL) backend, using Keploy.
 tags:
   - Typescript
   - Nhost
@@ -16,339 +16,149 @@ keywords:
 import HowTo from '@site/src/components/HowTo';
 
 <HowTo
-name="Typescript Sample Application — record and replay tests with Keploy"
-description="Clone the sample app, run it under Keploy to capture API traffic, then replay the recorded testcases."
-totalTime="PT10M"
+name="Typescript Sample Application: record and replay tests with Keploy"
+description="Clone the sample app, run it under Keploy to capture API traffic, then replay the recorded test cases."
+totalTime="PT15M"
 estimatedCost={{currency: "USD", value: "0"}}
-tools={["Keploy CLI", "Docker", "git"]}
+tools={["Keploy CLI", "Node.js", "Docker", "git"]}
 visible={false}
 steps={[
 {
 name: "Install Keploy",
-text: "Install the Keploy CLI: on Linux or macOS (Apple Silicon) with the install script from https://keploy.io/install.sh, or on Windows (x86-64) as keploy.exe from PowerShell (https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). The app runs natively on Linux, macOS and Windows.",
+text: "Install the Keploy CLI: on Linux or macOS (Apple silicon, or Intel from Keploy 3.9.23) with the install script from https://keploy.io/install.sh, or on Windows (x86-64) as keploy.exe from PowerShell (https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). The app runs natively on Linux, macOS and Windows.",
 },
 {
 name: "Clone the sample app",
-text: "Clone the sample repo referenced on this page and install its dependencies.",
-},
-{
-name: "Start dependencies (database, etc.)",
-text: "Bring up any Docker services the app needs (databases, message queues) before recording.",
+text: "Clone keploy/samples-typescript, cd into ts-nhost, run npm install, and copy .env.sample to .env with your Nhost values.",
 },
 {
 name: "Record API calls",
-text: "Run keploy record -c \"CMD_TO_RUN_APP\" and exercise the app's endpoints (curl, Postman) to capture testcases and mocks.",
+text: "Run keploy record -c \"npx ts-node src/app.ts\" and call /users with curl.",
 },
 {
 name: "Replay tests",
-text: "Run keploy test -c \"CMD_TO_RUN_APP\" --delay 10 to replay the recorded testcases and detect regressions.",
+text: "Run keploy test -c \"npx ts-node src/app.ts\" --delay 10 to replay the recorded test cases.",
 },
 ]}
 />
 
-## Running Natively {#running-natively-on-linuxwsl}
+import InstallReminder from '@site/src/components/InstallReminder';
+import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
-This is a sample app to test Keploy integration capabilities using Typescript and Nhost Let's get started without delaying any further! 🎢
-
-This runs natively on Linux, macOS (Apple Silicon) and Windows (x86-64) — see [Installing Keploy](/docs/server/installation/).
-
-import Link from '@docusaurus/Link'
-import InstallReminder from '@site/src/components/InstallReminder';
-import SectionDivider from '@site/src/components/SectionDivider';
-import ProductTier from '@site/src/components/ProductTier';
+In this quickstart you record and replay tests for a TypeScript Express app whose data lives in [Nhost](https://nhost.io) (Hasura GraphQL). Keploy saves each API call as a test and each GraphQL call as a mock. You can run the app natively on Linux, macOS (Apple silicon, or Intel from Keploy 3.9.23) and Windows (x86-64), or in Docker.
 
 <InstallReminder />
 
-### Setup app
+## Prerequisites
 
-Clone and install the necessary packages with the below command
+- Node.js and npm
+- An Nhost project (free sign-up), for real responses
+- Docker, for the Docker path
+
+## Clone the sample app
 
 ```bash
 git clone https://github.com/keploy/samples-typescript && cd samples-typescript/ts-nhost
-```
-
-```bash
 npm install
 ```
 
-### Creating .env
+## Create the .env file
 
-Create a .env file which should contain `HASURA_ADMIN_SECRET`and `GRAPHQL_ENDPOINT` (as mentioned in ts-nhost/sample.env)
-
-Steps on how to generate your HASURA_ADMIN_SECRET and GRAPHQL_ENDPOINT :
-
-1. Go to nhost
-2. Sign Up/Sign In and create new project
-3. Go to Hasura Console and open Hasura (Make sure to save your secret key before going to the next step)
-4. Get the `x-hasura-admin-secret` and `GraphQL Endpoint` and name them as `HASURA_ADMIN_SECRET` and `GRAPHQL_ENDPOINT `respectively in .env
-
-We're about to set up our sample application right on your machine, with a twist—our GraphQL backend will be powered by Hasura through Nhost. And to add a bit of flair, we’ll handle the database management with Nhost’s cloud-based service.
-
-Ready to dive in? Let’s make this setup as smooth as a breeze! 🌟
-
-### Start recording tests:
+Copy the sample file:
 
 ```bash
-sudo -E env "PATH=$PATH" keploy record -c 'npx ts-node src/app.ts'
+cp .env.sample .env
 ```
 
-`sudo -E`: Runs the command with elevated privileges while preserving the user environment.
+Then fill in `HASURA_ADMIN_SECRET` and `GRAPHQL_ENDPOINT`:
 
-`env "PATH=$PATH"`: Ensures that the current PATH environment variable is preserved and used.
+1. Sign in to Nhost and create a project.
+2. Open the Hasura Console for the project. Save the admin secret before you go on.
+3. Copy the `x-hasura-admin-secret` value into `HASURA_ADMIN_SECRET` and the GraphQL endpoint into `GRAPHQL_ENDPOINT`.
 
-`keploy record`: Invokes Keploy in recording mode.
+The app does not start without `GRAPHQL_ENDPOINT`. If you set it to a placeholder URL instead of a real Nhost project, the app starts but every request returns an error response (for example `{"error":"Internal Server Error"}`). Keploy still records and replays those calls.
 
-`-c 'npx ts-node src/app.ts'`: Specifies the command to start your application (in this case, using `npx ts-node` to run the `ts-node` installed in the project's dev dependencies).
+The repo already includes a recorded test set, `keploy/test-set-1`. `keploy test` replays it together with the tests you record.
 
-`sudo -E env "PATH=$PATH"` is needed on Linux (and WSL) only — on macOS and Windows, run `keploy record -c 'npx ts-node src/app.ts'` here, and `keploy test` below, without it.
+## Run natively {#running-natively-on-linuxwsl}
 
-### Generating the test cases
+### Record test cases
 
-1. Create User
+```bash
+keploy record -c "npx ts-node src/app.ts"
+```
+
+On Linux, Keploy asks for `sudo` itself when it needs it. `ts-node` can take over a minute to start; wait until the app is listening on port `3000`.
+
+### Send requests
+
+In a second terminal, create a user and list users:
 
 ```bash
 curl --request POST \
-      --url http://localhost:3000/users \
-      --header 'Host: localhost:3000' \
-      --header 'User-Agent: curl/8.6.0' \
-      --header 'Accept: */*' \
-      --header 'Content-Type: application/json' \
-      --data '{
-        "email": "a@gmail.com",
-        "password": "123456789",
-        "locale": "en",
-        "displayName": "A"
-      }'
+  --url http://localhost:3000/users \
+  --header 'Content-Type: application/json' \
+  --data '{"email": "a@gmail.com", "password": "123456789", "locale": "en", "displayName": "A"}'
+
+curl http://localhost:3000/users
 ```
 
-2. Get User
+To delete a user, use an `id` from the list:
 
 ```bash
-    curl --request GET \
-      --url http://localhost:3000/users \
-      --header 'User-Agent: curl/8.6.0' \
-      --header 'Accept: */*' \
-      --header 'Content-Type: application/json' \
-      --header 'Host: localhost:3000'
-
+curl --request DELETE --url http://localhost:3000/users/USER_ID
 ```
 
-3. Delete User
+Replace `USER_ID` with a user `id` from the list.
+
+Keploy saves your requests in a new test set (for example `keploy/test-set-2/tests/`) with the GraphQL calls in that test set's `mocks.yaml`. Press `Ctrl+C` to stop recording.
+
+### Replay the tests
 
 ```bash
-    curl --request DELETE \
-      --url http://localhost:3000/users/<ID> \
-      --header 'Host: localhost:3000' \
-      --header 'User-Agent: curl/8.6.0' \
-      --header 'Accept: */*' \
-      --header 'Content-Type: application/json'
+keploy test -c "npx ts-node src/app.ts" --delay 10
 ```
 
-Voila we have captured our api calls!
+A run on macOS with Keploy 3.9.31, with a placeholder `GRAPHQL_ENDPOINT` and two recorded requests, ended with:
 
-Explore the **Keploy directory** and you'll discover your handiwork in `test-1.yml` and `mocks.yml`.
-
-This is a sample of what your yaml file would look like
-
-```bash
-version: api.keploy.io/v1beta1
-kind: Http
-name: test-1
-spec:
-    metadata: {}
-    req:
-        method: POST
-        proto_major: 1
-        proto_minor: 1
-        url: http://localhost:3000/users
-        header:
-            Accept: '*/*'
-            Content-Length: "113"
-            Content-Type: application/json
-            Host: localhost:3000
-            User-Agent: curl/8.6.0
-        body: |-
-            {
-                "email": "arpit@gmail.com",
-                "password": "123456789",
-                "locale": "en",
-                "displayName": "Arpit"
-              }
-        timestamp: 2024-07-31T21:13:23.94427882Z
-    resp:
-        status_code: 200
-        header:
-            Access-Control-Allow-Origin: '*'
-            Connection: keep-alive
-            Content-Length: "142"
-            Content-Type: application/json; charset=utf-8
-            Date: Wed, 31 Jul 2024 21:13:24 GMT
-            Etag: W/"8e-qRQmCOp8z1PPQCp1OFSshzkDzmQ"
-            Keep-Alive: timeout=5
-            X-Powered-By: Express
-        body: '{"message":"Successfully created a user","user":{"id":"f14a7f34-c7c6-4c60-a81f-7ca895e08af0","displayName":"Arpit","email":"arpit@gmail.com"}}'
-        status_message: OK
-        proto_major: 0
-        proto_minor: 0
-        timestamp: 2024-07-31T21:13:27.09463946Z
-    objects: []
-    assertions:
-        noise:
-            header.Date: []
-    created: 1722460407
-curl: |-
-    curl --request POST \
-      --url http://localhost:3000/users \
-      --header 'Host: localhost:3000' \
-      --header 'User-Agent: curl/8.6.0' \
-      --header 'Accept: */*' \
-      --header 'Content-Type: application/json' \
-      --data '{
-        "email": "arpit@gmail.com",
-        "password": "123456789",
-        "locale": "en",
-        "displayName": "Arpit"
-      }'
+```output
+        Total tests: 10
+        Total test passed: 10
+        Total test failed: 0
+        Test Suite Name         Total Test      Passed          Failed          Time Taken
+        "test-set-1"            8               8               0               "1.33 min"
+        "test-set-2"            2               2               0               "1.51 min"
 ```
 
-### Running the test cases
+## Run with Docker {#running-the-app-using-docker}
 
-Now, let's put things to test and run the keploy in test mode again:-
+Clone the app and create `.env` as above first.
 
-```bash
-sudo -E env "PATH=$PATH" keploy test -c 'npx ts-node src/app.ts' --delay 10
-```
+### Record test cases
 
-Voila!! Our test cases have passed 🌟
-
-You will be able to see the summary of your test cases run in your terminal!
-
-Now its time for you to experiment further with different API calls and tweak the responses accordingly!
-
-<SectionDivider />
-
-## Running the app using Docker
-
-<ProductTier tiers="Free, Teams, Scale, Enterprise" />
-
-This is a sample app to test Keploy integration capabilities using Typescript and Nhost Let's get started without delaying any further! 🎢
-
-<InstallReminder />
-
-### Setup app
-
-Clone and install the necessary packages with the below command
-
-```bash
-git clone https://github.com/keploy/samples-typescript && cd samples-typescript/ts-nhost
-```
-
-```bash
-npm install
-```
-
-### Creating .env
-
-Create a .env file which should contain `HASURA_ADMIN_SECRET`and `GRAPHQL_ENDPOINT` (as mentioned in ts-nhost/sample.env)
-
-Steps on how to generate your HASURA_ADMIN_SECRET and GRAPHQL_ENDPOINT :
-
-1. Go to nhost
-2. Sign Up/Sign In and create new project
-3. Go to Hasura Console and open Hasura (Make sure to save your secret key before going to the next step)
-4. Get the `x-hasura-admin-secret` and `GraphQL Endpoint` and name them as `HASURA_ADMIN_SECRET` and `GRAPHQL_ENDPOINT `respectively in .env
-
-We're about to set up our sample application right on Linux, with a twist—our GraphQL backend will be powered by Hasura through Nhost. And to add a bit of flair, we’ll handle the database management with Nhost’s cloud-based service.
-
-Ready to dive in? Let’s make this setup as smooth as a breeze! 🌟
-
-We will be using Docker compose to run the application as well as GraphQL on Docker container.
-
-### Capture the testcases
-
-The `docker-compose.yml` attaches the app to an external `keploy-network`, so create it once:
+The `docker-compose.yml` attaches the app to an external `keploy-network`, so create it once, then start the app under Keploy:
 
 ```bash
 docker network create keploy-network
-```
-
-We will run the keploy in record mode with docker-compose to start our application:-
-
-```bash
 keploy record -c "docker compose up" --container-name "ts-nhost"
 ```
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/Keploy-record-nhost.png" alt="Sample Keploy Record TS Nhost" width="100%" style={{ borderRadius: '5px' }} />
+### Send requests
 
-### Generate the testcases
+Send the same `curl` requests as in the native section. Press `Ctrl+C` to stop recording.
 
-Let's generate the testcases.
-
-Make API Calls using Hoppscotch, Postman or cURL command. Keploy will capture those calls to generate test suites containing test cases and data mocks.
-
-1. Create User
+### Replay the tests
 
 ```bash
-curl --request POST \
-      --url http://localhost:3000/users \
-      --header 'Host: localhost:3000' \
-      --header 'User-Agent: curl/8.6.0' \
-      --header 'Accept: */*' \
-      --header 'Content-Type: application/json' \
-      --data '{
-        "email": "arpit@gmail.com",
-        "password": "123456789",
-        "locale": "en",
-        "displayName": "Arpit"
-      }'
+keploy test -c "docker compose up" --container-name "ts-nhost" --delay 10
 ```
 
-2. Get User
-
-```bash
-    curl --request GET \
-      --url http://localhost:3000/users \
-      --header 'User-Agent: curl/8.6.0' \
-      --header 'Accept: */*' \
-      --header 'Content-Type: application/json' \
-      --header 'Host: localhost:3000'
-```
-
-3. Delete User
-
-```
-    curl --request DELETE \
-      --url http://localhost:3000/users/<ID> \
-      --header 'Host: localhost:3000' \
-      --header 'User-Agent: curl/8.6.0' \
-      --header 'Accept: */*' \
-      --header 'Content-Type: application/json'
-```
-
-### Running the testcases
-
-Let's run our captured test cases
-
-```bash
-keploy test -c 'docker compose up' --container-name "ts-nhost" --delay 10
-```
-
-This is what your response should look like!
-
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/keploy-test-nhost.png" alt="Sample Keploy Test TS Nhost" width="100%" style={{ borderRadius: '5px' }} />
-
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/keploy-report-nhost.png" alt="Sample Keploy TS Nhost Summary" width="100%" style={{ borderRadius: '5px' }} />
-
-## Wrapping it up 🎉
-
-🎉 **Congratulations on Reaching This Milestone!** 🎉
-
-You've successfully tested the tool and created your mocks and test cases—fantastic work! Now that you've laid a solid foundation, it's time to elevate your achievements even further.
+Keploy prints a test run summary for each test set with the number of tests that passed.
 
 ## Related
 
-- [Node.js Express Mongoose Sample](/docs/quickstart/samples-nodejs/) — a related Node/JS sample.
-- [BunJS Sample Application](/docs/quickstart/samples-bunjs/) — TypeScript-friendly Bun runtime.
-- [Sample JavaScript Apps](/docs/quickstart/javascript-filter/) — browse all JS/TS quickstarts.
+- [Node.js Express Mongoose Sample](/docs/quickstart/samples-nodejs/): a related Node/JS sample.
+- [BunJS Sample Application](/docs/quickstart/samples-bunjs/): TypeScript-friendly Bun runtime.
+- [Sample JavaScript Apps](/docs/quickstart/javascript-filter/): browse all JS/TS quickstarts.

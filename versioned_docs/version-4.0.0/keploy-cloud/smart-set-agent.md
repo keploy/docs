@@ -37,7 +37,7 @@ The agent always stops at a **verified branch** and reports back. Merging to `ma
 
 ## Before you start
 
-- Keploy on the Enterprise plan, with smart test sets enabled on the app (`EnableSmartTestSet=true`), and the app already [recording in your cluster](/docs/quickstart/k8s-proxy).
+- Keploy on the Enterprise plan, with **Smart test set** turned on for the app (in **Start Recording**, step [Record config](/docs/traffic-replay/record-traffic/record-config/#smart-test-set)), and the app already [recording in your cluster](/docs/traffic-replay/record-traffic/).
 - A **Keploy PAT** — Dashboard → Settings → API Keys. Copy the `kep_...` value (shown only once).
 - A **Skills-aware editor**: Cursor (cursor-agent CLI / Cursor IDE), Claude Code, Windsurf, Antigravity, or any agent that loads `.../skills/<name>/SKILL.md` on demand. Older `.cursorrules` / `.windsurfrules` always-on rules files work too but bill the full skill on every editor interaction — Skills are the modern, on-demand path and what this page recommends.
 - **Run the agent from inside the app's git repository.** The skill inspects your `git` commit message and `git diff` to decide whether a failing case is an **intentional contract change** (update the test data) or a **regression** (fix the code). Outside a repo it can't tell them apart and will conservatively treat the change as a regression and refuse to edit the test.
@@ -224,7 +224,7 @@ You handle EVERYTHING else autonomously — discover the app, the branch, the fa
 1. **App.** `basename $(pwd)` → `listApps({q: <basename>})` → cache `app_id`.
 2. **Branch.** `git rev-parse --abbrev-ref HEAD` → `create_branch({app_id, name: <git branch>})` → cache `branch_id`. Detached `HEAD`/non-zero → ask the dev once.
 3. **App context — MANDATORY before any `keploy cloud replay`, AT MOST ONCE per session.** `getApp({appId: app_id, fields: ["name","namespace","deployment","origin.clusterName","origin.namespace","origin.deployment"]})`. The full schema is ~16k tokens; this projection is ~300. You CANNOT issue `keploy cloud replay` without `origin.clusterName` (the CLI needs `--cluster <name>`; its `no active clusters found` error actually means "you forgot `--cluster`"). The identity fields are sticky — never re-call `getApp`.
-4. **`--replay-source smart-set` — MANDATORY on EVERY `keploy cloud replay`.** The CLI defaults to `latest-release`, which replays the raw per-release recordings, NOT the smart set. You MUST pass `--replay-source smart-set` so replay pulls the deduped smart-set cases (requires the app to have `EnableSmartTestSet=true`). Without it you're testing the legacy release sets, not the smart set, and the report won't reflect smart-set edits.
+4. **`--replay-source smart-set` — MANDATORY on EVERY `keploy cloud replay`.** The CLI defaults to `latest-release`, which replays the raw per-release recordings, NOT the smart set. You MUST pass `--replay-source smart-set` so replay pulls the deduped smart-set cases (the app needs **Smart test set** turned on). Without it you're testing the legacy release sets, not the smart set, and the report won't reflect smart-set edits.
 5. **`--freezeTime` — MANDATORY on EVERY `keploy cloud replay`** (on by default; never pass `--freezeTime=false`). Keploy patches a stock Go app's binary at replay, so no `faketime` build is needed. Without it `time.Now()` drifts from the recording, timestamp-bearing mocks miss, and the call falls through to the real backend (looks like an app bug; isn't). Always: `keploy cloud replay --app <ns.deployment> --branch-name <branch> --cluster <name> --replay-source smart-set --freezeTime --disableReportUpload=false --strict-failure`.
 
 All values are sticky. Don't re-discover unless the dev switches git branches.
@@ -478,5 +478,5 @@ Across every scenario you only ever said one of two sentences. You push your cod
 
 ## Related workflows
 
-- **[Developer + LLM Workflow with Keploy Proxy](/docs/quickstart/k8s-proxy-llm-workflow)** — the same agent-driven loop for the broader Keploy Proxy flow: per-editor MCP config, the full playbook with phase-by-phase Routines A/B (report projection, exact report format), and worked scenarios. Start there for the general setup; use **this** page for the smart-set substrate specifics (`schema_ref` identity, branch-native edits, `SchemaRefConflict`).
-- **[Developer Workflow with Keploy Proxy](/docs/quickstart/k8s-proxy-developer-workflow)** — the same flow done **manually** (dashboard / CLI, no agent): create a branch, edit test cases and mocks, replay, open a PR, merge.
+- **[Use with coding agents](/docs/traffic-replay/coding-agents/)**: the agent-driven loop for Traffic Replay in general. Start there for the general setup, and use this page for what is specific to the smart test set.
+- **[Review test changes](/docs/traffic-replay/review-test-changes/)**: the same flow done by hand, in the Console or the CLI, with no agent.
