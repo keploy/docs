@@ -63,5 +63,6 @@ If an agent proposes editing a recorded test or mock to make a pull request pass
 
 ## Related
 
+- [Drive transforms and virtual services with coding agents](../transforms/coding-agents.md) (local `keploy test` and standalone virtual services)
 - [Review test changes](/traffic-replay/review-test-changes/), the same flow by hand
 - [`keploy cloud` reference](/traffic-replay/cli-keploy-cloud/)
