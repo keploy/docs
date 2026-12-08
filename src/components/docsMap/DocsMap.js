@@ -15,9 +15,6 @@ import {
   LuArrowRight,
   LuArrowUpRight,
   LuChevronRight,
-  LuMinus,
-  LuPlus,
-  LuRotateCcw,
   LuX,
 } from "react-icons/lu";
 import MapEngine from "./engine";
@@ -81,12 +78,7 @@ function buildModel(graph) {
     (byId.get(id)?.children || []).forEach(walk);
     return {pages, sections};
   };
-  const stats = {
-    pages: graph.nodes.filter((n) => n.kind === "doc").length,
-    sections: graph.nodes.filter((n) => n.kind === "cat").length,
-    links: graph.edges.filter((e) => e[2] === "link").length,
-  };
-  return {byId, byPermalink, links, order, descendants, stats};
+  return {byId, byPermalink, links, order, descendants};
 }
 
 function ancestorsOf(model, node) {
@@ -108,7 +100,16 @@ function Dot({product}) {
   );
 }
 
-function NodeList({items, model, onSelect, onHover, hoveredId, numbered}) {
+function NodeList({
+  items,
+  model,
+  onSelect,
+  onHover,
+  hoveredId,
+  numbered,
+  graph,
+  context,
+}) {
   return (
     <ul className={styles.list}>
       {items.map((n, i) => {
@@ -120,6 +121,14 @@ function NodeList({items, model, onSelect, onHover, hoveredId, numbered}) {
           meta = "Soon";
         } else if (numbered) {
           meta = String(i + 1);
+        } else if (context && graph) {
+          // Where the page sits: "Traffic Replay / Guides".
+          const parent = n.parent ? model.byId.get(n.parent) : null;
+          const product = graph.products[n.product]?.label;
+          meta =
+            parent && parent.kind === "cat" && product
+              ? `${product} / ${parent.label}`
+              : product;
         }
         return (
           <li key={n.id}>
@@ -226,10 +235,6 @@ function Intro({graph, model, onSelect, onHover, hoveredId}) {
           <dd>Coming soon</dd>
         </div>
       </dl>
-      <p className={styles.stats}>
-        {model.stats.pages} pages · {model.stats.sections} sections ·{" "}
-        {model.stats.links} links between pages
-      </p>
     </div>
   );
 }
@@ -337,6 +342,8 @@ function Page({node, model, onSelect, onHover, hoveredId, graph}) {
             onSelect={onSelect}
             onHover={onHover}
             hoveredId={hoveredId}
+            graph={graph}
+            context
           />
         </>
       )}
@@ -407,6 +414,8 @@ export default function DocsMap({graph}) {
   const panelRef = useRef(null);
   const [hoveredId, setHoveredId] = useState(null);
   const [hint, setHint] = useState(true);
+  // On narrow screens the panel is a bottom sheet: open, or folded to a strip.
+  const [sheet, setSheet] = useState("open");
 
   const selectedId = useMemo(() => {
     const id = fromParam(new URLSearchParams(location.search).get("node"));
@@ -467,6 +476,7 @@ export default function DocsMap({graph}) {
 
   useEffect(() => {
     selectedIdRef.current = selectedId;
+    setSheet("open");
     if (firstSelect.current) {
       firstSelect.current = false;
       return;
@@ -477,6 +487,23 @@ export default function DocsMap({graph}) {
   useEffect(() => {
     engineRef.current?.setTheme(colorMode);
   }, [colorMode]);
+
+  // As a bottom sheet the panel covers part of the map: tell the engine, so
+  // what is selected is centred in the part still showing.
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || typeof ResizeObserver === "undefined") return undefined;
+    const apply = () => {
+      const asSheet = window.getComputedStyle(panel).position === "absolute";
+      engineRef.current?.setInsets(
+        asSheet ? panel.getBoundingClientRect().height : 0
+      );
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(panel);
+    return () => ro.disconnect();
+  }, [graph]);
 
   // A new node starts the panel at the top.
   useLayoutEffect(() => {
@@ -539,13 +566,24 @@ export default function DocsMap({graph}) {
   };
 
   return (
-    <div className={styles.shell} data-mode={mode}>
+    <div className={styles.shell} data-mode={mode} data-sheet={sheet}>
       <aside
         className={styles.panel}
         ref={panelRef}
         onClick={onPanelClick}
         aria-label="Map details"
       >
+        <button
+          type="button"
+          className={styles.handle}
+          onClick={() => setSheet(sheet === "open" ? "peek" : "open")}
+          aria-expanded={sheet === "open"}
+          aria-label={
+            sheet === "open" ? "Fold the details away" : "Show the details"
+          }
+        >
+          <span aria-hidden="true" />
+        </button>
         {selected && (
           <div className={styles.panelBar}>
             <button
@@ -606,7 +644,7 @@ export default function DocsMap({graph}) {
           className={styles.canvas}
           tabIndex={0}
           role="img"
-          aria-label="A map of the Keploy docs. Drag to move, scroll or use plus and minus to zoom. The panel lists the same pages."
+          aria-label="A map of the Keploy docs. Drag to move, scroll or press plus and minus to zoom. The panel lists the same pages."
         />
         <p
           className={clsx(styles.hint, !hint && styles.hintGone)}
@@ -614,65 +652,6 @@ export default function DocsMap({graph}) {
         >
           Drag to move · Scroll to zoom · Click a dot to open it
         </p>
-        <div className={styles.dock}>
-          <div className={styles.legend}>
-            {graph.products.map((p) => {
-              const hub = model.byId.get(p.id);
-              if (!hub) return null;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={clsx(
-                    styles.legendItem,
-                    selected &&
-                      (selected.id === p.id ||
-                        selected.product === hub.product) &&
-                      styles.legendOn
-                  )}
-                  onClick={() => select(p.id)}
-                  onMouseEnter={() => hoverFromPanel(p.id)}
-                  onMouseLeave={() => hoverFromPanel(null)}
-                >
-                  <Dot product={hub.product} />
-                  {p.label}
-                  <span className={styles.legendCount}>
-                    {model.descendants(p.id).pages}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div className={styles.tools}>
-            <button
-              type="button"
-              className={styles.toolBtn}
-              onClick={() => engineRef.current?.zoomBy(1.35)}
-              aria-label="Zoom in"
-            >
-              <LuPlus aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={styles.toolBtn}
-              onClick={() => engineRef.current?.zoomBy(1 / 1.35)}
-              aria-label="Zoom out"
-            >
-              <LuMinus aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={styles.toolBtn}
-              onClick={() =>
-                selected ? select(null) : engineRef.current?.resetView()
-              }
-              aria-label="Reset the map"
-              title="Reset"
-            >
-              <LuRotateCcw aria-hidden="true" />
-            </button>
-          </div>
-        </div>
       </section>
     </div>
   );

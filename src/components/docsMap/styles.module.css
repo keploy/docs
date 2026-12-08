@@ -1,6 +1,11 @@
 /*
  * The docs map (/docs/map/). Colours come from the docs tokens
  * (src/css/docs-components.css), so light and dark follow the site.
+ *
+ * Layout: from 997px the details sit in a column on the left and the map
+ * fills the rest. On tablets and phones the map fills the screen and the
+ * details are a bottom sheet over it (open, or folded to a strip). A phone
+ * held sideways is short, so it goes back to the two columns.
  */
 
 .wrapper {
@@ -11,40 +16,40 @@
 .main {
   height: calc(100vh - var(--ifm-navbar-height));
   height: calc(100dvh - var(--ifm-navbar-height));
-  min-height: 520px;
 }
 
 .shell {
+  position: relative;
   display: flex;
   height: 100%;
   background: var(--kd-bg);
   color: var(--kd-text);
 }
 
-/* Product colours, matching the map's nodes. */
+/* Product colours: each a soft light-to-deep gradient, never a flat fill. */
 .p0 {
-  --pc: #f97316;
-  --pc-light: #ffd9bd;
+  --pc: #ea7a3b;
+  --pc-light: #ffd9bf;
 }
 .p1 {
-  --pc: #f59e0b;
+  --pc: #e3a01c;
   --pc-light: #fde7a6;
 }
 .p2 {
-  --pc: #ef4444;
+  --pc: #e2503c;
   --pc-light: #ffc9bd;
 }
 :global(html[data-theme="dark"]) .p0 {
-  --pc: #ff914d;
-  --pc-light: #ffe0c7;
+  --pc: #e8803f;
+  --pc-light: #f5c9a8;
 }
 :global(html[data-theme="dark"]) .p1 {
-  --pc: #fbbf24;
-  --pc-light: #fff3c4;
+  --pc: #dba51f;
+  --pc-light: #efd99a;
 }
 :global(html[data-theme="dark"]) .p2 {
-  --pc: #fb6a4a;
-  --pc-light: #ffd0c4;
+  --pc: #e0583f;
+  --pc-light: #f0b7a8;
 }
 
 /* ------------------------------------------------------------ panel */
@@ -52,7 +57,7 @@
 .panel {
   position: relative;
   flex: none;
-  width: 440px;
+  width: clamp(380px, 32vw, 480px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -62,7 +67,11 @@
 }
 
 .shell[data-mode="page"] .panel {
-  width: min(700px, 52vw);
+  width: clamp(440px, 48vw, 760px);
+}
+
+.handle {
+  display: none;
 }
 
 .panelBar {
@@ -74,7 +83,7 @@
   gap: 10px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--kd-border);
-  background: color-mix(in srgb, var(--kd-bg) 88%, transparent);
+  background: color-mix(in srgb, var(--kd-bg) 90%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -91,24 +100,20 @@
   background: var(--kd-bg);
   color: var(--kd-text-2);
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
 .iconBtn:hover {
   border-color: var(--kd-edge);
   background: var(--kd-surface-2);
   color: var(--kd-text);
 }
-.iconBtn:active {
-  transform: scale(0.94);
-}
 .iconBtn:focus-visible,
 .listItem:focus-visible,
 .card:focus-visible,
-.toolBtn:focus-visible,
-.legendItem:focus-visible,
 .pagerBtn:focus-visible,
 .primaryBtn:focus-visible,
-.ghostBtn:focus-visible {
+.ghostBtn:focus-visible,
+.handle:focus-visible {
   outline: 2px solid var(--kd-orange);
   outline-offset: 2px;
 }
@@ -151,7 +156,7 @@
 @keyframes panelIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -191,7 +196,7 @@
   color: var(--kd-text-3);
 }
 
-/* Product cards on the intro. */
+/* Product cards on the intro: plain boxes, the hover only changes the fill. */
 .cards {
   display: grid;
   gap: 10px;
@@ -200,23 +205,19 @@
 .card {
   display: block;
   width: 100%;
-  padding: 14px 16px 15px 18px;
+  padding: 14px 16px 15px;
   border: 1px solid var(--kd-border);
   border-radius: var(--kd-radius);
-  background: linear-gradient(90deg, var(--pc) 0 3px, transparent 3px),
-    var(--kd-surface);
+  background: var(--kd-surface);
   color: inherit;
   text-align: left;
   font: inherit;
   cursor: pointer;
-  transition: transform 0.25s var(--kd-ease), border-color 0.25s,
-    box-shadow 0.25s;
+  transition: background 0.2s;
 }
 .card:hover,
 .cardHot {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--pc) 45%, var(--kd-border));
-  box-shadow: 0 10px 28px -16px color-mix(in srgb, var(--pc) 70%, transparent);
+  background: var(--kd-surface-2);
 }
 
 .cardTop {
@@ -247,7 +248,7 @@
   color: var(--kd-text-2);
 }
 
-/* Legend for the dot sizes. */
+/* What the dot sizes on the map mean. */
 .key {
   display: flex;
   flex-wrap: wrap;
@@ -268,12 +269,11 @@
 .keyDot {
   display: block;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #ffe0c7, #ff914d 55%, #c2410c);
+  background: radial-gradient(circle at 35% 35%, #ffd9bf, #ea7a3b 55%, #b3430c);
 }
 .keyHub {
-  width: 14px;
-  height: 14px;
-  box-shadow: 0 0 10px rgba(255, 145, 77, 0.6);
+  width: 13px;
+  height: 13px;
 }
 .keySection {
   width: 9px;
@@ -287,16 +287,7 @@
   width: 8px;
   height: 8px;
   background: none;
-  border: 1.2px dashed #ff914d;
-}
-
-.stats {
-  margin: 18px 0 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--kd-border);
-  font-family: var(--kd-mono);
-  font-size: 11.5px;
-  color: var(--kd-text-3);
+  border: 1.2px dashed #ea7a3b;
 }
 
 /* Lists of children. */
@@ -325,7 +316,7 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 11px 6px;
+  padding: 11px 8px;
   border: 0;
   border-bottom: 1px solid var(--kd-border);
   background: none;
@@ -333,11 +324,10 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background 0.2s, padding 0.25s var(--kd-ease);
+  transition: background 0.2s;
 }
 .listItem:hover,
 .listItemHot {
-  padding-left: 12px;
   background: var(--kd-surface-2);
 }
 .listItemSoon {
@@ -356,34 +346,38 @@
 
 .listMeta {
   flex: none;
+  max-width: 55%;
+  overflow: hidden;
   font-family: var(--kd-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--kd-text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .chev {
   flex: none;
   color: var(--kd-text-3);
-  transition: transform 0.25s var(--kd-ease), color 0.2s;
+  transition: color 0.2s;
 }
 .listItem:hover .chev,
 .listItemHot .chev {
-  transform: translateX(3px);
-  color: var(--kd-orange-strong);
+  color: var(--kd-text-2);
 }
 
+/* A small soft sphere, the same gradient the map's nodes use. */
 .dot {
   display: inline-block;
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: radial-gradient(
-    circle at 35% 35%,
+    circle at 35% 30%,
     var(--pc-light),
-    var(--pc) 60%
+    var(--pc) 70%
   );
-  box-shadow: 0 0 8px color-mix(in srgb, var(--pc) 55%, transparent);
+  opacity: 0.85;
 }
 
 /* Buttons. */
@@ -406,17 +400,15 @@
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  transition: transform 0.2s var(--kd-ease), box-shadow 0.2s, background 0.2s;
+  transition: background 0.2s, filter 0.2s;
 }
 .primaryBtn {
   border: 0;
-  background: linear-gradient(135deg, #ff914d, #f2553a);
+  background: linear-gradient(135deg, #f08a4b, #e2503c);
   color: #fff;
-  box-shadow: 0 6px 18px -8px rgba(242, 85, 58, 0.7);
 }
 .primaryBtn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 10px 22px -8px rgba(242, 85, 58, 0.8);
+  filter: brightness(1.06);
 }
 .ghostBtn {
   border: 1px solid var(--kd-edge);
@@ -462,14 +454,22 @@
 
 .markdown {
   font-size: 0.97rem;
+  overflow-wrap: anywhere;
 }
 .markdown img,
 .markdown video,
-.markdown iframe {
+.markdown iframe,
+.markdown svg {
   max-width: 100%;
+  height: auto;
 }
 .markdown pre {
   max-width: 100%;
+}
+.markdown table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
 }
 .markdown > header h1 {
   margin-top: 0.6rem;
@@ -527,11 +527,10 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.2s, transform 0.25s var(--kd-ease);
+  transition: background 0.2s;
 }
 .pagerBtn:hover {
-  transform: translateY(-1px);
-  border-color: var(--kd-orange);
+  background: var(--kd-surface-2);
 }
 .pagerNext {
   grid-column: 2;
@@ -557,16 +556,16 @@
   min-width: 0;
   overflow: hidden;
   background: radial-gradient(
-      900px 600px at 55% 45%,
-      rgba(255, 145, 77, 0.07),
-      transparent 65%
+      900px 620px at 55% 42%,
+      rgba(234, 122, 59, 0.11),
+      transparent 66%
     ),
     radial-gradient(
-      700px 500px at 80% 90%,
-      rgba(239, 68, 68, 0.04),
+      700px 520px at 88% 96%,
+      rgba(226, 80, 60, 0.07),
       transparent 70%
     ),
-    #fcfcfd;
+    linear-gradient(180deg, #fffdfb, #fff5ed);
 }
 :global(html[data-theme="dark"]) .stage {
   background: radial-gradient(
@@ -625,137 +624,149 @@
   }
 }
 
-.dock {
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
-  left: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  pointer-events: none;
-  animation: dockIn 0.7s 0.9s var(--kd-ease) both;
-}
-@keyframes dockIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-
-.legend,
-.tools {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-  border: 1px solid var(--kd-border);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--kd-bg) 82%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 8px 24px -16px rgba(0, 0, 0, 0.4);
-  pointer-events: auto;
-}
-
-.legendItem {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--kd-text-2);
-  font-family: var(--kd-mono);
-  font-size: 12px;
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s;
-}
-.legendItem:hover,
-.legendOn {
-  background: var(--kd-surface-2);
-  color: var(--kd-text);
-}
-.legendCount {
-  color: var(--kd-text-3);
-  font-size: 11px;
-}
-
-.toolBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--kd-text-2);
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s, transform 0.2s;
-}
-.toolBtn:hover {
-  background: var(--kd-surface-2);
-  color: var(--kd-text);
-}
-.toolBtn:active {
-  transform: scale(0.92);
-}
-
 /* ------------------------------------------------------------ narrow */
 
 @media (max-width: 996px) {
-  .main {
-    height: auto;
-    min-height: 0;
-  }
   .shell {
-    flex-direction: column;
-    height: auto;
+    display: block;
   }
   .stage {
-    order: -1;
-    flex: none;
-    height: 58vh;
-    min-height: 360px;
+    position: absolute;
+    inset: 0;
   }
+
+  /* The details: a sheet rising from the bottom edge. */
   .panel,
   .shell[data-mode="page"] .panel {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
     width: 100%;
-    overflow: visible;
-    border-right: 0;
-    border-top: 1px solid var(--kd-border);
+    height: 46%;
+    border: 1px solid var(--kd-border);
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -14px 40px -20px rgba(0, 0, 0, 0.45);
+    transition: height 0.45s var(--kd-ease);
+  }
+  .shell[data-mode="page"] .panel {
+    height: 80%;
+  }
+  .shell[data-sheet="peek"] .panel {
+    height: 92px;
+    overflow: hidden;
+  }
+
+  .handle {
+    position: sticky;
+    top: 0;
+    z-index: 21;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: var(--kd-bg);
+    cursor: pointer;
+  }
+  .handle span {
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--kd-edge);
   }
   .panelBar {
-    top: var(--ifm-navbar-height);
-  }
-  .panelBody {
-    padding: 22px 16px 40px;
+    top: 24px;
   }
   .markdown :global(.kd-iface-switch) {
-    top: calc(var(--ifm-navbar-height) + 53px);
+    top: 77px;
   }
-  .legendItem {
-    padding: 6px 9px;
-    font-size: 11px;
+  .panelBody {
+    padding: 18px 20px calc(40px + env(safe-area-inset-bottom, 0px));
   }
   .hint {
     display: none;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .panelBody,
-  .hint,
-  .dock {
-    animation: none;
+@media (max-width: 560px) {
+  .panelBody {
+    padding: 14px 16px calc(36px + env(safe-area-inset-bottom, 0px));
+  }
+  .title {
+    font-size: 1.55rem;
+  }
+  .lede {
+    font-size: 0.97rem;
+  }
+  .eyebrow {
+    margin-bottom: 8px;
+  }
+  .note,
+  .key {
+    display: none;
+  }
+  .card {
+    padding: 12px 14px;
+  }
+  .cardCount {
+    display: none;
+  }
+  .chipLink {
+    margin-left: 0;
+  }
+  .pager {
+    grid-template-columns: 1fr;
+  }
+  .pagerNext {
+    grid-column: 1;
+  }
+}
+
+/* A phone held sideways is short: two columns again, details on the left. */
+@media (max-width: 996px) and (orientation: landscape) and (max-height: 560px) {
+  .shell {
+    display: flex;
+  }
+  .stage {
+    position: relative;
+    inset: auto;
   }
   .panel,
-  .card,
-  .listItem {
+  .shell[data-mode="page"] .panel,
+  .shell[data-sheet="peek"] .panel {
+    position: relative;
+    flex: none;
+    width: 46%;
+    height: auto;
+    overflow-y: auto;
+    border: 0;
+    border-right: 1px solid var(--kd-border);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .handle {
+    display: none;
+  }
+  .panelBar {
+    top: 0;
+  }
+  .markdown :global(.kd-iface-switch) {
+    top: 53px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panelBody,
+  .hint {
+    animation: none;
+  }
+  .panel {
     transition: none;
   }
 }

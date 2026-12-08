@@ -12,6 +12,9 @@
 const TAU = Math.PI * 2;
 const MIN_K = 0.18;
 const MAX_K = 4;
+const DEPTH = 190; // world units of front-to-back depth
+const PERSPECTIVE = 1100;
+const MAX_TILT = 0.2; // radians
 
 // Product colours: orange (Traffic Replay), amber (Universal Mocker) and
 // red-orange (UI Testing), all from the Keploy orange-to-red range. `light`
@@ -24,32 +27,46 @@ const PALETTES = {
       {base: "#fb6a4a", light: "#ffd0c4", deep: "#a3201b"},
     ],
     edgeEnd: "#f87171",
+    edgeTone: "base",
     text: "#f4f4f5",
     text2: "#d4d4d8",
     text3: "#a1a1aa",
     bg: "#18181b",
     ring: "rgba(244,244,245,0.6)",
     dust: [255, 196, 160],
+    grid: [255, 196, 160, 0.075],
+    shadow: null,
+    glowMul: 1,
+    nodeAlpha: 1,
     nodeDim: 0.16,
     edgeBase: 0.2,
     linkBase: 0.07,
+    edgeW: 0.7,
+    depthShade: 0.5,
   },
   light: {
     products: [
-      {base: "#f97316", light: "#ffe6d2", deep: "#c2410c"},
-      {base: "#f59e0b", light: "#fff1c7", deep: "#a16207"},
-      {base: "#ef4444", light: "#ffd5cc", deep: "#b91c1c"},
+      {base: "#ea7a3b", light: "#ffe7d6", deep: "#b3430c"},
+      {base: "#e3a01c", light: "#fff2c9", deep: "#955806"},
+      {base: "#e2503c", light: "#ffdcd3", deep: "#a02218"},
     ],
-    edgeEnd: "#dc2626",
+    edgeEnd: "#c2410c",
+    edgeTone: "deep",
     text: "#18181b",
     text2: "#3f3f46",
-    text3: "#71717a",
+    text3: "#6b6b74",
     bg: "#ffffff",
-    ring: "rgba(24,24,27,0.5)",
-    dust: [234, 88, 12],
-    nodeDim: 0.2,
-    edgeBase: 0.28,
-    linkBase: 0.08,
+    ring: "rgba(24,24,27,0.55)",
+    dust: [194, 65, 12],
+    grid: [24, 24, 27, 0.1],
+    shadow: [110, 48, 12, 0.3],
+    glowMul: 0.4,
+    nodeAlpha: 0.94,
+    nodeDim: 0.22,
+    edgeBase: 0.55,
+    linkBase: 0.2,
+    edgeW: 1.05,
+    depthShade: 0.4,
   },
 };
 
@@ -175,9 +192,15 @@ export default class MapEngine {
     this.last = this.start;
     this.ringStart = this.start;
     this.alpha = 0;
+    this.inset = {b: 0};
+    this.minK = MIN_K;
+    this.tilt = {x: 0, y: 0};
+    this.hoverTilt = {x: 0, y: 0};
+    this.dragTilt = {x: 0, y: 0};
 
     this.build(graph);
     this.layout();
+    this.computeBounds();
     this.makeDust();
     this.bind();
     this.resize();
@@ -221,7 +244,14 @@ export default class MapEngine {
         edges: [],
         degree: 0,
         desc: 0,
+        z: 0,
+        z2: 0,
+        depth: 0.5,
+        rank: n.kind === "hub" ? 2 : n.kind === "cat" ? 1 : 0,
       };
+      const rz = seeded(hash(`${n.id}#z`));
+      const amp = {hub: 0.1, cat: 0.5, doc: 1, soon: 0.8}[n.kind] || 1;
+      node.z = (rz() * 2 - 1) * amp;
       this.byId.set(n.id, node);
       return node;
     });
@@ -414,6 +444,75 @@ export default class MapEngine {
 
   // ---------------------------------------------------------------- camera
 
+  computeBounds() {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    this.nodes.forEach((n) => {
+      x0 = Math.min(x0, n.x);
+      y0 = Math.min(y0, n.y);
+      x1 = Math.max(x1, n.x);
+      y1 = Math.max(y1, n.y);
+    });
+    this.bounds = {x0, y0, x1, y1};
+  }
+
+  // The camera centre may sit anywhere over the map, and a little past its
+  // edge while the reader drags: the map can't be lost off screen.
+  camRange() {
+    const b = this.bounds;
+    const m = 50;
+    // Looking at the whole map: keep its middle near the middle of the view,
+    // tighter the further out the reader is zoomed. With something selected
+    // the range is the whole map, so a node at the edge can still be reached.
+    let ix = 0;
+    let iy = 0;
+    if (!this.focus) {
+      ix = Math.min((this.W / this.cam.k) * 0.3, (b.x1 - b.x0) / 2);
+      iy = Math.min((this.H / this.cam.k) * 0.3, (b.y1 - b.y0) / 2);
+    }
+    // A bottom sheet covers part of the stage: the view centre sits that much
+    // lower than the middle of what is shown above it.
+    const oy = this.inset.b / 2 / this.cam.k;
+    return {
+      x0: b.x0 + ix - m,
+      x1: b.x1 - ix + m,
+      y0: b.y0 + iy - m + oy,
+      y1: b.y1 - iy + m + oy,
+    };
+  }
+
+  // Resistance past the range: the further out, the harder the drag.
+  rubber(val, delta, lo, hi, allow) {
+    const next = val + delta;
+    if (next >= lo && next <= hi) return next;
+    const over = val < lo ? lo - val : val > hi ? val - hi : 0;
+    const out = (next < lo && delta < 0) || (next > hi && delta > 0);
+    if (!out) return next;
+    const f = Math.max(0, 1 - over / allow);
+    return val + delta * f * f;
+  }
+
+  setInsets(bottom) {
+    const b = Math.max(0, Math.round(bottom || 0));
+    if (b === this.inset.b) return;
+    this.inset.b = b;
+    this.updateMinK();
+    clearTimeout(this.insetTimer);
+    // Wait for the sheet to stop moving, then re-centre on what is selected.
+    this.insetTimer = setTimeout(
+      () => this.select(this.focus ? this.focus.id : null, true),
+      180
+    );
+  }
+
+  updateMinK() {
+    if (!this.nodes || !this.W) return;
+    const fit = this.viewFor(this.nodes, 30, 0.05, 2).k;
+    this.minK = Math.max(0.1, fit * 0.7);
+  }
+
   toWorld(sx, sy) {
     return {
       x: (sx - this.W / 2) / this.cam.k + this.cam.x,
@@ -434,15 +533,22 @@ export default class MapEngine {
     });
     if (!isFinite(x0)) return {...this.cam};
     // Labels run to the right of a node: leave room for them.
-    const labelRoom = 110;
+    const labelRoom = this.W < 560 ? 70 : 110;
+    const freeH = this.H - this.inset.b;
     const w = Math.max(40, x1 - x0 + labelRoom);
     const h = Math.max(40, y1 - y0);
     const k = clamp(
-      Math.min((this.W - pad * 2) / w, (this.H - pad * 2 - 60) / h),
+      Math.min((this.W - pad * 2) / w, (freeH - pad * 2) / h),
       minK,
       maxK
     );
-    return {x: (x0 + x1 + labelRoom) / 2, y: (y0 + y1) / 2 + 20 / k, k};
+    // The middle of the part of the stage the sheet leaves free.
+    const shift = (freeH - this.H) / 2;
+    return {
+      x: (x0 + x1 + labelRoom) / 2,
+      y: (y0 + y1) / 2 - shift / k,
+      k,
+    };
   }
 
   fit(list, animate = true, pad = 70, minK = MIN_K, maxK = 2.2) {
@@ -467,7 +573,7 @@ export default class MapEngine {
     this.tween = null;
     this.inertia = null;
     const base = this.zoomGoal ? this.zoomGoal.k : this.cam.k;
-    const k = clamp(base * factor, MIN_K, MAX_K);
+    const k = clamp(base * factor, this.minK, MAX_K);
     this.zoomGoal = {k, sx, sy};
     if (this.reduced) this.applyZoomGoal(1);
   }
@@ -492,7 +598,7 @@ export default class MapEngine {
     this.focusSet = new Set();
     this.ringStart = performance.now();
     if (!node) {
-      this.fit(this.nodes, animate, 60);
+      this.fit(this.nodes, animate, this.W < 560 ? 28 : 60);
       return;
     }
     const set = this.focusSet;
@@ -541,7 +647,7 @@ export default class MapEngine {
   }
 
   resetView() {
-    this.fit(this.nodes, true, 60);
+    this.fit(this.nodes, true, this.W < 560 ? 28 : 60);
   }
 
   // ---------------------------------------------------------------- input
@@ -554,6 +660,7 @@ export default class MapEngine {
       pointerup: (e) => this.pointerUp(e),
       pointercancel: (e) => this.pointerUp(e, true),
       pointerleave: () => {
+        this.hoverTilt = {x: 0, y: 0};
         if (!this.pointers.size) this.setHover(null);
       },
       wheel: (e) => this.wheel(e),
@@ -649,6 +756,13 @@ export default class MapEngine {
 
   pointerMove(e) {
     const p = this.local(e);
+    const holding = this.drag && this.drag.type === "node" && this.drag.moved;
+    if (e.pointerType === "mouse" && !holding) {
+      this.hoverTilt = {
+        x: (p.y / this.H - 0.5) * 2 * MAX_TILT * 0.8,
+        y: (p.x / this.W - 0.5) * 2 * MAX_TILT,
+      };
+    }
     if (!this.pointers.has(e.pointerId)) {
       if (e.pointerType === "mouse") this.setHover(this.hit(p.x, p.y));
       return;
@@ -662,7 +776,7 @@ export default class MapEngine {
       const dist = Math.hypot(a.x - b.x, a.y - b.y);
       const mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
       const anchor = this.toWorld(d.mid.x, d.mid.y);
-      const k = clamp((d.k * dist) / (d.dist || 1), MIN_K, MAX_K);
+      const k = clamp((d.k * dist) / (d.dist || 1), this.minK, MAX_K);
       this.cam.k = k;
       this.cam.x = anchor.x - (mid.x - this.W / 2) / k;
       this.cam.y = anchor.y - (mid.y - this.H / 2) / k;
@@ -677,20 +791,49 @@ export default class MapEngine {
         this.canvas.style.cursor = "grabbing";
         d.node.fx = d.node.x;
         d.node.fy = d.node.y;
+        // Grab the node where it was touched, not by its centre.
+        const w0 = this.toWorld(d.start.x, d.start.y);
+        d.ox = d.node.x - w0.x;
+        d.oy = d.node.y - w0.y;
       }
     }
     if (!d.moved) return;
     const now = performance.now();
     const dt = Math.max(1, now - d.lastT);
     if (d.type === "pan") {
-      this.cam.x -= dx / this.cam.k;
-      this.cam.y -= dy / this.cam.k;
+      const r = this.camRange();
+      const allowX = (this.W * 0.18) / this.cam.k;
+      const allowY = (this.H * 0.18) / this.cam.k;
+      this.cam.x = this.rubber(
+        this.cam.x,
+        -dx / this.cam.k,
+        r.x0,
+        r.x1,
+        allowX
+      );
+      this.cam.y = this.rubber(
+        this.cam.y,
+        -dy / this.cam.k,
+        r.y0,
+        r.y1,
+        allowY
+      );
       d.vx = lerp(d.vx, dx / dt, 0.5);
       d.vy = lerp(d.vy, dy / dt, 0.5);
+      // The map leans into the drag, so moving it feels like moving a thing
+      // with depth.
+      this.dragTilt = {
+        x: clamp(d.vy * 0.28, -0.22, 0.22),
+        y: clamp(-d.vx * 0.28, -0.22, 0.22),
+      };
     } else {
-      const w = this.toWorld(p.x, p.y);
-      d.node.fx = w.x;
-      d.node.fy = w.y;
+      // The node follows the pointer anywhere, so it can be stretched and
+      // let go to spring back; it just can't be pulled off the stage.
+      const px = clamp(p.x, 12, this.W - 12);
+      const py = clamp(p.y, 12, this.H - this.inset.b - 12);
+      const w = this.toWorld(px, py);
+      d.node.fx = w.x + (d.ox || 0);
+      d.node.fy = w.y + (d.oy || 0);
       this.alpha = Math.max(this.alpha, 0.22);
     }
     d.last = p;
@@ -782,6 +925,7 @@ export default class MapEngine {
     this.canvas.height = Math.round(H * dpr);
     this.canvas.style.width = `${W}px`;
     this.canvas.style.height = `${H}px`;
+    this.updateMinK();
   }
 
   makeDust() {
@@ -817,6 +961,29 @@ export default class MapEngine {
       if (p >= 1) this.tween = null;
     }
     if (this.zoomGoal) this.applyZoomGoal(1 - Math.exp(-dt / 70));
+    // Tilt eases to the pointer (and to the drag); the drag part dies away.
+    const tEase = 1 - Math.exp(-dt / 200);
+    const dragging = this.drag && this.drag.type === "pan" && this.drag.moved;
+    if (!dragging) {
+      this.dragTilt.x *= Math.pow(0.9, dt / 16);
+      this.dragTilt.y *= Math.pow(0.9, dt / 16);
+    }
+    const tx = this.reduced ? 0 : this.hoverTilt.x + this.dragTilt.x;
+    const ty = this.reduced ? 0 : this.hoverTilt.y + this.dragTilt.y;
+    this.tilt.x = lerp(this.tilt.x, clamp(tx, -0.32, 0.32), tEase);
+    this.tilt.y = lerp(this.tilt.y, clamp(ty, -0.32, 0.32), tEase);
+    // Past the edge of the map after a drag or zoom: ease back in.
+    if (!this.tween && !dragging) {
+      const r = this.camRange();
+      const back = 1 - Math.exp(-dt / 150);
+      const cx = clamp(this.cam.x, r.x0, r.x1);
+      const cy = clamp(this.cam.y, r.y0, r.y1);
+      if (cx !== this.cam.x || cy !== this.cam.y) {
+        this.cam.x += (cx - this.cam.x) * back;
+        this.cam.y += (cy - this.cam.y) * back;
+        if (this.inertia) this.inertia = null;
+      }
+    }
     if (this.inertia) {
       this.cam.x -= (this.inertia.vx * dt) / this.cam.k;
       this.cam.y -= (this.inertia.vy * dt) / this.cam.k;
@@ -867,6 +1034,21 @@ export default class MapEngine {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
+    // A faint dot grid, moving at half the camera's speed so it reads as
+    // sitting behind the map.
+    const [gr, gg, gb, ga] = pal.grid;
+    const gstep = 34;
+    const gx = (((-cam.x * cam.k * 0.45) % gstep) + gstep) % gstep;
+    const gy = (((-cam.y * cam.k * 0.45) % gstep) + gstep) % gstep;
+    ctx.fillStyle = `rgba(${gr},${gg},${gb},${ga})`;
+    ctx.beginPath();
+    for (let x = gx; x < W; x += gstep) {
+      for (let y = gy; y < H; y += gstep) {
+        ctx.rect(x - 0.6, y - 0.6, 1.2, 1.2);
+      }
+    }
+    ctx.fill();
+
     // Dust, with a little parallax against the camera.
     const [dr, dg, db] = pal.dust;
     this.dust.forEach((d) => {
@@ -881,8 +1063,15 @@ export default class MapEngine {
       ctx.fill();
     });
 
-    // Screen positions, with a gentle drift.
+    // Screen positions: a gentle drift, then the map is turned a little in
+    // 3D (the tilt) and seen in perspective, so nodes nearer the viewer sit
+    // bigger and shift further than those behind.
     const kScale = Math.pow(cam.k, 0.72);
+    const cosY = Math.cos(this.tilt.y);
+    const sinY = Math.sin(this.tilt.y);
+    const cosX = Math.cos(this.tilt.x);
+    const sinX = Math.sin(this.tilt.x);
+    const cy = H / 2;
     this.nodes.forEach((n) => {
       const drift =
         this.reduced || n.fx != null
@@ -904,14 +1093,28 @@ export default class MapEngine {
         x = lerp(ox, x, p);
         y = lerp(oy, y, p);
       }
-      n.sx = (x - cam.x) * cam.k + W / 2;
-      n.sy = (y - cam.y) * cam.k + H / 2;
+      const px = x - cam.x;
+      const py = y - cam.y;
+      const pz = n.z * DEPTH;
+      const x1 = px * cosY + pz * sinY;
+      const z1 = -px * sinY + pz * cosY;
+      const y1 = py * cosX - z1 * sinX;
+      const z2 = py * sinX + z1 * cosX;
+      const persp = PERSPECTIVE / (PERSPECTIVE - z2);
+      n.z2 = z2;
+      n.depth = clamp((z2 / DEPTH + 1) / 2, 0, 1);
+      n.persp = persp;
+      n.sx = x1 * cam.k * persp + W / 2;
+      n.sy = y1 * cam.k * persp + cy;
       n.sr =
         n.r *
         kScale *
+        persp *
         (n.appear < 1 ? Math.max(0, easeOutBack(n.appear)) : 1) *
         (1 + 0.35 * n.hoverT + 0.12 * (n === this.focus ? 1 : 0));
     });
+    // Farther nodes first, so nearer ones overlap them.
+    this.drawOrder.sort((p, q) => p.rank - q.rank || p.z2 - q.z2);
 
     this.drawEdges(t);
     this.drawPulses(t);
@@ -923,6 +1126,7 @@ export default class MapEngine {
   drawEdges() {
     const {ctx, pal} = this;
     const dimAll = this.focusAmt;
+    const tone = pal.edgeTone;
     ctx.lineCap = "round";
     this.edges.forEach((e) => {
       const {a, b} = e;
@@ -934,7 +1138,8 @@ export default class MapEngine {
           : e.primary
           ? pal.edgeBase
           : pal.edgeBase * 0.55;
-      const alpha = base * (1 - 0.82 * dimAll) + e.hlT * 0.8;
+      const shade = 1 - pal.depthShade * (1 - (a.depth + b.depth) / 2);
+      const alpha = base * shade * (1 - 0.82 * dimAll) + e.hlT * 0.8;
       if (alpha < 0.012) return;
       const x1 = a.sx;
       const y1 = a.sy;
@@ -948,25 +1153,26 @@ export default class MapEngine {
       ) {
         return;
       }
-      const ca = pal.products[a.product].base;
-      const cb = e.kind === "link" ? pal.edgeEnd : pal.products[b.product].base;
-      const g = this.ctx.createLinearGradient(x1, y1, x2, y2);
-      g.addColorStop(0, rgba(ca, alpha));
-      g.addColorStop(
-        1,
-        rgba(
-          e.hlT > 0.05 ? pal.edgeEnd : cb,
-          alpha * (e.kind === "link" ? 1 : 0.7)
-        )
-      );
-      ctx.strokeStyle = g;
-      ctx.lineWidth = 0.7 + e.hlT * 0.7;
-      if (e.kind === "link" && e.hlT < 0.05) ctx.setLineDash([2, 4]);
+      const lit = e.hlT > 0.05;
+      const ca = pal.products[a.product][tone];
+      const cb = pal.products[b.product][tone];
+      if (e.kind === "link" && !lit) {
+        // The many dotted page-to-page links: one flat colour, no gradient.
+        ctx.strokeStyle = rgba(ca, alpha);
+        ctx.lineWidth = pal.edgeW * 0.75;
+        ctx.setLineDash([2, 4]);
+      } else {
+        const g = ctx.createLinearGradient(x1, y1, x2, y2);
+        g.addColorStop(0, rgba(ca, alpha));
+        g.addColorStop(1, rgba(lit ? pal.edgeEnd : cb, alpha * 0.75));
+        ctx.strokeStyle = g;
+        ctx.lineWidth = pal.edgeW + e.hlT * 0.8;
+      }
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
       ctx.stroke();
-      if (e.kind === "link" && e.hlT < 0.05) ctx.setLineDash([]);
+      if (e.kind === "link" && !lit) ctx.setLineDash([]);
     });
   }
 
@@ -988,7 +1194,9 @@ export default class MapEngine {
       const fade = Math.sin(Math.PI * p) * e.hlT;
       const c = pal.products[from.product].base;
       const g = ctx.createRadialGradient(x, y, 0, x, y, 6);
-      g.addColorStop(0, rgba(pal.products[from.product].light, 0.9 * fade));
+      const core =
+        pal.edgeTone === "deep" ? c : pal.products[from.product].light;
+      g.addColorStop(0, rgba(core, 0.9 * fade));
       g.addColorStop(0.35, rgba(c, 0.5 * fade));
       g.addColorStop(1, rgba(c, 0));
       ctx.fillStyle = g;
@@ -1009,7 +1217,11 @@ export default class MapEngine {
       if (sx < -60 || sy < -60 || sx > this.W + 60 || sy > this.H + 60) return;
       const col = pal.products[n.product];
       const dim = 1 - (1 - pal.nodeDim) * n.dimT;
-      const alpha = dim * Math.min(1, n.appear * 2);
+      // Nodes at the back sit a little paler than those at the front.
+      const depthShade =
+        n.kind === "hub" ? 1 : 1 - pal.depthShade * 0.55 * (1 - n.depth);
+      const alpha =
+        dim * depthShade * pal.nodeAlpha * Math.min(1, n.appear * 2);
       // Glow: hubs breathe; hovered and focused nodes light up.
       const breathe = this.reduced
         ? 0.5
@@ -1022,10 +1234,28 @@ export default class MapEngine {
           : 0) +
         n.hoverT * 0.4 +
         (n === this.focus ? 0.35 : n.litT * (n.kind === "doc" ? 0.12 : 0.1));
+      // On a pale page a node needs a soft shadow, not a glow, to look solid.
+      if (pal.shadow && sr > 2.5) {
+        const [sr_, sg_, sb_, sa_] = pal.shadow;
+        const sh = ctx.createRadialGradient(
+          sx + sr * 0.35,
+          sy + sr * 0.55,
+          sr * 0.2,
+          sx + sr * 0.35,
+          sy + sr * 0.55,
+          sr * 1.9
+        );
+        sh.addColorStop(0, `rgba(${sr_},${sg_},${sb_},${sa_ * alpha})`);
+        sh.addColorStop(1, `rgba(${sr_},${sg_},${sb_},0)`);
+        ctx.fillStyle = sh;
+        ctx.beginPath();
+        ctx.arc(sx + sr * 0.35, sy + sr * 0.55, sr * 1.9, 0, TAU);
+        ctx.fill();
+      }
       if (glow > 0.02) {
         const gr = sr * (n.kind === "hub" ? 3.6 : 3);
         const g = ctx.createRadialGradient(sx, sy, sr * 0.6, sx, sy, gr);
-        g.addColorStop(0, rgba(col.base, glow * alpha));
+        g.addColorStop(0, rgba(col.base, glow * pal.glowMul * alpha));
         g.addColorStop(1, rgba(col.base, 0));
         ctx.fillStyle = g;
         ctx.beginPath();
@@ -1055,16 +1285,27 @@ export default class MapEngine {
         r
       );
       g.addColorStop(0, rgba(col.light, alpha));
-      g.addColorStop(0.5, rgba(col.base, alpha));
+      g.addColorStop(0.45, rgba(col.base, alpha));
       g.addColorStop(1, rgba(col.deep, alpha));
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(sx, sy, r, 0, TAU);
       ctx.fill();
-      if (r > 5) {
-        ctx.fillStyle = `rgba(255,255,255,${0.55 * alpha})`;
+      if (r > 3.2) {
+        // A soft specular spot, and a thin darker rim on the shadow side.
+        const spec = ctx.createRadialGradient(
+          sx - r * 0.36,
+          sy - r * 0.4,
+          0,
+          sx - r * 0.36,
+          sy - r * 0.4,
+          r * 0.5
+        );
+        spec.addColorStop(0, `rgba(255,255,255,${0.7 * alpha})`);
+        spec.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = spec;
         ctx.beginPath();
-        ctx.arc(sx - r * 0.34, sy - r * 0.38, r * 0.18, 0, TAU);
+        ctx.arc(sx - r * 0.36, sy - r * 0.4, r * 0.5, 0, TAU);
         ctx.fill();
       }
       // Pages in more than one sidebar get a thin outer ring.
@@ -1130,6 +1371,14 @@ export default class MapEngine {
     const k = cam.k;
     const f = this.focus;
     const hovered = this.hover || this.externalHover;
+    // A hovered node also names the nodes it is joined to by the sidebar, so
+    // its label never stands alone.
+    const near = new Set();
+    if (hovered) {
+      hovered.edges.forEach((e) => {
+        if (e.kind === "tree") near.add(e.a === hovered ? e.b : e.a);
+      });
+    }
     const items = [];
     this.nodes.forEach((n) => {
       if (n.appear < 0.6) return;
@@ -1138,6 +1387,9 @@ export default class MapEngine {
       if (n === hovered) {
         v = 1;
         priority = 6;
+      } else if (near.has(n)) {
+        v = 0.9;
+        priority = 5.5;
       } else if (n === f) {
         v = 1;
         priority = 5;
@@ -1182,7 +1434,7 @@ export default class MapEngine {
         box.y + box.h < 0
       )
         return;
-      if (priority < 5) {
+      if (priority < 5.5) {
         for (let i = 0; i < placed.length; i++) {
           const o = placed[i];
           if (
@@ -1200,7 +1452,7 @@ export default class MapEngine {
       const color =
         n.kind === "hub" || n === f || n === hovered
           ? pal.text
-          : n.kind === "cat"
+          : n.kind === "cat" || near.has(n)
           ? pal.text2
           : n.litT > 0.5
           ? pal.text2
