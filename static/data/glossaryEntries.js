@@ -40,14 +40,19 @@ export const glossaryEntries = {
       description: "Measures how much code is tested by cases.",
     },
     {
-      name: "Cucumber Testing",
-      link: "/docs/concepts/reference/glossary/cucumber-testing",
-      description: "Uses Gherkin syntax to write readable tests.",
-    },
-    {
       name: "Component Testing",
       link: "/docs/concepts/reference/glossary/component-testing",
       description: "Tests individual parts of the application in isolation",
+    },
+    {
+      name: "Continuous Integration",
+      link: "/docs/concepts/reference/glossary/continuous-integration",
+      description: "Merges and tests code changes automatically and often.",
+    },
+    {
+      name: "Cucumber Testing",
+      link: "/docs/concepts/reference/glossary/cucumber-testing",
+      description: "Uses Gherkin syntax to write readable tests.",
     },
   ],
   D: [
