@@ -13,6 +13,11 @@ keywords:
 
 Each table lists a feature, the minimum version that has it, and the page that says so. A feature that isn't listed has no stated minimum in these docs: the current release has it. To update the CLI, run `keploy update`. To see your k8s-proxy settings and chart version, run `keploy k8s values`.
 
+## Release notes
+
+- **Keploy CLI:** every release is listed, with what changed, on [GitHub releases](https://github.com/keploy/keploy/releases).
+- **Capture SDK for UI Testing:** the notes are in these docs: [3.2.0](../ui-capture/capture-sdk-3-2-0-release-notes.md) and [3.1.0](../ui-capture/capture-sdk-3-1-0-release-notes.md).
+
 ## Keploy CLI
 
 | Feature                                                                                                          | Minimum version | Source                                                           |

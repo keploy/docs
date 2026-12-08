@@ -324,7 +324,7 @@
         {
           "type": "doc",
           "id": "keploy-explained/integration-testing-faq",
-          "label": "FAQs"
+          "label": "Integration testing FAQ"
         }
       ],
       "className": "sidebar-group"
@@ -638,7 +638,7 @@
         {
           "type": "doc",
           "id": "keploy-explained/common-errors",
-          "label": "Troubleshooting guide"
+          "label": "Other Keploy errors"
         }
       ],
       "className": "sidebar-group"

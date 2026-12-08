@@ -1,7 +1,8 @@
 ---
 id: index
-title: SDK Installation Guide for Server
-description: "Install the Keploy server SDK to generate combined code coverage reports from Keploy tests and your existing unit tests."
+title: Test coverage
+sidebar_label: Test coverage
+description: "Measure how much of your code the Keploy tests cover: run keploy test, read the coverage report it writes, then follow your language's page to merge that coverage with your unit tests' coverage."
 tags:
   - coverage
 keywords:
@@ -19,7 +20,9 @@ keywords:
   - coveragepy
 ---
 
-Follow this step-by-step guide to install the server SDK. Learn how to set up and integrate the SDK into your application for seamless testing and monitoring.
+Run your Keploy tests and Keploy writes a coverage report next to the test results. Nothing needs installing for that. To merge the coverage of your Keploy tests with your own unit tests' coverage, follow the page for your language: [Go](go.md), [Java](java.md), [JavaScript](javascript.md) or [Python](python.md).
+
+To get the report, run your tests with the application command:
 
 ```bash
 keploy test -c "your_application_command"
