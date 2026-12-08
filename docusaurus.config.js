@@ -657,8 +657,16 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
         // GA fires eagerly via the standard gtag preset (loads on page load +
         // auto-tracks SPA route changes) so analytics are accurate from the
         // first paint. Intentionally NOT idle-deferred.
+        // Two properties: the docs' own (G-LLS95VWZPC) and the keploy.io one
+        // (G-TLL6DW2H6N) that keploy.io and app.keploy.io also report to, so
+        // the ad -> site -> docs -> signup journey sits in one property. The
+        // plugin loads gtag.js once (for the first ID) and runs one
+        // gtag('config') per ID, so each property gets the plugin's page_view
+        // once per load and once per SPA route change. "Page changes based on
+        // browser history events" is off on both web streams so GA4 doesn't
+        // send a second SPA page_view; keep it off.
         gtag: {
-          trackingID: "G-LLS95VWZPC",
+          trackingID: ["G-LLS95VWZPC", "G-TLL6DW2H6N"],
           // Optional fields.
           anonymizeIP: true, // Should IPs be anonymized?
         },
@@ -766,13 +774,16 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
 
   clientModules: [
     require.resolve("./src/metaPixelRouteTracker.js"),
+    require.resolve("./src/ctaClickTracker.js"),
     require.resolve("./src/clientModules/detectInstallOS.js"),
     require.resolve("./src/clientModules/sidebarActiveIntoView.js"),
     require.resolve("./src/clientModules/tocMotion.js"),
   ],
   scripts: [
     // Analytics loading (see src/metaPixelRouteTracker.js for the full strategy):
-    //   - GA          -> eager via the gtag preset (auto SPA tracking)
+    //   - GA          -> eager via the gtag preset (auto SPA tracking), sent to
+    //                    the docs and keploy.io properties; CTA click events
+    //                    from src/ctaClickTracker.js
     //   - Meta Pixel  -> eager via the inline snippet in headTags; SPA re-fire
     //                    from the client module
     //   - LinkedIn Insight Tag -> eager via the inline snippet in headTags
