@@ -36,7 +36,7 @@ visible={false}
 steps={[
 {
 name: "Install Keploy",
-text: "Install the Keploy CLI with the install script from https://keploy.io/install.sh (on Windows x86-64, keploy.exe from PowerShell: https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). Run the app locally on Linux/WSL; on macOS, or on Windows without WSL, use the Docker steps, since natively there Keploy captures PostgreSQL calls only as raw bytes that usually don't replay.",
+text: "Install the Keploy CLI with the install script from https://keploy.io/install.sh (on Windows x86-64, keploy.exe from PowerShell: https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). Run the app locally on Linux/WSL; on macOS, or on Windows without WSL, use the Docker steps.",
 },
 {
 name: "Clone the sample app",
@@ -88,7 +88,7 @@ mvn clean install -Dmaven.test.skip=true
 
 ## Instructions For Starting Using Binary
 
-This section runs the backend on Linux or WSL. On macOS, or on Windows without WSL, use the [Docker steps](#instructions-for-starting-using-docker) instead — natively there, Keploy captures PostgreSQL calls only as raw bytes, which usually don't replay.
+This section runs the backend on Linux or WSL. On macOS, or on Windows without WSL, use the [Docker steps](#instructions-for-starting-using-docker) instead.
 
 ### Setup the backend
 
@@ -150,7 +150,7 @@ curl --location --request POST 'http://localhost:8080/api/employees' \
 this will return the response or an entry. The timestamp would automatically be ignored during testing because it'll
 always be different.
 
-```bash
+```output
 {
     "id": 1,
     "firstName": "Myke",
@@ -192,7 +192,7 @@ This will run the testcases and generate the report in `keploy/reports` folder, 
 
 If you skipped that automatic noise check by pressing `Ctrl+C` a second time when stopping the recording, the `timestamp` shows up as a diff, like this:-
 
-````shell
+````output
 🐰 Keploy: 2025-04-17T13:30:11+05:30    INFO    starting test for of    {"test case": "[test-1]", "test set": "[test-set-0]"}
 2025-04-17 13:30:11.410  INFO 28035 --- [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
 2025-04-17 13:30:11.410  INFO 28035 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
@@ -307,7 +307,7 @@ curl --location --request POST 'http://localhost:8080/api/employees' \
 this will return the response or an entry. The timestamp would automatically be ignored during testing because it'll
 always be different.
 
-```bash
+```output
 {
     "id": 1,
     "firstName": "Myke",

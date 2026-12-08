@@ -38,7 +38,7 @@ The Keploy platform automatically builds and refines the API schema over time fr
 
 ## Prerequisites
 
-- Keploy installed ([installation guide](/docs/server/installation/)) and a Keploy account on the Enterprise plan
+- Keploy installed ([installation guide](/docs/server/install/)) and a Keploy account on the Enterprise plan
 - A running API server to test against
 - An OpenAPI spec (optional; the platform generates schema coverage over time)
 

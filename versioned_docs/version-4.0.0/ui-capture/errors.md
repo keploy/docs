@@ -105,7 +105,7 @@ The server's status decides the code:
 
 **A warning does not end the capture.** The SDK does not call `onError`. Three warnings each mean one event was dropped; [`KUI_E_NAVIGATION_UNWRAPPED`](#kui-e-navigation-unwrapped), [`KUI_E_REQUEST_TERM_FAILED`](#kui-e-request-term-failed) and [`KUI_E_BODY_WORKER_UNAVAILABLE`](#kui-e-body-worker-unavailable) drop no event. The SDK writes one `console.warn` line for the first occurrence of each code in a capture, and says nothing about later ones in that capture: a later dropped event is dropped silently. A new `init()`, or with `continuous: true` each new session, starts a new count. The exception is [`KUI_E_BODY_WORKER_UNAVAILABLE`](#kui-e-body-worker-unavailable), which the SDK writes once per page for each part. The SDK never uses `console.error` for a warning, so a page whose tests or error tracker fail on console errors does not fail on one. SDK versions before 3.1.0-rc.2 wrote these lines with `console.error`. The line names the code and ends with the evidence as JSON:
 
-```text
+```output
 [keploy] KUI_E_EVENT_OVERSIZED: dropped an event: 11059200 bytes in a body, over the ingest server's 10485760-byte cap, so no batch could carry it. The capture continues; any further such events in this capture are dropped silently. evidence={"eventId":"7","eventType":"dom","bytes":11059200,"cap":10485760}
 ```
 
@@ -123,7 +123,7 @@ A program that reads the console can match the code and parse the JSON after the
 
 **Fix:** Mint a UI ingest key for this app and pass it as `apiKey` to `KeployCapture.init()`. You can mint one:
 
-- In the Keploy dashboard, as described in [Create an ingest key](./quickstart-dashboard.md#create-an-ingest-key) in the dashboard quickstart.
+- In the Keploy Console, as described in [Create an ingest key](./quickstart-dashboard.md#create-an-ingest-key) in the Console quickstart.
 - With `POST <api-server>/client/v1/apps/<appId>/ui/ingest-keys` and a scoped Public API key with `write` scope in `Authorization: Bearer`, as described in [Create an ingest key](./rest-api.md#create-an-ingest-key). The Keploy MCP server's `uiCaptureSetup` tool makes the same call.
 
 Both need `testgen:run` on the app. A new key takes effect on the next page load.
@@ -156,7 +156,7 @@ If the endpoint is on another origin and its path is outside `/ui/v1/`, or the A
 
 **What happened:** This session id is already claimed by a completed session or by a different capture, or a `batchId` was re-used with different events.
 
-**Cause:** Usually a `sessionIdGenerator` that returns a fixed value, so a second run of the same scenario posts into the first run's session. A session completed from the dashboard while the page was still recording is refused the same way.
+**Cause:** Usually a `sessionIdGenerator` that returns a fixed value, so a second run of the same scenario posts into the first run's session. A session completed from the Keploy Console while the page was still recording is refused the same way.
 
 **Fix:** Give each run its own session id: remove the `sessionIdGenerator` override, or make it return a fresh id on every page load. Events already stored under this session are intact.
 
@@ -300,7 +300,7 @@ A page started offline does not ask for the chunk until it is back online, and s
 
 Some browsers send Global Privacy Control by default, Brave and DuckDuckGo among them, so expect this code from a share of your real visitors. The SDK checks the signal on every `init()` made while no capture is running, before `sampleRate` applies, so a visitor that `sampleRate` would have left out is declined, and reported, all the same. `onError` is called once for every declined `init()`, in a task of its own after the call, except for one made while 16 declined calls wait for their hand-over: that `init()` resolves at once, without calling `onError`. See [Handle SDK errors and warnings](#handle-sdk-errors-and-warnings). The `console.info` line is written only for the first one on a page:
 
-```text
+```output
 [keploy] capture did not start: the browser sent Global Privacy Control, and honorPrivacySignals is on (KUI_E_CAPTURE_DECLINED). Nothing was recorded or sent.
 ```
 
@@ -320,7 +320,7 @@ The decline also comes before every other check except [`KUI_E_PRIVACY_CONFLICT`
 
 **What happened:** `privacyMode: "strict"` records no request or response body, and `privacy.maskNetworkBodies` is `false`, which asks for them. The SDK does not pick one of the two for you, so it recorded nothing, patched nothing and sent nothing, and the capture never started. It logs:
 
-```text
+```output
 [keploy] capture did not start: privacyMode "strict" records no request or response body, and privacy.maskNetworkBodies is false, which asks for them (KUI_E_PRIVACY_CONFLICT). Remove privacy.maskNetworkBodies, or use privacyMode "balanced".
 ```
 
@@ -393,7 +393,7 @@ The SDK then holds the page's later DOM changes and interactions until a full sn
 
 **What happened:** To record route changes, and which history traversals the page's own script asked for, the SDK puts wrappers in place of `history.pushState`, `replaceState`, `back`, `forward` and `go`, and, where the browser has the Navigation API, of `navigation.back`, `forward` and `traverseTo`. It wraps all of them or none. The page had made the method that `evidence.method` names impossible to replace and put back, so the SDK wrapped none of them:
 
-```text
+```output
 [keploy] KUI_E_NAVIGATION_UNWRAPPED: the page made a History or Navigation API method impossible to replace and put back, so the SDK wrapped none of them. The capture continues: route changes are still recorded, with less detail, and none says that the page's script asked for it. evidence={"method":"history.back"}
 ```
 
@@ -417,7 +417,7 @@ Route changes are still recorded, from the page's navigation events, with less d
 
 **What happened:** With every request, the SDK records a term computed from the raw request body: for a GraphQL request sent in the body, its operation name and an id of its document (`pq` for a persisted query), which replay uses to tell apart GraphQL operations sent to the same URL. For one request it could not compute the term, and it recorded the request anyway:
 
-```text
+```output
 [keploy] KUI_E_REQUEST_TERM_FAILED: recorded a request without its term, or body:*: computing it failed; the request itself was not affected. The capture continues; any further such requests in this capture are recorded that way, silently. evidence={"method":"POST","reason":"RangeError: Maximum call stack size exceeded"}
 ```
 
@@ -449,7 +449,7 @@ A page with no `SubtleCrypto` at all, such as one served over plain HTTP from a 
 
 **What happened:** The SDK redacts request and response bodies in a Web Worker, `dist/body-worker.js`, so that redaction does not run on your page's main thread. It also loads the same redaction code for the main thread, `dist/body-redact.mjs`, for the moments that cannot wait for the worker, such as the page being left. For a capture that records bodies, it asks for the main thread's code once per page, at `init()`, beside the DOM recorder, and starts the worker in the page's next idle period after the capture starts. On this page one of the two, or both, could not be loaded or run:
 
-```text
+```output
 [keploy] KUI_E_BODY_WORKER_UNAVAILABLE: could not run the body worker or load the body chunk (evidence.part): without the worker, a body over 64 KiB is recorded cut; without the chunk, a body the main thread must redact is recorded with nothing kept; replay reports a test over a cut body unproven. Allow worker-src 'self' in the page's CSP, use a bundler that emits the worker (or copy dist/body-worker.js beside the bundle), serve it from the page's origin, or serve the SDK's dist/ as it is. Said once per page for each part. evidence={"part":"worker","reason":"the worker's script did not load or run (refused by the page's CSP, a 404, or a script that does not parse)"}
 ```
 
@@ -719,10 +719,10 @@ An AI agent runs step 1, hands the link and the code to its user, and runs step 
 
 **Cause:** The run is in an image with the digest `actualDigest`, and the baseline at `baselinePath` was captured in `expectedDigest`.
 
-**Fix:** Run in the pinned image, with `<expectedDigest>` from the evidence:
+**Fix:** Run in the pinned image, with `EXPECTED_DIGEST` from the evidence:
 
 ```bash
-docker run --rm -e KEPLOY_UI_IMAGE_DIGEST=<expectedDigest> -v "$PWD:/w" -w /w mcr.microsoft.com/playwright@<expectedDigest> npx playwright test
+docker run --rm -e KEPLOY_UI_IMAGE_DIGEST=EXPECTED_DIGEST -v "$PWD:/w" -w /w mcr.microsoft.com/playwright@EXPECTED_DIGEST npx playwright test
 ```
 
 Do not record again in the wrong image. Screenshot drift between images comes from fonts and is deterministic, so a new recording there replaces a difference you can detect with a permanent one.

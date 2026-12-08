@@ -103,7 +103,7 @@ npm install buffer
 
 rrweb's build reads Node's `Buffer`, and Parcel bundles no polyfill for a Node built-in unless its package is installed. That is rrweb's need, and SDK 3.0.1 has it too. When `buffer` is missing, Parcel 2.16 installs it by itself, as a dev dependency, unless the `CI` environment variable is set. With `CI` set, `parcel build` fails, naming rrweb's files and saying:
 
-```text
+```output
 @parcel/resolver-default: Node builtin polyfill "buffer/" is not installed, but auto install is disabled.
 ```
 

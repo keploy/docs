@@ -19,13 +19,13 @@ keywords:
 
 Keploy runs **natively on Windows** — you can record and replay an app that runs directly on Windows, with no WSL and no Docker. There is no eBPF on Windows, so Keploy instruments the application it starts and intercepts its network calls in user space. No driver loads and **you do not need Administrator**.
 
-Native Windows support covers apps in **Go, Node.js, Python and Java** on **Windows 10 or 11 on an x64 PC**. From Keploy 3.9.19 it understands the same calls as on macOS: **HTTP and HTTPS (HTTP/2 included), gRPC, PostgreSQL, MySQL, MongoDB, Amazon DynamoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper**. Calls to Redis, Kafka, Apache Pulsar and other services are captured only as raw bytes and usually don't replay, and Amazon SQS calls are recorded as plain HTTPS calls, without the SQS matching Keploy has on Linux. If your app runs in containers, or depends on one of those other services, use [Docker](#option-3-install-keploy-with-docker). WSL is available too, and is the route on Windows on Arm.
+Native Windows support covers apps in **Go, Node.js, Python and Java** on **Windows 10 or 11 on an x64 PC**. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, it understands the same calls as Linux and macOS: **HTTP and HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Amazon DynamoDB, Amazon SQS, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar and Apache ZooKeeper**. Calls to any other service are captured only as raw bytes and usually don't replay. If your app runs in containers, use [Docker](#option-3-install-keploy-with-docker). WSL is available too, and is the route on Windows on Arm.
 
 :::note Keploy needs a free account
 
 `keploy record` and `keploy test` sign you in before they run. The first time you use either, Keploy prints a URL and opens your browser at [app.keploy.io](https://app.keploy.io) to sign in; the session is then cached in `%USERPROFILE%\.keploy\tokens.yaml` and reused.
 
-- **No browser available** (a remote shell, a container): run with `--manual-login` and paste an API key from your Keploy dashboard when prompted.
+- **No browser available** (a remote shell, a container): run with `--manual-login` and paste an API key from your Keploy Console when prompted.
 - **CI, or any non-interactive run**: set `KEPLOY_API_KEY` (or pass `--api-key`) and Keploy skips the sign-in prompt entirely.
 - **Offline**: the local mock loop — `keploy mock record --local` and `keploy mock replay --local` — is the one pair that runs without signing in. While you are signed out it logs a harmless `failed to validate user role` line and then runs normally. This is the mock loop, not a replacement for `keploy record` and `keploy test` — see [Mock your tests](/docs/universal-mocker/mock-your-tests/).
 
@@ -45,7 +45,7 @@ A free account is enough to record and replay. Free-tier runs are subject to a u
 
 :::note The VS Code extension
 
-From version 3.1.7, the [Keploy VS Code extension](/docs/running-keploy/utg-vscode-extension/#run-it-on-windows) sets Keploy up on Windows. It installs the CLI by itself into `%LOCALAPPDATA%\.keploy\bin`, the folder the steps below use, and keeps it at Keploy CLI 3.9.19 or later, so in VS Code's terminals you don't need step 1. To run `keploy` in other terminals, still add the folder to your user `Path`: run step 1's script, or only its `$dir = ...` line and the last four lines. If you installed Keploy before, the cleanup under step 1 still applies: an older `keploy.exe` earlier on your `Path` wins over the extension's in VS Code's terminals too. If you used version 3.0 of the extension, 3.1 removes the CLI copy 3.0 put in `%APPDATA%\.keploy\bin`; a `keploy.exe` you put there yourself stays.
+From version 3.1.9, the [Keploy VS Code extension](/docs/universal-mocker/vscode/windows/) sets Keploy up on Windows. It installs the CLI by itself into `%LOCALAPPDATA%\.keploy\bin`, the folder the steps below use, and keeps it at Keploy CLI 3.9.26 or later, so in VS Code's terminals you don't need step 1. To run `keploy` in other terminals, still add the folder to your user `Path`: run step 1's script, or only its `$dir = ...` line and the last four lines. If you installed Keploy before, the cleanup under step 1 still applies: an older `keploy.exe` earlier on your `Path` wins over the extension's in VS Code's terminals too. If you used version 3.0 of the extension, 3.1 removes the CLI copy 3.0 put in `%APPDATA%\.keploy\bin`; a `keploy.exe` you put there yourself stays.
 
 :::
 
@@ -151,7 +151,7 @@ Keploy instruments the application **it starts**, so launch your app through `ke
 
 **HTTPS and Keploy's certificate.** To record your app's HTTPS calls, Keploy adds its certificate authority, named `Keploy MITM CA` followed by an ID, to your Windows user's **Trusted Root** certificate store, and — where your JDK's truststore is writable — to that truststore too. The first time, Windows shows a **Security Warning** asking whether to install it: select **Yes**. This needs no Administrator. If you select **No**, the run stops: Keploy's certificate setup fails, and Keploy prints the step that trusts the certificate; start the record or replay again and select **Yes**. Only a run as Administrator whose add to your user's store fails (there is no desktop to show the prompt, or you selected **No**) puts the certificate in the machine's Trusted Root store instead, which every user of the PC trusts. Keploy keeps the certificate authority in `%LOCALAPPDATA%\Keploy\ca`, so later runs reuse it with no prompt. It stays in the store after Keploy exits; to remove it, open **Manage user certificates** (`certmgr.msc`) and delete the **Keploy MITM CA** entry under **Trusted Root Certification Authorities** (for one in the machine's store, use **Manage computer certificates**, `certlm.msc`, as Administrator). Earlier versions of Keploy added a certificate authority named `My Custom CA`; remove it with `certutil -user -delstore Root "My Custom CA"`.
 
-Keploy intercepts your app's TCP connections and its DNS lookups, so a dependency that no longer exists is still answered from its Mock during a replay. A name in your Windows `hosts` file is answered by Windows itself; every other lookup goes through Keploy, as on Linux. Calls to services Keploy doesn't understand natively on Windows, such as Redis or Kafka, are captured only as raw bytes and usually don't replay, so for those use [Docker](#option-3-install-keploy-with-docker). Apart from DNS lookups, traffic an application sends over UDP is not recorded.
+Keploy intercepts your app's TCP connections and its DNS lookups, so a dependency that no longer exists is still answered from its Mock during a replay. A name in your Windows `hosts` file is answered by Windows itself; every other lookup goes through Keploy, as on Linux. Calls to any other service are captured only as raw bytes and usually don't replay. Apart from DNS lookups, traffic an application sends over UDP is not recorded.
 
 :::
 
@@ -201,7 +201,7 @@ If you already have WSL, Go to Step 2.
 
 ## What's Next?
 
-### 🎬 [Start Capturing Test Cases](/docs/server/installation/)
+### 🎬 [Start Capturing Test Cases](/docs/server/install/)
 
 Begin recording your API calls and automatically generate test cases with Keploy.
 

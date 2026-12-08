@@ -2,7 +2,7 @@
 id: installation
 title: macOS Installation
 sidebar_label: macOS
-description: "Install Keploy natively on macOS (Apple Silicon) with the one-click curl installer or Homebrew. Docker Desktop and Colima setups are supported for containerized apps."
+description: "Install Keploy natively on macOS (Apple Silicon, and Intel Macs from CLI 3.9.23) with the one-click curl installer, or Homebrew on Apple Silicon. Docker Desktop and Colima setups are supported for containerized apps."
 tags:
   - hello-world
   - macos
@@ -32,7 +32,7 @@ description="Install the Keploy CLI on macOS using the one-click curl installer 
 totalTime="PT5M"
 estimatedCost={{currency: "USD", value: "0"}}
 tools={["bash", "curl", "Homebrew (optional)"]}
-supplies={["An Apple Silicon Mac"]}
+supplies={["A Mac (Apple Silicon, or Intel with CLI 3.9.23+ via the install script)"]}
 visible={false}
 steps={[
 {
@@ -53,11 +53,11 @@ There are two ways to install Keploy on macOS:
 1. **Recommended:** [One-click install](#one-click-install-keploy).
 2. [Install with Homebrew](#install-with-homebrew).
 
-Natively on macOS, Keploy understands HTTP/HTTPS, gRPC, PostgreSQL, MySQL, MongoDB, Aerospike, Couchbase, Memcached, Apache HBase and Apache ZooKeeper calls; calls to other services — Redis, Kafka, Apache Pulsar and the like — are captured only as raw bytes and usually don't replay. If your app runs in containers or depends on one of those other services, a [manual setup with Docker Desktop or Colima](#manual-setup) is also available.
+Natively on macOS (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS), Keploy understands the same services as Linux: HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper. Calls to any other service are captured only as raw bytes and usually don't replay. If your app runs in containers, a [manual setup with Docker Desktop or Colima](#manual-setup) is also available.
 
-:::note Apple Silicon only
+:::note Apple Silicon and Intel Macs
 
-Both routes install the native Keploy CLI, which is built for **Apple Silicon (arm64) only** — the installer stops with a message on an Intel Mac, and the Homebrew formula refuses to install there. The [manual Docker Desktop / Colima setup](#manual-setup) below is driven by that same CLI: it starts your app and Keploy's eBPF agent in containers inside the Linux VM, but the CLI itself runs on your Mac, so that route is Apple Silicon only too. Keploy doesn't support Intel Macs.
+The one-click install script (`keploy.io/install.sh`) installs the native Keploy CLI on **Apple Silicon (arm64)** and, from Keploy **3.9.23**, on **Intel Macs (x86-64)** as well. The **Homebrew formula** (`brew install keploy/tap/keploy`) is **Apple Silicon (arm64) only** — on an Intel Mac, use the one-click install script. The [manual Docker Desktop / Colima setup](#manual-setup) below is driven by that same CLI on your Mac.
 
 :::
 
@@ -69,7 +69,7 @@ Run the following command in your terminal:
  source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
-**Prerequisites:** `curl`, `/usr/bin/gzip`, and `/usr/bin/shasum` (all built into macOS on Apple Silicon; Homebrew also unpacks `.gz` natively, and `keploy update` requires no external tools).
+**Prerequisites:** `curl`, `/usr/bin/gzip`, and `/usr/bin/shasum` (all built into macOS; Homebrew also unpacks `.gz` natively on Apple Silicon, and `keploy update` requires no external tools).
 
 ## Install with Homebrew
 

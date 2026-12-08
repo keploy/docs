@@ -32,7 +32,7 @@ visible={false}
 steps={[
 {
 name: "Install Keploy",
-text: "Install the Keploy CLI with the install script from https://keploy.io/install.sh (on Windows x86-64, keploy.exe from PowerShell: https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). Run the app locally on Linux/WSL; on macOS, or on Windows without WSL, use the Docker Compose steps, since natively there Keploy captures PostgreSQL calls only as raw bytes that usually don't replay.",
+text: "Install the Keploy CLI with the install script from https://keploy.io/install.sh (on Windows x86-64, keploy.exe from PowerShell: https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). Run the app locally on Linux/WSL; on macOS, or on Windows without WSL, use the Docker Compose steps.",
 },
 {
 name: "Clone the sample app",
@@ -158,10 +158,10 @@ curl --location 'http://127.0.0.1:8000/user/'
 
 **3. Make a PUT request**
 
-Replace `<USER_ID>` here and in the next two requests with the `id` returned by the `GET /user/` call above.
+Replace `USER_ID` here and in the next two requests with the `id` returned by the `GET /user/` call above.
 
 ```bash
-curl --location --request PUT 'http://127.0.0.1:8000/user/<USER_ID>/' \
+curl --location --request PUT 'http://127.0.0.1:8000/user/USER_ID/' \
 --header 'Content-Type: application/json' \
 --data-raw '    {
       "name": "Jane Smith",
@@ -174,13 +174,13 @@ curl --location --request PUT 'http://127.0.0.1:8000/user/<USER_ID>/' \
 **4. Make a GET request**
 
 ```bash
-curl --location 'http://127.0.0.1:8000/user/<USER_ID>/'
+curl --location 'http://127.0.0.1:8000/user/USER_ID/'
 ```
 
 **5. Make a DELETE request**
 
 ```bash
- curl --location --request DELETE 'http://127.0.0.1:8000/user/<USER_ID>/'
+ curl --location --request DELETE 'http://127.0.0.1:8000/user/USER_ID/'
 ```
 
 Give yourself a pat on the back! With that simple spell, you've conjured up a test case with a mock! Explore the **Keploy directory** and you'll discover your handiwork in `test-1.yml` and `mocks.yml`.
@@ -312,7 +312,7 @@ Happy coding! ✨👩‍💻👨‍💻✨
 
 We'll be running our sample application right on Linux, but just to make things a tad more thrilling, we'll have the database (PostgreSQL) chill on Docker. Ready? Let's get the party started!🎉
 
-This section runs on Linux or WSL. On macOS, or on Windows without WSL, use the [Docker Compose steps](#using-docker-compose-) instead — natively there, Keploy captures PostgreSQL calls only as raw bytes, which usually don't replay.
+This section runs on Linux or WSL. On macOS, or on Windows without WSL, use the [Docker Compose steps](#using-docker-compose-) instead.
 
 <InstallReminder />
 
@@ -380,10 +380,10 @@ curl --location 'http://127.0.0.1:8000/user/'
 
 **3. Make a PUT request**
 
-Replace `<USER_ID>` here and in the next two requests with the `id` returned by the `GET /user/` call above.
+Replace `USER_ID` here and in the next two requests with the `id` returned by the `GET /user/` call above.
 
 ```bash
-curl --location --request PUT 'http://127.0.0.1:8000/user/<USER_ID>/' \
+curl --location --request PUT 'http://127.0.0.1:8000/user/USER_ID/' \
 --header 'Content-Type: application/json' \
 --data-raw '    {
       "name": "Jane Smith",
@@ -396,13 +396,13 @@ curl --location --request PUT 'http://127.0.0.1:8000/user/<USER_ID>/' \
 **4. Make a GET request**
 
 ```bash
-curl --location 'http://127.0.0.1:8000/user/<USER_ID>/'
+curl --location 'http://127.0.0.1:8000/user/USER_ID/'
 ```
 
 **5. Make a DELETE request**
 
 ```bash
- curl --location --request DELETE 'http://127.0.0.1:8000/user/<USER_ID>/'
+ curl --location --request DELETE 'http://127.0.0.1:8000/user/USER_ID/'
 ```
 
 Give yourself a pat on the back! With that simple spell, you've conjured up a test case with a mock! Explore the **Keploy directory** and you'll discover your handiwork in `test-1.yml` and `mocks.yml`.

@@ -69,6 +69,12 @@ jobs:
       - name: Verify every docs link the UI Capture SDK ships
         run: yarn verify-ui-capture-sdk-links
 
+      - name: Verify Kubernetes developer plan badges
+        run: yarn verify-developer-plan-badges
+
+      - name: Verify callouts render
+        run: yarn verify-callouts
+
       # A page moved or deleted with no redirect is not in src/redirects.js,
       # so build the branch this PR goes into, set up the same way: the next
       # step checks that every page in its sitemap still has its URL here.

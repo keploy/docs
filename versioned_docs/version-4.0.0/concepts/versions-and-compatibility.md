@@ -1,0 +1,65 @@
+---
+id: versions-and-compatibility
+title: Versions and compatibility
+sidebar_label: Versions and compatibility
+description: "The minimum Keploy CLI, k8s-proxy chart, VS Code extension and SDK version each feature needs, as the docs state them, and what the docs version labels mean."
+keywords:
+  - keploy versions
+  - minimum version
+  - compatibility
+  - k8s-proxy chart version
+  - keploy cli version
+---
+
+Each table lists a feature, the minimum version that has it, and the page that says so. A feature that isn't listed has no stated minimum in these docs: the current release has it. To update the CLI, run `keploy update`. To see your k8s-proxy settings and chart version, run `keploy k8s values`.
+
+## Keploy CLI
+
+| Feature                                                                                                          | Minimum version | Source                                                           |
+| ---------------------------------------------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------- |
+| Running an app in rootful Podman on Linux                                                                        | 3.8.60          | [CLI commands](/docs/running-keploy/cli-commands/)               |
+| `keploy.exe` signed by Keploy Inc (3.8.127 was unsigned and flagged by Microsoft Defender)                       | 3.8.128         | [Windows](/docs/installation/windows-installation/)              |
+| Answering a call with a new id from a similar recorded call, in a replay of the whole run (`keploy mock replay`) | 3.9.4           | [Universal Mocker overview](/docs/universal-mocker/overview/)    |
+| CI recipe, `keploy mock ci` (and the VS Code extension's **Wire CI** recipe)                                     | 3.9.13          | [Universal Mocker overview](/docs/universal-mocker/overview/)    |
+| Skipped test names from `keploy.lock` in the VS Code Testing view                                                | 3.9.17          | [VS Code: replay results](/docs/universal-mocker/vscode/replay/) |
+| Native Windows (Windows 10 or 11 on x64)                                                                         | 3.9.19          | [Universal Mocker overview](/docs/universal-mocker/overview/)    |
+| Native macOS on Intel Macs (with `keploy.io/install.sh`; Homebrew is Apple silicon only)                         | 3.9.23          | [Install](/docs/server/install/)                                 |
+| UI journey replay as Playwright tests, `keploy ui run` (Linux and macOS)                                         | 3.9.24          | [UI Testing CLI reference](/docs/ui-capture/cli/)                |
+| Redis, Kafka, Apache Pulsar and Amazon SQS, natively on macOS and Windows                                        | 3.9.25          | [Install](/docs/server/install/)                                 |
+| VS Code sign-in through the browser with no code to copy, and the VS Code extension on Windows                   | 3.9.26          | [VS Code](/docs/universal-mocker/vscode/)                        |
+
+## k8s-proxy
+
+k8s-proxy is installed with its Helm chart, `k8s-proxy-chart`. The pages give these as k8s-proxy or chart versions.
+
+| Feature                                                                                             | Minimum version | Source                                                                              |
+| --------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------------------------------------------------- |
+| Per-endpoint noise rules (an older chart drops them before they're saved)                           | 3.8.28          | [Noise fields](/docs/traffic-replay/auto-replay/noise/)                             |
+| DaemonSet capture without the `RecordingSession` and `ReplaySession` custom resources               | 3.8.31          | [DaemonSet vs sidecar](/docs/traffic-replay/connect-cluster/capture-mode/)          |
+| `daemonset.jvmAgent.preload` (`auto`, `on` or `off`) for Java TLS capture                           | 3.8.33          | [Java TLS capture](/docs/running-keploy/java-tls-capture/)                          |
+| Replay scheduling in cluster settings                                                               | 3.8.35          | [Cluster settings](/docs/traffic-replay/connect-cluster/cluster-settings/)          |
+| The Helm values these docs describe                                                                 | 3.8.36          | [Helm values](/docs/traffic-replay/helm-values/)                                    |
+| Dynamic deduplication for Java apps compiled for Java 27 (Java 26 or below works on earlier charts) | 3.9.0           | [Dynamic deduplication](/docs/traffic-replay/record-traffic/dynamic-deduplication/) |
+
+## VS Code extension
+
+| Feature                                                              | Minimum version                   | Source                                                       |
+| -------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------ |
+| The extension itself                                                 | VS Code 1.125                     | [VS Code](/docs/universal-mocker/vscode/#requirements)       |
+| Windows 10 and 11 on x64 (with Keploy CLI 3.9.26, which it installs) | Extension 3.1.9                   | [VS Code on Windows](/docs/universal-mocker/vscode/windows/) |
+| What these docs describe (the everyday view, **Fix with my agent**)  | Extension 3.3.0 (current release) | [VS Code](/docs/universal-mocker/vscode/)                    |
+
+## SDKs
+
+| SDK                                    | Feature                                                                                                 | Minimum version | Source                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------ |
+| Go SDK (`github.com/keploy/go-sdk/v3`) | Dynamic deduplication (safe duplicate removal)                                                          | v3.4.1          | [Dynamic deduplication](/docs/keploy-cloud/deduplication/#go-apps)                         |
+| Java SDK (`io.keploy:keploy-sdk`)      | Dynamic deduplication (the current release is 2.4.0)                                                    | 2.3.0           | [Java SDK](/docs/server/sdk-installation/java/)                                            |
+| UI capture SDK (`@keploy/capture-sdk`) | Each route a visitor opens is its own flow; Do Not Track and Global Privacy Control honoured by default | 3.1.0           | [Single-page apps](/docs/ui-capture/spa-navigation/), [Privacy](/docs/ui-capture/privacy/) |
+| UI capture SDK (`@keploy/capture-sdk`) | `fetch` and `XMLHttpRequest` patched as soon as `init()` is called, so early requests are recorded      | 3.2.0           | [Install the SDK](/docs/ui-capture/install-sdk/)                                           |
+
+## What the docs version labels mean
+
+- **These docs describe the current release** of every product. They have one current version.
+- **"3.x" was the Keploy CLI's major version**, shown on the old version menu. It never labelled the docs.
+- **v2 and v1 are archived docs.** They predate Traffic Replay, Universal Mocker and UI Testing, so they have none of those pages. Use them only for an old install that you can't update.

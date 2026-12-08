@@ -36,8 +36,10 @@ Mock are `uploaded to cloud by default` and can be disabled using CLI or keploy 
 To disable mock uploads for a specific test run, use the --disableMockUpload=true flag:
 
 ```bash
-keploy test -c "<appCmd>" --disableMockUpload=true
+keploy test -c "APP_COMMAND" --disableMockUpload=true
 ```
+
+Replace `APP_COMMAND` with the command that starts your app.
 
 ### Disable using keploy config file
 

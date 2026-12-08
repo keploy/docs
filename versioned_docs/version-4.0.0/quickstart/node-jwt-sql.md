@@ -29,7 +29,7 @@ visible={false}
 steps={[
 {
 name: "Install Keploy",
-text: "Install the Keploy CLI with the install script from https://keploy.io/install.sh (on Windows x86-64, keploy.exe from PowerShell: https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). Run the app locally on Linux/WSL; on macOS, or on Windows without WSL, use the Docker Compose steps, since natively there Keploy captures PostgreSQL calls only as raw bytes that usually don't replay.",
+text: "Install the Keploy CLI with the install script from https://keploy.io/install.sh (on Windows x86-64, keploy.exe from PowerShell: https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). Run the app locally on Linux/WSL; on macOS, or on Windows without WSL, use the Docker Compose steps.",
 },
 {
 name: "Clone the sample app",
@@ -61,7 +61,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 A simple sample CRUD application to test using Keploy build with Node, JWT and Postgres. Buckle up, it's gonna be a fun ride! 🎢
 
-This section runs on Linux or WSL. On macOS, or on Windows without WSL, use the [Docker Compose steps](#using-docker-compose-) instead — natively there, Keploy captures PostgreSQL calls only as raw bytes, which usually don't replay.
+This section runs on Linux or WSL. On macOS, or on Windows without WSL, use the [Docker Compose steps](#using-docker-compose-) instead.
 
 <InstallReminder />
 
@@ -117,7 +117,7 @@ curl --location 'http://localhost:8080/api/auth/signup' \
 
 we will get the output:
 
-```json
+```output
 {"message": "User was registered successfully!"}
 ```
 
@@ -142,7 +142,7 @@ curl --location 'http://localhost:8080/api/auth/signup' \
 
 we will get the output:
 
-```json
+```output
 {"message": "User was registered successfully!"}
 ```
 
@@ -160,7 +160,7 @@ curl --location 'http://localhost:8080/api/auth/signin' \
 
 We will get access token once the user has signed in:
 
-```json
+```output
 {
   "id": 1,
   "username": "user",
@@ -178,7 +178,7 @@ curl --location 'http://localhost:8080/api/test/all'
 
 We will get:
 
-```
+```output
 Public Content.
 ```
 
@@ -186,14 +186,14 @@ Public Content.
 
 ```sh
 curl --location 'http://localhost:8080/api/test/user' \
---header 'x-access-token: <TOKEN>'
+--header 'x-access-token: TOKEN'
 ```
 
-Replace `<TOKEN>` with the `accessToken` returned by the sign-in response in step 3. The token expires 35 seconds after sign-in, so send this request within that window (or sign in again first), otherwise the app answers `401` with `Unauthorized!`.
+Replace `TOKEN` with the `accessToken` returned by the sign-in response in step 3. The token expires 35 seconds after sign-in, so send this request within that window (or sign in again first), otherwise the app answers `401` with `Unauthorized!`.
 
 We will get
 
-```
+```output
 User Content.
 ```
 
@@ -293,7 +293,7 @@ curl --location 'http://localhost:8080/api/auth/signup' \
 
 we will get the output:
 
-```json
+```output
 {"message": "User was registered successfully!"}
 ```
 
@@ -318,7 +318,7 @@ curl --location 'http://localhost:8080/api/auth/signup' \
 
 we will get the output:
 
-```json
+```output
 {"message": "User was registered successfully!"}
 ```
 
@@ -336,7 +336,7 @@ curl --location 'http://localhost:8080/api/auth/signin' \
 
 We will get access token once the user has signed in:
 
-```json
+```output
 {
   "id": 1,
   "username": "user",
@@ -354,7 +354,7 @@ curl --location 'http://localhost:8080/api/test/all'
 
 We will get:
 
-```
+```output
 Public Content.
 ```
 
@@ -362,14 +362,14 @@ Public Content.
 
 ```sh
 curl --location 'http://localhost:8080/api/test/user' \
---header 'x-access-token: <TOKEN>'
+--header 'x-access-token: TOKEN'
 ```
 
-Replace `<TOKEN>` with the `accessToken` returned by the sign-in response in step 3. The token expires 35 seconds after sign-in, so send this request within that window (or sign in again first), otherwise the app answers `401` with `Unauthorized!`.
+Replace `TOKEN` with the `accessToken` returned by the sign-in response in step 3. The token expires 35 seconds after sign-in, so send this request within that window (or sign in again first), otherwise the app answers `401` with `Unauthorized!`.
 
 We will get
 
-```
+```output
 User Content.
 ```
 

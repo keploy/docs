@@ -24,4 +24,52 @@ module.exports = [
     from: "/running-keploy/mock-your-tests/",
     to: "/universal-mocker/mock-your-tests/",
   },
+  // "All install options" (server/installation) merged into the Record and
+  // replay page. The old #1-install-the-cli and #2-sign-in anchors are kept
+  // there as hidden anchors.
+  {from: "/server/installation/", to: "/server/install/"},
+  // The four VS Code pages merged into one section, /universal-mocker/vscode/.
+  // The extension itself links to /running-keploy/utg-vscode-extension/#requirements;
+  // the overview keeps that anchor.
+  {
+    from: "/running-keploy/utg-vscode-extension/",
+    to: "/universal-mocker/vscode/",
+  },
+  {
+    from: "/universal-mocker/quickstarts/vscode/",
+    to: "/universal-mocker/vscode/",
+  },
+  {
+    from: "/universal-mocker/walkthroughs/vscode/",
+    to: "/universal-mocker/vscode/",
+  },
+  // The older Kubernetes pages, replaced by the Traffic Replay section. Each
+  // old URL goes to the page that now covers the same step.
+  {
+    from: "/quickstart/k8s-proxy/",
+    to: "/traffic-replay/quickstart/kubernetes/",
+  },
+  {from: "/quickstart/k8s-proxy-overview/", to: "/traffic-replay/overview/"},
+  {
+    from: "/quickstart/k8s-proxy-developer-workflow/",
+    to: "/traffic-replay/review-test-changes/",
+  },
+  {
+    from: "/quickstart/k8s-proxy-llm-workflow/",
+    to: "/traffic-replay/coding-agents/",
+  },
+  // Tag pages with no page left under their tag. Each goes to the page that
+  // replaced the pages it listed.
+  {
+    from: "/tags/developer-workflow/",
+    to: "/traffic-replay/review-test-changes/",
+  },
+  {
+    from: ["/tags/record-and-replay/", "/tags/vs-code-extension/"],
+    to: "/universal-mocker/vscode/",
+  },
+  {
+    from: ["/tags/devs/", "/tags/software-quality/"],
+    to: "/quickstart/code-coverage/",
+  },
 ];

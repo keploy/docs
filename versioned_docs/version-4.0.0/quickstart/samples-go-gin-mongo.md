@@ -245,7 +245,7 @@ Happy coding! ✨👩‍💻👨‍💻✨
 
 A sample url shortener app to test Keploy integration capabilities using Gin and MongoDB
 
-This runs natively on Linux, macOS (Apple Silicon) and Windows (x86-64) — see [Installing Keploy](/docs/server/installation/).
+This runs natively on Linux, macOS (Apple Silicon) and Windows (x86-64) — see [Installing Keploy](/docs/server/install/).
 
 <InstallReminder />
 

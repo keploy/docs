@@ -89,7 +89,7 @@ asks for.
    keploy mock record --local -c "go test -count=1 -v ./..."
    ```
 
-   ```text
+   ```output
    === RUN   TestQuote
        values_test.go:47: asked for the price at 1795156553
    --- PASS: TestQuote (0.00s)
@@ -109,7 +109,7 @@ asks for.
    keploy mock replay --local -c "go test -count=1 -v ./..."
    ```
 
-   ```text
+   ```output
    === RUN   TestQuote
        values_test.go:47: asked for the price at 1795156578
    --- PASS: TestQuote (0.00s)
@@ -153,7 +153,7 @@ What happened to each value:
   keploy mock replay --local --freeze-time=false -c "go test -count=1 -v ./..."
   ```
 
-  ```text
+  ```output
   === RUN   TestToken
       values_test.go:83: now 1795156581, the token expires at 1795156563
       values_test.go:85: the token expired 18 s ago
@@ -190,7 +190,7 @@ on a clock shifted back to when that test was recorded.
    keploy mock record
    ```
 
-   ```text
+   ```output
    🐰 Keploy: INFO  wrote per-test mock mappings  {"tests": 6, "mock-set": "default"}
    🐰 Keploy: INFO  recorded mocks  {"mocks": 7, "mock-set": "default"}
    🐰 Keploy: INFO  test command finished successfully  {"phase": "record"}
@@ -226,7 +226,7 @@ on a clock shifted back to when that test was recorded.
    keploy mock explain --local TestCreateThenGetOrder
    ```
 
-   ```text
+   ```output
    .::TestCreateThenGetOrder (keploy/default)
      asked as: TestCreateThenGetOrder, the one test of the set with that name
      status: runs: no verdicts.yaml entry skips it
@@ -244,7 +244,7 @@ on a clock shifted back to when that test was recorded.
    keploy mock replay --local -c "go test -p 1 -count=1 -v ./..." --on-miss fail
    ```
 
-   ```text
+   ```output
    === RUN   TestQuote
    🐰 Keploy(agent): INFO  .::TestQuote runs 665.272887ms after its recorded begin: the app read a later instant before it began (outside every test, or in the test before it), and the run's clock never moves back  {"test": ".::TestQuote", …}
        values_test.go:49: asked for the price at 1795156591
@@ -282,7 +282,7 @@ on a clock shifted back to when that test was recorded.
 keploy mock explain --local TestToken
 ```
 
-```text
+```output
 .::TestToken (keploy/default)
   status: quarantined: keploy mock replay skips it, because its verdicts.yaml entry applies
   class/reason: flaky/replay_only
