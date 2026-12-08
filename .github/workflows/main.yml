@@ -184,9 +184,9 @@ jobs:
           exit 1
 
       # Tell Google the docs sitemap changed. Docusaurus regenerates
-      # build/docs/sitemap.xml on every build and the S3 sync above has
-      # published it, but CloudFront may still be serving the previous copy
-      # from the edge, so the step waits for it to catch up before submitting.
+      # build/docs/sitemap.xml on every build and deploy-docs.sh (the Deploy
+      # step above) has published it, so the step checks the edge serves this
+      # build's copy before submitting.
       #
       # continue-on-error: a Search Console hiccup must not fail a deploy that
       # has already succeeded. Google re-reads registered sitemaps on its own,
@@ -209,11 +209,13 @@ jobs:
             fi
           done
 
-          # The S3 sync has published the new sitemap, but CloudFront serves
-          # /docs* with s-maxage=86400 and the deploy's invalidation is
-          # asynchronous, so the edge can still be holding the previous copy.
-          # Wait for the edge to catch up before counting, otherwise the guard
-          # below validates the OLD file and Google may fetch it too.
+          # deploy-docs.sh waits for the /docs* invalidation (up to
+          # DOCS_INVALIDATION_WAIT_SECONDS, default 900s), so the edge is
+          # normally fresh and this poll exits on the first check. It stays as a
+          # safety net: if that wait times out, or the invalidation status could
+          # not be read, the Deploy step still succeeds while the edge (s-maxage
+          # 86400) can be holding the previous copy. Without this check the
+          # guard below would validate the OLD file and Google may fetch it too.
           #
           # Compares against the sitemap this run just built rather than a fixed
           # number, so it tests the actual new file.
@@ -225,8 +227,9 @@ jobs:
           # page without changing how many URLs there are would match on count
           # alone while the edge still served the previous copy.
           #
-          # --compressed is required: the sitemap is served gzipped, and without
-          # it curl hands grep raw gzip bytes and the count comes back 0.
+          # --compressed is required: the sitemap is served compressed (br or
+          # gzip, whichever the client accepts), and without it curl hands grep
+          # compressed bytes, the count comes back 0 and the hash never matches.
           # `grep -o | wc -l` rather than `grep -c`: Docusaurus emits the whole
           # sitemap on one line, so grep -c would count 1 regardless of content.
           LIVE=$(mktemp)
