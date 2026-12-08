@@ -501,7 +501,7 @@ index bac8bc8..41b7915 100644
      const tails = new Set([tail]);
      const collapsed = collapseMatchingTrailingSegment(tail);
 diff --git a/node_modules/docusaurus-plugin-llms/lib/utils.js b/node_modules/docusaurus-plugin-llms/lib/utils.js
-index ed9850c..e5b5462 100644
+index ed9850c..3ecd94b 100644
 --- a/node_modules/docusaurus-plugin-llms/lib/utils.js
 +++ b/node_modules/docusaurus-plugin-llms/lib/utils.js
 @@ -466,7 +466,7 @@ async function resolvePartialImports(content, filePath, importChain = new Set())
@@ -615,15 +615,15 @@ index ed9850c..e5b5462 100644
 + * cards as links, so an agent that opens /docs/overview.md finds the products.
 + */
 +function keployDocsHomeMarkdown() {
-+    try {
-+        const data = JSON.parse(require('fs').readFileSync(path.join(process.cwd(), 'src/components/docsHomeData.json'), 'utf8'));
-+        const products = data.products.map(p => `- [${p.name}](${p.href}): ${p.description} Start with the ${p.action}.`);
-+        const jobs = data.jobs.map(j => `- [${j.job}](${j.href}): ${j.product}${j.meta && j.meta.length ? `. ${j.meta.join(', ')}.` : '.'}`);
-+        return `\n## Pick a product\n\n${products.join('\n')}\n\n## Or start from what you want to test\n\n${jobs.join('\n')}\n`;
++    // No try/catch on purpose: if the home data cannot be read, fail the build.
++    // A silent fallback would ship a near-empty /docs/overview.md.
++    const data = JSON.parse(require('fs').readFileSync(path.join(process.cwd(), 'src/components/docsHomeData.json'), 'utf8'));
++    if (!data.products || !data.products.length || !data.jobs || !data.jobs.length) {
++        throw new Error('docsHomeData.json has no products or jobs; /docs/overview.md would be empty');
 +    }
-+    catch {
-+        return '';
-+    }
++    const products = data.products.map(p => `- [${p.name}](${p.href}): ${p.description} Start with the ${p.action}.`);
++    const jobs = data.jobs.map(j => `- [${j.job}](${j.href}): ${j.product}${j.meta && j.meta.length ? `. ${j.meta.join(', ')}.` : '.'}`);
++    return `\n## Pick a product\n\n${products.join('\n')}\n\n## Or start from what you want to test\n\n${jobs.join('\n')}\n`;
 +}
 +function keployComponentsToMarkdown(content) {
 +    let out = content.replace(/<DocsHome\s*\/>/g, () => keployDocsHomeMarkdown());
