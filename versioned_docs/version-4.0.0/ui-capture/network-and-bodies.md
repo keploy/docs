@@ -22,7 +22,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-Beside what a visitor does, the capture SDK records the network calls your page makes. Each flow lists the calls its steps made, and they are what a replay of the flow needs. This page says which calls are recorded and from when, how the SDK reads a body without changing what your page gets, and what it records when it cannot keep a body whole. It describes SDK 3.2.0. What is masked in a call is on [Privacy and masking](./privacy.md#network-calls).
+Beside what a visitor does, the capture SDK records the network calls your page makes. Each flow lists the calls its steps made, and they are what a replay of the flow needs. This page says which calls are recorded and from when, how the SDK reads a body without changing what your page gets, and what it records when it cannot keep a body whole. It describes SDK 3.3.2. What is masked in a call is on [Privacy and masking](./privacy.md#network-calls).
 
 ## What a recorded call holds {#what-a-recorded-call-holds}
 
@@ -40,7 +40,7 @@ A framework's own requests are recorded like your app's. In the [Next.js sample 
 
 ## Start capture before your first call {#start-capture-before-your-first-call}
 
-In SDK 3.2.0, network capture starts synchronously inside `init()` — once privacy signals, route declarations, sampling and `sessionIdGenerator` have passed — before `import("rrweb")` (and under `"strict"`, `strict-attributes`) resolves. `fetch` and `XMLHttpRequest` are patched immediately, so requests your page fires right after an unawaited `init()` are recorded while rrweb loads. The transport stays held so nothing leaves the browser until rrweb has loaded, and held events are then delivered in the same session alongside the initial DOM snapshot. If rrweb (or under `"strict"`, `strict-attributes`) cannot be loaded, or if `stop()` is called mid-import, `fetch` and `XMLHttpRequest` are restored synchronously and all held events and bodies are dropped unsent.
+In SDK 3.2.0 and later, network capture starts synchronously inside `init()` — once privacy signals, route declarations, sampling and `sessionIdGenerator` have passed — before `import("rrweb")` (and under `"strict"`, `strict-attributes`) resolves. `fetch` and `XMLHttpRequest` are patched immediately, so requests your page fires right after an unawaited `init()` are recorded while rrweb loads. The transport stays held so nothing leaves the browser until rrweb has loaded, and held events are then delivered in the same session alongside the initial DOM snapshot. If rrweb (or under `"strict"`, `strict-attributes`) cannot be loaded, or if `stop()` is called mid-import, `fetch` and `XMLHttpRequest` are restored synchronously and all held events and bodies are dropped unsent.
 
 Requests made _before_ `init()` is called are still outside the SDK's reach, so call `init()` as early in your app's startup as you can, from a module imported before your app's own code. In SDK 3.1.0 and earlier, `init()` waited for `import("rrweb")` before patching `fetch` and `XMLHttpRequest`, so requests fired while rrweb's chunk was still loading were missed (for example, the first page's `GET /api/featured` in the [React sample shop](https://github.com/keploy/samples-typescript/tree/main/ui-capture-react-shop)).
 

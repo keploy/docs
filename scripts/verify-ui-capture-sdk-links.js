@@ -94,11 +94,16 @@ const REFUSED_VERBS = [
 ];
 
 const README_LINKS = [
-  // The README of the releases after 3.0.1.
+  // The README of the releases after 3.0.1 (the 3.3.2 npm README links the
+  // overview and 3.1.0 notes; 3.2.0 and 3.3.x entries below are docs-side
+  // guards ensuring every published release-notes page stays reachable).
   "https://keploy.io/docs/",
   "https://keploy.io/docs/running-keploy/ui-capture/",
   "https://keploy.io/docs/ui-capture/capture-sdk-3-1-0-release-notes/",
   "https://keploy.io/docs/ui-capture/capture-sdk-3-2-0-release-notes/",
+  "https://keploy.io/docs/ui-capture/capture-sdk-3-3-0-release-notes/",
+  "https://keploy.io/docs/ui-capture/capture-sdk-3-3-1-release-notes/",
+  "https://keploy.io/docs/ui-capture/capture-sdk-3-3-2-release-notes/",
   // The README of 3.0.1, on npm: the overview, since moved (a redirect),
   // and the install page.
   "https://keploy.io/docs/ui-capture/overview/",
@@ -234,10 +239,33 @@ checkSections(
   "KUI_E_REFUSED_BY_DESIGN"
 );
 
+// Every ui-capture (and running-keploy/ui-capture) .md link in content/llms-root.txt
+// must resolve to a built .md file and HTML page so llms.txt never ships a dead URL.
+const llmsRootPath = path.join(__dirname, "..", "content", "llms-root.txt");
+let llmsLinksChecked = 0;
+if (fs.existsSync(llmsRootPath)) {
+  const llmsText = fs.readFileSync(llmsRootPath, "utf8");
+  const llmsRe =
+    /\((https:\/\/keploy\.io\/docs\/(?:ui-capture\/|running-keploy\/ui-capture)[^)\s]*\.md)\)/g;
+  for (const m of llmsText.matchAll(llmsRe)) {
+    llmsLinksChecked++;
+    const url = m[1];
+    const relMd = url.slice(SITE.length);
+    const mdFile = path.join(buildDir, relMd);
+    if (!fs.existsSync(mdFile)) {
+      problems.push(`content/llms-root.txt: ${url}: no ${mdFile}`);
+    }
+    const htmlPage = resolve(url.replace(/\.md$/, "/"));
+    if (htmlPage.error) {
+      problems.push(`content/llms-root.txt: ${htmlPage.error}`);
+    }
+  }
+}
+
 if (problems.length) {
   console.error(`verify-ui-capture-sdk-links:\n  ${problems.join("\n  ")}`);
   process.exit(1);
 }
 console.log(
-  `verify-ui-capture-sdk-links: ok, ${ERROR_CODES.length} error sections, ${REFUSED_VERBS.length} refused verbs and ${README_LINKS.length} README links resolve`
+  `verify-ui-capture-sdk-links: ok, ${ERROR_CODES.length} error sections, ${REFUSED_VERBS.length} refused verbs, ${README_LINKS.length} README links and ${llmsLinksChecked} llms-root.txt UI capture links resolve`
 );

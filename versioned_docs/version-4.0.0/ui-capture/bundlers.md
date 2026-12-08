@@ -136,7 +136,7 @@ The [plain HTML sample shop](https://github.com/keploy/samples-typescript/tree/m
 
 A browser runs a worker only from the page's own origin. So when your build's assets are served from a CDN, through webpack's `publicPath` or Next.js's `assetPrefix`, the SDK's chunks load from there, but its worker cannot run, and bodies over 64 KiB are recorded cut.
 
-Loading the SDK itself from a CDN with no bundler works the same way: the chunks load from the CDN, which must send CORS headers, as CDNs do, and the worker cannot. Import `dist/index.mjs` by its path, for example `https://cdn.jsdelivr.net/npm/@keploy/capture-sdk@3.2.0/dist/index.mjs`:
+Loading the SDK itself from a CDN with no bundler works the same way: the chunks load from the CDN, which must send CORS headers, as CDNs do, and the worker cannot. Import `dist/index.mjs` by its path, for example `https://cdn.jsdelivr.net/npm/@keploy/capture-sdk@3.3.2/dist/index.mjs`:
 
 - unpkg's package root redirects to `dist/index.mjs`, so it works too.
 - jsDelivr's package root answers with the file at the root's own URL, where no chunk is beside it, so name the path.
@@ -150,12 +150,12 @@ The SDK's main bundle, `dist/index.mjs`, is about 40.9 kB gzipped, rrweb not inc
 
 | File                         | Gzipped      | Loaded                                                                                   |
 | ---------------------------- | ------------ | ---------------------------------------------------------------------------------------- |
-| `dist/body-redact.mjs`       | about 9.7 kB | At `init()`, beside rrweb, for a capture that records bodies (the default, `"balanced"`) |
-| `dist/body-worker.js`        | about 9.3 kB | In the page's next idle period after such a capture starts                               |
+| `dist/body-redact.mjs`       | about 9.8 kB | At `init()`, beside rrweb, for a capture that records bodies (the default, `"balanced"`) |
+| `dist/body-worker.js`        | about 9.4 kB | In the page's next idle period after such a capture starts                               |
 | `dist/strict-attributes.mjs` | about 1.3 kB | Under `privacyMode: "strict"` only, which loads neither body file                        |
 | `dist/request-term.mjs`      | about 1.2 kB | The first time a request body could be a GraphQL request                                 |
 
-The [3.2.0 release notes](./capture-sdk-3-2-0-release-notes.md#size) give exact byte counts measured on the published tarball, while the package README measures the repository build at its placeholder version; the two differ by a few bytes and round to the same figures above. The package also ships source maps beside each file, for your tools; they are never inlined.
+The [3.3.2 release notes](./capture-sdk-3-3-2-release-notes.md#size) list the measured sizes and budgets for the current release, while the package README measures the repository build at its placeholder version; the two differ by a few bytes and round to the same figures above. The package also ships source maps beside each file, for your tools; they are never inlined.
 
 ## Related
 

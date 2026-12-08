@@ -83,6 +83,9 @@ Records real user sessions in your web app, turns each visit into UI flows and j
 - [UI capture troubleshooting](https://keploy.io/docs/ui-capture/troubleshooting.md): Symptoms, causes and fixes: nothing arriving, wrong app, flows not ready, cut bodies, build errors, agents, the Keploy Console
 - [Capture SDK reference](https://keploy.io/docs/ui-capture/sdk-reference.md): @keploy/capture-sdk entry points, KeployCapture methods, every init and privacy option, error classes, batch format
 - [UI Capture errors and warnings](https://keploy.io/docs/ui-capture/errors.md): Every KUI_E_ code the capture SDK reports, with its cause and fix
+- [Capture SDK 3.3.2 release notes](https://keploy.io/docs/ui-capture/capture-sdk-3-3-2-release-notes.md): What changed in @keploy/capture-sdk 3.3.2
+- [Capture SDK 3.3.1 release notes](https://keploy.io/docs/ui-capture/capture-sdk-3-3-1-release-notes.md): What changed in @keploy/capture-sdk 3.3.1
+- [Capture SDK 3.3.0 release notes](https://keploy.io/docs/ui-capture/capture-sdk-3-3-0-release-notes.md): What changed in @keploy/capture-sdk 3.3.0
 - [Capture SDK 3.2.0 release notes](https://keploy.io/docs/ui-capture/capture-sdk-3-2-0-release-notes.md): What changed in @keploy/capture-sdk 3.2.0
 - [Capture SDK 3.1.0 release notes](https://keploy.io/docs/ui-capture/capture-sdk-3-1-0-release-notes.md): What changed in @keploy/capture-sdk 3.1.0
 
