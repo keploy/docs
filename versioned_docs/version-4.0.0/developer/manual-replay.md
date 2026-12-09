@@ -99,7 +99,7 @@ On the deployment row in the dashboard, click the terminal icon (**Cloud replay 
 keploy cloud replay --app "<namespace>.<deployment>" --cluster "<cluster>"
 ```
 
-- By default, the replay runs the image of the recorded deployment. To test another build, add `--image <image>:<tag>`.
+- By default, the replay runs the image of the recorded deployment, so your local Docker must be able to pull it. If the image exists only in the cluster's registry, log in to that registry, load the image locally and pass `--image <local-tag>`, or replay in the cluster with `--trigger`. To test another build, add `--image <image>:<tag>`.
 - To replay only some test sets, add `--test-sets`.
 - To replay a Keploy branch, add `--branch-name <branch>`.
 
@@ -138,5 +138,5 @@ If any test failed, see [Fix failing tests](/docs/developer/fix-failing-tests/).
 
 - [Auto-replay](/docs/developer/auto-replay/): automatic rounds while a recording runs.
 - [Replay in CI](/docs/developer/ci/): replay every pull request, with a Keploy branch for the tests it changes on purpose.
-- [Configuration file](/docs/running-keploy/configuration-file/#advanced-noise-filtering): noise settings for the local CLI.
-- [Developer + LLM Workflow with Keploy Proxy](/docs/quickstart/k8s-proxy-llm-workflow/): let an AI coding assistant diagnose and fix failing replays.
+- [Configuration file](/docs/running-keploy/configuration-file/#ignore-noisy-fields): noise settings for the local CLI.
+- [Use with coding agents](/docs/traffic-replay/coding-agents/): let an AI coding assistant diagnose and fix failing replays.

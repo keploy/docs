@@ -411,7 +411,7 @@ from 2 classes to 7. The new codes, with their classes, are:
 with a fallback branch that reads `err.evidence.issues`. That branch now
 also receives the five new classes, and their `evidence` has no `issues`:
 
-```
+```output
 error TS2339: Property 'issues' does not exist on type '... | Readonly<{ reason: string; }> | ...'.
 ```
 

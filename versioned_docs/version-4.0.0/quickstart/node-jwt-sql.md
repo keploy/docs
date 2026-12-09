@@ -117,7 +117,7 @@ curl --location 'http://localhost:8080/api/auth/signup' \
 
 we will get the output:
 
-```json
+```output
 {"message": "User was registered successfully!"}
 ```
 
@@ -142,7 +142,7 @@ curl --location 'http://localhost:8080/api/auth/signup' \
 
 we will get the output:
 
-```json
+```output
 {"message": "User was registered successfully!"}
 ```
 
@@ -160,7 +160,7 @@ curl --location 'http://localhost:8080/api/auth/signin' \
 
 We will get access token once the user has signed in:
 
-```json
+```output
 {
   "id": 1,
   "username": "user",
@@ -178,7 +178,7 @@ curl --location 'http://localhost:8080/api/test/all'
 
 We will get:
 
-```
+```output
 Public Content.
 ```
 
@@ -186,14 +186,14 @@ Public Content.
 
 ```sh
 curl --location 'http://localhost:8080/api/test/user' \
---header 'x-access-token: <TOKEN>'
+--header 'x-access-token: TOKEN'
 ```
 
-Replace `<TOKEN>` with the `accessToken` returned by the sign-in response in step 3. The token expires 35 seconds after sign-in, so send this request within that window (or sign in again first), otherwise the app answers `401` with `Unauthorized!`.
+Replace `TOKEN` with the `accessToken` returned by the sign-in response in step 3. The token expires 35 seconds after sign-in, so send this request within that window (or sign in again first), otherwise the app answers `401` with `Unauthorized!`.
 
 We will get
 
-```
+```output
 User Content.
 ```
 
@@ -293,7 +293,7 @@ curl --location 'http://localhost:8080/api/auth/signup' \
 
 we will get the output:
 
-```json
+```output
 {"message": "User was registered successfully!"}
 ```
 
@@ -318,7 +318,7 @@ curl --location 'http://localhost:8080/api/auth/signup' \
 
 we will get the output:
 
-```json
+```output
 {"message": "User was registered successfully!"}
 ```
 
@@ -336,7 +336,7 @@ curl --location 'http://localhost:8080/api/auth/signin' \
 
 We will get access token once the user has signed in:
 
-```json
+```output
 {
   "id": 1,
   "username": "user",
@@ -354,7 +354,7 @@ curl --location 'http://localhost:8080/api/test/all'
 
 We will get:
 
-```
+```output
 Public Content.
 ```
 
@@ -362,14 +362,14 @@ Public Content.
 
 ```sh
 curl --location 'http://localhost:8080/api/test/user' \
---header 'x-access-token: <TOKEN>'
+--header 'x-access-token: TOKEN'
 ```
 
-Replace `<TOKEN>` with the `accessToken` returned by the sign-in response in step 3. The token expires 35 seconds after sign-in, so send this request within that window (or sign in again first), otherwise the app answers `401` with `Unauthorized!`.
+Replace `TOKEN` with the `accessToken` returned by the sign-in response in step 3. The token expires 35 seconds after sign-in, so send this request within that window (or sign in again first), otherwise the app answers `401` with `Unauthorized!`.
 
 We will get
 
-```
+```output
 User Content.
 ```
 

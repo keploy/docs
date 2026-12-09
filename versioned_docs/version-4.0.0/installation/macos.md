@@ -22,7 +22,7 @@ Native macOS support covers **Go, Node.js, Python and Java** apps, including the
 
 `keploy record` and `keploy test` sign you in before they run. The first time you use either, Keploy prints a URL and opens your browser at [app.keploy.io](https://app.keploy.io) to sign in; the session is then cached in `~/.keploy/tokens.yaml` and reused.
 
-- **No browser available** (a remote shell, a container): run with `--manual-login` and paste an API key from your Keploy dashboard when prompted.
+- **No browser available** (a remote shell, a container): run with `--manual-login` and paste an API key from your Keploy Console when prompted.
 - **CI, or any non-interactive run**: set `KEPLOY_API_KEY` (or pass `--api-key`) and Keploy skips the sign-in prompt entirely.
 - **Offline**: the local mock loop — `keploy mock record --local` and `keploy mock replay --local` — is the one pair that runs without signing in. While you are signed out it logs a harmless `failed to validate user role` line and then runs normally. This is the mock loop, not a replacement for `keploy record` and `keploy test` — see [Mock your tests](/docs/universal-mocker/mock-your-tests/).
 
@@ -50,7 +50,7 @@ Keploy runs natively on **Apple silicon** (arm64) and, from Keploy **3.9.23**, o
 
    :::tip Using VS Code?
 
-   The [Keploy VS Code extension](/docs/running-keploy/utg-vscode-extension/) downloads this same CLI into this same folder, `~/.keploy/bin`, by itself, so you can skip this step. Installed either way, the extension, your terminals and your coding agent run one `keploy`.
+   The [Keploy VS Code extension](/docs/universal-mocker/vscode/) downloads this same CLI into this same folder, `~/.keploy/bin`, by itself, so you can skip this step. Installed either way, the extension, your terminals and your coding agent run one `keploy`.
 
    :::
 
@@ -139,7 +139,7 @@ Keploy runs natively on **Apple silicon** (arm64) and, from Keploy **3.9.23**, o
 
 ## What's Next?
 
-### 🎬 [Start Capturing Test Cases](/docs/server/installation/)
+### 🎬 [Start Capturing Test Cases](/docs/server/install/)
 
 Begin recording your API calls and automatically generate test cases with Keploy.
 

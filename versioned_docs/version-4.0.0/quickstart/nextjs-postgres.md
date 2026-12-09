@@ -98,7 +98,7 @@ curl -X POST -H "Content-Type: application/json" -d '{"name":"John","email":"doe
 
 This will return the response:
 
-```json
+```output
 {
   "users": [
     {

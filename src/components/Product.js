@@ -9,7 +9,7 @@ function UTG() {
         <li className="mt-5 flex flex-col space-y-3 text-lg">
           <Link
             className="text-foreground-light flex-grow text-sm"
-            to={useBaseUrl("/quickstart/k8s-proxy/")}
+            to={useBaseUrl("/traffic-replay/quickstart/kubernetes/")}
           >
             <div className="rounded-lg bg-[color:var(--ifm-card-background-color)] p-5 shadow transition hover:shadow-lg hover:shadow-[color:var(--ifm-card-shadow-color)]">
               <div className="flex items-center space-x-4">
