@@ -26,8 +26,10 @@ Auto Test Generation simplifies the testing process by automating the generation
 Keploy can generate tests automatically, with the help of schema file of the application:-
 
 ```bash
-keploy generate-tests -c "<appCmd>" -s "<schemaFilePath>"
+keploy generate-tests -c "APP_COMMAND" -s "SCHEMA_FILE"
 ```
+
+Replace `APP_COMMAND` with the command that starts your app and `SCHEMA_FILE` with the path to your OpenAPI schema file.
 
 ## Example
 
@@ -430,8 +432,10 @@ mvn clean install -DskipTests
 Now that we have our jar file ready, let's start the application with keploy : -
 
 ```sh
-keploy generate-tests -c "java -jar <JAR_FILE_PATH>" -s "schema.json"
+keploy generate-tests -c "java -jar JAR_FILE" -s "schema.json"
 ```
+
+Replace `JAR_FILE` with the path to your app's JAR file.
 
 We will get similar output: -
 

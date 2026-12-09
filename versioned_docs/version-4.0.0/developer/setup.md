@@ -17,13 +17,30 @@ keywords:
 
 import ProductTier from '@site/src/components/ProductTier';
 
-<ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
 <div className="developer-doc" hidden />
 
 To use Keploy on Kubernetes, install the Keploy proxy in your cluster and connect the cluster to Keploy. To replay tests on your machine or in CI, also install the Keploy CLI.
 
 If your cluster already shows **Connected** on the **Clusters** page, go to [Install the CLI](#install-the-cli).
+
+<AgentPrompt>
+
+I want my Kubernetes cluster connected to Keploy and the Keploy CLI installed, so I can replay tests on my machine and in CI. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: `keploy --version`, `kubectl config current-context`, `helm version`, `kubectl get pods -n keploy` (is Keploy already installed?) and `docker version` (needed to replay on my machine). Install or update the Keploy CLI yourself if it's missing, with the page's install command (the script at `https://keploy.io/install.sh`), and tell me what you installed. Check that the nodes run Linux with kernel 5.10 or later.
+2. Sign me in with `keploy login`: show me the code and wait while I approve it in my browser.
+3. Ask me only what you can't find out yourself, and explain each choice in one line: is `kubectl` pointing at the right cluster, and does it already show **Connected** on the **Clusters** page (then skip to step 6)? Then: connect with the CLI's default settings (`keploy k8s setup`), or with the Keploy Console's installation command (needed to choose the deployment type, SaaS or Self-hosted; the capture mode, Sidecar or DaemonSet; the metadata backend, MongoDB or MySQL; or an ingress URL instead of the Keploy tunnel).
+4. CLI path: run `keploy k8s setup` and follow the next command it prints each time.
+5. Console path: ask me to click **Connect New Cluster**, set **Advanced settings**, and click **Connect to Cluster**. For DaemonSet mode, first run the page's two commands that create the `keploy` namespace and label it `pod-security.kubernetes.io/enforce=privileged`. Then ask me to run the copied installation command in my own terminal, since it holds the cluster's access key.
+6. Check it worked: `kubectl get pods -n keploy` shows every pod `Running` (in DaemonSet mode, also one `k8s-proxy-daemonset-*` pod per node), the cluster shows **Connected** on the **Clusters** page (ask me to confirm), and `keploy --version` prints a version. If it stays Disconnected, read the `k8s-proxy` pod's logs and tell me what you find.
+7. For CI, tell me to create a key under **Settings → API Keys** and set it as `KEPLOY_API_KEY` myself.
+8. Tell me what you did and what changed, then offer the next step: record traffic (https://keploy.io/docs/developer/record.md).
+
+Stop and ask me before you install anything into my cluster, change its namespaces, or create a key. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
+
+</AgentPrompt>
 
 ## Before you start
 
@@ -124,5 +141,5 @@ Replaying on your machine also requires Docker. For the replay command, see [Rep
 ## Related
 
 - [Kubernetes Setup](/docs/keploy-cloud/kubernetes/): a full walkthrough on a local kind cluster, with SSH port forwarding and ingress with TLS.
-- [K8s Record Replay](/docs/quickstart/k8s-proxy/): set up a sample app and record it end to end.
+- [Traffic Replay quickstart](/docs/traffic-replay/quickstart/kubernetes/): connect a cluster and record a service end to end.
 - [Cloud Replay Command Reference](/docs/keploy-cloud/cloud-replay/): self-hosted targeting with `--k8s-proxy-url`, and every other flag.

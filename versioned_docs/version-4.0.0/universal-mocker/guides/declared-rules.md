@@ -131,17 +131,28 @@ Where a `once` rule would place a call, keploy suggests one: a
 `why` set to `TODO: say why the app makes this call`. Keploy refuses the rule
 while its `why` still says that, so write your own.
 
-**Rules are read whole or not at all.** If keploy cannot read every rule, it
-prints `RULES REFUSED` with the first problem and runs no `keploy mock` command
-until you fix it. Problems that refuse the set include an unknown key, a missing
-`id`, `kind`, `why` or `match`, two rules with one `id`, a pattern in a name, an
-unknown command, a place that does not parse, a `trailing` rule without
-`boundBy`, a key of another kind of rule, an `http` target on a kind that does
-not take one, `chain` or `due` without `once: true`, a document as a `where`
-value (name each of its fields in a condition of its own), a `why` over 1000
-bytes or still the suggested `TODO` text, a kind (`client-value`, `answer`) or
-key (`vary`, `answers`, `from`, `tests`) this keploy does not build, and more
-than 200 rules.
+**Rules are read whole or not at all.** keploy prints `RULES REFUSED` with the
+first problem and runs no `keploy mock` command until you fix it. These problems
+refuse the whole set:
+
+| Problem                                                                       | Fix                                               |
+| ----------------------------------------------------------------------------- | ------------------------------------------------- |
+| An unknown key                                                                | Remove the key, or correct its name               |
+| A rule with no `id`, `kind`, `why` or `match`                                 | Add the missing field                             |
+| Two rules with one `id`                                                       | Give each rule its own `id`                       |
+| A pattern in a name                                                           | Write the name out in full                        |
+| An unknown command                                                            | Use a command the rule's kind takes               |
+| A place that does not parse                                                   | Correct the place                                 |
+| A `trailing` rule without `boundBy`                                           | Add `boundBy`                                     |
+| A key that belongs to another kind of rule                                    | Remove the key, or change the rule's `kind`       |
+| An `http` target on a kind that does not take one                             | Remove the `http` target                          |
+| `chain` or `due` without `once: true`                                         | Add `once: true`, or remove `chain` and `due`     |
+| A document as a `where` value                                                 | Name each of its fields in a condition of its own |
+| A `why` over 1000 bytes                                                       | Shorten the `why` to 1000 bytes or less           |
+| A `why` that still says the suggested `TODO: say why the app makes this call` | Write your own `why`                              |
+| A kind this keploy does not build (`client-value`, `answer`)                  | Remove the rule                                   |
+| A key this keploy does not build (`vary`, `answers`, `from`, `tests`)         | Remove the key                                    |
+| More than 200 rules                                                           | Keep 200 rules or fewer                           |
 
 **What the rules leave behind.**
 

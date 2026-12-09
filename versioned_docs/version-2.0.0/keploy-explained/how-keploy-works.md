@@ -47,7 +47,7 @@ The Network Proxy acts as a transparent proxy for recording or mocking outgoing 
 
 ### 🖥 API server
 
-The API server manages commands for start/stop and resource management (e.g., testicles, stubs). It's evolving to enable full agent mode, beyond just CLI.
+The API server manages commands for start/stop and resource management (e.g., tests, stubs). It's evolving to enable full agent mode, beyond just CLI.
 
 ## 🧪 Example
 

@@ -1,7 +1,8 @@
 ---
 id: javascript-filter
 title: Sample JavaScript Apps
-sidebar_label: Sample JavaScript Apps
+sidebar_label: Overview
+pagination_label: Sample JavaScript apps
 description: "Browse sample JavaScript and TypeScript applications with Keploy integration — quick start guides for automated API testing."
 hide_table_of_contents: true
 ---

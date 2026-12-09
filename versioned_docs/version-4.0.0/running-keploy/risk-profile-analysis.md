@@ -1,7 +1,7 @@
 ---
 id: risk-profile-analysis
 title: Risk Profile Analysis
-sidebar_label: Risk Profile Analysis
+sidebar_label: Risk profile analysis
 description: Discover Keploy's Risk Profile Analysis feature, which automatically classifies API test failures as High, Medium, or Low risk, helping you instantly distinguish between breaking changes and minor updates.
 tags:
   - risk-analysis
@@ -22,74 +22,110 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
-When API contracts change, tests are expected to fail. However, not all failures are equal. A minor, backward-compatible change (like adding a new optional field) is very different from a major, breaking change (like removing a field or changing a data type).
+When your API changes, some tests fail. Not all failures matter equally: removing a field or changing a type breaks consumers, while a changed header value may not. Keploy gives each failed test a risk level (**HIGH**, **MEDIUM** or **LOW**) and one or more categories, so you can see from the report which failures are breaking changes.
 
-The **Risk Profile Analysis** feature addresses this by automatically categorizing each test failure based on its potential impact. It assigns a risk level of **High**, **Medium**, or **Low**, giving developers immediate insight into the severity and nature of API changes. This helps distinguish between intentional contract updates and unintentional bugs right from the test report.
+## Risk levels
 
-### Key Concepts
+- **HIGH**: a likely breaking change to the API contract.
+  - Triggers: a status code change, a `Content-Type` header change, a field removed from a JSON body, or a field whose type changed (for example, string to number).
+- **MEDIUM**: a change that might affect consumers but does not break the contract.
+  - Triggers: changed header values (other than `Content-Type`), or changed field values in a JSON body while new fields are also added.
+- **LOW**: a backward-compatible change.
 
-When a test fails, it is now assigned a risk level:
+When the only change is new fields in the response body, the test **passes** by default. Keploy logs this message instead of failing the test:
 
-- **HIGH**: Indicates a likely breaking change to the API contract. This is the highest level of risk.
+```output
+Additive response schema change detected. Passing testcase by default because only new response fields were added. Verify downstream consumers are not affected
+```
 
-  - **Triggers**: Status code changes, `Content-Type` header changes, removing fields from a JSON body, or changing the data type of a field (e.g., string to number).
+## Failure categories
 
-- **MEDIUM**: Indicates a change that might affect consumers but is not a direct contract violation.
+When the response differs from the recorded one, the test gets one or more of these:
 
-  - **Triggers**: Changes in header values (other than `Content-Type`), or changes to field values within a JSON body while new fields are also being added.
+- `SCHEMA_BROKEN`: a breaking change in the response body (field removed, type changed).
+- `SCHEMA_ADDED`: only new fields were added to the response body.
+- `SCHEMA_UNCHANGED`: the body schema is the same, but values changed.
+- `STATUS_CODE_CHANGED`: the HTTP status code differs from the recorded one.
+- `HEADER_CHANGED`: one or more headers differ.
+- `INTERNAL_FAILURE`: set during the comparison, when Keploy can't classify a difference between the two JSON bodies.
 
-- **LOW**: Indicates a backward-compatible, non-breaking change.
-  - **Triggers**: Only adding new, optional fields to a JSON body.
+When the app gave no response to compare:
 
-To provide more detail, failures are also assigned one or more categories:
+- `APP_CONNECTION_ERROR`: the app produced no response at all (the connection was refused, reset or closed, or the host couldn't be reached).
+- `APP_TIMEOUT`: the app didn't answer within the API timeout.
 
-- `SCHEMA_BROKEN`: A breaking change occurred in the response body (field removed, type changed).
-- `SCHEMA_ADDED`: Only new fields were added to the response body.
-- `SCHEMA_UNCHANGED`: The response body schema is identical, but values within it have changed.
-- `STATUS_CODE_CHANGED`: The HTTP status code was different from the expected one.
-- `HEADER_CHANGED`: One or more headers were different.
+An extra label on a test that already failed:
 
-##### How Risk Profiling Works During Testing
+- `DEPENDENCY_MISSING`: a dependency call the recording says this test made wasn't made during the replay. Keploy adds it only to a failed or obsolete test, never to a passing one.
 
-1.  **Failure Detection**: Keploy runs tests as usual. When a response mismatch is detected, the new analysis logic is triggered.
-2.  **Deep Comparison**: Keploy performs a detailed comparison of the expected versus actual responses:
-    - **Status Code**: Checks for any mismatch.
-    - **Headers**: Pays special attention to the `Content-Type` header.
-    - **JSON Body**: Analyzes the _nature_ of the difference by comparing the structure of the expected and actual JSON payloads to identify added fields, removed fields, and data type changes.
-3.  **Risk Assessment**: Based on the comparison, a `RiskLevel` and one or more `FailureCategory` tags are assigned to the test result.
-4.  **Enhanced Reporting**: The test report (`test-run-*-report.yaml`) is updated to include these new details. The summary now includes counts for high, medium, and low-risk failures, and each individual failed test specifies its risk and category.
+Only when Keploy runs with `KEPLOY_PROVEN=1`, the [Universal Mocker's shared mode](/docs/universal-mocker/how-it-works/):
 
-**Example Test Report Snippet:**
+- `UNMATCHED_CALL`: a call the test made got no recorded answer.
+- `CAPTURE_INCOMPLETE`: Keploy's agent couldn't capture every call while this test, or one before it in its test set, ran.
+
+When the test's placeholders didn't hold, or the test was never sent:
+
+- `TEMPLATE_VARIABLE`: a template variable in the expected response wasn't satisfied by the answer, or the test case was refused when its test set loaded, for a placeholder it can't run with.
+- `TEST_SET_REFUSED`: Keploy refused the whole test set and ran none of it. Either an interrupted `keploy templatize` left the set half-written, or one of the set's mocks was refused, for example a sealed value that its key service didn't open.
+- `TEST_CASE_REFUSED`: this one test case was refused before it was sent. The rest of its test set still ran.
+- `TEST_CASE_NOT_FOUND`: the run selected the test case by name, and its test set has none with that name.
+
+## How Keploy assigns risk
+
+1. **Find the failure:** Keploy runs the tests as usual. When a response does not match, it analyzes the difference.
+2. **Compare in detail:** Keploy compares the expected and actual responses:
+   - **Status code:** any mismatch.
+   - **Headers:** with special attention to `Content-Type`.
+   - **JSON body:** the structure of both bodies, to find added fields, removed fields and type changes.
+3. **Assign risk:** Keploy adds a risk level and one or more categories to the test result.
+4. **Report:** the report for each test set, in `keploy/reports/test-run-<n>/<test-set>-report.yaml`, counts the high, medium and low risk failures, and each failed test lists its risk and categories. A count of zero is left out.
+
+Example report:
 
 ```yaml
-version: 2.0.0
-name: test-set-0
+version: api.keploy.io/v1beta1
+name: test-set-risk-report
 status: FAILED
-success: 0
-failure: 12
-high-risk: 7
-medium-risk: 4
-low-risk: 1
-total: 12
+success: 3
+failure: 3
+high-risk: 2
+medium-risk: 1
+ignored: 0
+total: 6
 tests:
-  - name: test-1
+  - name: get-api-pokemon-pikachu-1
     status: FAILED
     # ... other fields
     failure_info:
       risk: HIGH
       category:
         - SCHEMA_BROKEN
-  - name: test-2
+  - name: get-api-greet-1
     status: FAILED
     # ... other fields
     failure_info:
-      risk: LOW
+      risk: MEDIUM
       category:
-        - SCHEMA_ADDED
+        - HEADER_CHANGED
+```
+
+To see the failures and their diffs in the terminal, run `keploy report`.
+
+## Risk and keploy normalize
+
+[`keploy normalize`](/docs/running-keploy/cli-commands/#normalize) updates the expected responses of failed tests to the new ones. It updates LOW and MEDIUM risk failures, and skips HIGH risk failures with a message like this:
+
+```output
+failed to normalize test case get-api-pokemon-pikachu-1 due to a high-risk failure. please confirm the schema compatibility with all consumers and then run with --allow-high-risk
+```
+
+Once you have checked that the change is safe for every consumer, accept HIGH risk failures too:
+
+```bash
+keploy normalize --allow-high-risk
 ```
 
 ## Related
 
-- [Review & Improve AI-Generated API Tests](/docs/running-keploy/review-and-improve-ai-generated-tests/) — act on risk findings.
-- [Run AI-Generated API Tests](/docs/running-keploy/run-ai-generated-api-tests/) — run suites the analysis scores.
-- [Generate API Tests using AI](/docs/running-keploy/generate-api-tests-using-ai/) — the generation step upstream.
+- [Keploy CLI commands](/docs/running-keploy/cli-commands/#report): `keploy report` and `keploy normalize`.
+- [Configuration file](/docs/running-keploy/configuration-file/#ignore-noisy-fields): ignore fields that change on every run.

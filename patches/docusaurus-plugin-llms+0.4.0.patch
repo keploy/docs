@@ -1,8 +1,474 @@
+diff --git a/node_modules/docusaurus-plugin-llms/lib/generator.js b/node_modules/docusaurus-plugin-llms/lib/generator.js
+--- a/node_modules/docusaurus-plugin-llms/lib/generator.js
++++ b/node_modules/docusaurus-plugin-llms/lib/generator.js
+@@ -125,18 +125,22 @@
+                     }
+                     return `(${counter})`;
+                 });
++                // Keploy: name the page each section came from, so an agent
++                // reading a full file can cite it.
++                const sourceUrl = doc.pageUrl || doc.url;
++                const sourceLine = (0, utils_1.isNonEmptyString)(sourceUrl) ? `Source: ${sourceUrl}\n\n` : '';
+                 if (firstHeadingText === doc.title) {
+                     // Content already has the same heading, replace it with our unique header
+                     const restOfContent = trimmedContent.split('\n').slice(1).join('\n');
+                     return `## ${uniqueHeader}
+ 
+-${restOfContent}`;
++${sourceLine}${restOfContent}`;
+                 }
+                 else {
+                     // Content doesn't have the same heading, add our unique H2 header
+                     return `## ${uniqueHeader}
+ 
+-${doc.content}`;
++${sourceLine}${doc.content}`;
+                 }
+             });
+             fullContentSections.push(...batchSections);
+@@ -206,9 +210,12 @@
+  * @param preserveDirectoryStructure - Whether to preserve the full directory structure (default: true)
+  * @returns Updated docs with new URLs pointing to generated markdown files
+  */
+-async function generateIndividualMarkdownFiles(docs, outputDir, siteUrl, docsDir = 'docs', keepFrontMatter = [], preserveDirectoryStructure = true) {
++async function generateIndividualMarkdownFiles(docs, outputDir, siteUrl, docsDir = 'docs', keepFrontMatter = [], preserveDirectoryStructure = true, keploy = {}) {
+     const updatedDocs = [];
+     const usedPaths = new Set();
++    // Keploy: work out every page's twin path first, so links between pages
++    // can point at each other's twins; write the files in a second pass.
++    const planned = [];
+     for (const doc of docs) {
+         // Use the original path structure as default filename.
+         let relativePath = doc.path
+@@ -303,9 +310,25 @@
+                 }
+             }
+         }
+-        // Create markdown content using the utility function
+-        const markdownContent = (0, utils_1.createMarkdownContent)(doc.title, doc.description, doc.content, true, // includeMetadata
++        // Convert file path to URL path (use forward slashes)
++        const urlPath = (0, utils_1.normalizePath)(uniquePath);
++        const baseUrlNormalized = siteUrl.endsWith('/') ? siteUrl.slice(0, -1) : siteUrl;
++        const newUrl = `${baseUrlNormalized}/${urlPath}`;
++        planned.push({ doc, fullPath, uniquePath, urlPath, newUrl, preservedFrontMatter });
++    }
++    const rewriteLinks = keployLinkRewriter(planned, siteUrl, keploy.redirects || [], docsDir);
++    const indexUrl = keploy.llmsTxtUrl || `${siteUrl.replace(/\/+$/, '')}/llms.txt`;
++    for (const { doc, fullPath, uniquePath, urlPath, newUrl, preservedFrontMatter } of planned) {
++        // Every link in the twin is absolute and points at a twin, so an agent
++        // that reads this file can follow it without a base URL.
++        const content = rewriteLinks(doc, doc.content);
++        // Create markdown content using the utility function
++        let markdownContent = (0, utils_1.createMarkdownContent)(doc.title, doc.description, content, true, // includeMetadata
+         Object.keys(preservedFrontMatter).length > 0 ? preservedFrontMatter : undefined);
++        // Keploy: say where the page lives under its title, so an agent can
++        // cite it and find the rest of the docs.
++        const sourceLines = `Source: ${doc.url}\nDocs index: ${indexUrl}\n`;
++        markdownContent = markdownContent.replace(/^(# [^\n]*\n)/m, `$1\n${sourceLines}`);
+         // Write the markdown file
+         try {
+             await (0, utils_1.writeFile)(fullPath, markdownContent);
+@@ -313,19 +336,135 @@
+         catch (error) {
+             throw new Error(`Failed to write file ${fullPath}: ${(0, utils_1.getErrorMessage)(error)}`);
+         }
+-        // Create updated DocInfo with new URL pointing to the generated markdown file
+-        // Convert file path to URL path (use forward slashes)
+-        const urlPath = (0, utils_1.normalizePath)(uniquePath);
+-        const baseUrlNormalized = siteUrl.endsWith('/') ? siteUrl.slice(0, -1) : siteUrl;
+-        const newUrl = `${baseUrlNormalized}/${urlPath}`;
+         updatedDocs.push({
+             ...doc,
++            content,
+             url: newUrl,
+-            path: `/${urlPath}` // Update path to the new markdown file
++            path: `/${urlPath}`, // Update path to the new markdown file
++            // Keploy: the HTML page and the source file, for Source lines and
++            // for the per-product files.
++            pageUrl: doc.pageUrl || doc.url,
++            sourcePath: doc.sourcePath || doc.path,
+         });
+         utils_1.logger.verbose(`Generated markdown file: ${uniquePath}`);
+     }
+     return updatedDocs;
++}
++/**
++ * Keploy: rewrite the links in a page's Markdown so each one is absolute.
++ * A link to another docs page points at that page's .md twin, a link to an
++ * image or any other site path points at its https URL, and a link to a
++ * moved page follows src/redirects.js first. Code is left untouched.
++ * @param planned - Every page, with the URL of its twin
++ * @param siteUrl - The site URL with its base path, e.g. https://keploy.io/docs
++ * @param redirects - [{from, to}] paths relative to the base path
++ * @param docsDir - The docs folder, relative to the site (e.g. versioned_docs/version-4.0.0)
++ */
++function keployLinkRewriter(planned, siteUrl, redirects, docsDir) {
++    const site = new URL(siteUrl.endsWith('/') ? siteUrl : `${siteUrl}/`);
++    const origin = site.origin;
++    const basePath = site.pathname.replace(/\/+$/, ''); // e.g. /docs
++    const key = (p) => p.replace(/\/+$/, '') || '/';
++    const routeMap = new Map();
++    const sourceMap = new Map();
++    for (const { doc, newUrl } of planned) {
++        try {
++            routeMap.set(key(new URL(doc.url).pathname), newUrl);
++        }
++        catch {
++            // A doc without a valid URL is not linkable.
++        }
++        // doc.path is still the source file, relative to the site folder.
++        if (doc.path)
++            sourceMap.set((0, utils_1.normalizePath)(doc.path).replace(/^\/+/, ''), newUrl);
++    }
++    const redirectMap = new Map();
++    for (const r of redirects) {
++        const froms = Array.isArray(r.from) ? r.from : [r.from];
++        for (const f of froms)
++            redirectMap.set(key(`${basePath}${f.startsWith('/') ? f : `/${f}`}`), `${basePath}${r.to.startsWith('/') ? r.to : `/${r.to}`}`);
++    }
++    // A site path (already including the base path) to its absolute URL.
++    const toAbsolute = (sitePath, hash, isImage) => {
++        if (isImage)
++            return `${origin}${sitePath}${hash}`;
++        let p = key(sitePath);
++        for (let hops = 0; hops < 5 && redirectMap.has(p); hops++) {
++            const to = redirectMap.get(p);
++            const toHash = to.includes('#') ? to.slice(to.indexOf('#')) : '';
++            p = key(to.split('#')[0]);
++            if (!hash && toHash)
++                hash = toHash;
++        }
++        const twin = routeMap.get(p);
++        if (twin)
++            return `${twin}${hash}`;
++        return `${origin}${sitePath}${hash}`;
++    };
++    const sitePrefix = `${origin}${basePath}/`;
++    const rewriteTarget = (doc, target, isImage) => {
++        // A full URL to a docs page (https://keploy.io/docs/...) gets the same
++        // treatment as a site path, so it also points at the page's twin.
++        if (target.startsWith(sitePrefix) && !isImage)
++            target = target.slice(origin.length);
++        if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('//'))
++            return target; // other sites, mailto and the like
++        const selfTwin = routeMap.get(key((() => { try { return new URL(doc.url).pathname; } catch { return ''; } })()));
++        if (target.startsWith('#'))
++            return selfTwin ? `${selfTwin}${target}` : target;
++        const hashAt = target.indexOf('#');
++        // A query (such as ?deployment=self-hosted, which picks a tab) means
++        // nothing in a twin, where every tab is written out: drop it.
++        const p = (hashAt === -1 ? target : target.slice(0, hashAt)).replace(/\?.*$/, '');
++        const hash = hashAt === -1 ? '' : target.slice(hashAt);
++        if (p.startsWith('/')) {
++            const sitePath = p === basePath || p.startsWith(`${basePath}/`) ? p : `${basePath}${p}`;
++            if (!isImage && /\.mdx?$/.test(sitePath) && docsDir) {
++                // An absolute link to a source file, relative to the docs
++                // folder or to the site folder (/versioned_docs/...).
++                const twin = sourceMap.get(path.posix.join(docsDir, sitePath.slice(basePath.length))) || sourceMap.get(p.replace(/^\/+/, ''));
++                if (twin)
++                    return `${twin}${hash}`;
++            }
++            return toAbsolute(sitePath, hash, isImage);
++        }
++        // A relative link: a source file next to this one, or a URL relative to the page.
++        if (!isImage && /\.mdx?$/.test(p) && doc.path) {
++            const source = (0, utils_1.normalizePath)(doc.path).replace(/^\/+/, '');
++            const twin = sourceMap.get(path.posix.normalize(path.posix.join(path.posix.dirname(source), p)));
++            if (twin)
++                return `${twin}${hash}`;
++        }
++        try {
++            const resolved = new URL(p, doc.url).pathname;
++            return toAbsolute(resolved, hash, isImage);
++        }
++        catch {
++            return target;
++        }
++    };
++    return (doc, content) => {
++        if (!content)
++            return content;
++        // Leave code alone: fenced blocks and inline code spans.
++        const held = [];
++        const hold = (m) => {
++            held.push(m);
++            return `@@KEPLOY_HELD_${held.length - 1}@@`;
++        };
++        let out = content
++            .replace(/^[ \t]*(`{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[ \t]*$/gm, hold)
++            .replace(/`[^`\n]+`/g, hold);
++        // [text](target "title") and ![alt](target)
++        out = out.replace(/(!?)\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\(\s*<?([^)\s>]+)>?(\s+"[^"]*")?\s*\)/g, (m, bang, text, target, title) => `${bang}[${text}](${rewriteTarget(doc, target, bang === '!' || /\.(png|jpe?g|gif|webp|svg|avif)$/i.test(target.split('#')[0]))}${title || ''})`);
++        // [label]: target reference definitions
++        // ([//]: # "..." is a Markdown comment: leave it.)
++        out = out.replace(/^([ \t]*\[[^\]\n]+\]:[ \t]*)(\S+)/gm, (m, lead, target) => target === '#' ? m : `${lead}${rewriteTarget(doc, target, false)}`);
++        // Inline code spans hold link text too ([`keploy cloud`](...)), so restore twice.
++        for (let pass = 0; pass < 2; pass++)
++            out = out.replace(/@@KEPLOY_HELD_(\d+)@@/g, (_m, i) => held[Number(i)]);
++        return out;
++    };
+ }
+ /**
+  * Generate standard LLM files (llms.txt and llms-full.txt)
+@@ -352,8 +491,8 @@
+     // Generate individual markdown files if requested
+     if (generateMarkdownFiles) {
+         utils_1.logger.info('Generating individual markdown files...');
+-        processedDocs = await generateIndividualMarkdownFiles(processedDocs, outDir, siteUrl, context.docsDir, context.options.keepFrontMatter || [], context.options.preserveDirectoryStructure !== false // Default to true
+-        );
++        processedDocs = await generateIndividualMarkdownFiles(processedDocs, outDir, siteUrl, context.docsDir, context.options.keepFrontMatter || [], context.options.preserveDirectoryStructure !== false, // Default to true
++        { redirects: context.options.redirects || [], llmsTxtUrl: `${siteUrl.replace(/\/+$/, '')}/${llmsTxtFilename}` });
+     }
+     // Generate llms.txt
+     if (generateLLMsTxt) {
+@@ -367,8 +506,186 @@
+         await generateLLMFile(processedDocs, llmsFullTxtPath, docTitle, docDescription, true, // full content
+         version, fullRootContent, processingBatchSize, addMdExtension);
+     }
++    // Keploy: one llms.txt and llms-full.txt per product, from its sidebar.
++    await generateProductLLMFiles(context, processedDocs);
+ }
+ /**
++ * Keploy: the doc id Docusaurus gives a file: its folder under the docs
++ * directory, then its front-matter id or file name (no extension).
++ * @param doc - A processed doc (sourcePath or path is the file, relative to the site)
++ * @param docsDir - The docs folder, relative to the site
++ */
++function keployDocId(doc, docsDir) {
++    let rel = (doc.sourcePath || doc.path || '').replace(/^\/+/, '');
++    const prefix = `${docsDir.replace(/\/+$/, '')}/`;
++    if (rel.startsWith(prefix)) {
++        rel = rel.slice(prefix.length);
++    }
++    const dir = path.posix.dirname(rel);
++    const base = path.posix.basename(rel).replace(/\.mdx?$/, '');
++    const fmId = doc.frontMatter && (0, utils_1.isNonEmptyString)(doc.frontMatter.id) ? doc.frontMatter.id.trim() : '';
++    const name = fmId || base;
++    return dir === '.' ? name : `${dir}/${name}`;
++}
++/**
++ * Keploy: walk a sidebar and return its pages in order, each with the
++ * category labels above it (outermost first).
++ * @param items - Sidebar items, as in versioned_sidebars/*.json
++ */
++function keploySidebarPages(items, trail = [], out = [], seen = new Set()) {
++    for (const item of items || []) {
++        if (typeof item === 'string') {
++            if (!seen.has(item)) {
++                seen.add(item);
++                out.push({ id: item, trail });
++            }
++        }
++        else if (item && (item.type === 'doc' || item.type === 'ref') && (0, utils_1.isNonEmptyString)(item.id)) {
++            if (!seen.has(item.id)) {
++                seen.add(item.id);
++                out.push({ id: item.id, trail });
++            }
++        }
++        else if (item && item.type === 'category') {
++            const nextTrail = [...trail, item.label];
++            if (item.link && item.link.type === 'doc' && (0, utils_1.isNonEmptyString)(item.link.id) && !seen.has(item.link.id)) {
++                seen.add(item.link.id);
++                out.push({ id: item.link.id, trail: nextTrail });
++            }
++            keploySidebarPages(item.items, nextTrail, out, seen);
++        }
++        // html and link items (such as locked "Soon" rows) are not pages.
++    }
++    return out;
++}
++/**
++ * Keploy: write <dir>/llms.txt and <dir>/llms-full.txt for each product in
++ * options.productFiles, built from that product's sidebar, so the files
++ * follow the sidebar and can't drift from it.
++ *
++ *   productFiles: [{dir: 'traffic-replay', sidebar: 'trafficReplay', title: 'Traffic Replay'}]
++ *   sidebarsFile: 'versioned_sidebars/version-4.0.0-sidebars.json'
++ *
++ * @param context - Plugin context
++ * @param docs - The processed docs, after their .md twins were written
++ */
++async function generateProductLLMFiles(context, docs) {
++    const { outDir, siteDir, siteUrl, docsDir, options } = context;
++    const { productFiles = [], sidebarsFile, llmsTxtFilename = 'llms.txt', llmsFullTxtFilename = 'llms-full.txt', processingBatchSize = 100, addMdExtension = true } = options;
++    if (!(0, utils_1.isNonEmptyArray)(productFiles)) {
++        return;
++    }
++    if (!(0, utils_1.isNonEmptyString)(sidebarsFile)) {
++        utils_1.logger.warn('productFiles is set but sidebarsFile is not. Skipping the per-product files.');
++        return;
++    }
++    let sidebars;
++    try {
++        sidebars = JSON.parse(await fs.readFile(path.join(siteDir, sidebarsFile), 'utf8'));
++    }
++    catch (error) {
++        utils_1.logger.warn(`Could not read ${sidebarsFile}: ${(0, utils_1.getErrorMessage)(error)}. Skipping the per-product files.`);
++        return;
++    }
++    const byId = new Map();
++    for (const doc of docs) {
++        const id = keployDocId(doc, docsDir);
++        if (!byId.has(id)) {
++            byId.set(id, doc);
++        }
++    }
++    const base = siteUrl.replace(/\/+$/, '');
++    for (const product of productFiles) {
++        const items = sidebars[product.sidebar];
++        if (!Array.isArray(items)) {
++            utils_1.logger.warn(`No sidebar named ${product.sidebar} in ${sidebarsFile}. Skipping ${product.dir}.`);
++            continue;
++        }
++        const pages = keploySidebarPages(items);
++        const missing = pages.filter(p => !byId.has(p.id)).map(p => p.id);
++        if (missing.length > 0) {
++            utils_1.logger.warn(`${product.dir}: no processed doc for ${missing.join(', ')}`);
++        }
++        const found = pages.filter(p => byId.has(p.id)).map(p => ({ ...p, doc: byId.get(p.id) }));
++        if (found.length === 0) {
++            continue;
++        }
++        const title = product.title;
++        // The product's one-line summary is its first page's description.
++        const summary = product.description || found[0].doc.description || '';
++        const dir = product.dir.replace(/^\/+|\/+$/g, '');
++        const indexUrl = `${base}/${dir}/${llmsTxtFilename}`;
++        const fullUrl = `${base}/${dir}/${llmsFullTxtFilename}`;
++        const rootIndex = `${base}/${llmsTxtFilename}`;
++        // llms.txt: the sidebar's pages, grouped by its categories.
++        const lines = [`# Keploy ${title}`, ''];
++        if ((0, utils_1.isNonEmptyString)(summary)) {
++            lines.push(`> ${cleanDescriptionForToc(summary) || summary}`, '');
++        }
++        lines.push(`This file lists every ${title} page in the order of the docs sidebar. Each link opens the page's Markdown copy. All of these pages in one file: ${fullUrl}. The index of all Keploy docs: ${rootIndex}.`, '');
++        // Top-level categories become ## headings; deeper categories become
++        // list items with their pages nested under them, so each page stays
++        // in its sidebar place and under its own group.
++        const linkFor = (doc) => {
++            const linkUrl = addMdExtension ? applyMdExtension(doc.url) : doc.url;
++            const desc = cleanDescriptionForToc(doc.description);
++            return `[${doc.title}](${linkUrl})${desc ? `: ${desc}` : ''}`;
++        };
++        const listed = new Set();
++        const renderItems = (list, depth) => {
++            const out = [];
++            const pad = '  '.repeat(depth);
++            for (const item of list || []) {
++                const id = typeof item === 'string' ? item : (item && (item.type === 'doc' || item.type === 'ref') ? item.id : null);
++                if (id) {
++                    if (byId.has(id) && !listed.has(id)) {
++                        listed.add(id);
++                        out.push(`${pad}- ${linkFor(byId.get(id))}`);
++                    }
++                }
++                else if (item && item.type === 'category') {
++                    const children = [];
++                    if (item.link && item.link.type === 'doc' && byId.has(item.link.id) && !listed.has(item.link.id)) {
++                        listed.add(item.link.id);
++                        children.push(`${'  '.repeat(depth + 1)}- ${linkFor(byId.get(item.link.id))}`);
++                    }
++                    children.push(...renderItems(item.items, depth + 1));
++                    if (children.length > 0) {
++                        out.push(`${pad}- ${item.label}`, ...children);
++                    }
++                }
++            }
++            return out;
++        };
++        for (const item of items) {
++            if (item && item.type === 'category') {
++                const body = [];
++                if (item.link && item.link.type === 'doc' && byId.has(item.link.id) && !listed.has(item.link.id)) {
++                    listed.add(item.link.id);
++                    body.push(`- ${linkFor(byId.get(item.link.id))}`);
++                }
++                body.push(...renderItems(item.items, 0));
++                if (body.length > 0) {
++                    lines.push(`## ${item.label}`, '', ...body, '');
++                }
++            }
++            else {
++                const body = renderItems([item], 0);
++                if (body.length > 0) {
++                    lines.push(...body, '');
++                }
++            }
++        }
++        const indexPath = path.join(outDir, dir, llmsTxtFilename);
++        await fs.mkdir(path.dirname(indexPath), { recursive: true });
++        await (0, utils_1.writeFile)(indexPath, `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`);
++        utils_1.logger.info(`Generated: ${indexPath}`);
++        // llms-full.txt: the same pages' Markdown, in the same order.
++        const fullRoot = `This file holds every ${title} page in the order of the docs sidebar, each under its title and its Source URL. The list of these pages: ${indexUrl}. The index of all Keploy docs: ${rootIndex}.`;
++        await generateLLMFile(found.map(f => f.doc), path.join(outDir, dir, llmsFullTxtFilename), `Keploy ${title}`, summary, true, undefined, fullRoot, processingBatchSize, addMdExtension);
++    }
++}
++/**
+  * Generate custom LLM files based on configuration
+  * @param context - Plugin context
+  * @param allDocFiles - Array of all document files
+diff --git a/node_modules/docusaurus-plugin-llms/lib/index.js b/node_modules/docusaurus-plugin-llms/lib/index.js
+--- a/node_modules/docusaurus-plugin-llms/lib/index.js
++++ b/node_modules/docusaurus-plugin-llms/lib/index.js
+@@ -198,7 +198,7 @@
+     // Validate options before processing
+     validatePluginOptions(options);
+     // Set default options
+-    const { generateLLMsTxt = true, generateLLMsFullTxt = true, docsDir, ignoreFiles = [], title, description, llmsTxtFilename = 'llms.txt', llmsFullTxtFilename = 'llms-full.txt', includeBlog = false, pathTransformation, includeOrder = [], includeUnmatchedLast = true, customLLMFiles = [], excludeImports = false, removeDuplicateHeadings = false, generateMarkdownFiles = false, keepFrontMatter = [], rootContent, fullRootContent, addMdExtension = true, logLevel = 'normal', preserveDirectoryStructure = true, processingBatchSize = 100, warnOnIgnoredFiles = false, } = options;
++    const { generateLLMsTxt = true, generateLLMsFullTxt = true, docsDir, ignoreFiles = [], title, description, llmsTxtFilename = 'llms.txt', llmsFullTxtFilename = 'llms-full.txt', includeBlog = false, pathTransformation, includeOrder = [], includeUnmatchedLast = true, customLLMFiles = [], excludeImports = false, removeDuplicateHeadings = false, generateMarkdownFiles = false, keepFrontMatter = [], rootContent, fullRootContent, addMdExtension = true, logLevel = 'normal', preserveDirectoryStructure = true, processingBatchSize = 100, warnOnIgnoredFiles = false, redirects = [], productFiles = [], sidebarsFile, } = options;
+     // Normalize docsDir into docsSections array
+     const docsSections = Array.isArray(docsDir) && docsDir.length > 0
+         ? docsDir
+@@ -255,6 +255,11 @@
+             preserveDirectoryStructure,
+             processingBatchSize,
+             warnOnIgnoredFiles,
++            // Keploy: [{from, to}] moved pages, so twin links skip the redirect.
++            redirects,
++            // Keploy: per-product llms.txt and llms-full.txt, from these sidebars.
++            productFiles,
++            sidebarsFile,
+         }
+     };
+     return {
+diff --git a/node_modules/docusaurus-plugin-llms/lib/processor.js b/node_modules/docusaurus-plugin-llms/lib/processor.js
+--- a/node_modules/docusaurus-plugin-llms/lib/processor.js
++++ b/node_modules/docusaurus-plugin-llms/lib/processor.js
+@@ -291,6 +291,29 @@
+     if (docsDir && tail.startsWith(`${docsDir}/`)) {
+         tail = tail.substring(`${docsDir}/`.length);
+     }
++    // Keploy: a front matter `id` or `slug` decides the URL, so try it first.
++    // Matched by file name alone, server/installation.md (id: install) found
++    // an older version's /2.0.0/server/installation/ instead of /server/install/.
++    try {
++        const { data } = (0, gray_matter_1.default)(await (0, utils_1.readFile)(filePath));
++        for (const override of [data.slug, data.id]) {
++            if (!(0, utils_1.isNonEmptyString)(override))
++                continue;
++            const slug = override.replace(/^\/+|\/+$/g, '');
++            if (!slug)
++                continue;
++            const parentDir = path.dirname(tail);
++            const overriddenTail = override.startsWith('/') || parentDir === '.' ? slug : `${parentDir}/${slug}`;
++            if (overriddenTail === tail)
++                break;
++            const match = findMatchingRoute(context.routesPaths, overriddenTail);
++            if (match)
++                return match;
++        }
++    }
++    catch {
++        // Front matter read failed; fall back to the file path below.
++    }
+     // Build candidate tails: original, directory-collapsed, numbered-prefix-stripped
+     const tails = new Set([tail]);
+     const collapsed = collapseMatchingTrailingSegment(tail);
 diff --git a/node_modules/docusaurus-plugin-llms/lib/utils.js b/node_modules/docusaurus-plugin-llms/lib/utils.js
-index ed9850cf..a714772e 100644
 --- a/node_modules/docusaurus-plugin-llms/lib/utils.js
 +++ b/node_modules/docusaurus-plugin-llms/lib/utils.js
-@@ -466,7 +466,7 @@ async function resolvePartialImports(content, filePath, importChain = new Set())
+@@ -466,7 +466,7 @@
      // Pattern 1: import PartialName from './_partial.mdx'
      // Pattern 2: import { PartialName } from './_partial.mdx'
      // Create a fresh regex for each invocation to avoid lastIndex state leakage
@@ -11,7 +477,7 @@ index ed9850cf..a714772e 100644
      const imports = new Map();
      // First pass: collect all imports
      let match;
-@@ -474,10 +474,7 @@ async function resolvePartialImports(content, filePath, importChain = new Set())
+@@ -474,10 +474,7 @@
      while ((match = importRegex.exec(content)) !== null) {
          const componentName = match[1] || match[2];
          const importPath = match[3];
@@ -23,7 +489,159 @@ index ed9850cf..a714772e 100644
      }
      // Resolve each partial import
      for (const [componentName, importPath] of imports) {
-@@ -555,10 +552,63 @@ function cleanMarkdownContent(content, excludeImports = false, removeDuplicateHe
+@@ -542,6 +539,151 @@
+  * @param removeDuplicateHeadings - Whether to remove redundant content that duplicates heading text
+  * @returns Cleaned content
+  */
++// ---- Keploy: JSX components to Markdown (see cleanMarkdownContent) ----
++// One attribute value: "double", 'single', {"braced string"} or {{an object}}.
++const KEPLOY_ATTRS = `(?:"[^"]*"|'[^']*'|\\{\\{[^}]*\\}\\}|\\{[^{}]*\\}|[^>'"{])*`;
++function keployAttr(attrs, name) {
++    const m = new RegExp(`(?:^|\\s)${name}=(?:"([^"]*)"|'([^']*)'|\\{\\s*"([^"]*)"\\s*\\}|\\{\\s*'([^']*)'\\s*\\})`).exec(attrs || '');
++    if (!m)
++        return undefined;
++    return m[1] ?? m[2] ?? m[3] ?? m[4];
++}
++function keployInline(text) {
++    return (text || '').replace(/\s+/g, ' ').trim();
++}
++// Inline JSX inside a prop, such as needs={<>A <code>kubectl</code> and ...</>}.
++function keployJsxToMarkdown(text) {
++    return keployInline(text
++        .replace(/<\/?>/g, '')
++        .replace(/<code>([\s\S]*?)<\/code>/g, (_m, c) => '`' + c + '`')
++        .replace(/<(strong|b)>([\s\S]*?)<\/\1>/g, (_m, _t, c) => `**${c}**`)
++        .replace(/<(em|i)>([\s\S]*?)<\/\1>/g, (_m, _t, c) => `*${c}*`)
++        .replace(new RegExp(`<(?:a|Link)\\b(${KEPLOY_ATTRS})>([\\s\\S]*?)<\\/(?:a|Link)>`, 'g'), (m, attrs, inner) => {
++        const href = keployAttr(attrs, 'href') || keployAttr(attrs, 'to');
++        return href ? `[${keployInline(inner)}](${href})` : inner;
++    })
++        .replace(/<\/?[A-Za-z][^<>]*>/g, ''));
++}
++// The props of one self-closing element that starts at `start` ("<Name"),
++// read with a scanner, because a prop such as {<>...</>} holds "/>" itself.
++function keployReadElement(text, start) {
++    let depth = 0;
++    let quote = null;
++    for (let i = start + 1; i < text.length; i++) {
++        const ch = text[i];
++        if (quote) {
++            if (ch === quote)
++                quote = null;
++            continue;
++        }
++        if (depth === 0 && (ch === '"' || ch === "'")) {
++            quote = ch;
++            continue;
++        }
++        if (ch === '{')
++            depth++;
++        else if (ch === '}')
++            depth--;
++        else if (depth === 0 && ch === '/' && text[i + 1] === '>')
++            return { end: i + 2, attrs: text.slice(start, i) };
++        else if (depth === 0 && ch === '>')
++            return null;
++    }
++    return null;
++}
++// A prop's value from a scanned attribute string: "text" or {<>jsx</>}.
++function keployProp(attrs, name) {
++    const at = new RegExp(`(?:^|\\s)${name}=`).exec(attrs);
++    if (!at)
++        return undefined;
++    let i = at.index + at[0].length;
++    if (attrs[i] === '"' || attrs[i] === "'") {
++        const q = attrs[i];
++        const close = attrs.indexOf(q, i + 1);
++        return close === -1 ? undefined : attrs.slice(i + 1, close);
++    }
++    if (attrs[i] !== '{')
++        return undefined;
++    let depth = 0;
++    for (let j = i; j < attrs.length; j++) {
++        if (attrs[j] === '{')
++            depth++;
++        else if (attrs[j] === '}') {
++            depth--;
++            if (depth === 0) {
++                const inner = attrs.slice(i + 1, j).trim();
++                const str = /^["']([\s\S]*)["']$/.exec(inner);
++                return keployJsxToMarkdown(str ? str[1] : inner);
++            }
++        }
++    }
++    return undefined;
++}
++function keployComponentsToMarkdown(content) {
++    let out = content;
++    // <QuickstartSummary time="..." needs={<>...</>} done={<>...</>} />
++    for (let at = out.indexOf('<QuickstartSummary'); at !== -1; at = out.indexOf('<QuickstartSummary', at + 1)) {
++        const el = keployReadElement(out, at);
++        if (!el)
++            continue;
++        const rows = [['Time', 'time'], ['You need', 'needs'], ['Done when', 'done']]
++            .map(([label, prop]) => [label, keployProp(el.attrs, prop)])
++            .filter(([, value]) => value)
++            .map(([label, value]) => `- **${label}:** ${keployInline(value)}`);
++        out = out.slice(0, at) + (rows.length ? `\n${rows.join('\n')}\n` : '') + out.slice(el.end);
++    }
++    // <NextSteps items={[{title, description, href}, ...]} />
++    out = out.replace(/<NextSteps\b[\s\S]*?items=\{\[([\s\S]*?)\]\}[^>]*?\/>/g, (match, items) => {
++        const entries = [];
++        const re = /\{([^{}]*)\}/g;
++        let m;
++        while ((m = re.exec(items)) !== null) {
++            const field = (name) => {
++                const f = new RegExp(`\\b${name}\\s*:\\s*(?:"((?:[^"\\\\]|\\\\.)*)"|'((?:[^'\\\\]|\\\\.)*)')`).exec(m[1]);
++                return f ? (f[1] ?? f[2]) : undefined;
++            };
++            const title = field('title');
++            const href = field('href');
++            const description = field('description');
++            if (!title)
++                continue;
++            const head = href ? `[${title}](${href})` : `**${title}**`;
++            entries.push(`- ${head}${description ? `: ${description}` : ''}`);
++        }
++        const heading = /\btitle=["']([^"']*)["']/.exec(match.replace(/items=\{\[[\s\S]*?\]\}/, ''));
++        return entries.length ? `\n## ${heading ? heading[1] : 'Next steps'}\n\n${entries.join('\n')}\n` : '';
++    });
++    // <Card title="..." href="...">body</Card>, and the self-closing form.
++    const card = (attrs, body) => {
++        const title = keployAttr(attrs, 'title');
++        const href = keployAttr(attrs, 'href');
++        const text = keployJsxToMarkdown(body || '');
++        if (!title)
++            return text;
++        const head = href ? `[${title}](${href})` : `**${title}**`;
++        return `- ${head}${text ? `: ${text}` : ''}`;
++    };
++    out = out.replace(new RegExp(`^[ \\t]*<Card\\b(${KEPLOY_ATTRS})\\/>`, 'gm'), (_m, attrs) => card(attrs, ''));
++    out = out.replace(new RegExp(`^[ \\t]*<Card\\b(${KEPLOY_ATTRS})>([\\s\\S]*?)<\\/Card>`, 'gm'), (_m, attrs, body) => card(attrs, body));
++    // <Screenshot src alt caption /> and <img src alt />: keep the image and
++    // its alt text, which says what the picture shows.
++    const image = (attrs) => {
++        const src = keployAttr(attrs, 'src');
++        if (!src)
++            return '';
++        const alt = (keployAttr(attrs, 'alt') || '').replace(/[\[\]]/g, '');
++        const caption = keployAttr(attrs, 'caption');
++        return `![${alt}](${src})${caption ? `\n\n*${keployInline(caption)}*` : ''}`;
++    };
++    out = out.replace(new RegExp(`<Screenshot\\b(${KEPLOY_ATTRS})\\/>`, 'g'), (_m, attrs) => image(attrs));
++    out = out.replace(new RegExp(`<img\\b(${KEPLOY_ATTRS})\\/?>`, 'g'), (_m, attrs) => image(attrs));
++    // <a href="...">text</a> keeps its link.
++    out = out.replace(new RegExp(`<a\\b(${KEPLOY_ATTRS})>([\\s\\S]*?)<\\/a>`, 'g'), (m, attrs, text) => {
++        const href = keployAttr(attrs, 'href');
++        return href ? `[${keployInline(text)}](${href})` : text;
++    });
++    return out;
++}
+ function cleanMarkdownContent(content, excludeImports = false, removeDuplicateHeadings = false) {
+     let cleaned = content;
+     // Remove import statements if requested
+@@ -555,10 +697,92 @@
          // - import "..."; (side-effect imports)
          cleaned = cleaned.replace(/^\s*import\s+.*?;?\s*$/gm, '');
      }
@@ -41,6 +659,12 @@ index ed9850cf..a714772e 100644
 +        codeBlocks.push(block);
 +        return `@@KEPLOY_CODEBLOCK_${codeBlocks.length - 1}@@`;
 +    });
++    // Keploy: components that carry a link, an image or a page's key facts are
++    // turned into plain Markdown here, before the tag-stripping below drops
++    // them. Without this, a next-step card loses its title and link, a
++    // screenshot loses its alt text, and the quickstart summary disappears.
++    // Links stay as written here; the generator makes them absolute.
++    cleaned = keployComponentsToMarkdown(cleaned);
      // Remove HTML tags, but preserve XML content in code blocks
      // We need to be selective to avoid removing XML content from code blocks
      // This regex targets common HTML tags while being more conservative about XML
@@ -77,7 +701,30 @@ index ed9850cf..a714772e 100644
 +    // the document, sometimes many paragraphs later, incorrectly treating
 +    // everything in between (including real tags) as "inside a string".
 +    const masked = cleaned.replace(/"(?:[^"\\]|\\.)*"/g, (q) => q.split('<').join(LT_MASK).split('>').join(GT_MASK));
-+    const stripped = masked
++    // Keep each tab's label as a bold line before its content. Without it, an
++    // agent reading the Markdown sees the Linux, macOS and Windows commands one
++    // after another with nothing to say which is which. The label wins over the
++    // value, as it does on the rendered page.
++    const labelled = masked.replace(/<TabItem\b([^<>]*)>/g, (match, attrs) => {
++        const label = /\blabel=["']([^"']+)["']/.exec(attrs) || /\bvalue=["']([^"']+)["']/.exec(attrs);
++        return label ? `\n**${label[1]}**\n` : match;
++    });
++    // The interface switch shows one of <CLI>, <Console>, <VSCode>, <TestSuite> or
++    // <RunningApp> at a time on the page. The Markdown holds all of them, so each
++    // block gets a bold label, as each tab does, or a reader can't tell the
++    // Console steps from the CLI steps. "CLI" has no lowercase letter, so the
++    // placeholder rule above would otherwise leave its tags in the text.
++    const INTERFACE_LABELS = {
++        CLI: 'CLI',
++        Console: 'Console',
++        VSCode: 'VS Code',
++        TestSuite: 'Universal Mocker: mock your test suite',
++        RunningApp: 'Record my running app',
++    };
++    const interfaced = labelled
++        .replace(/<(CLI|Console|VSCode|TestSuite|RunningApp)>/g, (_match, name) => `\n**${INTERFACE_LABELS[name]}**\n`)
++        .replace(/<\/(?:CLI|Console|VSCode|TestSuite|RunningApp)>/g, '');
++    const stripped = interfaced
 +        .replace(/<([A-Z]\w*)(?:\s+[^<>]*?)?\/>/g, (match, tagName) => isRealComponentName(tagName) ? '' : match)
 +        .replace(/<\/?([A-Z]\w*)(?:\s+[^<>]*?)?>/g, (match, tagName) => isRealComponentName(tagName) ? '' : match);
 +    cleaned = stripped.split(LT_MASK).join('<').split(GT_MASK).join('>');

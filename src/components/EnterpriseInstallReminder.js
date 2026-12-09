@@ -28,7 +28,7 @@ export default function EnterpriseInstallReminder() {
         and you’re signed in to your Keploy account (<code>keploy login</code>).
       </p>
       <Link
-        to="/docs/server/installation/"
+        to="/docs/server/install/"
         style={{
           display: "inline-block",
           marginTop: "0.5rem",

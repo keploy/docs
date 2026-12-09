@@ -25,15 +25,32 @@ off, and the tests still pass.
 
 You don't write any mock code, and the tests don't change.
 
-Every output on this page comes from a real run of Keploy 3.9.4 on Linux. Some
-log lines are left out (`…`), long ones are trimmed, and timestamps are removed.
+Every output on this page comes from a real run of Keploy 3.9.4 on Linux, and
+was checked again with Keploy 3.9.34 on macOS. Some log lines are left out
+(`…`), long ones are trimmed, and timestamps are removed.
+
+<AgentPrompt>
+
+I want my `go test` suite to pass with its database and the APIs it calls switched off, then check each test on its own, using Keploy's `keploy mock`. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, check that I'm on Linux or macOS 13 or later with Go 1.21 or newer, and find which dependencies my tests call and how they run (Docker or local). If Keploy is missing, install it with the install command on the page (`https://keploy.io/install.sh`) and tell me what you installed. If I have no Go suite yet, build the page's sample `orders` package instead.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repo with `--local` (no Keploy account), or in Keploy Cloud (I sign in first); and whether to also check each test on its own (adds `github.com/keploy/go-sdk/v3` to my tests).
+3. With my dependencies up, run `go test -count=1 ./...` once, then record with `keploy mock record --local -c "go test -count=1 ./..."` and check it prints `recorded mocks`. Keep `-count=1`: without it, Go can print a cached result and there is nothing to record.
+4. With the dependencies off (ask me before you stop any), replay with `keploy mock replay --local -c "go test -count=1 ./..."`. If it shows a `Mock mismatch` line, show me it and its hint, start the dependencies, and record again: a new record replaces the set.
+5. If I want each test checked: `go get github.com/keploy/go-sdk/v3@v3.1.3`, make `defer keploytest.T(t)()` the first line of each test, set the `mock:` block in `keploy.yml` to `name: default`, `command: go test -p 1 -count=1 -json ./...` and `local: true`, then with the dependencies up remove the old `keploy/` folder and run `KEPLOY_PROVEN=1 keploy mock record`. Run `keploy mock status` and follow its `NEXT` block.
+6. Check it worked: with the dependencies off, the replay's `mock replay summary` shows `"missed": 0` and Keploy prints `this replay ran with every dependency answered from the recording`, and with per-test checks `KEPLOY_PROVEN=1 keploy mock replay` ends with `VERDICT  passed`.
+7. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder; a fresh machine runs `go mod download` before the replay), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
+
+Stop and ask me before you sign in to Keploy, stop or remove a container or service, delete the `keploy/` folder, or commit. When Keploy asks for my `sudo` password or a sign-in, give me the command or link and wait: never type my password or a one-time code.
+
+</AgentPrompt>
 
 ## Before you begin
 
 You need:
 
-- Linux. Keploy's agent runs as root, so Keploy may ask for your `sudo`
-  password.
+- Linux, or macOS 13 or later. On Linux, Keploy's agent runs as root, so Keploy
+  may ask for your `sudo` password. On macOS it needs no `sudo`.
 - [Go](https://go.dev/dl/) 1.21 or newer.
 - [Docker](https://docs.docker.com/get-docker/), to run PostgreSQL.
 - Keploy. To install it, run:
@@ -42,7 +59,7 @@ You need:
   source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
   ```
 
-  For other ways to install it, see [Installation](/docs/server/installation/).
+  For other ways to install it, see [Installation](/docs/server/install/).
 
 ## Step 1: Create the sample package
 
@@ -230,7 +247,7 @@ You need:
    go test -count=1 ./...
    ```
 
-   ```
+   ```output
    ok  	example.com/orders	0.057s
    ?   	example.com/orders/cmd/rates	[no test files]
    ```
@@ -246,7 +263,7 @@ Run the same test command under `keploy mock record`:
 keploy mock record --local -c "go test -count=1 ./..."
 ```
 
-```
+```output
 🐰 Keploy: INFO  Recording mocks for your test command  {"mock-set": "default", "program": "go", "args": 3}
 🐰 Keploy: INFO  Starting Application :  {"program": "go", "args": 3}
 ok  	example.com/orders	0.023s
@@ -306,7 +323,7 @@ spec:
    go test -count=1 ./...
    ```
 
-   ```
+   ```output
        orders_test.go:22: dial tcp [::1]:5432: connect: connection refused
    FAIL
    FAIL	example.com/orders	0.003s
@@ -318,7 +335,7 @@ spec:
    keploy mock replay --local -c "go test -count=1 ./..."
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "go", "args": 3, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "go", "args": 3}
    ok  	example.com/orders	0.146s
@@ -354,7 +371,7 @@ call from the recording.
    keploy mock replay --local -c "go test -count=1 ./..."
    ```
 
-   ```
+   ```output
    --- FAIL: TestTotalInGBP (0.00s)
        orders_test.go:27: pq: keploy-pg-v3: no recorded invocation matched (hash=…e6592f0c76da currentTest= binds=6); …
    FAIL
@@ -378,7 +395,7 @@ call from the recording.
    keploy mock record --local -c "go test -count=1 ./..."
    ```
 
-   ```
+   ```output
    ok  	example.com/orders	0.039s
    🐰 Keploy: INFO  recorded mocks  {"mocks": 15, "mock-set": "default"}
    🐰 Keploy: INFO  test command finished successfully  {"phase": "record"}
@@ -393,7 +410,7 @@ call from the recording.
    keploy mock replay --local -c "go test -count=1 ./..."
    ```
 
-   ```
+   ```output
    ok  	example.com/orders	0.145s
    🐰 Keploy: INFO  mock replay summary  {"loaded": 15, "consumed": 12, "missed": 0}
    🐰 Keploy: INFO  this replay ran with every dependency answered from the recording  {"mock-set": "default", "served": 12}
@@ -462,7 +479,7 @@ reports a result per test.
    keploy mock record
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  wrote per-test mock mappings  {"tests": 3, "mock-set": "default"}
    🐰 Keploy: INFO  recorded mocks  {"mocks": 15, "mock-set": "default"}
    🐰 Keploy: INFO  test command finished successfully  {"phase": "record"}
@@ -482,7 +499,7 @@ reports a result per test.
    keploy mock status
    ```
 
-   ```
+   ```output
    === KEPLOY NEXT ===
    phase:    recorded
    summary:  1 recording(s); not yet proven to run with the dependencies off: default (never replayed on this machine).
@@ -501,7 +518,7 @@ reports a result per test.
    keploy mock replay
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  mock replay summary  {"loaded": 15, "consumed": 12, "missed": 0}
    🐰 Keploy: INFO  this replay ran with every dependency answered from the recording  {"mock-set": "default", "served": 12}
    keploy: default: 3 test(s) ran: 3 passed, 0 failed (0 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
@@ -523,7 +540,7 @@ reports a result per test.
    keploy mock replay
    ```
 
-   ```
+   ```output
    keploy: default: 3 test(s) ran: 2 passed, 1 failed (0 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
    FAILED  .::TestTotalInUSD: the test failed
    VERDICT  failed: the test command exited 1
@@ -540,7 +557,7 @@ Commit `keploy.yml` and the `keploy/` folder with your code:
 git status --short
 ```
 
-```
+```output
 ?? cmd/
 ?? go.mod
 ?? go.sum
@@ -578,6 +595,6 @@ Delete the `orders` folder when you no longer need it.
   [share recordings with your team](../mock-your-tests.md#proven-team).
   With a Keploy account, recordings live in Keploy Cloud, and the repository
   keeps only `keploy.yml` and `keploy.lock`.
-- [Use the VS Code extension](/docs/running-keploy/utg-vscode-extension/) to
+- [Use the VS Code extension](/docs/universal-mocker/vscode/) to
   record and replay from your editor.
 - [Learn every option of `keploy mock`](../mock-your-tests.md).

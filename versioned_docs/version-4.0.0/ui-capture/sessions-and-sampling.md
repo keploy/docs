@@ -58,9 +58,11 @@ A tab can send no batch for more than 30 minutes while its session is still open
 `POST /ui/v1/sessions/<session id>/complete`, with the app's ingest key in `X-API-Key`, ends one session at once, so its flows follow within a minute or two instead of 30 minutes after its last activity. The session id is the SDK's own, from `KeployCapture.getSessionId()`: read it before you call `stop()`, which clears it. Completing a session that is already complete answers with the session unchanged, so a retry is safe; an id the app never received is answered `404`.
 
 ```bash
-curl -X POST https://api.keploy.io/ui/v1/sessions/<session id>/complete \
+curl -X POST https://api.keploy.io/ui/v1/sessions/SESSION_ID/complete \
   -H "X-API-Key: kep_YOUR_INGEST_KEY"
 ```
+
+Replace `SESSION_ID` with the session's ID.
 
 Call it once the page has stopped recording, for example after `KeployCapture.stop()` has resolved, as the React and Next.js sample shops' scripted visits do. A page that goes on recording after its session was completed is refused at its next batch, as a returning tab is.
 
