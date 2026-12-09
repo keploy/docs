@@ -471,6 +471,7 @@
           },
           "items": [
             "transforms/how-to-resign-jwt",
+            "transforms/how-to-shift-dates-and-values",
             "transforms/preview-and-audit",
             "transforms/coding-agents",
             "transforms/migrating-from-speedscale",

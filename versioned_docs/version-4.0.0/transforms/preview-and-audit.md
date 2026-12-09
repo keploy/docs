@@ -49,7 +49,7 @@ protocol: This output uses a NEXT block. Relay `ask` to the dev verbatim and wai
 
 What `keploy transforms list` checks:
 
-- Config and schema validity (`REFUSE_INVALID_CONFIG` for invalid YAML, unsupported fields, unsupported hook points, piped `extract` expressions, or missing `jwt.resign` step).
+- Config and schema validity (`REFUSE_INVALID_CONFIG` for invalid YAML, unsupported fields, unsupported hook points, piped `extract` expressions, or missing action step `jwt.resign` / `time.shift` / `set`).
 - Security guardrails (`REFUSE_LITERAL_KEY`, `REFUSE_ALG_NONE`, `REFUSE_ALG_UNSUPPORTED`, `REFUSE_EXP_CAP`).
 - Write-back place grammar validity (`REFUSE_UNKNOWN_PLACE_STEP` for decode pipes such as `|cookie`, `|b64`, or `|pct` in write-back places like `propagate.answer`).
 - Duplicate `(at, match, extract)` targets (`REFUSE_DUPLICATE_PLACE`).
@@ -105,11 +105,11 @@ Notice two built-in protections in the preview output:
 
 ### Understand encrypted (`ENC:`) recordings
 
-Transforms over encrypted recordings (`record.enableEncryption: true`) are **coming** and are currently refused at load time during `keploy test` (`REFUSE_ENCRYPTED_PROPAGATE_UNSUPPORTED` when `propagate` is set, or `REFUSE_INVALID_CONFIG` otherwise). During offline `keploy transforms test` previews, any `ENC:...`-encrypted header target is refused cleanly with `REFUSE_KMS_UNAVAILABLE` (exit code `1`) rather than treating ciphertext as a plain token.
+Non-propagate transforms over encrypted recordings (`record.enableEncryption: true`) run post-decryption during **local `keploy cloud replay`** only. Under `keploy test` and `keploy mock replay`, `record.enableEncryption: true` fails closed with `REFUSE_INVALID_CONFIG` and `ENC:` values fail closed with `REFUSE_KMS_UNAVAILABLE`; encrypted `propagate` (`REFUSE_ENCRYPTED_PROPAGATE_UNSUPPORTED`) and encrypted `mode: jwks-swap` (`REFUSE_KMS_UNAVAILABLE`) fail closed across all commands. During offline `keploy transforms test` previews, any `ENC:...`-encrypted target is refused cleanly with `REFUSE_KMS_UNAVAILABLE` (exit code `1`) rather than treating ciphertext as a plain value.
 
-## Audit transforms in `keploy test` reports
+## Audit transforms in replay reports
 
-After you run `keploy test`, Keploy's `RedactingReportDB` decorates and redacts every Test Case result in `keploy/reports/test-run-N/<set>-report.yaml` before writing it to disk. (Transforms run strictly during `keploy test`; configuring `transforms:` is refused under `keploy cloud replay` and `keploy mock replay`.)
+After you run `keploy test` or local `keploy cloud replay`, Keploy's `RedactingReportDB` decorates and redacts every Test Case result in `keploy/reports/test-run-N/<set>-report.yaml` before writing it to disk. (`keploy mock replay` supports `at: mock.answer` transforms and refuses `at: test.request`; remote in-cluster `keploy cloud replay --trigger` refuses local `transforms:` with `REFUSE_INVALID_CONFIG`.)
 
 Report excerpt re-rendered from `keploy/reports/test-run-1/manual-report.yaml` of a passing `KEPLOY_PROVEN=1` run (`test-1` with `fresh-jwt`, active clock freeze, and `propagate.targets`):
 
@@ -142,7 +142,7 @@ variables:
 
 What each report section records:
 
-- **`applied_transforms`:** Records `name`, `at` (`test.request`), `place` (`header.<Name>`), `function` (`jwt.resign`), `signing_mode` (`secret`), `secret_ref` (such as `${secret:JWT_SECRET}`), and a redacted `summary`.
+- **`applied_transforms`:** Records `name`, `at` (`test.request` or `mock.answer`), `place` (`header.<Name>`, `body.<path>`, `url.query.<name>`, `url.path[n]`), `function` (`jwt.resign`, `time.shift`, or `set`), `signing_mode` (`secret` or `jwks-swap` for `jwt.resign`), `secret_ref` (such as `${secret:JWT_SECRET}`), and a redacted `summary`.
 - **`clock_freeze`:** Derived from the agent's time-freeze verification state, the replay clock window reader, and the recorded request timestamp (`active: true` or `false`, plus frozen `instant` truncated to the second when unwindowed). Under `KEPLOY_PROVEN=1`, `keploy test` enforces clock freeze on by default even if `--freezeTime=false` is passed, so `clock_freeze.active` is `true` whenever freeze verification succeeds and the Test Case has no `real:` list.
 - **Redacted `req`, `variables`, and `failure_info`:** Sensitive request headers (`Authorization`, etc.), `TestResult.Variables` entries (`sensitive: true` with `value` and `recorded` set to `'[REDACTED]'` and `wordRun` / `wordRunRecorded` cleared), and any unmatched-call diffs are scrubbed before persisting the report YAML.
 - **Runtime refusals (`TEST_CASE_REFUSED`):** If a Test Case fails transform execution at runtime (for example, a malformed recorded JWT emitting `REFUSE_MALFORMED_JWT`), its `failure_info.category` records `TEST_CASE_REFUSED` and the request is never sent to your application.

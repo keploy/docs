@@ -2,7 +2,7 @@
 id: coding-agents
 title: Drive transforms and virtual services with coding agents
 sidebar_label: Coding agents
-description: How Claude Code, Cursor, Codex, and other coding agents drive Keploy Replay Transforms and standalone plain-HTTP Virtual Services deterministically using KEPLOY NEXT blocks, top-level --json, stable exit codes, and offline embedded schemas—with zero LLM calls inside Keploy.
+description: How Claude Code, Cursor, Codex, and other coding agents drive Keploy Replay Transforms and standalone HTTP/HTTPS/HTTP2 Virtual Services deterministically using KEPLOY NEXT blocks, top-level --json, stable exit codes, and offline embedded schemas—with zero LLM calls inside Keploy.
 tags:
   - transforms
   - virtual services
@@ -227,7 +227,7 @@ Copy the snippet below into your repository's `AGENTS.md` (or `.claude/CLAUDE.md
 - Drive Keploy through the CLI and follow every `=== KEPLOY NEXT ===` block (`phase`, `summary`, `failures`, `ask`, `run`, `do`, `options`, `protocol`). Use `--json` when parsing structured output.
 - Relay every `ask:` to the user verbatim before running `run:`.
 - Inspect config schemas offline with `keploy transforms schema` and `keploy vs schema`.
-- Never commit literal secrets or keys in `keploy.yml`—always use `${secret:NAME}` (`${env:NAME}` and `${file:path}` are coming).
+- Never commit literal secrets or keys in `keploy.yml`—always use `${secret:NAME}`, `${env:NAME}`, or `${file:path}`.
 - Never edit recorded Test Cases, expected status codes, expected response bodies, or Mock files by hand to make a red test green.
 - Always launch standalone Virtual Services with `--detach` (and `--ready-file <path>` when capturing metadata) and shut them down with `keploy vs stop --admin <url>` when finished.
 - Note that `keploy vs explain-miss` is read-only and exits `0` even when misses are found; inspect `phase` (`vs_clean`, `vs_serving`, `vs_misses_detected`) and `failures:`.
@@ -240,7 +240,7 @@ Coding-agent workflows work in isolated environments:
 
 - **Offline CLI commands and embedded schemas:** Because Keploy never calls an LLM and embeds its Draft 2020-12 schemas (`keploy transforms schema` and `keploy vs schema`) directly inside the binary, `keploy transforms list|test|schema`, `keploy mock serve`, and `keploy vs` run locally without a Keploy API server. Export `DO_NOT_TRACK=1` (or set `disableTele: true` in `keploy.yml`) together with `KEPLOY_DISABLE_AUTO_UPDATE=1` to disable startup telemetry and update checks.
 - **Telemetry and self-hosted `keploy test` config:** Set `disableTele: true` in `keploy.yml` (or export `DO_NOT_TRACK=1`) together with `KEPLOY_DISABLE_AUTO_UPDATE=1`. For self-hosted `keploy test` runs, authenticate against your cluster with `--k8s-proxy-url` or `KEPLOY_K8S_PROXY_URL` (or `keploy login --k8s-proxy-url <url>`—sign-in checks the flag, environment variable, or saved login before `keploy.yml` is loaded; or use a self-hosted Keploy Enterprise binary built for your internal API server) and set `test.disableReportUpload: true` in `keploy.yml` as needed.
-- **Containerized Virtual Services:** Package your Keploy Enterprise binary into a minimal container image using the inline `Dockerfile` in [Run a virtual service from recordings](../virtual-services/serve-from-recordings.md) and pass `--build-arg BASE_IMAGE=<your-mirror>/debian:13-slim` in air-gapped networks.
+- **Containerized Virtual Services:** Build the standalone CGO-free container image from `build/Dockerfile.vs` (`--build-arg GO_IMAGE=<mirror>` and `--build-arg BASE_IMAGE=<mirror>`) or package the full CLI using the inline `Dockerfile` in [Run a virtual service from recordings](../virtual-services/serve-from-recordings.md), and render Kubernetes manifests with `keploy vs manifest --registry-prefix <mirror>`.
 - **Customer secrets and admin tokens:** Keep signing secrets in `${secret:NAME}` and non-loopback Virtual Service admin tokens (`>= 16` characters) in `KEPLOY_VS_ADMIN_TOKEN`. Keploy omits secret values and admin tokens from printed `run:` lines and NEXT blocks.
 - **Upgrades:** After upgrading the Keploy Enterprise CLI, re-export `keploy transforms schema` and `keploy vs schema` and review your repository's `AGENTS.md` snippet against any new flags or fields.
 

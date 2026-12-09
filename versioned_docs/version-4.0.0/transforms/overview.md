@@ -2,7 +2,7 @@
 id: overview
 title: Understand replay transforms
 sidebar_label: Overview
-description: Declarative replay transforms re-sign expired or rotated HS256, HS384, and HS512 JWTs in HTTP test request headers during keploy test without editing recorded files or loosening assertions.
+description: Declarative replay transforms re-sign symmetric and asymmetric JWTs (including local jwks-swap), shift stale timestamps, replace environment values, and rewrite HTTP mock answers during keploy test, local keploy cloud replay, and keploy mock replay without editing recorded files or loosening assertions.
 tags:
   - transforms
   - replay
@@ -18,7 +18,7 @@ keywords:
 
 # Understand replay transforms
 
-**Replay Transforms** are declarative rules in `keploy.yml` that rewrite recorded HTTP test request headers during `keploy test`—specifically re-signing expired or rotated HMAC JSON Web Tokens (JWTs) with `jwt.resign`—without mutating your recorded Test Cases or Mocks on disk.
+**Replay Transforms** are declarative rules in `keploy.yml` that rewrite recorded HTTP test requests (`at: test.request`) and HTTP mock responses (`at: mock.answer`) in memory—re-signing symmetric or asymmetric JWTs (`jwt.resign`), shifting stale business dates (`time.shift`), and overriding environment values (`set`)—without mutating your recorded Test Cases or Mocks on disk.
 
 Replay Transforms are available in the Keploy Enterprise CLI binary; open-source `keploy` does not include the `transforms` command.
 
@@ -32,47 +32,47 @@ Replay Transforms resolve these authentication failures deterministically, leave
 
 ## Understand the transform pipeline
 
-Every transform follows a four-stage pipeline during `keploy test`:
+Every transform follows a four-stage pipeline during replay (`keploy test`, local `keploy cloud replay`, and `at: mock.answer` under `keploy mock replay`):
 
 ```text
 match -> extract -> steps -> write back
 ```
 
-1. **Match (`at` + optional `match`):** Select which recorded HTTP Test Cases the transform applies to using `at: test.request` and optional filters (`kind`, `method`, `host`, `path` glob, `testSet`, `test`).
-2. **Extract (`extract`):** Read a target HTTP request header (`header.<Name>`, such as `header.Authorization`).
-3. **Steps (`steps`):** Run an optional `bearer` codec (which strips `"Bearer "` on extract and restores it on write-back) followed by `jwt.resign` using a symmetric HS256, HS384, or HS512 key referenced via `${secret:NAME}`.
-4. **Write back (and optional `propagate`):** Write the re-signed header back into the outgoing test request before Keploy sends it to your application. Under `KEPLOY_PROVEN=1`, when your application forwards the re-signed header to plaintext downstream HTTP Mocks, `propagate.targets` binds the recorded value to the live re-signed value in memory so those downstream Mocks match cleanly.
+1. **Match (`at` + optional `match`):** Select which recorded HTTP Test Cases (`at: test.request`) or HTTP Mocks (`at: mock.answer`) the transform applies to using optional filters (`kind`, `method`, `host`, `path` glob, `testSet`, `test`).
+2. **Extract (`extract`):** Read a target HTTP header (`header.<Name>`), JSON body field or array wildcard (`body.<path>`, `body.items[*].field`), URL query parameter (`url.query.<name>`), or URL path segment (`url.path[n]`).
+3. **Steps (`steps`):** Run an optional `bearer` codec followed by `jwt.resign` (`mode: secret` for HS256/HS384/HS512 via `${secret:NAME}`/`${env:NAME}`/`${file:path}` with `keyEncoding: raw|base64|hex`, or `mode: jwks-swap` for local asymmetric RS*/ES*/EdDSA), `time.shift`, or `set`.
+4. **Write back (and optional `propagate`):** Write the transformed value back into the outgoing test request or served mock response in memory. Under `KEPLOY_PROVEN=1`, when your application forwards a re-signed header to plaintext downstream HTTP Mocks, `propagate.targets` binds the recorded value to the live re-signed value in memory so those downstream Mocks match cleanly.
 
 ## Check current scope and roadmap
 
-Replay Transforms currently focus on `keploy test` with symmetric JWT re-signing on HTTP request headers:
+| Capability                                                                                                    | Status            | Details                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `at: test.request` and `at: mock.answer`                                                                      | **Available now** | Rewrite outgoing HTTP Test Case requests and in-memory HTTP Mock responses during `keploy test`, local `keploy cloud replay`, and `keploy mock replay` (`mock.answer`) |
+| Places: `header.<Name>`, `body.<path>` (with `[0]` & `[*]`), `url.query.<name>`, `url.path[n]`                | **Available now** | Bracket JSON array indexing and `[*]` fan-out with automatic overlap refusal (`REFUSE_DUPLICATE_PLACE`)                                                                |
+| `bearer` codec + `jwt.resign` (`mode: secret` HS256/384/512 & `mode: jwks-swap` RS*/ES*/EdDSA)                | **Available now** | Supports `${secret:NAME}`, `${env:NAME}`, `${file:path}`, `keyEncoding: raw\|base64\|hex`, local JWKS mock swapping, and `x5c`                                         |
+| `time.shift` and `set`                                                                                        | **Available now** | Shift timestamps with `--freezeTime=false` (`REFUSE_FROZEN_TIME_SHIFT` guard) and set literals or `${secret:}`/`${env:}`/`${file:}`                                    |
+| `propagate.targets` (`use: [header.<Name>]`) for plaintext HTTP Mocks                                         | **Available now** | Binds forwarded request headers under `KEPLOY_PROVEN=1` with redacted `sensitive: true` variables                                                                      |
+| Offline preview & audit (`keploy transforms list\|test\|schema`)                                              | **Available now** | Validates rules, previews redacted before/after values, and prints the embedded Draft 2020-12 JSON Schema                                                              |
+| Piped `extract` (`\|cookie`, `\|b64`, `\|pct`), `propagate.answer`/`ignore`, non-header `propagate.use`       | **Coming**        | Refused at load time (`REFUSE_INVALID_CONFIG`) in the current release                                                                                                  |
+| Encrypted `propagate`, encrypted `jwks-swap`, and `keploy cloud replay --trigger` in-cluster transforms       | **Coming**        | Fail closed (`REFUSE_ENCRYPTED_PROPAGATE_UNSUPPORTED`, `REFUSE_KMS_UNAVAILABLE`, `REFUSE_INVALID_CONFIG`)                                                              |
+| `mock.request` responder capture/echo, `k8s-proxy` cluster auto-replay, and console-managed transform storage | **Coming**        | Planned for upcoming releases                                                                                                                                          |
 
-| Capability                                                                                                                  | Status            | Details                                                                                                          |
-| --------------------------------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `at: test.request` + `header.<Name>`                                                                                        | **Available now** | Re-sign HTTP request headers before Keploy sends a Test Case during `keploy test`                                |
-| `bearer` codec + `jwt.resign` (`HS256`/`HS384`/`HS512`)                                                                     | **Available now** | Supports `${secret:NAME}` with default `raw` key encoding, `claims`, `expOffset`, `preserveClaims`, and `expCap` |
-| `propagate.targets` (`use: [header.<Name>]`) for plaintext HTTP Mocks                                                       | **Available now** | Binds forwarded request headers under `KEPLOY_PROVEN=1` with redacted `sensitive: true` variables                |
-| Offline preview & audit (`keploy transforms list\|test\|schema`)                                                            | **Available now** | Validates rules, previews redacted before/after JWT claims, and prints the embedded Draft 2020-12 JSON Schema    |
-| `keyEncoding` (`base64`/`hex`), `${env:...}` / `${file:...}`, `propagate.answer`/`ignore`, non-header `propagate.use`       | **Coming**        | Refused at load time (`REFUSE_INVALID_CONFIG`) in the current release                                            |
-| Encrypted (`ENC:`) recordings with transforms, `keploy cloud replay`, and `keploy mock replay`                              | **Coming**        | Refused at load time in the current release                                                                      |
-| Asymmetric `jwks-swap` (`RS*`/`ES*`/`EdDSA`), `time.shift`, `set`, `mock.answer`, body/query/path places, and `[*]` fan-out | **Coming**        | Planned for upcoming releases                                                                                    |
-| `mock.request` responder capture/echo, `k8s-proxy` cluster auto-replay, and console-managed transform storage               | **Coming**        | Planned for upcoming releases                                                                                    |
-
-:::note Replay surface
-Replay Transforms run strictly during `keploy test`. Configuring `transforms:` in `keploy.yml` is refused at load time under `keploy cloud replay` and `keploy mock replay` (`REFUSE_INVALID_CONFIG`) until cloud/auto-replay parity ships.
+:::note Replay surfaces
+Replay Transforms run during `keploy test`, local `keploy cloud replay`, and (for `at: mock.answer`) `keploy mock replay`. Remote in-cluster `keploy cloud replay --trigger` and `at: test.request` under `keploy mock replay` fail closed with `REFUSE_INVALID_CONFIG`.
 :::
 
 ### Understand encrypted (`ENC:`) recordings and redaction
 
-- Transforms over encrypted recordings (`record.enableEncryption: true`) are **coming** and are currently refused at load time (`REFUSE_ENCRYPTED_PROPAGATE_UNSUPPORTED` when `propagate` is set, or `REFUSE_INVALID_CONFIG` otherwise).
-- During offline `keploy transforms test` dry-run previews, Keploy refuses `ENC:` targets cleanly with `REFUSE_KMS_UNAVAILABLE` instead of treating ciphertext as a malformed JWT.
-- Keploy redacts signing keys, live re-signed tokens, and recorded bearer tokens from test reports (`TestResult.Req`, `TestResult.Variables`, and `applied_transforms`), `KEPLOY NEXT` blocks, `--json` output, and `--debug` logs.
+- Non-propagate transforms (`jwt.resign` in `mode: secret`, `time.shift`, `set`) over encrypted recordings (`record.enableEncryption: true`) run post-decryption during **local `keploy cloud replay`**. Under `keploy test` and `keploy mock replay`, `record.enableEncryption: true` fails closed with `REFUSE_INVALID_CONFIG` and `ENC:` values fail closed with `REFUSE_KMS_UNAVAILABLE`.
+- Encrypted `propagate` (`REFUSE_ENCRYPTED_PROPAGATE_UNSUPPORTED`) and encrypted `mode: jwks-swap` (`REFUSE_KMS_UNAVAILABLE`) fail closed across all replay commands.
+- During offline `keploy transforms test` dry-run previews, Keploy refuses `ENC:` targets cleanly with `REFUSE_KMS_UNAVAILABLE` instead of treating ciphertext as a malformed JWT or timestamp.
+- Keploy redacts signing keys, values resolved from `${secret:}` / `${env:}` / `${file:}`, live re-signed tokens, and recorded bearer tokens from test reports (`TestResult.Req`, `TestResult.Variables`, and `applied_transforms`), `KEPLOY NEXT` blocks, and `--json` output, and does not log resolved secret bytes.
 
 ## Rely on hard safety rules
 
 Replay Transforms enforce strict guardrails at load time and runtime so a transform can never mask a real regression:
 
-- **Never rewrites expected values or status codes:** A transform only modifies outgoing test requests. Your application's recorded expected response status, headers, and body remain untouched.
+- **Never rewrites expected values or status codes:** A transform only modifies outgoing test requests (`at: test.request`) or in-memory HTTP mock responses (`at: mock.answer`). Your application's recorded expected response status, headers, and body remain untouched.
 - **Never loosens matching:** Transforms do not ignore fields or widen Mock matchers. Matching relaxation belongs strictly under noise configuration; noise and transforms never merge.
 - **Single source of truth (`keploy.yml`):** Replay Transforms read strictly from `keploy.yml` in your repository. Duplicate transforms targeting overlapping `(at, match, extract)` places—or any transform colliding with a learned, minted, or template-captured variable place—are refused at load time.
 - **Fail closed at runtime (`TEST_CASE_REFUSED`):** If a transform fails at runtime on a specific Test Case (for example, a malformed recorded JWT), Keploy fails that Test Case with category `TEST_CASE_REFUSED` **before sending the request**, so your application never receives a broken request.
@@ -83,13 +83,13 @@ Replay Transforms enforce strict guardrails at load time and runtime so a transf
 
 Keploy separates five mechanisms that solve different replay problems:
 
-| Mechanism                                   | Purpose                                                                                                                                           | When to use                                                                                                                                                                           |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Replay Transforms (`transforms:`)**       | Deterministically re-sign HTTP request header JWTs (`jwt.resign`) during `keploy test`                                                            | Expired JWTs, future `iat` claims, or rotated HMAC signing secrets                                                                                                                    |
-| **Noise (`noise`, `mock.noise`)**           | Ignore volatile response fields in assertions or volatile request fields during Mock matching                                                     | Request IDs, trace headers, server headers, or non-semantic formatting drift                                                                                                          |
-| **Template captures (`keploy templatize`)** | Capture an ID or token emitted by one Test Case response (`{{capture string .k}}`) and inject it into a later Test Case request (`{{string .k}}`) | Inter-test ID chaining where Test 2 consumes an ID created by Test 1 (see [Keploy Templatize](../running-keploy/keploy-templatize.md))                                                |
-| **Learned minted IDs & rules**              | Track values your application mints or reads from its clock during `KEPLOY_PROVEN=1` replays                                                      | Runtime UUIDs and app-generated IDs (see [Values that change](../universal-mocker/guides/changing-values.md) and [Rules in keploy.yml](../universal-mocker/guides/declared-rules.md)) |
-| **Time Freezing (`--freezeTime`)**          | Roll your application's process clock back to the recorded Test Case timestamp                                                                    | Apps validating recorded timestamps or unchanged-secret tokens (see [Time Freezing](../keploy-cloud/time-freezing.md))                                                                |
+| Mechanism                                   | Purpose                                                                                                                                                                                                                                                     | When to use                                                                                                                                                                           |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Replay Transforms (`transforms:`)**       | Deterministically rewrite HTTP test requests (`at: test.request`) and HTTP mock answers (`at: mock.answer`) via `jwt.resign` (`secret` or `jwks-swap`), `time.shift`, and `set` during `keploy test`, local `keploy cloud replay`, and `keploy mock replay` | Expired symmetric or OIDC/asymmetric JWTs, rotated signing keys, stale business dates, and staging-vs-prod header/body/URL overrides                                                  |
+| **Noise (`noise`, `mock.noise`)**           | Ignore volatile response fields in assertions or volatile request fields during Mock matching                                                                                                                                                               | Request IDs, trace headers, server headers, or non-semantic formatting drift                                                                                                          |
+| **Template captures (`keploy templatize`)** | Capture an ID or token emitted by one Test Case response (`{{capture string .k}}`) and inject it into a later Test Case request (`{{string .k}}`)                                                                                                           | Inter-test ID chaining where Test 2 consumes an ID created by Test 1 (see [Keploy Templatize](../running-keploy/keploy-templatize.md))                                                |
+| **Learned minted IDs & rules**              | Track values your application mints or reads from its clock during `KEPLOY_PROVEN=1` replays                                                                                                                                                                | Runtime UUIDs and app-generated IDs (see [Values that change](../universal-mocker/guides/changing-values.md) and [Rules in keploy.yml](../universal-mocker/guides/declared-rules.md)) |
+| **Time Freezing (`--freezeTime`)**          | Roll your application's process clock back to the recorded Test Case timestamp                                                                                                                                                                              | Apps validating recorded timestamps or unchanged-secret tokens (see [Time Freezing](../keploy-cloud/time-freezing.md))                                                                |
 
 ### Understand how `jwt.resign` interacts with `--freezeTime`
 
@@ -106,12 +106,13 @@ Replay Transforms execute locally inside the Keploy Enterprise CLI on your devel
 - **Offline inspection and preview:** `keploy transforms list`, `keploy transforms test`, and `keploy transforms schema` embed the Draft 2020-12 JSON Schema directly in the binary and run locally without a Keploy API server. Set `DO_NOT_TRACK=1` (or `disableTele: true` in `keploy.yml`) and `KEPLOY_DISABLE_AUTO_UPDATE=1` to disable startup telemetry and update checks.
 - **Telemetry and update opt-outs:** Set `disableTele: true` in `keploy.yml` (or export `DO_NOT_TRACK=1`) together with `KEPLOY_DISABLE_AUTO_UPDATE=1`.
 - **Self-hosted `keploy test` endpoints:** Because `keploy test` verifies your API key and uploads test reports by default, authenticate against your self-hosted cluster with `--k8s-proxy-url` or `KEPLOY_K8S_PROXY_URL` (or `keploy login --k8s-proxy-url <url>`—sign-in checks the flag, environment variable, or saved login before `keploy.yml` is loaded; or use a self-hosted Keploy Enterprise binary built for your internal API server) and set `test.disableReportUpload: true` in `keploy.yml` when you want reports written strictly to local disk.
-- **Customer secrets:** Reference signing keys with `${secret:NAME}`. Secret values are never written to `keploy.yml`, reports, or logs.
+- **Customer secrets:** Reference signing keys and sensitive values with `${secret:NAME}`, `${env:NAME}`, or `${file:path}`. Secret values are never written to `keploy.yml`, reports, or logs.
 - **Upgrades:** After upgrading the Keploy Enterprise CLI binary, validate existing `keploy.yml` transform blocks offline with `keploy transforms list` before running CI.
 
 ## Next steps
 
-- [Re-sign expired JWTs during replay](./how-to-resign-jwt.md): Follow a complete walkthrough covering HS256/HS384/HS512 secrets, `KEPLOY_PROVEN=1` propagation, and `--freezeTime`.
+- [Re-sign expired JWTs during replay](./how-to-resign-jwt.md): Follow a complete walkthrough covering symmetric HS\* secrets, local asymmetric `jwks-swap`, `KEPLOY_PROVEN=1` propagation, and `--freezeTime`.
+- [Shift dates, replace values, and rewrite mock answers](./how-to-shift-dates-and-values.md): Use `time.shift`, `set`, `at: mock.answer`, and JSON body / URL places.
 - [Preview and audit transforms](./preview-and-audit.md): Dry-run transforms offline with `keploy transforms list`, `keploy transforms test`, and `keploy transforms schema`, and inspect redacted reports.
 - [Drive transforms and virtual services with coding agents](./coding-agents.md): Let Claude Code, Cursor, or another coding agent act on `KEPLOY NEXT` blocks.
 - [Transforms reference](./reference.md): Inspect the full `transforms:` schema, `jwt.resign` options, refusal codes, and CLI flags.

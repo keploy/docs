@@ -2,7 +2,7 @@
 id: admin-api-and-troubleshooting
 title: Operate and troubleshoot virtual services
 sidebar_label: Operate and troubleshoot
-description: Control running plain-HTTP Virtual Services through the :9901 Admin API and keploy vs CLI wrappers, protect non-loopback admin listeners with a >=16-character KEPLOY_VS_ADMIN_TOKEN, and resolve misses with keploy vs explain-miss.
+description: Control running HTTP, HTTPS, and HTTP/2 Virtual Services through the :9901 Admin API and keploy vs CLI wrappers, protect non-loopback admin listeners with a >=16-character KEPLOY_VS_ADMIN_TOKEN, and resolve misses with keploy vs explain-miss.
 tags:
   - virtual services
   - troubleshooting

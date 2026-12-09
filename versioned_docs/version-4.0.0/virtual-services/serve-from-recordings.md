@@ -2,7 +2,7 @@
 id: serve-from-recordings
 title: Run a virtual service from recordings
 sidebar_label: Serve from recordings
-description: Serve recorded plain-HTTP dependencies locally, detached in CI with --on-miss fail and noise.headers, and inside a Docker container built from an inline Dockerfile with KEPLOY_VS_ADMIN_TOKEN.
+description: Serve recorded HTTP, HTTPS, and HTTP/2 dependencies locally, detached in CI with --on-miss fail and noise.headers, with Java JSSE JKS truststores, in Docker containers (build/Dockerfile.vs), and on Kubernetes via keploy vs manifest.
 tags:
   - virtual services
   - keploy mock serve
@@ -19,7 +19,7 @@ keywords:
 
 # Run a virtual service from recordings
 
-This guide walks through serving recorded plain-HTTP dependencies as standalone Virtual Services—locally from the Keploy Enterprise CLI, detached in CI, and in a Docker container built from an inline `Dockerfile`.
+This guide walks through serving recorded HTTP, HTTPS, and HTTP/2 dependencies as standalone Virtual Services—locally from the Keploy Enterprise CLI, detached in CI, with Java JSSE JKS truststores, in a Docker container (`build/Dockerfile.vs` or an inline `Dockerfile`), and on Kubernetes via `keploy vs manifest`.
 
 Standalone Virtual Services are available in the Keploy Enterprise CLI binary. `keploy vs serve` is an alias for `keploy mock serve`, so both command prefixes accept the same flags.
 
@@ -145,7 +145,7 @@ Configure `onMiss` in your `virtual-service.yaml` spec or override it with `--on
 
 ### Tune header matching noise (`noise.headers`)
 
-Plain-HTTP sequence matching compares:
+HTTP/HTTPS/H2 sequence matching compares:
 
 - HTTP method and path.
 - Query parameters and request body fields (up to the 10 MiB request body cap; `noise.query` and `noise.body` tuning is coming).
@@ -236,12 +236,72 @@ KEPLOY_VS_ADMIN_TOKEN="replace-with-at-least-16-char-token" \
 docker rm -f downstream-vs-docker
 ```
 
+## Serve HTTPS and HTTP/2 with Java JSSE truststores
+
+Standalone Virtual Services support direct TLS (`https://` serving HTTP/1.1 + HTTP/2 via ALPN, and `h2://` enforcing HTTP/2 over TLS) without requiring eBPF, root privileges, or application code changes.
+
+By default, Keploy generates an ephemeral ECDSA P-256 CA in memory and dynamically signs leaf certificates matching your binding targets, `--tls-host` SANs, and incoming SNI hostnames. Export the public CA certificate PEM (`--tls-ca-out`) and a standard Java JSSE JKS truststore (`--tls-truststore-out`, zero `keytool` required):
+
+```bash
+keploy vs serve \
+  --from manual \
+  --source-path ./keploy \
+  --bind https://127.0.0.1:8443=downstream.local:18082 \
+  --admin 127.0.0.1:19925 \
+  --tls-ca-out ./vs-ca.crt \
+  --tls-truststore-out ./vs-truststore.jks \
+  --tls-host downstream.local \
+  --write ./vs-tls.yaml \
+  --detach --ready-file ./vs-tls-ready.json
+```
+
+Verify strict TLS + HTTP/2 negotiation (zero `-k` / `InsecureSkipVerify`) with `curl`:
+
+```bash
+curl -fsS --cacert ./vs-ca.crt --http2 \
+  --resolve downstream.local:8443:127.0.0.1 \
+  "https://downstream.local:8443/v1/profile?user=user-101"
+```
+
+Point any Java (`HttpClient`, Spring Boot, OkHttp, Netty/JSSE) consumer at the exported JKS truststore without changing application code:
+
+```bash
+java \
+  -Djavax.net.ssl.trustStore=./vs-truststore.jks \
+  -Djavax.net.ssl.trustStorePassword=changeit \
+  -jar my-service.jar
+```
+
+To use a custom truststore password, set `tls.truststorePasswordEnv` (or `--tls-truststore-password-env`) to an environment variable name; to supply your own CA or static leaf certificate, pass `--tls-ca-cert`/`--tls-ca-key` or `--tls-cert`/`--tls-key`.
+
+## Build the air-gap container image and Kubernetes manifests
+
+Build the minimal, CGO-free, non-root (`65532:65532`) standalone Virtual Service image from `build/Dockerfile.vs`, overriding `GO_IMAGE` and `BASE_IMAGE` for internal registry mirrors:
+
+```bash
+docker build -f build/Dockerfile.vs \
+  --build-arg GO_IMAGE=mirror.local:5000/library/golang:1.27.3-trixie \
+  --build-arg BASE_IMAGE=mirror.local:5000/distroless/static-debian12:nonroot \
+  -t mirror.local:5000/keploy/keploy-vs:latest .
+```
+
+Generate a ready-to-apply Kubernetes `Deployment` + `ClusterIP` `Service` manifest (strictly zero `Ingress`, non-root `securityContext`, `SecretKeyRef` for `KEPLOY_VS_ADMIN_TOKEN`, and `--registry-prefix` image rewriting):
+
+```bash
+keploy vs manifest \
+  -f ./vs-tls.yaml \
+  --namespace staging \
+  --registry-prefix mirror.local:5000 \
+  --admin-secret vs-admin-secret \
+  -o ./k8s/vs-tls-manifest.yaml
+```
+
 ## Self-hosted and air-gapped
 
 Running Virtual Services from recordings has zero Keploy API server or cloud replay dependency:
 
 - **Telemetry and update opt-outs:** Set `DO_NOT_TRACK=1` (or `disableTele: true` in `keploy.yml`) and `KEPLOY_DISABLE_AUTO_UPDATE=1` in your container environment to disable startup telemetry and update checks.
-- **Air-gapped container builds:** Build from the inline 4-line `Dockerfile` above with `--build-arg BASE_IMAGE=<your-mirror>/debian:13-slim` and push the resulting image to your internal container registry.
+- **Air-gapped container builds:** Build the standalone CGO-free image from `build/Dockerfile.vs` (`--build-arg GO_IMAGE=<mirror>` and `--build-arg BASE_IMAGE=<mirror>`) or package the full CLI with the inline `Dockerfile` above (`--build-arg BASE_IMAGE=<mirror>/debian:13-slim`), then render Kubernetes manifests with `keploy vs manifest --registry-prefix <mirror>`.
 - **Mandatory non-loopback admin auth:** Any container binding `admin.listen` off loopback (such as `0.0.0.0:19915` or `:9901`) requires `KEPLOY_VS_ADMIN_TOKEN` (`>= 16` characters), verified with constant-time comparison on all routes except `/healthz` and `/readyz`.
 - **Upgrades:** Replace the `keploy` binary in your build context, rebuild your image, and validate specs offline with `keploy vs inspect -f vs-container.yaml`.
 
