@@ -10,7 +10,7 @@ keywords:
   - vs code windows
 ---
 
-From extension 3.1.9, the extension sets Keploy up on Windows 10 and 11 on x64 PCs, with Keploy CLI 3.9.26 or later. No step needs an administrator: installing and updating the CLI, recording, replaying and trusting Keploy's certificate all run as you.
+From extension 3.1.9 (now 3.4.x), the extension sets Keploy up natively on Windows 10 and 11 on x64 PCs, with Keploy CLI 3.9.26 or later — including the guided onboarding sidebar, Safety-Net Home, Replay on Save, Failure view, and Dashboard. No step needs an administrator: installing and updating the CLI, recording, replaying and trusting Keploy's certificate all run as you.
 
 ## Set it up
 
@@ -32,7 +32,7 @@ To record and replay your tests' HTTPS calls, Keploy adds its own certificate au
 - **Windows on Arm.** Keploy doesn't support it yet: its Windows capture runs only on x64. On an Arm PC, the extension says so, downloads no CLI and starts no command. To use Keploy there, run it in WSL, as the [Windows guide](/docs/installation/windows-installation/#option-2-install-keploy-with-wsl) shows.
 - **No desktop.** A session with no desktop, such as a CI runner's service, an OpenSSH session or a scheduled task, can't show the certificate prompt. Keploy then gives its certificate to Node, Python, OpenSSL and curl, Cargo and Java apps through the variables each one reads. Go and .NET apps read only the Windows store: trust the certificate once from a desktop session as the same Windows user, or run the `certutil -user -addstore ROOT` command Keploy prints. For machine-store, Administrator, LocalSystem and NETWORK SERVICE runners, see [Troubleshoot Keploy on Windows](/docs/installation/windows-installation/#troubleshoot-keploy-on-windows).
 - **DNS.** A name in your Windows `hosts` file is answered by Windows itself. Every other lookup goes through Keploy, as on Linux.
-- **Updating the CLI.** Windows doesn't let a running `keploy.exe` be replaced. While a record or replay runs, the extension says so and leaves it; select **Retry** when the run ends.
+- **Updating the CLI.** Windows doesn't let a running `keploy.exe` be replaced. While a record or replay runs, the extension stages the new CLI beside `keploy.exe` and activates it automatically once `keploy.exe` is free, or on the next start.
 - **From a terminal.** The same `keploy mock record` and `keploy mock replay` commands run in PowerShell or Command Prompt, with no administrator. See [Mock your tests](/docs/universal-mocker/mock-your-tests/) and [Windows installation](/docs/installation/windows-installation/).
 
 ## Troubleshooting
