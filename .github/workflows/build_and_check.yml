@@ -75,6 +75,9 @@ jobs:
       - name: Verify callouts render
         run: yarn verify-callouts
 
+      - name: Verify AgentPrompt KEPLOY_ENTRY mappings
+        run: yarn verify-agent-prompt-entry
+
       # A page moved or deleted with no redirect is not in src/redirects.js,
       # so build the branch this PR goes into, set up the same way: the next
       # step checks that every page in its sitemap still has its URL here.

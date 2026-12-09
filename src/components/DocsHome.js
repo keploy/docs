@@ -118,7 +118,7 @@ const PROMPT_STEPS = [
   `Read the Keploy docs index at ${DOCS}/llms.txt. It lists every page. Use it for the whole task: open the page that covers each step or question instead of guessing. Every page also has a Markdown copy: replace the final / of its address with .md (for example ${DOCS}/traffic-replay/overview/ becomes ${DOCS}/traffic-replay/overview.md), and ${DOCS}/llms-full.txt has all the docs in one file.`,
   "Ask me which product I want, and wait for my answer: Traffic Replay (I want a complete regression suite built from the real traffic of my Kubernetes cluster, without writing tests), Universal Mocker (I already have tests and want them to run without their databases and APIs), or UI Testing (I want UI tests built from what real users do in my web app).",
   `Start with that product's quickstart and follow it step by step: Traffic Replay ${DOCS}/traffic-replay/quickstart/kubernetes/, Universal Mocker ${DOCS}/server/install/, UI Testing ${DOCS}/ui-capture/quickstart-agent/ (the quickstart written for coding agents).`,
-  "Run each command yourself, show me its output, and follow the NEXT block Keploy prints. Stop and ask me before anything that changes my cluster or needs me to sign in.",
+  "Run each command yourself, show me its output, and follow the NEXT block Keploy prints. Prefix each `keploy` command you run with KEPLOY_ENTRY=docs_home (for example, `KEPLOY_ENTRY=docs_home keploy ...`, never inside `-c`) so Keploy knows which docs page you started from; NEVER export it for the whole shell or write, save, or persist it into files, scripts, `.env` files, or CI configs. Stop and ask me before anything that changes my cluster or needs me to sign in.",
   "When the first tests replay, keep going: find that product's guides in the docs index and take me through the next ones, such as running the tests in CI and reviewing what changed.",
   "Answer any question I ask about Keploy from the docs, and tell me which page the answer came from.",
 ];
@@ -148,8 +148,13 @@ const PROMPT_VIEW = [
   </>,
   <>
     Run each command yourself, show me its output, and follow the{" "}
-    <span className="kd-prompt__mono">NEXT</span> block Keploy prints. Stop and
-    ask me before anything that changes my cluster or needs me to sign in.
+    <span className="kd-prompt__mono">NEXT</span> block Keploy prints. Prefix
+    each <span className="kd-prompt__mono">keploy</span> command you run with{" "}
+    <span className="kd-prompt__mono">KEPLOY_ENTRY=docs_home</span> (never
+    inside <span className="kd-prompt__mono">-c</span>) so Keploy knows which
+    docs page you started from; NEVER export it for the whole shell or write,
+    save, or persist it into files. Stop and ask me before anything that changes
+    my cluster or needs me to sign in.
   </>,
   <>
     When the first tests replay, keep going: take me through that product&apos;s

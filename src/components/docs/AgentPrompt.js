@@ -3,6 +3,7 @@ import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import {useLocation} from "@docusaurus/router";
 import {LuCheck, LuCircleAlert, LuCopy} from "react-icons/lu";
 import AgentLogos from "@site/src/components/AgentLogos";
+import {formatAgentPromptCopy} from "./agentPromptEntry";
 
 /*
  * <AgentPrompt>: a compact card that copies a prompt for a coding agent,
@@ -19,11 +20,15 @@ import AgentLogos from "@site/src/components/AgentLogos";
  *   </AgentPrompt>
  *
  * The prompt is not shown on the page. "Copy prompt" puts it on the clipboard
- * as plain text, numbered lists included, followed by a REFERENCE line with
- * this page's Markdown twin (the same <page>.md the "Copy as Markdown" button
- * uses), so the agent can read the full page.
+ * as plain text, numbered lists included, followed by an allowlisted
+ * KEPLOY_ENTRY prefix instruction (from the page path or optional `entry`
+ * prop) and a REFERENCE line with this page's Markdown twin (the same
+ * <page>.md the "Copy as Markdown" button uses), so the agent can read the
+ * full page.
  *
  * `divider` changes the text under the card; `divider={false}` drops it.
+ * `entry` optionally overrides the pathname-derived KEPLOY_ENTRY token when
+ * allowlisted in agentPromptEntry.js.
  */
 
 // Plain text of the rendered prompt: paragraphs apart, list items numbered.
@@ -49,7 +54,11 @@ export function promptText(root) {
   return blocks.join("\n\n");
 }
 
-export function AgentPrompt({children, divider = "Or set it up manually"}) {
+export function AgentPrompt({
+  children,
+  divider = "Or set it up manually",
+  entry,
+}) {
   const bodyRef = useRef(null);
   const timer = useRef(null);
   const {siteConfig} = useDocusaurusContext();
@@ -64,7 +73,7 @@ export function AgentPrompt({children, divider = "Or set it up manually"}) {
     if (!el) return;
     try {
       await navigator.clipboard.writeText(
-        `${promptText(el)}\n\nREFERENCE ${reference}`
+        formatAgentPromptCopy(promptText(el), pathname, reference, entry)
       );
       setState("copied");
     } catch (e) {

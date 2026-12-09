@@ -14,6 +14,7 @@
     "verify-developer-plan-badges": "node scripts/verify-developer-plan-badges.js build",
     "verify-moved-urls": "node scripts/verify-moved-urls.js build",
     "verify-callouts": "node scripts/verify-callouts.js",
+    "verify-agent-prompt-entry": "node scripts/verify-agent-prompt-entry.js",
     "swizzle": "docusaurus swizzle",
     "deploy": "docusaurus deploy",
     "clear": "docusaurus clear",
