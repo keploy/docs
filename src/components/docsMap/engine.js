@@ -552,21 +552,36 @@ export default class MapEngine {
   }
 
   fit(list, animate = true, pad = 70, minK = MIN_K, maxK = 2.2) {
-    const goal = this.viewFor(list, pad, minK, maxK);
+    const aim = () => this.viewFor(list, pad, minK, maxK);
     if (!animate || this.reduced) {
-      this.cam = goal;
+      this.cam = aim();
       this.tween = null;
       return;
     }
-    this.tween = this.makeTween(goal);
+    this.tween = this.makeTween(aim);
   }
 
+  // `goal` is a view, or a function giving one. A function is asked again on
+  // every frame, so when the stage changes size mid-flight (the panel widens
+  // as a page opens) the camera lands framed for the size it ends at, not the
+  // size it started from.
   makeTween(goal, fixedDuration) {
-    const from = [this.cam.x, this.cam.y, this.W / this.cam.k];
-    const to = [goal.x, goal.y, this.W / goal.k];
-    const interp = interpolateZoom(from, to);
-    const duration = fixedDuration || clamp(interp.duration * 0.9, 650, 1500);
-    return {interp, start: performance.now(), duration};
+    const aim = typeof goal === "function" ? goal : () => goal;
+    const from = {...this.cam};
+    const tween = {from, aim, start: performance.now(), duration: 0};
+    tween.duration =
+      fixedDuration || clamp(this.tweenPath(tween).duration * 0.9, 650, 1500);
+    return tween;
+  }
+
+  // The zoom path for the stage's current size. Both ends keep their scale
+  // (k), so a narrower stage shows less of the map rather than zooming out.
+  tweenPath({from, aim}) {
+    const goal = aim();
+    return interpolateZoom(
+      [from.x, from.y, this.W / from.k],
+      [goal.x, goal.y, this.W / goal.k]
+    );
   }
 
   zoomBy(factor, sx = this.W / 2, sy = this.H / 2) {
@@ -911,6 +926,13 @@ export default class MapEngine {
     this.canvas.dispatchEvent(new CustomEvent("mapinteract", {bubbles: true}));
   }
 
+  // The stage changes size on every frame while the panel animates its width.
+  // Setting canvas.width throws the bitmap away and allocates a new one, so
+  // doing that per frame stutters and flashes. Instead the map's own size
+  // (W, H) follows the stage at once, and is drawn into a bitmap that is only
+  // reallocated when it is too small (then with room to spare, so once per
+  // animation) or, after the stage settles, to fit it exactly again. The
+  // stage clips what the bitmap holds past its edge.
   resize() {
     const parent = this.canvas.parentElement;
     if (!parent) return;
@@ -918,14 +940,45 @@ export default class MapEngine {
     const H = Math.max(1, parent.clientHeight);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     if (W === this.W && H === this.H && dpr === this.dpr) return;
+    const first = this.W === 1 && this.H === 1;
     this.W = W;
     this.H = H;
-    this.dpr = dpr;
-    this.canvas.width = Math.round(W * dpr);
-    this.canvas.height = Math.round(H * dpr);
-    this.canvas.style.width = `${W}px`;
-    this.canvas.style.height = `${H}px`;
+    const fits =
+      dpr === this.dpr &&
+      this.canvas.width >= Math.round(W * dpr) &&
+      this.canvas.height >= Math.round(H * dpr);
+    if (!fits) {
+      this.dpr = dpr;
+      const roomW = first ? W : Math.max(W, window.innerWidth);
+      const roomH = first ? H : Math.max(H, window.innerHeight);
+      this.setBitmap(roomW, roomH);
+    }
+    clearTimeout(this.settleTimer);
+    if (
+      this.canvas.width !== Math.round(W * dpr) ||
+      this.canvas.height !== Math.round(H * dpr)
+    ) {
+      this.settleTimer = setTimeout(() => {
+        this.setBitmap(this.W, this.H);
+        this.redraw();
+      }, 250);
+    }
     this.updateMinK();
+    // The observer runs after this frame's draw, before it is painted: draw
+    // again at the new size so no frame shows the map off centre or blank.
+    if (!first) this.redraw();
+  }
+
+  setBitmap(w, h) {
+    this.canvas.width = Math.round(w * this.dpr);
+    this.canvas.height = Math.round(h * this.dpr);
+    this.canvas.style.width = `${w}px`;
+    this.canvas.style.height = `${h}px`;
+  }
+
+  redraw() {
+    const now = performance.now();
+    this.draw(now, now - this.start);
   }
 
   makeDust() {
@@ -954,9 +1007,9 @@ export default class MapEngine {
   update(now, t, dt) {
     // Camera.
     if (this.tween) {
-      const {interp, start, duration} = this.tween;
+      const {start, duration} = this.tween;
       const p = clamp((now - start) / duration, 0, 1);
-      const [x, y, w] = interp(easeInOutCubic(p));
+      const [x, y, w] = this.tweenPath(this.tween)(easeInOutCubic(p));
       this.cam = {x, y, k: this.W / w};
       if (p >= 1) this.tween = null;
     }
@@ -1031,8 +1084,10 @@ export default class MapEngine {
 
   draw(now, t) {
     const {ctx, pal, cam, W, H, dpr} = this;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // The whole bitmap: it can be larger than the map while the stage resizes.
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
 
     // A faint dot grid, moving at half the camera's speed so it reads as
     // sitting behind the map.
@@ -1467,6 +1522,8 @@ export default class MapEngine {
 
   destroy() {
     cancelAnimationFrame(this.raf);
+    clearTimeout(this.settleTimer);
+    clearTimeout(this.insetTimer);
     Object.entries(this.handlers).forEach(([name, fn]) =>
       this.canvas.removeEventListener(name, fn)
     );

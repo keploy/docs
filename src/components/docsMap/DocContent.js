@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from "react";
+import React, {startTransition, useEffect, useState} from "react";
 import Heading from "@theme/Heading";
 import MDXContent from "@theme/MDXContent";
 import {DocProvider} from "@docusaurus/plugin-content-docs/client";
@@ -103,9 +103,14 @@ export default function DocContent({permalink, title}) {
 
   useEffect(() => {
     let live = true;
+    // A whole docs page is a large tree to render, and it arrives while the
+    // panel and the map are still animating. As a transition React renders it
+    // in slices between frames, so the animation doesn't stall for it.
+    const show = (next) =>
+      live && startTransition(() => setState({permalink, ...next}));
     loadDoc(permalink).then(
-      (Content) => live && setState({permalink, Content, error: null}),
-      (error) => live && setState({permalink, Content: null, error})
+      (Content) => show({Content, error: null}),
+      (error) => show({Content: null, error})
     );
     return () => {
       live = false;

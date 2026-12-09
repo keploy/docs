@@ -1,4 +1,5 @@
 import React, {
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -78,7 +79,28 @@ function buildModel(graph) {
     (byId.get(id)?.children || []).forEach(walk);
     return {pages, sections};
   };
-  return {byId, byPermalink, links, order, descendants};
+  // A page's linked pages, by product then title. String#localeCompare builds
+  // its collation rules on every call, which made sorting a well-linked page
+  // cost several milliseconds of the click; one Collator, and one sort per
+  // page, keeps that out of the way.
+  const collator = new Intl.Collator();
+  const linkedCache = new Map();
+  const linkedOf = (id) => {
+    if (!linkedCache.has(id)) {
+      linkedCache.set(
+        id,
+        [...(links.get(id) || [])]
+          .map((lid) => byId.get(lid))
+          .filter(Boolean)
+          .sort(
+            (a, b) =>
+              a.product - b.product || collator.compare(a.label, b.label)
+          )
+      );
+    }
+    return linkedCache.get(id);
+  };
+  return {byId, byPermalink, links, order, descendants, linkedOf};
 }
 
 function ancestorsOf(model, node) {
@@ -306,10 +328,7 @@ function Page({node, model, onSelect, onHover, hoveredId, graph}) {
     index >= 0 && index < order.length - 1
       ? model.byId.get(order[index + 1])
       : null;
-  const linked = [...(model.links.get(node.id) || [])]
-    .map((id) => model.byId.get(id))
-    .filter(Boolean)
-    .sort((a, b) => a.product - b.product || a.label.localeCompare(b.label));
+  const linked = model.linkedOf(node.id);
   const also = (node.also || []).map((i) => graph.products[i]).filter(Boolean);
 
   return (
@@ -431,7 +450,13 @@ export default function DocsMap({graph}) {
         engineRef.current?.select(id);
         return;
       }
-      history.push({pathname: location.pathname, search});
+      // The camera moves at once; the new panel renders as a transition, in
+      // slices instead of in one block inside the click, so the map keeps
+      // animating meanwhile.
+      engineRef.current?.select(id);
+      startTransition(() => {
+        history.push({pathname: location.pathname, search});
+      });
     },
     [history, location.pathname, location.search]
   );
@@ -481,7 +506,11 @@ export default function DocsMap({graph}) {
       firstSelect.current = false;
       return;
     }
-    engineRef.current?.select(selectedId);
+    // A click already moved the camera (see select); back and forward, and
+    // edited URLs, have not.
+    const engine = engineRef.current;
+    if (engine && (engine.focus ? engine.focus.id : null) !== selectedId)
+      engine.select(selectedId);
   }, [selectedId]);
 
   useEffect(() => {
