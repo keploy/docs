@@ -10,10 +10,12 @@ import {
   getDefaultModalChoices,
   hasRevokedAnyCategory,
   isCategoryAllowed,
+  isGlobalPrivacyControlEnabled,
   parseStoredConsent,
   readStoredConsent,
   saveConsentPreferences,
 } from "./cookieConsent.js";
+import linkedinConfig from "./linkedinConfig.js";
 import {buildYouTubeNoCookieEmbedUrl, extractYouTubeVideoId} from "./youtube.js";
 
 function createMemoryStorage(initial = {}) {
@@ -219,6 +221,107 @@ test("saveConsentPreferences persists v1 JSON under cookieConsent and round-trip
   const storedRaw = store.getItem("cookieConsent");
   assert.ok(storedRaw);
   assert.deepEqual(readStoredConsent(store, fixedDate.getTime()), saved);
+});
+
+test("Global Privacy Control (GPC) blocks marketing even when stored consent allows it", () => {
+  assert.equal(isGlobalPrivacyControlEnabled({globalPrivacyControl: true}), true);
+  assert.equal(
+    isGlobalPrivacyControlEnabled({globalPrivacyControl: false}),
+    false
+  );
+  // Strict boolean check: truthy non-boolean values must not enable GPC.
+  assert.equal(
+    isGlobalPrivacyControlEnabled({globalPrivacyControl: "1"}),
+    false
+  );
+  assert.equal(isGlobalPrivacyControlEnabled({globalPrivacyControl: 1}), false);
+  assert.equal(
+    isGlobalPrivacyControlEnabled({globalPrivacyControl: "true"}),
+    false
+  );
+  assert.equal(
+    isGlobalPrivacyControlEnabled({globalPrivacyControl: "false"}),
+    false
+  );
+  assert.equal(isGlobalPrivacyControlEnabled({}), false);
+  assert.equal(isGlobalPrivacyControlEnabled(null), false);
+
+  const allAllowed = {
+    version: 1,
+    necessary: true,
+    analytics: true,
+    marketing: true,
+    functional: true,
+    updatedAt: "2026-12-09T10:00:00.000Z",
+  };
+  const gpcOn = {globalPrivacyControl: true};
+  const gpcOff = {globalPrivacyControl: false};
+
+  assert.equal(isCategoryAllowed("necessary", allAllowed, gpcOn), true);
+  assert.equal(isCategoryAllowed("analytics", allAllowed, gpcOn), true);
+  assert.equal(isCategoryAllowed("functional", allAllowed, gpcOn), true);
+  assert.equal(isCategoryAllowed("marketing", allAllowed, gpcOn), false);
+  assert.equal(isCategoryAllowed("marketing", allAllowed, gpcOff), true);
+  assert.equal(
+    isCategoryAllowed("marketing", allAllowed, {globalPrivacyControl: "1"}),
+    true
+  );
+
+  assert.deepEqual(getDefaultModalChoices(allAllowed, gpcOn), {
+    analytics: true,
+    marketing: false,
+    functional: true,
+  });
+
+  // Under GPC, inherited marketing:true was never allowed, so saving
+  // marketing:false while keeping analytics/functional on is not a revocation.
+  assert.equal(
+    hasRevokedAnyCategory(
+      allAllowed,
+      {
+        version: 1,
+        necessary: true,
+        analytics: true,
+        marketing: false,
+        functional: true,
+        updatedAt: "2026-12-10T01:00:00.000Z",
+      },
+      gpcOn
+    ),
+    false
+  );
+  assert.equal(
+    hasRevokedAnyCategory(
+      allAllowed,
+      {
+        version: 1,
+        necessary: true,
+        analytics: false,
+        marketing: false,
+        functional: true,
+        updatedAt: "2026-12-10T01:00:00.000Z",
+      },
+      gpcOn
+    ),
+    true
+  );
+
+  const store = createMemoryStorage();
+  const fixedDate = new Date("2026-12-10T01:00:00.000Z");
+  const savedUnderGpc = saveConsentPreferences(
+    {analytics: true, marketing: true, functional: true},
+    store,
+    fixedDate,
+    gpcOn
+  );
+  assert.equal(savedUnderGpc.marketing, false);
+  assert.equal(savedUnderGpc.analytics, true);
+  assert.equal(savedUnderGpc.functional, true);
+  assert.equal(readStoredConsent(store, fixedDate.getTime()).marketing, false);
+});
+
+test("shared LinkedIn Partner ID default is numeric", () => {
+  assert.match(linkedinConfig.DEFAULT_LINKEDIN_PARTNER_ID, /^\d+$/);
 });
 
 test("extractYouTubeVideoId and buildYouTubeNoCookieEmbedUrl parse standard URLs safely", () => {

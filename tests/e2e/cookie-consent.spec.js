@@ -268,15 +268,134 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
         chatwoot: true,
       });
 
-    // Verify both GA4 properties (docs + keploy.io) were configured.
-    const gaConfigs = await page.evaluate(() =>
-      (window.dataLayer || [])
-        .map((entry) => Array.from(entry))
-        .filter((args) => args[0] === "config")
+    // Verify both GA4 properties (docs + keploy.io) were configured with
+    // Consent Mode default, Restricted Data Processing (RDP), google signals
+    // tied to marketing consent, and ad personalization disabled.
+    const dataLayerEntries = await page.evaluate(() =>
+      (window.dataLayer || []).map((entry) => Array.from(entry))
     );
+    const consentDefaultIndex = dataLayerEntries.findIndex(
+      (args) =>
+        args[0] === "consent" &&
+        args[1] === "default" &&
+        args[2]?.ad_storage === "granted" &&
+        args[2]?.ad_user_data === "granted" &&
+        args[2]?.ad_personalization === "granted" &&
+        args[2]?.analytics_storage === "granted"
+    );
+    const rdpSetIndex = dataLayerEntries.findIndex(
+      (args) =>
+        args[0] === "set" &&
+        args[1] === "restricted_data_processing" &&
+        args[2] === true
+    );
+    const adPersSetIndex = dataLayerEntries.findIndex(
+      (args) =>
+        args[0] === "set" &&
+        args[1] === "allow_ad_personalization_signals" &&
+        args[2] === false
+    );
+    const firstConfigIndex = dataLayerEntries.findIndex(
+      (args) => args[0] === "config"
+    );
+    expect(consentDefaultIndex).toBeGreaterThanOrEqual(0);
+    expect(rdpSetIndex).toBeGreaterThan(consentDefaultIndex);
+    expect(adPersSetIndex).toBeGreaterThan(consentDefaultIndex);
+    expect(firstConfigIndex).toBeGreaterThan(rdpSetIndex);
+
+    const gaConfigs = dataLayerEntries.filter((args) => args[0] === "config");
     const configuredIds = gaConfigs.map((args) => args[1]);
     expect(configuredIds).toContain("G-LLS95VWZPC");
     expect(configuredIds).toContain("G-TLL6DW2H6N");
+    for (const args of gaConfigs) {
+      expect(args[2]).toMatchObject({
+        restricted_data_processing: true,
+        allow_google_signals: true,
+        allow_ad_personalization_signals: false,
+      });
+    }
+
+    // Verify Meta Pixel queues LDU before init and before PageView.
+    const fbqQueue = await page.evaluate(() =>
+      (window.fbq?.queue || []).map((entry) => Array.from(entry))
+    );
+    const isLduCall = (args) =>
+      args[0] === "dataProcessingOptions" &&
+      Array.isArray(args[1]) &&
+      args[1].length === 1 &&
+      args[1][0] === "LDU" &&
+      args[2] === 0 &&
+      args[3] === 0;
+    const initIdx = fbqQueue.findIndex(
+      (args) => args[0] === "init" && args[1] === "2006330080011702"
+    );
+    const trackIdx = fbqQueue.findIndex(
+      (args) => args[0] === "track" && args[1] === "PageView"
+    );
+    expect(initIdx).toBeGreaterThan(0);
+    expect(isLduCall(fbqQueue[initIdx - 1])).toBe(true);
+    expect(trackIdx).toBeGreaterThan(initIdx);
+    expect(isLduCall(fbqQueue[trackIdx - 1])).toBe(true);
+
+    // Verify SPA navigation defers GA config until document.title updates,
+    // keeps RDP enabled, and queues LDU again before SPA fbq PageView.
+    const initialTitle = await page.title();
+    await page.evaluate(() => {
+      window.__spaGtagCalls = [];
+      const origGtag = window.gtag;
+      window.gtag = function wrappedGtag() {
+        window.__spaGtagCalls.push({
+          args: Array.from(arguments),
+          title: document.title,
+        });
+        return origGtag.apply(this, arguments);
+      };
+    });
+    const fbqLenBeforeNav = fbqQueue.length;
+    await page.getByRole("link", {name: "Universal Mocker"}).first().click();
+    await page.waitForURL(/\/docs\/server\/install/);
+
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() =>
+            (window.__spaGtagCalls || []).filter(
+              (c) =>
+                c.args[0] === "config" &&
+                typeof c.args[2]?.page_path === "string" &&
+                c.args[2].page_path.includes("/docs/server/install")
+            )
+          ),
+        {timeout: 10_000}
+      )
+      .toHaveLength(2);
+
+    const newTitle = await page.title();
+    expect(newTitle).not.toBe(initialTitle);
+    const spaGtagCalls = await page.evaluate(() =>
+      (window.__spaGtagCalls || []).filter((c) => c.args[0] === "config")
+    );
+    for (const call of spaGtagCalls) {
+      expect(call.args[2]).toMatchObject({
+        restricted_data_processing: true,
+        allow_google_signals: true,
+        allow_ad_personalization_signals: false,
+      });
+      expect(call.title).toBe(newTitle);
+    }
+
+    const fbqAfterNav = await page.evaluate(
+      (start) =>
+        (window.fbq?.queue || [])
+          .slice(start)
+          .map((entry) => Array.from(entry)),
+      fbqLenBeforeNav
+    );
+    const spaTrackIdx = fbqAfterNav.findIndex(
+      (args) => args[0] === "track" && args[1] === "PageView"
+    );
+    expect(spaTrackIdx).toBeGreaterThan(0);
+    expect(isLduCall(fbqAfterNav[spaTrackIdx - 1])).toBe(true);
 
     expect(guard.unmapped).toEqual([]);
   });
@@ -332,7 +451,37 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
       "marketing and functional trackers must stay blocked when only analytics is allowed"
     ).toEqual([]);
 
-    // Doc page must have exactly ONE visible "Cookie settings" button inside .docs-inline-footer.
+    // Analytics-only GA must deny all ad_* Consent Mode signals and disable
+    // Google signals and ad personalization on initial config.
+    const analyticsOnlyLayer = await page.evaluate(() =>
+      (window.dataLayer || []).map((entry) => Array.from(entry))
+    );
+    const aoConsentIdx = analyticsOnlyLayer.findIndex(
+      (args) =>
+        args[0] === "consent" &&
+        args[1] === "default" &&
+        args[2]?.ad_storage === "denied" &&
+        args[2]?.ad_user_data === "denied" &&
+        args[2]?.ad_personalization === "denied" &&
+        args[2]?.analytics_storage === "granted"
+    );
+    const aoConfigIdx = analyticsOnlyLayer.findIndex(
+      (args) => args[0] === "config"
+    );
+    expect(aoConsentIdx).toBeGreaterThanOrEqual(0);
+    expect(aoConfigIdx).toBeGreaterThan(aoConsentIdx);
+    const aoConfigs = analyticsOnlyLayer.filter((args) => args[0] === "config");
+    expect(aoConfigs.length).toBeGreaterThanOrEqual(2);
+    for (const args of aoConfigs) {
+      expect(args[2]).toMatchObject({
+        restricted_data_processing: true,
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+      });
+    }
+
+    // Upgrading Analytics-only -> Analytics + Marketing mid-session emits
+    // gtag("consent", "update", ...) while keeping ad personalization false.
     const docFooterButtons = page.getByTestId("footer-cookie-settings");
     await expect(docFooterButtons).toHaveCount(1);
     await docFooterButtons.scrollIntoViewIfNeeded();
@@ -343,8 +492,32 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
       "aria-checked",
       "true"
     );
-    await page.getByTestId("cookie-toggle-analytics").click();
     await page.getByTestId("cookie-toggle-marketing").click();
+    await page.getByRole("button", {name: "Save My Preferences"}).click();
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() =>
+            (window.dataLayer || [])
+              .map((entry) => Array.from(entry))
+              .some(
+                (args) =>
+                  args[0] === "consent" &&
+                  args[1] === "update" &&
+                  args[2]?.ad_storage === "granted" &&
+                  args[2]?.ad_user_data === "granted" &&
+                  args[2]?.ad_personalization === "granted" &&
+                  args[2]?.analytics_storage === "granted"
+              )
+          ),
+        {timeout: 10_000}
+      )
+      .toBe(true);
+
+    // Reopen Cookie settings and revoke Analytics while keeping Marketing on.
+    await docFooterButtons.scrollIntoViewIfNeeded();
+    await docFooterButtons.click();
+    await page.getByTestId("cookie-toggle-analytics").click();
 
     // Revoking Analytics triggers a clean reload.
     page.once("framenavigated", () => {
@@ -463,6 +636,16 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
         expect(preEngageNames.has("clarity")).toBe(false);
         expect(preEngageNames.has("apollo")).toBe(false);
         expect(preEngageNames.has("chatwoot")).toBe(false);
+        // Assert directly on the local loader script elements so an eager
+        // same-origin script injection is caught even before its remote beacon.
+        await expect(page.locator("#keploy-clarity-loader")).toHaveCount(0);
+        await expect(page.locator("#keploy-apollo-loader")).toHaveCount(0);
+        await expect(page.locator("#keploy-chatwoot-loader")).toHaveCount(0);
+
+        await triggerUserEngagement(page);
+        await expect(page.locator("#keploy-clarity-loader")).toHaveCount(1);
+        await expect(page.locator("#keploy-apollo-loader")).toHaveCount(1);
+        await expect(page.locator("#keploy-chatwoot-loader")).toHaveCount(0);
         expect(guard.unmapped).toEqual([]);
       }
     );
@@ -647,5 +830,407 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
       "clicking Play on YouTube must not enable other unconsented trackers"
     ).toEqual([]);
     expect(guard.unmapped).toEqual([]);
+  });
+
+  test("honours navigator.globalPrivacyControl as opt-out of all marketing/ad tags even with stored consent", async ({
+    browser,
+    baseURL,
+  }) => {
+    // 1. Pre-seeded marketing:true (e.g. inherited from keploy.io) must still
+    //    block Meta Pixel, LinkedIn, and Apollo when GPC is active.
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        const page = await context.newPage();
+        await page.addInitScript(() => {
+          Object.defineProperty(navigator, "globalPrivacyControl", {
+            value: true,
+            configurable: true,
+          });
+          localStorage.setItem(
+            "cookieConsent",
+            JSON.stringify({
+              version: 1,
+              necessary: true,
+              analytics: true,
+              marketing: true,
+              functional: true,
+              updatedAt: new Date().toISOString(),
+            })
+          );
+        });
+        const guard = await attachNetworkGuard(page, baseURL);
+        await page.goto("/docs/", {waitUntil: "load"});
+        await expect(page.getByTestId("cookie-banner")).toHaveCount(0);
+        await triggerUserEngagement(page);
+
+        await expect
+          .poll(
+            () => {
+              const names = new Set(guard.trackers.map((t) => t.name));
+              return (
+                names.has("google-analytics") &&
+                names.has("keploy-telemetry") &&
+                names.has("clarity") &&
+                names.has("chatwoot")
+              );
+            },
+            {timeout: 15_000}
+          )
+          .toBe(true);
+
+        // SPA navigation must also keep marketing tags blocked and GA ad
+        // signals denied under GPC.
+        await page
+          .getByRole("link", {name: "Universal Mocker"})
+          .first()
+          .click();
+        await page.waitForURL(/\/docs\/server\/install/);
+        await page.waitForTimeout(1000);
+
+        const gpcLayer = await page.evaluate(() =>
+          (window.dataLayer || []).map((entry) => Array.from(entry))
+        );
+        const gpcConsentIdx = gpcLayer.findIndex(
+          (args) =>
+            args[0] === "consent" &&
+            args[1] === "default" &&
+            args[2]?.ad_storage === "denied" &&
+            args[2]?.ad_user_data === "denied" &&
+            args[2]?.ad_personalization === "denied" &&
+            args[2]?.analytics_storage === "granted"
+        );
+        const gpcFirstConfigIdx = gpcLayer.findIndex(
+          (args) => args[0] === "config"
+        );
+        expect(gpcConsentIdx).toBeGreaterThanOrEqual(0);
+        expect(gpcFirstConfigIdx).toBeGreaterThan(gpcConsentIdx);
+        const gpcConfigs = gpcLayer.filter((args) => args[0] === "config");
+        expect(gpcConfigs.length).toBeGreaterThanOrEqual(4);
+        for (const args of gpcConfigs) {
+          expect(args[2]).toMatchObject({
+            restricted_data_processing: true,
+            allow_google_signals: false,
+            allow_ad_personalization_signals: false,
+          });
+        }
+        expect(
+          gpcLayer.some(
+            (args) =>
+              args[0] === "consent" &&
+              (args[2]?.ad_storage === "granted" ||
+                args[2]?.ad_user_data === "granted" ||
+                args[2]?.ad_personalization === "granted")
+          ),
+          "GPC must never emit granted ad_* Consent Mode signals"
+        ).toBe(false);
+
+        expect(
+          guard.trackers.filter((t) => t.category === "marketing"),
+          "marketing/ad tags must never load when navigator.globalPrivacyControl is true"
+        ).toEqual([]);
+        await expect(page.locator("#keploy-apollo-loader")).toHaveCount(0);
+        const marketingGlobals = await page.evaluate(() => ({
+          fbq: typeof window.fbq,
+          lintrk: typeof window.lintrk,
+        }));
+        expect(marketingGlobals).toEqual({
+          fbq: "undefined",
+          lintrk: "undefined",
+        });
+        expect(guard.unmapped).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+
+    // 2. First visit with GPC enabled: banner shows GPC notice, Preferences
+    //    modal locks Marketing off, and Accept All stores marketing:false.
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        const page = await context.newPage();
+        await page.addInitScript(() => {
+          Object.defineProperty(navigator, "globalPrivacyControl", {
+            value: true,
+            configurable: true,
+          });
+        });
+        const guard = await attachNetworkGuard(page, baseURL);
+        await page.goto("/docs/", {waitUntil: "load"});
+        await expect(
+          page.getByTestId("cookie-banner-gpc-notice")
+        ).toBeVisible();
+
+        await page.getByRole("button", {name: "Customize"}).click();
+        await expect(page.getByTestId("cookie-modal-gpc-notice")).toBeVisible();
+        await expect(
+          page.getByTestId("cookie-marketing-gpc-badge")
+        ).toBeVisible();
+        const marketingToggle = page.getByTestId("cookie-toggle-marketing");
+        await expect(marketingToggle).toBeDisabled();
+        await expect(marketingToggle).toHaveAttribute("aria-checked", "false");
+
+        await page.getByRole("button", {name: "Accept All"}).click();
+        const saved = JSON.parse(
+          await page.evaluate(() => localStorage.getItem("cookieConsent"))
+        );
+        expect(saved).toMatchObject({
+          version: 1,
+          necessary: true,
+          analytics: true,
+          marketing: false,
+          functional: true,
+        });
+
+        await expect
+          .poll(
+            () => guard.trackers.some((t) => t.name === "google-analytics"),
+            {timeout: 15_000}
+          )
+          .toBe(true);
+        await page.waitForTimeout(1000);
+        expect(
+          guard.trackers.filter((t) => t.category === "marketing")
+        ).toEqual([]);
+        expect(guard.unmapped).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  });
+
+  test("modal focus trap, disclosure copy, and archived v1 tag page Cookie settings link", async ({
+    page,
+    baseURL,
+  }) => {
+    await attachNetworkGuard(page, baseURL);
+
+    // Archived v1 tag page (/docs/1.0.0/tags/) renders a visible Cookie settings button.
+    await page.goto("/docs/1.0.0/tags/", {waitUntil: "load"});
+
+    // Banner Customize -> Escape restores focus to the Customize button.
+    const customizeBtn = page.getByRole("button", {name: "Customize"});
+    await customizeBtn.click();
+    await expect(page.getByTestId("cookie-preferences-modal")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("cookie-preferences-modal")).toHaveCount(0);
+    const restoredToCustomize = await page.evaluate(
+      () => document.activeElement?.textContent?.trim() === "Customize"
+    );
+    expect(restoredToCustomize).toBe(true);
+
+    await page.getByRole("button", {name: "Reject All"}).click();
+    const tagCookieBtn = page.getByTestId("footer-cookie-settings");
+    await expect(tagCookieBtn).toHaveCount(1);
+    await tagCookieBtn.scrollIntoViewIfNeeded();
+    await expect(tagCookieBtn).toBeVisible();
+    await tagCookieBtn.click();
+
+    const modal = page.getByTestId("cookie-preferences-modal");
+    await expect(modal).toBeVisible();
+
+    // Verify modal disclosures: Necessary localStorage keys, cross-site keploy.io
+    // tools, and YouTube click-to-play note outside Functional.
+    await expect(page.getByTestId("cookie-category-necessary")).toContainText(
+      "docusaurus.tab.*"
+    );
+    await expect(page.getByTestId("cookie-category-necessary")).toContainText(
+      "keploy.platform"
+    );
+    await expect(page.getByTestId("cookie-category-analytics")).toContainText(
+      "Convert"
+    );
+    await expect(page.getByTestId("cookie-category-marketing")).toContainText(
+      "RB2B"
+    );
+    await expect(page.getByTestId("cookie-category-marketing")).toContainText(
+      "Vector"
+    );
+    await expect(page.getByTestId("cookie-category-functional")).toContainText(
+      "Storylane"
+    );
+    await expect(
+      page.getByTestId("cookie-category-functional")
+    ).not.toContainText("YouTube");
+    await expect(
+      page.getByTestId("cookie-youtube-click-to-play-note")
+    ).toContainText("youtube-nocookie.com");
+
+    // Verify focus starts inside modal, traps Tab and Shift+Tab, survives
+    // parent re-renders (e.g. cross-tab storage event), and restores on Escape.
+    const focusedInsideAtOpen = await page.evaluate(() => {
+      const m = document.querySelector(
+        '[data-testid="cookie-preferences-modal"]'
+      );
+      return Boolean(m && m.contains(document.activeElement));
+    });
+    expect(focusedInsideAtOpen).toBe(true);
+
+    // Focus an inner toggle and simulate a cross-tab storage clear (causing
+    // CookieConsentBanner to re-render): focus must stay on the toggle.
+    await page.getByTestId("cookie-toggle-analytics").focus();
+    await page.evaluate(() => {
+      localStorage.removeItem("cookieConsent");
+      window.dispatchEvent(
+        new StorageEvent("storage", {key: "cookieConsent", newValue: null})
+      );
+    });
+    const stayedOnToggle = await page.evaluate(
+      () =>
+        document.activeElement?.getAttribute("data-testid") ===
+        "cookie-toggle-analytics"
+    );
+    expect(stayedOnToggle).toBe(true);
+
+    // Move back to first focusable (Close button), then verify Shift+Tab and Tab wrap.
+    await page.getByLabel("Close cookie preferences").focus();
+    await page.keyboard.press("Shift+Tab");
+    const wrappedToLast = await page.evaluate(() => {
+      const m = document.querySelector(
+        '[data-testid="cookie-preferences-modal"]'
+      );
+      const active = document.activeElement;
+      return Boolean(
+        m && m.contains(active) && active?.textContent?.trim() === "Accept All"
+      );
+    });
+    expect(wrappedToLast).toBe(true);
+
+    // Tab from last focusable wraps back to the close button inside the modal.
+    await page.keyboard.press("Tab");
+    const wrappedToFirst = await page.evaluate(() => {
+      const m = document.querySelector(
+        '[data-testid="cookie-preferences-modal"]'
+      );
+      const active = document.activeElement;
+      return Boolean(
+        m &&
+          m.contains(active) &&
+          active?.getAttribute("aria-label") === "Close cookie preferences"
+      );
+    });
+    expect(wrappedToFirst).toBe(true);
+
+    // Escape closes the modal and returns focus to the triggering footer button.
+    await page.keyboard.press("Escape");
+    await expect(modal).toHaveCount(0);
+    const restoredToFooterBtn = await page.evaluate(
+      () =>
+        document.activeElement?.getAttribute("data-testid") ===
+        "footer-cookie-settings"
+    );
+    expect(restoredToFooterBtn).toBe(true);
+  });
+
+  test("GA4 network-truth: real gtag.js emits gcs=G101 and npa=1 on Analytics-only and GPC", async ({
+    browser,
+    baseURL,
+  }) => {
+    const runNetworkTruth = async ({gpc, consent}) => {
+      const context = await browser.newContext({baseURL});
+      try {
+        const page = await context.newPage();
+        await page.addInitScript(
+          ({enableGpc, storedConsent}) => {
+            if (enableGpc) {
+              Object.defineProperty(navigator, "globalPrivacyControl", {
+                value: true,
+                configurable: true,
+              });
+            }
+            localStorage.setItem(
+              "cookieConsent",
+              JSON.stringify(storedConsent)
+            );
+          },
+          {enableGpc: gpc, storedConsent: consent}
+        );
+
+        const collectHits = [];
+        const marketingHits = [];
+        await page.route("**/*", async (route) => {
+          const url = route.request().url();
+          if (isLocalSite(url, baseURL)) {
+            await route.continue();
+            return;
+          }
+          if (/^https:\/\/www\.googletagmanager\.com\/gtag\/js\b/i.test(url)) {
+            await route.continue();
+            return;
+          }
+          if (/\/g\/collect(?:\?|$)/i.test(url)) {
+            const parsed = new URL(url);
+            collectHits.push({
+              url,
+              tid: parsed.searchParams.get("tid"),
+              gcs: parsed.searchParams.get("gcs"),
+              gcd: parsed.searchParams.get("gcd"),
+              npa: parsed.searchParams.get("npa"),
+            });
+            await route.fulfill({status: 204, body: ""});
+            return;
+          }
+          const hit = matchTracker(url);
+          if (hit && hit.category === "marketing") {
+            marketingHits.push(hit);
+          }
+          await route.abort();
+        });
+
+        await page.goto("/docs/", {waitUntil: "load"});
+        await expect
+          .poll(
+            () => {
+              const tids = new Set(collectHits.map((h) => h.tid));
+              return tids.has("G-LLS95VWZPC") && tids.has("G-TLL6DW2H6N");
+            },
+            {
+              timeout: 20_000,
+              message:
+                "real gtag.js must emit g/collect hits for both GA4 properties",
+            }
+          )
+          .toBe(true);
+
+        expect(marketingHits).toEqual([]);
+        for (const hit of collectHits) {
+          expect(
+            hit.gcs,
+            `expected gcs=G101 (ad_storage denied, analytics_storage granted) in ${hit.url}`
+          ).toBe("G101");
+          expect(
+            hit.npa,
+            `expected npa=1 (ad personalization disabled) in ${hit.url}`
+          ).toBe("1");
+        }
+      } finally {
+        await context.close();
+      }
+    };
+
+    const nowIso = new Date().toISOString();
+    await runNetworkTruth({
+      gpc: false,
+      consent: {
+        version: 1,
+        necessary: true,
+        analytics: true,
+        marketing: false,
+        functional: false,
+        updatedAt: nowIso,
+      },
+    });
+    await runNetworkTruth({
+      gpc: true,
+      consent: {
+        version: 1,
+        necessary: true,
+        analytics: true,
+        marketing: true,
+        functional: true,
+        updatedAt: nowIso,
+      },
+    });
   });
 });

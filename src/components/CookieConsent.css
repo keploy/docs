@@ -291,6 +291,54 @@
   color: #4ade80;
 }
 
+.kcc-category__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.kcc-category__gpc-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #9a3412;
+}
+
+[data-theme="dark"] .kcc-category__gpc-badge {
+  color: #fdba74;
+}
+
+.kcc-gpc-notice {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  font-size: 0.8125rem;
+}
+
+[data-theme="dark"] .kcc-gpc-notice {
+  background: rgba(251, 146, 60, 0.12);
+  border-color: rgba(251, 146, 60, 0.35);
+  color: #fdba74;
+}
+
+.kcc-modal__note {
+  margin: 0.875rem 0 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.375rem;
+  background: #f3f4f6;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #374151;
+}
+
+[data-theme="dark"] .kcc-modal__note {
+  background: #27272a;
+  color: #d4d4d8;
+}
+
 .kcc-category__desc {
   margin: 0.375rem 0 0.5rem;
   font-size: 0.85rem;
@@ -345,6 +393,11 @@
   background: #ea580c;
 }
 
+.kcc-switch:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .kcc-switch__thumb {
   display: block;
   width: 1.25rem;
@@ -383,6 +436,13 @@
   background: var(--ifm-footer-background-color);
   color: var(--ifm-footer-color);
   text-align: center;
+}
+
+.kcc-footer-row--tags {
+  padding: 1rem 1rem 1.5rem;
+  border-top: 1px solid var(--ifm-toc-border-color);
+  background: transparent;
+  color: var(--ifm-font-color-secondary);
 }
 
 .kcc-footer-btn {

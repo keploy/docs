@@ -10,6 +10,9 @@
 // Usage: node scripts/verify-linkedin-tag.js <build dir>
 const fs = require("fs");
 const path = require("path");
+const {
+  DEFAULT_LINKEDIN_PARTNER_ID,
+} = require("../src/cookieConsent/linkedinConfig");
 
 const buildDir = process.argv[2] || "build";
 const indexPath = path.join(buildDir, "index.html");
@@ -61,7 +64,7 @@ if (!matchedPartnerId) {
   fail("numeric linkedinPartnerId is missing from built customFields bundle");
 }
 
-const expected = process.env.LINKEDIN_PARTNER_ID || "3176938";
+const expected = process.env.LINKEDIN_PARTNER_ID || DEFAULT_LINKEDIN_PARTNER_ID;
 if (matchedPartnerId !== expected) {
   fail(
     `built linkedinPartnerId ${matchedPartnerId} does not match expected ${expected}`

@@ -81,12 +81,32 @@ export function readStoredConsent(storage, nowMs = Date.now()) {
 }
 
 /**
+ * True when the browser sends the Global Privacy Control (GPC) signal
+ * (`navigator.globalPrivacyControl === true`), which Keploy honours as an
+ * opt-out of sale or sharing by blocking all marketing/advertising tags.
+ */
+export function isGlobalPrivacyControlEnabled(nav) {
+  const target =
+    nav !== undefined
+      ? nav
+      : typeof navigator !== "undefined"
+      ? navigator
+      : null;
+  return Boolean(target && target.globalPrivacyControl === true);
+}
+
+/**
  * Resolve whether a category is currently allowed on docs.
  * "necessary" is always true; optional categories require explicit v1 consent.
+ * When Global Privacy Control (GPC) is active, "marketing" is always denied
+ * even if stored preferences previously allowed it.
  */
-export function isCategoryAllowed(category, stored) {
+export function isCategoryAllowed(category, stored, nav) {
   if (category === "necessary") return true;
   if (!OPTIONAL_CONSENT_CATEGORIES.includes(category)) return false;
+  if (category === "marketing" && isGlobalPrivacyControlEnabled(nav)) {
+    return false;
+  }
   const prefs = stored !== undefined ? stored : readStoredConsent();
   return Boolean(prefs && prefs[category] === true);
 }
@@ -94,13 +114,15 @@ export function isCategoryAllowed(category, stored) {
 /**
  * Initial switch state when opening the Customize Consent Preferences modal.
  * Before a choice is stored on docs, optional toggles always start unchecked.
+ * When GPC is active, marketing always starts unchecked.
  */
-export function getDefaultModalChoices(stored) {
+export function getDefaultModalChoices(stored, nav) {
+  const gpcActive = isGlobalPrivacyControlEnabled(nav);
   const prefs = stored !== undefined ? stored : readStoredConsent();
   if (prefs) {
     return {
       analytics: prefs.analytics,
-      marketing: prefs.marketing,
+      marketing: gpcActive ? false : prefs.marketing,
       functional: prefs.functional,
     };
   }
@@ -116,19 +138,27 @@ export function getDefaultModalChoices(stored) {
  * off. Callers reload the page on revocation so already-loaded third-party
  * scripts are torn down immediately and never fire on subsequent interactions.
  */
-export function hasRevokedAnyCategory(previous, next) {
+export function hasRevokedAnyCategory(previous, next, nav) {
   if (!previous) return false;
   return OPTIONAL_CONSENT_CATEGORIES.some(
-    (category) => previous[category] === true && next[category] === false
+    (category) =>
+      isCategoryAllowed(category, previous, nav) &&
+      !isCategoryAllowed(category, next, nav)
   );
 }
 
-export function saveConsentPreferences(choices, storage, now = new Date()) {
+export function saveConsentPreferences(
+  choices,
+  storage,
+  now = new Date(),
+  nav
+) {
+  const gpcActive = isGlobalPrivacyControlEnabled(nav);
   const prefs = {
     version: CONSENT_SCHEMA_VERSION,
     necessary: true,
     analytics: Boolean(choices.analytics),
-    marketing: Boolean(choices.marketing),
+    marketing: gpcActive ? false : Boolean(choices.marketing),
     functional: Boolean(choices.functional),
     updatedAt: now.toISOString(),
   };

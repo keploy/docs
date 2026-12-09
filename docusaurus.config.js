@@ -10,6 +10,9 @@ const remarkImageSize = require("./src/remark/remarkImageSize");
 import {visit} from "unist-util-visit";
 const FontPreloadPlugin = require("webpack-font-preload-plugin");
 const {withContentLastUpdate} = require("./src/lastUpdate/contentLastUpdate");
+const {
+  DEFAULT_LINKEDIN_PARTNER_ID,
+} = require("./src/cookieConsent/linkedinConfig");
 
 // Single source of truth for the "current" docs version. Update this one
 // value when cutting a new docs version -- it drives both the versioning
@@ -31,7 +34,8 @@ const CURRENT_DOCS_VERSION = "4.0.0";
 // LinkedIn's loader silently drops any id that is not all digits, so a stray
 // space or quote in the CI env would give a green build that tracks nothing.
 // Fail the build instead.
-const LINKEDIN_PARTNER_ID = process.env.LINKEDIN_PARTNER_ID || "3176938";
+const LINKEDIN_PARTNER_ID =
+  process.env.LINKEDIN_PARTNER_ID || DEFAULT_LINKEDIN_PARTNER_ID;
 if (!/^\d+$/.test(LINKEDIN_PARTNER_ID)) {
   throw new Error(
     `LINKEDIN_PARTNER_ID must be numeric, got ${JSON.stringify(

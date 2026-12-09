@@ -45,6 +45,7 @@ const state = {
   scrollEngaged: false,
   directEngaged: false,
   gaLoaded: false,
+  gaLastMarketingAllowed: null,
   telemetryLoaded: false,
   clarityLoaded: false,
   metaPixelLoaded: false,
@@ -70,28 +71,66 @@ function appendScriptOnce(id, src, attrs = {}) {
   document.head.appendChild(el);
 }
 
-function loadGoogleAnalytics() {
+function buildGaConsentPayload(marketingAllowed) {
+  const adState = marketingAllowed ? "granted" : "denied";
+  return {
+    ad_storage: adState,
+    ad_user_data: adState,
+    ad_personalization: adState,
+    analytics_storage: "granted",
+  };
+}
+
+function buildGaConfigParams(marketingAllowed, extra = {}) {
+  return {
+    ...extra,
+    restricted_data_processing: true,
+    allow_google_signals: marketingAllowed,
+    allow_ad_personalization_signals: false,
+  };
+}
+
+function loadGoogleAnalytics(prefs) {
   if (state.gaLoaded || !isProductionBuild() || typeof window === "undefined") {
     return;
   }
   const ids = state.gaTrackingIds.filter(Boolean);
   if (ids.length === 0) return;
 
+  const marketingAllowed = isCategoryAllowed("marketing", prefs);
   state.gaLoaded = true;
+  state.gaLastMarketingAllowed = marketingAllowed;
   window.dataLayer = window.dataLayer || [];
   if (typeof window.gtag !== "function") {
     window.gtag = function gtag() {
       window.dataLayer.push(arguments);
     };
   }
+  window.gtag("consent", "default", buildGaConsentPayload(marketingAllowed));
   window.gtag("js", new Date());
+  window.gtag("set", "restricted_data_processing", true);
+  window.gtag("set", "allow_google_signals", marketingAllowed);
+  window.gtag("set", "allow_ad_personalization_signals", false);
   for (const id of ids) {
-    window.gtag("config", id, {anonymize_ip: true});
+    window.gtag("config", id, buildGaConfigParams(marketingAllowed));
   }
   appendScriptOnce(
     "keploy-ga-gtag",
     `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ids[0])}`
   );
+}
+
+function syncGoogleAnalyticsMarketingConsent(prefs) {
+  if (!state.gaLoaded || typeof window.gtag !== "function") return;
+  const marketingAllowed = isCategoryAllowed("marketing", prefs);
+  if (state.gaLastMarketingAllowed === marketingAllowed) return;
+  state.gaLastMarketingAllowed = marketingAllowed;
+  window.gtag("consent", "update", buildGaConsentPayload(marketingAllowed));
+  window.gtag("set", "allow_google_signals", marketingAllowed);
+  window.gtag("set", "allow_ad_personalization_signals", false);
+  for (const id of state.gaTrackingIds.filter(Boolean)) {
+    window.gtag("config", id, buildGaConfigParams(marketingAllowed));
+  }
 }
 
 function loadKeployTelemetry() {
@@ -151,7 +190,9 @@ function loadMetaPixel() {
     "meta-pixel-base",
     "https://connect.facebook.net/en_US/fbevents.js"
   );
+  window.fbq("dataProcessingOptions", ["LDU"], 0, 0);
   window.fbq("init", META_PIXEL_ID);
+  window.fbq("dataProcessingOptions", ["LDU"], 0, 0);
   window.fbq("track", "PageView");
 }
 
@@ -216,7 +257,8 @@ export function syncTrackersWithConsent(stored) {
   const prefs = stored !== undefined ? stored : readStoredConsent();
 
   if (isCategoryAllowed("analytics", prefs)) {
-    loadGoogleAnalytics();
+    loadGoogleAnalytics(prefs);
+    syncGoogleAnalyticsMarketingConsent(prefs);
     loadKeployTelemetry();
     if (state.scrollEngaged) {
       loadClarity();
@@ -318,9 +360,25 @@ export function trackRouteChange({location, previousLocation}) {
     const pagePath = `${location.pathname}${location.search || ""}${
       location.hash || ""
     }`;
-    for (const id of state.gaTrackingIds) {
-      window.gtag("config", id, {page_path: pagePath, anonymize_ip: true});
-    }
+    // Defer SPA page_view until after react-helmet updates document.title
+    // (mirrors @docusaurus/plugin-google-gtag; facebook/docusaurus#7420).
+    window.setTimeout(() => {
+      const latestPrefs = readStoredConsent();
+      if (
+        !isCategoryAllowed("analytics", latestPrefs) ||
+        typeof window.gtag !== "function"
+      ) {
+        return;
+      }
+      const marketingAllowed = isCategoryAllowed("marketing", latestPrefs);
+      for (const id of state.gaTrackingIds) {
+        window.gtag(
+          "config",
+          id,
+          buildGaConfigParams(marketingAllowed, {page_path: pagePath})
+        );
+      }
+    }, 0);
   }
 
   if (location.pathname !== previousLocation.pathname) {
@@ -328,6 +386,7 @@ export function trackRouteChange({location, previousLocation}) {
       isCategoryAllowed("marketing", prefs) &&
       typeof window.fbq === "function"
     ) {
+      window.fbq("dataProcessingOptions", ["LDU"], 0, 0);
       window.fbq("track", "PageView");
     }
     if (

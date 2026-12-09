@@ -1,8 +1,9 @@
-import React, {useCallback, useEffect, useState} from "react";
+import React, {useCallback, useEffect, useRef, useState} from "react";
 import {
   CONSENT_STORAGE_KEY,
   OPEN_COOKIE_PREFERENCES_EVENT,
   hasRevokedAnyCategory,
+  isGlobalPrivacyControlEnabled,
   readStoredConsent,
   saveConsentPreferences,
   triggerRevocationReload,
@@ -13,8 +14,12 @@ import "./CookieConsent.css";
 export default function CookieConsentBanner() {
   const [showBanner, setShowBanner] = useState(false);
   const [showPreferences, setShowPreferences] = useState(false);
+  const [gpcEnabled, setGpcEnabled] = useState(false);
+  const customizeButtonRef = useRef(null);
+  const restoreBannerFocusRef = useRef(false);
 
   useEffect(() => {
+    setGpcEnabled(isGlobalPrivacyControlEnabled());
     const stored = readStoredConsent();
     if (!stored) {
       setShowBanner(true);
@@ -45,9 +50,21 @@ export default function CookieConsentBanner() {
     };
   }, []);
 
+  useEffect(() => {
+    if (showBanner && !showPreferences && restoreBannerFocusRef.current) {
+      restoreBannerFocusRef.current = false;
+      customizeButtonRef.current?.focus();
+    }
+  }, [showBanner, showPreferences]);
+
+  const handleClosePreferences = useCallback(() => {
+    setShowPreferences(false);
+  }, []);
+
   const persistPreferences = useCallback((choices) => {
     const previous = readStoredConsent();
     const saved = saveConsentPreferences(choices);
+    restoreBannerFocusRef.current = false;
     setShowBanner(false);
     setShowPreferences(false);
     if (hasRevokedAnyCategory(previous, saved)) {
@@ -58,7 +75,7 @@ export default function CookieConsentBanner() {
   const handleAcceptAll = useCallback(() => {
     persistPreferences({
       analytics: true,
-      marketing: true,
+      marketing: !isGlobalPrivacyControlEnabled(),
       functional: true,
     });
   }, [persistPreferences]);
@@ -89,6 +106,12 @@ export default function CookieConsentBanner() {
                 We use optional cookies for analytics, marketing, and support
                 chat only with your consent. You can accept all, reject optional
                 cookies, or customize your preferences.{" "}
+                {gpcEnabled && (
+                  <span data-testid="cookie-banner-gpc-notice">
+                    Global Privacy Control (GPC) detected — marketing and
+                    advertising tags stay off.{" "}
+                  </span>
+                )}
                 <a
                   href="https://keploy.io/legal/cookie-policy"
                   className="kcc-link"
@@ -113,9 +136,13 @@ export default function CookieConsentBanner() {
                 Reject All
               </button>
               <button
+                ref={customizeButtonRef}
                 type="button"
                 className="kcc-btn kcc-btn--secondary"
-                onClick={() => setShowPreferences(true)}
+                onClick={() => {
+                  restoreBannerFocusRef.current = true;
+                  setShowPreferences(true);
+                }}
               >
                 Customize
               </button>
@@ -133,7 +160,8 @@ export default function CookieConsentBanner() {
 
       {showPreferences && (
         <CookiePreferencesModal
-          onClose={() => setShowPreferences(false)}
+          gpcEnabled={gpcEnabled}
+          onClose={handleClosePreferences}
           onAcceptAll={handleAcceptAll}
           onRejectAll={handleRejectAll}
           onSavePreferences={persistPreferences}

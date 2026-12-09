@@ -1,18 +1,33 @@
-import React, {useEffect, useState} from "react";
+import React, {useEffect, useRef, useState} from "react";
 import {
   getDefaultModalChoices,
+  isGlobalPrivacyControlEnabled,
   readStoredConsent,
 } from "../cookieConsent/cookieConsent";
 import "./CookieConsent.css";
+
+const FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(", ");
 
 const COOKIE_CATEGORIES = [
   {
     id: "necessary",
     title: "Necessary",
     description:
-      "Required for core documentation functionality, theme state, and storing your cookie consent preferences.",
+      "Required for core documentation functionality, theme and install-tab preferences, local search history, and storing your cookie consent choice.",
     tools: [
       "cookieConsent (localStorage, 12 months) — stores your selected cookie preferences shared across keploy.io and keploy.io/docs",
+      "theme (localStorage) — remembers your light or dark mode preference",
+      "docusaurus.tab.* (localStorage, e.g. install-os, linux-method, macos-method, windows-method, run-where, interface) — remembers your selected documentation tabs",
+      "keploy.platform and keploy.interface.* (localStorage) — remembers your selected platform and interface mode in documentation",
+      "docs-preferred-version-default (localStorage) — remembers the documentation version you selected",
+      "__DOCSEARCH_RECENT_SEARCHES__* and __DOCSEARCH_FAVORITE_SEARCHES__* (localStorage) — store your recent and saved documentation searches locally in your browser",
     ],
     isNecessary: true,
   },
@@ -20,11 +35,12 @@ const COOKIE_CATEGORIES = [
     id: "analytics",
     title: "Analytics",
     description:
-      "Helps us understand how visitors use keploy.io/docs and improve documentation.",
+      "Helps us understand how visitors use keploy.io and keploy.io/docs and improve documentation.",
     tools: [
-      "Google Analytics (G-LLS95VWZPC and G-TLL6DW2H6N) — documentation traffic and event measurement with IP anonymization",
+      "Google Analytics (G-LLS95VWZPC and G-TLL6DW2H6N) — documentation traffic and event measurement with Consent Mode, Restricted Data Processing, and ad personalization disabled",
       "Keploy Session Telemetry (telemetry.keploy.io) — first-party session analytics (daily localStorage dedup flag)",
       "Microsoft Clarity — session heatmaps and interaction analytics (loads after engagement)",
+      "On keploy.io, this category also covers Convert (A/B testing) and Keploy UI capture (masked session recording)",
     ],
   },
   {
@@ -33,9 +49,10 @@ const COOKIE_CATEGORIES = [
     description:
       "Used for advertising measurement, retargeting, and referral journey attribution.",
     tools: [
-      "Meta Pixel — advertising measurement and retargeting on keploy.io",
+      "Meta Pixel — advertising measurement on keploy.io with Limited Data Use (LDU) enabled",
       "LinkedIn Insight Tag — advertising measurement and LinkedIn retargeting",
       "Apollo — company and visitor identification (loads after engagement)",
+      "On keploy.io, this category also covers RB2B and Vector (visitor identification)",
     ],
   },
   {
@@ -45,32 +62,89 @@ const COOKIE_CATEGORIES = [
       "Enables optional interactive features such as live support chat inside documentation.",
     tools: [
       "Chatwoot (chatwoot.keploy.io) — support chat widget (loads on click, key, or tap)",
-      "YouTube (youtube-nocookie.com) — archived v1 videos use privacy-enhanced click-to-load embeds and load only when you click Play",
+      "On keploy.io, this category also covers Google Reader Revenue Manager and Storylane interactive demos",
     ],
   },
 ];
 
 export default function CookiePreferencesModal({
+  gpcEnabled,
   onClose,
   onAcceptAll,
   onRejectAll,
   onSavePreferences,
 }) {
+  const isGpcActive =
+    gpcEnabled !== undefined ? gpcEnabled : isGlobalPrivacyControlEnabled();
   const [choices, setChoices] = useState(() =>
-    getDefaultModalChoices(readStoredConsent())
+    getDefaultModalChoices(readStoredConsent(), {
+      globalPrivacyControl: isGpcActive,
+    })
   );
+  const modalRef = useRef(null);
+  const closeButtonRef = useRef(null);
+  const onCloseRef = useRef(onClose);
 
   useEffect(() => {
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    onCloseRef.current = onClose;
   }, [onClose]);
 
+  useEffect(() => {
+    const previouslyFocused =
+      typeof document !== "undefined" ? document.activeElement : null;
+    closeButtonRef.current?.focus();
+
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const modal = modalRef.current;
+      if (!modal) return;
+
+      const focusables = Array.from(
+        modal.querySelectorAll(FOCUSABLE_SELECTOR)
+      ).filter((el) => el instanceof HTMLElement && el.offsetParent !== null);
+
+      if (focusables.length === 0) {
+        event.preventDefault();
+        return;
+      }
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+
+      if (event.shiftKey) {
+        if (!modal.contains(active) || active === first) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (!modal.contains(active) || active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (
+        previouslyFocused instanceof HTMLElement &&
+        previouslyFocused.isConnected
+      ) {
+        previouslyFocused.focus();
+      }
+    };
+  }, []);
+
   const handleToggle = (category) => {
+    if (category === "marketing" && isGpcActive) {
+      return;
+    }
     setChoices((prev) => ({
       ...prev,
       [category]: !prev[category],
@@ -87,6 +161,7 @@ export default function CookiePreferencesModal({
       }}
     >
       <div
+        ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="kcc-modal-title"
@@ -98,6 +173,7 @@ export default function CookiePreferencesModal({
             Customize Consent Preferences
           </h2>
           <button
+            ref={closeButtonRef}
             type="button"
             className="kcc-modal__close"
             aria-label="Close cookie preferences"
@@ -132,36 +208,78 @@ export default function CookiePreferencesModal({
               </a>{" "}
               for details.
             </p>
+            {isGpcActive && (
+              <p
+                data-testid="cookie-modal-gpc-notice"
+                className="kcc-gpc-notice"
+              >
+                Your browser is sending a Global Privacy Control (GPC) signal.
+                Keploy honours GPC as an opt-out of sale or sharing, so
+                Marketing and advertising tags stay off.
+              </p>
+            )}
           </div>
 
-          {COOKIE_CATEGORIES.map((category) => (
-            <section key={category.id} className="kcc-category">
-              <div className="kcc-category__header">
-                <h3 className="kcc-category__name">{category.title}</h3>
-                {category.isNecessary ? (
-                  <span className="kcc-category__badge">Always Active</span>
-                ) : (
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={Boolean(choices[category.id])}
-                    aria-label={`Enable ${category.title} cookies`}
-                    data-testid={`cookie-toggle-${category.id}`}
-                    className="kcc-switch"
-                    onClick={() => handleToggle(category.id)}
-                  >
-                    <span className="kcc-switch__thumb" />
-                  </button>
-                )}
-              </div>
-              <p className="kcc-category__desc">{category.description}</p>
-              <ul className="kcc-category__tools">
-                {category.tools.map((tool) => (
-                  <li key={tool}>{tool}</li>
-                ))}
-              </ul>
-            </section>
-          ))}
+          {COOKIE_CATEGORIES.map((category) => {
+            const blockedByGpc = category.id === "marketing" && isGpcActive;
+            const isChecked = blockedByGpc
+              ? false
+              : Boolean(choices[category.id]);
+            return (
+              <section
+                key={category.id}
+                data-testid={`cookie-category-${category.id}`}
+                className="kcc-category"
+              >
+                <div className="kcc-category__header">
+                  <h3 className="kcc-category__name">{category.title}</h3>
+                  {category.isNecessary ? (
+                    <span className="kcc-category__badge">Always Active</span>
+                  ) : (
+                    <div className="kcc-category__controls">
+                      {blockedByGpc && (
+                        <span
+                          data-testid="cookie-marketing-gpc-badge"
+                          className="kcc-category__gpc-badge"
+                        >
+                          Opted out via GPC
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={isChecked}
+                        aria-disabled={blockedByGpc || undefined}
+                        disabled={blockedByGpc}
+                        aria-label={`Enable ${category.title} cookies`}
+                        data-testid={`cookie-toggle-${category.id}`}
+                        className="kcc-switch"
+                        onClick={() => handleToggle(category.id)}
+                      >
+                        <span className="kcc-switch__thumb" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <p className="kcc-category__desc">{category.description}</p>
+                <ul className="kcc-category__tools">
+                  {category.tools.map((tool) => (
+                    <li key={tool}>{tool}</li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+
+          <p
+            data-testid="cookie-youtube-click-to-play-note"
+            className="kcc-modal__note"
+          >
+            <strong>Click-to-play videos:</strong> Embedded YouTube videos
+            (youtube-nocookie.com) on archived v1 pages use privacy-enhanced
+            placeholders and load only when you click Play, even if optional
+            cookies are off.
+          </p>
         </div>
 
         <div className="kcc-modal__footer">
@@ -178,7 +296,7 @@ export default function CookiePreferencesModal({
             onClick={() =>
               onSavePreferences({
                 analytics: choices.analytics,
-                marketing: choices.marketing,
+                marketing: isGpcActive ? false : choices.marketing,
                 functional: choices.functional,
               })
             }
