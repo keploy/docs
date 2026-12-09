@@ -1,0 +1,10 @@
+{
+  "name": "keploy-docs-e2e",
+  "private": true,
+  "scripts": {
+    "test": "playwright test --config=playwright.config.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1"
+  }
+}
