@@ -50,16 +50,16 @@ done={<><strong>Keploy: Replay my app's recording as tests</strong> replays ever
 
 ## Requirements {#requirements}
 
-| Requirement    | Details                                                                                                                                                                                                                                   |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Editor         | VS Code 1.125 or later.                                                                                                                                                                                                                   |
-| Coding agent   | Claude Code (its VS Code extension or the `claude` CLI) or GitHub Copilot in VS Code, or Cursor's agent in Cursor.                                                                                                                        |
-| Keploy account | A free account. You sign in from the extension.                                                                                                                                                                                           |
-| Linux          | x86-64 or arm64, with Linux kernel 5.10 or later.                                                                                                                                                                                         |
-| macOS          | macOS 13 (Ventura) or later, on Apple silicon, or on an Intel Mac from Keploy CLI 3.9.23.                                                                                                                                                 |
-| Windows        | Windows 10 or 11 on an x64 PC, with extension 3.1.9 or later (3.4.x series) and Keploy CLI 3.9.26 or later, which the extension installs. Windows on Arm isn't supported yet. See [Run it on Windows](/universal-mocker/vscode/windows/). |
-| Project        | A Git repository with tests that call a database or an API.                                                                                                                                                                               |
-| Disk           | 300 to 400 MB in your home folder for the CLI, depending on your platform.                                                                                                                                                                |
+| Requirement    | Details                                                                                                                                                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Editor         | VS Code 1.125 or later.                                                                                                                                                                                                    |
+| Coding agent   | Claude Code (its VS Code extension or the `claude` CLI) or GitHub Copilot in VS Code, or Cursor's agent in Cursor.                                                                                                         |
+| Keploy account | A free account. You sign in from the extension.                                                                                                                                                                            |
+| Linux          | x86-64 or arm64, with Linux kernel 5.10 or later.                                                                                                                                                                          |
+| macOS          | macOS 13 (Ventura) or later, on Apple silicon, or on an Intel Mac from Keploy CLI 3.9.23.                                                                                                                                  |
+| Windows        | Windows 10 or 11 on an x64 PC, with extension 3.1.9 or later and Keploy CLI 3.9.26 or later, which the extension installs. Windows on Arm isn't supported yet. See [Run it on Windows](/universal-mocker/vscode/windows/). |
+| Project        | A Git repository with tests that call a database or an API.                                                                                                                                                                |
+| Disk           | 300 to 400 MB in your home folder for the CLI, depending on your platform.                                                                                                                                                 |
 
 :::tip On Windows with an extension older than 3.1.9?
 
