@@ -519,7 +519,7 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
         <span class="footer__separators"> | </span>
         <a class="footer__link-item" href="/docs/llms.txt">llms.txt</a>
         <span class="footer__separators"> | </span>
-        <span class="footer__link-item footer__archived">Archived docs: <a class="footer__link-item" href="/docs/2.0.0/keploy-explained/introduction/">v2</a>, <a class="footer__link-item" href="/docs/1.0.0/keploy-explained/introduction/">v1</a></span>
+        <span class="footer__link-item footer__archived">Archived docs: <a class="footer__link-item" href="/docs/2.0.0/keploy-explained/how-keploy-works/">v2</a>, <a class="footer__link-item" href="/docs/1.0.0/keploy-explained/introduction/">v1</a></span>
       </div>
       `,
     },
