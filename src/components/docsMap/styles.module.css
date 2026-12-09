@@ -1,0 +1,772 @@
+/*
+ * The docs map (/docs/map/). Colours come from the docs tokens
+ * (src/css/docs-components.css), so light and dark follow the site.
+ *
+ * Layout: from 997px the details sit in a column on the left and the map
+ * fills the rest. On tablets and phones the map fills the screen and the
+ * details are a bottom sheet over it (open, or folded to a strip). A phone
+ * held sideways is short, so it goes back to the two columns.
+ */
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
+.main {
+  height: calc(100vh - var(--ifm-navbar-height));
+  height: calc(100dvh - var(--ifm-navbar-height));
+}
+
+.shell {
+  position: relative;
+  display: flex;
+  height: 100%;
+  background: var(--kd-bg);
+  color: var(--kd-text);
+}
+
+/* Product colours: each a soft light-to-deep gradient, never a flat fill. */
+.p0 {
+  --pc: #ea7a3b;
+  --pc-light: #ffd9bf;
+}
+.p1 {
+  --pc: #e3a01c;
+  --pc-light: #fde7a6;
+}
+.p2 {
+  --pc: #e2503c;
+  --pc-light: #ffc9bd;
+}
+:global(html[data-theme="dark"]) .p0 {
+  --pc: #e8803f;
+  --pc-light: #f5c9a8;
+}
+:global(html[data-theme="dark"]) .p1 {
+  --pc: #dba51f;
+  --pc-light: #efd99a;
+}
+:global(html[data-theme="dark"]) .p2 {
+  --pc: #e0583f;
+  --pc-light: #f0b7a8;
+}
+
+/* ------------------------------------------------------------ panel */
+
+.panel {
+  position: relative;
+  flex: none;
+  width: clamp(380px, 32vw, 480px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border-right: 1px solid var(--kd-border);
+  background: var(--kd-bg);
+  transition: width 0.5s var(--kd-ease);
+}
+
+.shell[data-mode="page"] .panel {
+  width: clamp(440px, 48vw, 760px);
+}
+
+.handle {
+  display: none;
+}
+
+.panelBar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--kd-border);
+  background: color-mix(in srgb, var(--kd-bg) 90%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.iconBtn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--kd-border);
+  border-radius: 999px;
+  background: var(--kd-bg);
+  color: var(--kd-text-2);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.iconBtn:hover {
+  border-color: var(--kd-edge);
+  background: var(--kd-surface-2);
+  color: var(--kd-text);
+}
+.iconBtn:focus-visible,
+.listItem:focus-visible,
+.card:focus-visible,
+.pagerBtn:focus-visible,
+.primaryBtn:focus-visible,
+.ghostBtn:focus-visible,
+.handle:focus-visible {
+  outline: 2px solid var(--kd-orange);
+  outline-offset: 2px;
+}
+
+.crumbs {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+  font-family: var(--kd-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kd-text-3);
+}
+.crumbs button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.crumbs button:hover {
+  color: var(--kd-orange-strong);
+}
+.crumbSep {
+  opacity: 0.5;
+}
+
+.panelBody {
+  padding: 28px 32px 48px;
+  animation: panelIn 0.45s var(--kd-ease) both;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.eyebrow {
+  margin: 0 0 14px;
+  font-family: var(--kd-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kd-text-3);
+}
+
+.title {
+  margin: 0 0 12px;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--kd-text);
+}
+
+.lede {
+  margin: 0 0 12px;
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--kd-text-2);
+}
+
+.note {
+  margin: 0 0 22px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--kd-text-3);
+}
+
+/* Product cards on the intro: plain boxes, the hover only changes the fill. */
+.cards {
+  display: grid;
+  gap: 10px;
+}
+
+.card {
+  display: block;
+  width: 100%;
+  padding: 14px 16px 15px;
+  border: 1px solid var(--kd-border);
+  border-radius: var(--kd-radius);
+  background: var(--kd-surface);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.card:hover,
+.cardHot {
+  background: var(--kd-surface-2);
+}
+
+.cardTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardTitle {
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--kd-text);
+}
+
+.cardCount {
+  flex: none;
+  font-family: var(--kd-mono);
+  font-size: 11px;
+  color: var(--kd-text-3);
+}
+
+.cardText {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--kd-text-2);
+}
+
+/* What the dot sizes on the map mean. */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 24px 0 0;
+  font-size: 0.85rem;
+  color: var(--kd-text-3);
+}
+.key > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.key dt,
+.key dd {
+  margin: 0;
+}
+.keyDot {
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffd9bf, #ea7a3b 55%, #b3430c);
+}
+.keyHub {
+  width: 13px;
+  height: 13px;
+}
+.keySection {
+  width: 9px;
+  height: 9px;
+}
+.keyPage {
+  width: 5px;
+  height: 5px;
+}
+.keySoon {
+  width: 8px;
+  height: 8px;
+  background: none;
+  border: 1.2px dashed #ea7a3b;
+}
+
+/* Lists of children. */
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  margin: 28px 0 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--kd-border);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--kd-text-3);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list li {
+  margin: 0;
+}
+
+.listItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--kd-border);
+  background: none;
+  color: var(--kd-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.listItem:hover,
+.listItemHot {
+  background: var(--kd-surface-2);
+}
+.listItemSoon {
+  opacity: 0.6;
+}
+
+.listLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+.listLabelSection {
+  font-weight: 600;
+}
+
+.listMeta {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  font-family: var(--kd-mono);
+  font-size: 11px;
+  color: var(--kd-text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chev {
+  flex: none;
+  color: var(--kd-text-3);
+  transition: color 0.2s;
+}
+.listItem:hover .chev,
+.listItemHot .chev {
+  color: var(--kd-text-2);
+}
+
+/* A small soft sphere, the same gradient the map's nodes use. */
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--pc-light),
+    var(--pc) 70%
+  );
+  opacity: 0.85;
+}
+
+/* Buttons. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 4px;
+}
+
+.primaryBtn,
+.ghostBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.2s, filter 0.2s;
+}
+.primaryBtn {
+  border: 0;
+  background: linear-gradient(135deg, #f08a4b, #e2503c);
+  color: #fff;
+}
+.primaryBtn:hover {
+  filter: brightness(1.06);
+}
+.ghostBtn {
+  border: 1px solid var(--kd-edge);
+  background: transparent;
+  color: var(--kd-text);
+}
+.ghostBtn:hover {
+  background: var(--kd-surface-2);
+  color: var(--kd-text);
+  text-decoration: none;
+}
+
+/* A page. */
+.pageMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.chip,
+.chipLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border: 1px solid var(--kd-border);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: var(--kd-text-2);
+}
+.chipLink {
+  margin-left: auto;
+  color: var(--kd-orange-deep);
+  text-decoration: none;
+}
+.chipLink:hover {
+  border-color: var(--kd-orange);
+  color: var(--kd-orange-deep);
+  text-decoration: none;
+}
+
+.markdown {
+  font-size: 0.97rem;
+  overflow-wrap: anywhere;
+}
+.markdown img,
+.markdown video,
+.markdown iframe,
+.markdown svg {
+  max-width: 100%;
+  height: auto;
+}
+.markdown pre {
+  max-width: 100%;
+}
+.markdown table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.markdown > header h1 {
+  margin-top: 0.6rem;
+}
+/* The interface switch sticks under the panel's own bar, not the navbar. */
+.markdown :global(.kd-iface-switch) {
+  top: 53px;
+}
+
+.docFallback {
+  margin: 20px 0;
+  color: var(--kd-text-2);
+}
+
+.skeleton {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.skeleton span {
+  display: block;
+  height: 13px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--kd-surface-2) 0%,
+    var(--kd-border) 50%,
+    var(--kd-surface-2) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 32px;
+}
+
+.pagerBtn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--kd-border);
+  border-radius: var(--kd-radius);
+  background: var(--kd-surface);
+  color: var(--kd-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.pagerBtn:hover {
+  background: var(--kd-surface-2);
+}
+.pagerNext {
+  grid-column: 2;
+  align-items: flex-end;
+  text-align: right;
+}
+.pagerLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--kd-text-3);
+}
+.pagerTitle {
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------ stage */
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: radial-gradient(
+      900px 620px at 55% 42%,
+      rgba(234, 122, 59, 0.11),
+      transparent 66%
+    ),
+    radial-gradient(
+      700px 520px at 88% 96%,
+      rgba(226, 80, 60, 0.07),
+      transparent 70%
+    ),
+    linear-gradient(180deg, #fffdfb, #fff5ed);
+}
+:global(html[data-theme="dark"]) .stage {
+  background: radial-gradient(
+      900px 600px at 55% 45%,
+      rgba(255, 145, 77, 0.07),
+      transparent 65%
+    ),
+    radial-gradient(
+      700px 500px at 80% 90%,
+      rgba(248, 113, 113, 0.04),
+      transparent 70%
+    ),
+    #141416;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+.canvas:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--kd-orange);
+}
+
+.hint {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid var(--kd-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kd-bg) 80%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--kd-mono);
+  font-size: 11.5px;
+  color: var(--kd-text-3);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: opacity 0.6s, transform 0.6s var(--kd-ease);
+  animation: hintIn 0.8s 1.4s var(--kd-ease) both;
+}
+.hintGone {
+  opacity: 0;
+  transform: translate(-50%, -8px);
+}
+@keyframes hintIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+
+/* ------------------------------------------------------------ narrow */
+
+@media (max-width: 996px) {
+  .shell {
+    display: block;
+  }
+  .stage {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* The details: a sheet rising from the bottom edge. */
+  .panel,
+  .shell[data-mode="page"] .panel {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    width: 100%;
+    height: 46%;
+    border: 1px solid var(--kd-border);
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -14px 40px -20px rgba(0, 0, 0, 0.45);
+    transition: height 0.45s var(--kd-ease);
+  }
+  .shell[data-mode="page"] .panel {
+    height: 80%;
+  }
+  .shell[data-sheet="peek"] .panel {
+    height: 92px;
+    overflow: hidden;
+  }
+
+  .handle {
+    position: sticky;
+    top: 0;
+    z-index: 21;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: var(--kd-bg);
+    cursor: pointer;
+  }
+  .handle span {
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--kd-edge);
+  }
+  .panelBar {
+    top: 24px;
+  }
+  .markdown :global(.kd-iface-switch) {
+    top: 77px;
+  }
+  .panelBody {
+    padding: 18px 20px calc(40px + env(safe-area-inset-bottom, 0px));
+  }
+  .hint {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .panelBody {
+    padding: 14px 16px calc(36px + env(safe-area-inset-bottom, 0px));
+  }
+  .title {
+    font-size: 1.55rem;
+  }
+  .lede {
+    font-size: 0.97rem;
+  }
+  .eyebrow {
+    margin-bottom: 8px;
+  }
+  .note,
+  .key {
+    display: none;
+  }
+  .card {
+    padding: 12px 14px;
+  }
+  .cardCount {
+    display: none;
+  }
+  .chipLink {
+    margin-left: 0;
+  }
+  .pager {
+    grid-template-columns: 1fr;
+  }
+  .pagerNext {
+    grid-column: 1;
+  }
+}
+
+/* A phone held sideways is short: two columns again, details on the left. */
+@media (max-width: 996px) and (orientation: landscape) and (max-height: 560px) {
+  .shell {
+    display: flex;
+  }
+  .stage {
+    position: relative;
+    inset: auto;
+  }
+  .panel,
+  .shell[data-mode="page"] .panel,
+  .shell[data-sheet="peek"] .panel {
+    position: relative;
+    flex: none;
+    width: 46%;
+    height: auto;
+    overflow-y: auto;
+    border: 0;
+    border-right: 1px solid var(--kd-border);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .handle {
+    display: none;
+  }
+  .panelBar {
+    top: 0;
+  }
+  .markdown :global(.kd-iface-switch) {
+    top: 53px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panelBody,
+  .hint {
+    animation: none;
+  }
+  .panel {
+    transition: none;
+  }
+}
