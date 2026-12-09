@@ -489,6 +489,7 @@
           },
           "items": [
             "virtual-services/serve-from-recordings",
+            "virtual-services/database-mocks",
             "virtual-services/admin-api-and-troubleshooting",
             "virtual-services/reference"
           ]

@@ -2,7 +2,7 @@
 id: admin-api-and-troubleshooting
 title: Operate and troubleshoot virtual services
 sidebar_label: Operate and troubleshoot
-description: Control running HTTP, HTTPS, and HTTP/2 Virtual Services through the :9901 Admin API and keploy vs CLI wrappers, protect non-loopback admin listeners with a >=16-character KEPLOY_VS_ADMIN_TOKEN, and resolve misses with keploy vs explain-miss.
+description: Control running HTTP, HTTPS, HTTP/2, and MySQL Virtual Services through the :9901 Admin API and keploy vs CLI wrappers, switch scenarios live, protect non-loopback admin listeners with a >=16-character KEPLOY_VS_ADMIN_TOKEN, and resolve misses with keploy vs explain-miss.
 tags:
   - virtual services
   - troubleshooting
@@ -31,7 +31,7 @@ export KEPLOY_VS_ADMIN_TOKEN="replace-with-at-least-16-char-token"
 keploy mock serve -f ./downstream-vs.yaml --admin 127.0.0.1:19911 --detach
 ```
 
-When `KEPLOY_VS_ADMIN_TOKEN` is set in your shell environment, `keploy vs explain-miss`, `keploy vs reset`, and `keploy vs stop` automatically send `Authorization: Bearer $KEPLOY_VS_ADMIN_TOKEN` (verified with constant-time comparison). Keploy never prints the token value in logs, `KEPLOY NEXT` blocks, or `--json` output.
+When `KEPLOY_VS_ADMIN_TOKEN` is set in your shell environment, `keploy vs explain-miss`, `keploy vs reset`, `keploy vs scenario`, and `keploy vs stop` automatically send `Authorization: Bearer $KEPLOY_VS_ADMIN_TOKEN` (verified with constant-time comparison). Keploy never prints the token value in logs, `KEPLOY NEXT` blocks, or `--json` output.
 
 For raw `curl` calls against protected admin routes, pass the header directly:
 
@@ -43,15 +43,16 @@ curl -H "Authorization: Bearer $KEPLOY_VS_ADMIN_TOKEN" http://127.0.0.1:19911/st
 
 All endpoints except `/healthz` and `/readyz` require `Authorization: Bearer <token>` when `KEPLOY_VS_ADMIN_TOKEN` is configured.
 
-| Method & path                           | Purpose                                                                                                                                                                                                               | How to call                                       |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `GET /healthz`                          | Liveness check (`200 OK`, `{"status":"ok"}`)                                                                                                                                                                          | Health check / `curl`                             |
-| `GET /readyz`                           | Readiness check (`200 OK`, `{"status":"ready"}`)                                                                                                                                                                      | Readiness probe / `curl`                          |
-| `GET /state`                            | Live state snapshot (`name`, `mode`, `scenario`, `loaded_mocks`, `requests_served`, `misses_count`, optional `overflow_misses`, `after_last`, `on_miss`, `pid`)                                                       | Direct HTTP (`curl http://127.0.0.1:19911/state`) |
-| `GET /misses`                           | JSON object (`{ name, scenario, requests_served, misses_count, misses: [...] }`) of unmatched calls since last reset (capped at 1000 misses, credential headers and query secrets redacted, sorted by 8-char hash ID) | `keploy vs explain-miss --admin <url>`            |
-| `POST /reset`                           | Resets all sequence cursors to index `0`, clears misses, and zeroes `requests_served`                                                                                                                                 | `keploy vs reset --admin <url>`                   |
-| `POST /stop` _(alias `POST /shutdown`)_ | Flushes `misses.json` (defaults to `$TMPDIR` or `/tmp` as `keploy-vs-<name>-misses.json`, configurable with `--misses-file`), closes listeners cleanly, and exits                                                     | `keploy vs stop --admin <url>`                    |
-| `GET /metrics`                          | Prometheus text exposition for `keploy_vs_requests_served_total`, `keploy_vs_misses_total`, and `keploy_vs_loaded_mocks`                                                                                              | Prometheus scrape / `curl`                        |
+| Method & path                           | Purpose                                                                                                                                                                                                                               | How to call                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `GET /healthz`                          | Liveness check (`200 OK`, `{"status":"ok"}`)                                                                                                                                                                                          | Health check / `curl`                             |
+| `GET /readyz`                           | Readiness check (`200 OK`, `{"status":"ready"}`)                                                                                                                                                                                      | Readiness probe / `curl`                          |
+| `GET /state`                            | Live state snapshot (`name`, `mode`, `scenario`, `available_scenarios`, `loaded_mocks`, `requests_served`, `misses_count`, optional `overflow_misses`, `after_last`, `on_miss`, `pid`)                                                | Direct HTTP (`curl http://127.0.0.1:19911/state`) |
+| `GET /misses`                           | JSON object (`{ name, scenario, requests_served, misses_count, misses: [...] }`) of unmatched calls since last reset (capped at 1000 misses, credential headers and query secrets redacted, sorted by 8-char hash ID)                 | `keploy vs explain-miss --admin <url>`            |
+| `POST /reset`                           | Resets all sequence cursors to index `0`, clears misses, and zeroes `requests_served`                                                                                                                                                 | `keploy vs reset --admin <url>`                   |
+| `POST /scenario`                        | Switches active scenario (`{"scenario":"<name>"}`) atomically across HTTP/HTTPS/H2 and MySQL listeners, rewinding cursors to `0`, clearing misses, and zeroing `requests_served` (`400` on invalid JSON/empty name; `404` if unknown) | `keploy vs scenario <name> --admin <url>`         |
+| `POST /stop` _(alias `POST /shutdown`)_ | Flushes `misses.json` (defaults to `$TMPDIR` or `/tmp` as `keploy-vs-<name>-misses.json`, configurable with `--misses-file`), closes listeners cleanly, and exits                                                                     | `keploy vs stop --admin <url>`                    |
+| `GET /metrics`                          | Prometheus text exposition for `keploy_vs_requests_served_total`, `keploy_vs_misses_total`, and `keploy_vs_loaded_mocks`                                                                                                              | Prometheus scrape / `curl`                        |
 
 ## Run day-two operations from the CLI
 
@@ -62,6 +63,14 @@ keploy vs reset --admin http://127.0.0.1:19911
 ```
 
 `keploy vs reset` calls `POST /reset`, rewinds all sequence cursors to `0`, clears recorded misses, and zeroes `requests_served`. Because `requests_since_reset` is `0` immediately after reset, Keploy reports `phase: vs_serving` (`vs_clean` is reported only after at least one request is served with zero misses).
+
+### Switch active scenarios live
+
+```bash
+keploy vs scenario degraded --admin http://127.0.0.1:19911
+```
+
+`keploy vs scenario <name>` sends `POST /scenario` (`{"scenario":"<name>"}`) to switch all active listeners to a named corpus declared under `scenarios:` in `virtual-service.yaml` (or back to `default`), rewinding sequence cursors to `0`, clearing prior misses, and zeroing `requests_served`. Invalid JSON or an empty scenario name returns `400 Bad Request`; unknown scenario names return `404 Not Found` along with `available_scenarios`.
 
 ### Stop a detached Virtual Service cleanly
 
@@ -127,13 +136,13 @@ Every miss reported by `keploy vs explain-miss` carries a deterministic 8-charac
 
 ## Interpret common `KEPLOY NEXT` outcomes
 
-| `phase`              | When it appears                                                                                     | Next action                                                                                    |
-| -------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `vs_serving`         | Listeners are ready and `requests_since_reset == 0` (including immediately after `keploy vs reset`) | Drive your consumer tests against the Virtual Service listeners                                |
-| `vs_clean`           | `requests_since_reset > 0` and `misses_since_reset == 0`                                            | Consumer suite passed cleanly against recorded Mocks; stop with `keploy vs stop` when done     |
-| `vs_misses_detected` | `misses_since_reset > 0`                                                                            | Run `keploy vs explain-miss` and act on each remedy                                            |
-| `vs_invalid`         | `virtual-service.yaml` or CLI flags failed validation (exit `1`, `reason: refused`)                 | Fix the reported schema, binding, or admin-auth error and re-run `keploy vs inspect -f <spec>` |
-| `vs_error`           | Port already in use, admin URL unreachable, or transport failure (exit `1`, `reason: keploy_error`) | Check port availability, container port mapping, or `KEPLOY_VS_ADMIN_TOKEN`                    |
+| `phase`              | When it appears                                                                                                             | Next action                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `vs_serving`         | Listeners are ready and `requests_since_reset == 0` (including immediately after `keploy vs reset` or `keploy vs scenario`) | Drive your consumer tests against the Virtual Service listeners                                |
+| `vs_clean`           | `requests_since_reset > 0` and `misses_since_reset == 0`                                                                    | Consumer suite passed cleanly against recorded Mocks; stop with `keploy vs stop` when done     |
+| `vs_misses_detected` | `misses_since_reset > 0`                                                                                                    | Run `keploy vs explain-miss` and act on each remedy                                            |
+| `vs_invalid`         | `virtual-service.yaml` or CLI flags failed validation (exit `1`, `reason: refused`)                                         | Fix the reported schema, binding, or admin-auth error and re-run `keploy vs inspect -f <spec>` |
+| `vs_error`           | Port already in use, admin URL unreachable, or transport failure (exit `1`, `reason: keploy_error`)                         | Check port availability, container port mapping, or `KEPLOY_VS_ADMIN_TOKEN`                    |
 
 ## Self-hosted and air-gapped
 
@@ -148,5 +157,6 @@ Operating and troubleshooting Virtual Services has zero Keploy API server or clo
 
 - [Understand virtual services](./overview.md)
 - [Run a virtual service from recordings](./serve-from-recordings.md)
+- [Serve MySQL mocks and switch scenarios](./database-mocks.md)
 - [Virtual service specification reference](./reference.md)
 - [Drive transforms and virtual services with coding agents](../transforms/coding-agents.md)
