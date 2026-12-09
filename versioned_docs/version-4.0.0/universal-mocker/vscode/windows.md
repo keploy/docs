@@ -10,7 +10,7 @@ keywords:
   - vs code windows
 ---
 
-From extension 3.1.9 (now 3.4.x), the extension sets Keploy up natively on Windows 10 and 11 on x64 PCs, with Keploy CLI 3.9.26 or later — including the guided onboarding sidebar, Safety-Net Home, Replay on Save, Failure view, and Dashboard. No step needs an administrator: installing and updating the CLI, recording, replaying and trusting Keploy's certificate all run as you.
+From extension 3.1.9, the extension sets Keploy up natively on Windows 10 and 11 on x64 PCs, with Keploy CLI 3.9.26 or later (3.4.0 and later add the guided onboarding sidebar, Safety-Net Home, Replay on Save, Failure view, and Dashboard). No step needs an administrator: installing and updating the CLI, recording, replaying and trusting Keploy's certificate all run as you.
 
 ## Set it up
 
