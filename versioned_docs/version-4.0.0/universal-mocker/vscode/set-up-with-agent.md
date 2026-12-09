@@ -14,7 +14,7 @@ Keploy needs two things from your project: the command that runs your tests, and
 
 ## Hand it off
 
-1. In the checklist, select **Set up project with your agent**. Or run **Keploy: Set up Keploy with my coding agent**. When the setup is done, the row ticks as **Project set up by your agent**.
+1. On the **Project** onboarding card (which shows your detected language, test framework, and test command), select **Set up with \<agent\>** (or **Set up Keploy with my agent**). Or expand **Setup steps** and select **Set up project with your agent**, or run **Keploy: Set up Keploy with my coding agent**.
 
    If VS Code asks whether you trust the folder, trust it: Keploy runs your project's own test command, so it needs a trusted workspace.
 
@@ -22,7 +22,7 @@ Keploy needs two things from your project: the command that runs your tests, and
 
    <Screenshot src="/img/universal-mocker/vscode/31-hand-off.webp" alt="The setup task already written in the coding agent's chat, ready to send" />
 
-3. Send the task, and let your agent work.
+3. Send the task, and let your agent work. Once `keploy.yml` has `mock.command`, the onboarding journey advances to **Record**. (To configure `mock.command` manually instead, edit `keploy.yml` directly or choose **Set mock.command** when running **Record**.)
 
 ## What the agent does
 

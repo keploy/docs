@@ -43,11 +43,12 @@ k8s-proxy is installed with its Helm chart, `k8s-proxy-chart`. The pages give th
 
 ## VS Code extension
 
-| Feature                                                              | Minimum version                   | Source                                                       |
-| -------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------ |
-| The extension itself                                                 | VS Code 1.125                     | [VS Code](/docs/universal-mocker/vscode/#requirements)       |
-| Windows 10 and 11 on x64 (with Keploy CLI 3.9.26, which it installs) | Extension 3.1.9                   | [VS Code on Windows](/docs/universal-mocker/vscode/windows/) |
-| What these docs describe (the everyday view, **Fix with my agent**)  | Extension 3.3.0 (current release) | [VS Code](/docs/universal-mocker/vscode/)                    |
+| Feature                                                                                                | Minimum version | Source                                                       |
+| ------------------------------------------------------------------------------------------------------ | --------------- | ------------------------------------------------------------ |
+| The extension itself                                                                                   | VS Code 1.125   | [VS Code](/docs/universal-mocker/vscode/#requirements)       |
+| Windows 10 and 11 on x64 (with Keploy CLI 3.9.26, which it installs)                                   | Extension 3.1.9 | [VS Code on Windows](/docs/universal-mocker/vscode/windows/) |
+| Guided onboarding, Safety-Net Home, Replay on Save, Failure view, and Dashboard                        | Extension 3.4.0 | [VS Code](/docs/universal-mocker/vscode/)                    |
+| Sidebar header switch to Keploy on Home and automatic dismissal of earlier replay-failed notifications | Extension 3.4.1 | [VS Code](/docs/universal-mocker/vscode/)                    |
 
 ## SDKs
 
