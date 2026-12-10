@@ -67,7 +67,7 @@ Open it from the deployment's **⋮** menu, or from the **Active recording** pag
 
 ## Debug bundles
 
-A run with at least one unreplayable test offers **Download debug bundle**: a zip with a snapshot of the mocks and the app's logs, for you or Keploy support to see why. To build one on every round, turn on **Debug Bundle** in [Record config](/traffic-replay/record-traffic/debugging/). More in [Troubleshooting](/traffic-replay/troubleshooting/#debug-bundles).
+A run with at least one unreplayable test offers **Download debug bundle**: a zip with a snapshot of the mocks and the app's logs (including both the Pass-1 `-pass1.log` and Pass-2 app logs when Pass 2 restarted the app container in place on the same replay pod), for you or Keploy support to see why. To build one on every round, turn on **Debug Bundle** in [Record config](/traffic-replay/record-traffic/debugging/). More in [Troubleshooting](/traffic-replay/troubleshooting/#debug-bundles).
 
 ## Troubleshooting
 

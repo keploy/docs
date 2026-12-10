@@ -38,7 +38,7 @@ Stop and ask me before you change my k8s-proxy Helm values or start a new record
 - **During a recording,** in rounds. The first round starts one [interval](/traffic-replay/auto-replay/interval/) (5 minutes by default) after the recording captures its first tests. The next round starts one interval after the previous round ends. At the start of every round, the replay waits the [initial delay](/traffic-replay/auto-replay/initial-delay/) (10 seconds by default) for your app to start, then sends the first test.
 - **When a recording stops,** once more, over the tests no round has replayed yet.
 
-Each round runs in its own pod, named after the deployment (such as `orders-rpl-212fb4`), in the `keploy` namespace. See [Where it runs](#where-it-runs).
+Each test set of a round runs in its own replay pod, named after the deployment (such as `orders-rpl-212fb4`), in the `keploy` namespace. During two-pass curation, when the app container mounts no writable pod-lifetime volume (`emptyDir`, PVC/hostPath stand-ins, or generic ephemeral volumes), Keploy restarts only the app container inside that pod between Pass 1 and Pass 2 (`RESTARTS >= 1` is expected on the replay pod; apps with writable pod-lifetime volumes or older agents fall back automatically to a fresh cold pod). See [Where it runs](#where-it-runs).
 
 ## What it does
 
