@@ -29,7 +29,7 @@ Yes. While recording, Keploy captures your app's outgoing calls (databases, cach
 
 ### Which protocols does Keploy support?
 
-HTTP and HTTPS (REST and GraphQL), gRPC, and server-sent events for incoming requests, plus common databases and services for mocks. `keploy test` has `--grpc-port`, `--proto-file` and `--proto-dir` for gRPC, and `--sse-port` for server-sent events. Support for dependencies differs by platform; see the [installation pages](/docs/server/install/).
+Without `--low-latency` (the default on every platform, and the only mode on macOS and Windows), Keploy records incoming plain HTTP (REST and GraphQL), gRPC without TLS (`h2c`), and server-sent events. An HTTPS client connection passes straight to your app without being read and records no test cases — serve plain HTTP while recording and replaying. On Linux, `keploy record --low-latency` and Kubernetes eBPF capture also record incoming HTTPS (for OpenSSL, BoringSSL, Go, and Java TLS). For outgoing dependencies, Keploy mocks HTTP/HTTPS and common databases and services. `keploy test` has `--grpc-port`, `--proto-file` and `--proto-dir` for gRPC, and `--sse-port` for server-sent events. Support for dependencies differs by platform; see the [installation pages](/docs/server/install/).
 
 ### Where are my tests and mocks stored?
 

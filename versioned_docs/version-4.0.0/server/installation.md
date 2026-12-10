@@ -435,7 +435,7 @@ If your shell says `keploy: command not found`, open a new terminal so it picks 
 <details>
 <summary>What Keploy supports natively on Windows</summary>
 
-Keploy runs **natively** on Windows (x86-64): no WSL, no Docker and no Administrator. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, natively it understands the same services as Linux and macOS, **HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper**, on Windows 10 or 11 on an x64 PC. Calls to any other service are captured only as raw bytes and usually don't replay.
+Keploy runs **natively** on Windows (x86-64): no WSL, no Docker and no Administrator. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, natively it understands the same outgoing dependency services as Linux and macOS, **HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper**, on Windows 10 or 11 on an x64 PC. Calls to any other service are captured only as raw bytes and usually don't replay. For incoming requests on native Windows, Keploy records plain HTTP, gRPC without TLS (`h2c`), and server-sent events — an incoming HTTPS connection passes to your app without being read (see [Windows installation](/docs/installation/windows-installation/#option-1-run-keploy-natively)). `.NET` outgoing HTTPS works once Keploy's CA is trusted in the Windows store, while incoming HTTPS and SQL Server are not supported.
 
 - Your app runs in containers? Use the **Docker** tab.
 - On Windows on ARM, use the **WSL** tab.

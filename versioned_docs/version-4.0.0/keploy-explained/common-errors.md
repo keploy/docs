@@ -97,7 +97,7 @@ Keploy reads `keploy.yaml` or `keploy.yml` (`keploy.yaml` first) from the folder
 
 ### Is my protocol supported?
 
-Keploy records and replays HTTP and HTTPS (REST and GraphQL), gRPC and server-sent events. For gRPC, `keploy test` takes `--grpc-port`, `--proto-file` and `--proto-dir`; for server-sent events, `--sse-port`. Which database and service protocols are mocked depends on your platform; see the [installation pages](/docs/server/install/).
+Without `--low-latency` (the default on every platform, and the only mode on macOS and Windows), Keploy records and replays incoming plain HTTP (REST and GraphQL), gRPC without TLS (`h2c`), and server-sent events. An HTTPS client connection passes straight to your app without being read and records no test cases — serve plain HTTP while recording and replaying. On Linux, `keploy record --low-latency` and Kubernetes eBPF capture also record incoming HTTPS (for OpenSSL, BoringSSL, Go, and Java TLS). For outgoing dependencies, Keploy mocks HTTP/HTTPS and common databases and services. For gRPC, `keploy test` takes `--grpc-port`, `--proto-file` and `--proto-dir`; for server-sent events, `--sse-port`. Which database and service protocols are mocked depends on your platform; see the [installation pages](/docs/server/install/).
 
 ### MySQL connection hangs during the handshake
 
