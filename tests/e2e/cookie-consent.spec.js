@@ -514,6 +514,29 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
       )
       .toBe(true);
 
+    // Mid-session marketing opt-in re-config must pass send_page_view: false
+    // so GA4 does not double-count the current page.
+    const postUpdateConfigs = await page.evaluate(() => {
+      const entries = (window.dataLayer || []).map((entry) =>
+        Array.from(entry)
+      );
+      const updateIdx = entries.findIndex(
+        (args) => args[0] === "consent" && args[1] === "update"
+      );
+      return entries
+        .slice(updateIdx + 1)
+        .filter((args) => args[0] === "config");
+    });
+    expect(postUpdateConfigs.length).toBeGreaterThanOrEqual(2);
+    for (const args of postUpdateConfigs) {
+      expect(args[2]).toMatchObject({
+        send_page_view: false,
+        restricted_data_processing: true,
+        allow_google_signals: true,
+        allow_ad_personalization_signals: false,
+      });
+    }
+
     // Reopen Cookie settings and revoke Analytics while keeping Marketing on.
     await docFooterButtons.scrollIntoViewIfNeeded();
     await docFooterButtons.click();
@@ -1041,6 +1064,9 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
     await expect(page.getByTestId("cookie-category-analytics")).toContainText(
       "Convert"
     );
+    await expect(page.getByTestId("cookie-category-analytics")).toContainText(
+      "with Consent Mode and Restricted Data Processing on, and ad personalization off"
+    );
     await expect(page.getByTestId("cookie-category-marketing")).toContainText(
       "RB2B"
     );
@@ -1123,11 +1149,111 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
     expect(restoredToFooterBtn).toBe(true);
   });
 
-  test("GA4 network-truth: real gtag.js emits gcs=G101 and npa=1 on Analytics-only and GPC", async ({
+  // Note: this network-truth test fetches live https://www.googletagmanager.com/gtag/js
+  // in CI so real gtag.js wire parameters (gcs, npa, en=page_view) are verified.
+  // A www.googletagmanager.com outage will fail this test. All g/collect and
+  // ad/marketing endpoints are intercepted locally with 204/abort so no beacons leave CI.
+  test("GA4 network-truth: real gtag.js emits expected gcs, npa=1, and single page_view across Analytics-only, GPC, Marketing-allowed, and opt-in", async ({
     browser,
     baseURL,
   }) => {
-    const runNetworkTruth = async ({gpc, consent}) => {
+    test.setTimeout(90_000);
+
+    const extractGaEvents = (url, postData) => {
+      const events = [];
+      const parsed = new URL(url);
+      const urlEn = parsed.searchParams.get("en");
+      if (urlEn) events.push(urlEn);
+      if (postData) {
+        for (const line of postData.split(/\r?\n/)) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          const lineEn = new URLSearchParams(trimmed).get("en");
+          if (lineEn) events.push(lineEn);
+        }
+      }
+      return events;
+    };
+
+    const countPageViewsByTid = (hits) => {
+      const counts = {"G-LLS95VWZPC": 0, "G-TLL6DW2H6N": 0};
+      for (const hit of hits) {
+        const pvCount = hit.events.filter((ev) => ev === "page_view").length;
+        if (pvCount > 0 && hit.tid) {
+          counts[hit.tid] = (counts[hit.tid] || 0) + pvCount;
+        }
+      }
+      return counts;
+    };
+
+    const attachGaNetworkTruthRouter = async (page) => {
+      const state = {
+        collectHits: [],
+        marketingHits: [],
+        googleAdsHits: [],
+      };
+      await page.route("**/*", async (route) => {
+        const req = route.request();
+        const url = req.url();
+        if (isLocalSite(url, baseURL) || url === "about:blank") {
+          await route.continue();
+          return;
+        }
+        if (/^https:\/\/www\.googletagmanager\.com\/gtag\/js\b/i.test(url)) {
+          await route.continue();
+          return;
+        }
+        if (
+          /(google-analytics\.com|analytics\.google\.com)\/g\/collect(?:\?|$)/i.test(
+            url
+          )
+        ) {
+          const parsed = new URL(url);
+          let postData = null;
+          try {
+            postData = req.postData();
+          } catch {
+            postData = null;
+          }
+          state.collectHits.push({
+            url,
+            tid: parsed.searchParams.get("tid"),
+            gcs: parsed.searchParams.get("gcs"),
+            gcd: parsed.searchParams.get("gcd"),
+            npa: parsed.searchParams.get("npa"),
+            events: extractGaEvents(url, postData),
+          });
+          await route.fulfill({status: 204, body: ""});
+          return;
+        }
+        if (
+          /doubleclick\.net|googleadservices|googlesyndication|google\.[a-z.]+\/(ads|pagead|ccm)/i.test(
+            url
+          )
+        ) {
+          state.googleAdsHits.push(url);
+          await route.fulfill({status: 204, body: ""});
+          return;
+        }
+        if (/^https:\/\/www\.googletagmanager\.com\//i.test(url)) {
+          await route.fulfill({status: 204, body: ""});
+          return;
+        }
+        const hit = matchTracker(url);
+        if (hit && hit.category === "marketing") {
+          state.marketingHits.push(hit);
+        }
+        await route.abort();
+      });
+      return state;
+    };
+
+    const runStaticNetworkTruth = async ({
+      gpc,
+      consent,
+      expectedGcs,
+      expectNoMarketing,
+    }) => {
       const context = await browser.newContext({baseURL});
       try {
         const page = await context.newPage();
@@ -1147,42 +1273,12 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
           {enableGpc: gpc, storedConsent: consent}
         );
 
-        const collectHits = [];
-        const marketingHits = [];
-        await page.route("**/*", async (route) => {
-          const url = route.request().url();
-          if (isLocalSite(url, baseURL)) {
-            await route.continue();
-            return;
-          }
-          if (/^https:\/\/www\.googletagmanager\.com\/gtag\/js\b/i.test(url)) {
-            await route.continue();
-            return;
-          }
-          if (/\/g\/collect(?:\?|$)/i.test(url)) {
-            const parsed = new URL(url);
-            collectHits.push({
-              url,
-              tid: parsed.searchParams.get("tid"),
-              gcs: parsed.searchParams.get("gcs"),
-              gcd: parsed.searchParams.get("gcd"),
-              npa: parsed.searchParams.get("npa"),
-            });
-            await route.fulfill({status: 204, body: ""});
-            return;
-          }
-          const hit = matchTracker(url);
-          if (hit && hit.category === "marketing") {
-            marketingHits.push(hit);
-          }
-          await route.abort();
-        });
-
+        const net = await attachGaNetworkTruthRouter(page);
         await page.goto("/docs/", {waitUntil: "load"});
         await expect
           .poll(
             () => {
-              const tids = new Set(collectHits.map((h) => h.tid));
+              const tids = new Set(net.collectHits.map((h) => h.tid));
               return tids.has("G-LLS95VWZPC") && tids.has("G-TLL6DW2H6N");
             },
             {
@@ -1193,12 +1289,14 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
           )
           .toBe(true);
 
-        expect(marketingHits).toEqual([]);
-        for (const hit of collectHits) {
-          expect(
-            hit.gcs,
-            `expected gcs=G101 (ad_storage denied, analytics_storage granted) in ${hit.url}`
-          ).toBe("G101");
+        if (expectNoMarketing) {
+          expect(net.marketingHits).toEqual([]);
+          expect(net.googleAdsHits).toEqual([]);
+        }
+        for (const hit of net.collectHits) {
+          expect(hit.gcs, `expected gcs=${expectedGcs} in ${hit.url}`).toBe(
+            expectedGcs
+          );
           expect(
             hit.npa,
             `expected npa=1 (ad personalization disabled) in ${hit.url}`
@@ -1210,7 +1308,9 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
     };
 
     const nowIso = new Date().toISOString();
-    await runNetworkTruth({
+
+    // 1. Analytics-only: gcs=G101, npa=1, zero marketing/ad signals.
+    await runStaticNetworkTruth({
       gpc: false,
       consent: {
         version: 1,
@@ -1220,8 +1320,12 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
         functional: false,
         updatedAt: nowIso,
       },
+      expectedGcs: "G101",
+      expectNoMarketing: true,
     });
-    await runNetworkTruth({
+
+    // 2. GPC with stored marketing=true: gcs=G101, npa=1, zero marketing/ad signals.
+    await runStaticNetworkTruth({
       gpc: true,
       consent: {
         version: 1,
@@ -1231,6 +1335,598 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
         functional: true,
         updatedAt: nowIso,
       },
+      expectedGcs: "G101",
+      expectNoMarketing: true,
     });
+
+    // 3. Marketing-allowed: gcs=G111, npa=1 (universal ad personalization opt-out).
+    await runStaticNetworkTruth({
+      gpc: false,
+      consent: {
+        version: 1,
+        necessary: true,
+        analytics: true,
+        marketing: true,
+        functional: true,
+        updatedAt: nowIso,
+      },
+      expectedGcs: "G111",
+      expectNoMarketing: false,
+    });
+
+    // 4. Mid-session Marketing opt-in via Cookie settings modal:
+    //    must update to gcs=G111 + npa=1 and emit EXACTLY ONE page_view per tid.
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        const page = await context.newPage();
+        await page.addInitScript(
+          (storedConsent) => {
+            localStorage.setItem(
+              "cookieConsent",
+              JSON.stringify(storedConsent)
+            );
+          },
+          {
+            version: 1,
+            necessary: true,
+            analytics: true,
+            marketing: false,
+            functional: false,
+            updatedAt: nowIso,
+          }
+        );
+
+        const net = await attachGaNetworkTruthRouter(page);
+        await page.goto("/docs/", {waitUntil: "load"});
+        await expect
+          .poll(
+            () => {
+              const counts = countPageViewsByTid(net.collectHits);
+              return counts["G-LLS95VWZPC"] >= 1 && counts["G-TLL6DW2H6N"] >= 1;
+            },
+            {
+              timeout: 20_000,
+              message:
+                "initial Analytics-only load must emit page_view for both GA4 properties",
+            }
+          )
+          .toBe(true);
+
+        expect(net.marketingHits).toEqual([]);
+        expect(net.googleAdsHits).toEqual([]);
+        for (const hit of net.collectHits) {
+          expect(hit.gcs).toBe("G101");
+          expect(hit.npa).toBe("1");
+        }
+
+        const footerBtn = page.getByTestId("footer-cookie-settings");
+        await footerBtn.scrollIntoViewIfNeeded();
+        await footerBtn.click();
+        await page.getByTestId("cookie-toggle-marketing").click();
+        await page.getByRole("button", {name: "Save My Preferences"}).click();
+
+        await expect
+          .poll(
+            () =>
+              page.evaluate(() =>
+                (window.dataLayer || [])
+                  .map((entry) => Array.from(entry))
+                  .some(
+                    (args) =>
+                      args[0] === "consent" &&
+                      args[1] === "update" &&
+                      args[2]?.ad_storage === "granted"
+                  )
+              ),
+            {timeout: 10_000}
+          )
+          .toBe(true);
+
+        // Queue a non-page_view sentinel event AFTER the opt-in consent/config
+        // calls and dispatch pagehide (without unloading) so gtag.js flushes
+        // its batch buffer immediately. Because the sentinel is queued after
+        // syncGoogleAnalyticsMarketingConsent, any duplicate page_view must
+        // arrive on the wire before or with the sentinel.
+        await page.evaluate(() => {
+          window.gtag("event", "consent_optin_verified");
+          window.dispatchEvent(new Event("pagehide"));
+        });
+
+        await expect
+          .poll(
+            () => {
+              const sentinelTids = new Set(
+                net.collectHits
+                  .filter((hit) =>
+                    hit.events.includes("consent_optin_verified")
+                  )
+                  .map((hit) => hit.tid)
+              );
+              return (
+                sentinelTids.has("G-LLS95VWZPC") &&
+                sentinelTids.has("G-TLL6DW2H6N")
+              );
+            },
+            {
+              timeout: 15_000,
+              message:
+                "post-opt-in GA4 sentinel event must flush for both properties after enabling Marketing",
+            }
+          )
+          .toBe(true);
+
+        const pageViews = countPageViewsByTid(net.collectHits);
+        expect(
+          pageViews,
+          "mid-session Marketing opt-in must not send a duplicate page_view for either GA4 property"
+        ).toEqual({
+          "G-LLS95VWZPC": 1,
+          "G-TLL6DW2H6N": 1,
+        });
+
+        const optInEventHits = net.collectHits.filter((hit) =>
+          hit.events.includes("consent_optin_verified")
+        );
+        expect(optInEventHits.length).toBeGreaterThanOrEqual(1);
+        for (const hit of optInEventHits) {
+          expect(hit.gcs, `expected gcs=G111 after opt-in in ${hit.url}`).toBe(
+            "G111"
+          );
+          expect(hit.npa, `expected npa=1 after opt-in in ${hit.url}`).toBe(
+            "1"
+          );
+        }
+        for (const hit of net.collectHits) {
+          expect(hit.npa, `expected npa=1 on all hits in ${hit.url}`).toBe("1");
+        }
+      } finally {
+        await context.close();
+      }
+    }
+
+    // 5. Cross-tab storage Marketing opt-in: must also update to gcs=G111 + npa=1
+    //    without sending a duplicate page_view on the open docs tab.
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        const tabA = await context.newPage();
+        await tabA.addInitScript(
+          (storedConsent) => {
+            localStorage.setItem(
+              "cookieConsent",
+              JSON.stringify(storedConsent)
+            );
+          },
+          {
+            version: 1,
+            necessary: true,
+            analytics: true,
+            marketing: false,
+            functional: false,
+            updatedAt: nowIso,
+          }
+        );
+
+        const netA = await attachGaNetworkTruthRouter(tabA);
+        await tabA.goto("/docs/", {waitUntil: "load"});
+        await expect
+          .poll(
+            () => {
+              const counts = countPageViewsByTid(netA.collectHits);
+              return counts["G-LLS95VWZPC"] >= 1 && counts["G-TLL6DW2H6N"] >= 1;
+            },
+            {timeout: 20_000}
+          )
+          .toBe(true);
+
+        const tabB = await context.newPage();
+        await attachNetworkGuard(tabB, baseURL);
+        await tabB.goto("/docs/security/", {waitUntil: "load"});
+        await tabB.evaluate((updatedAt) => {
+          localStorage.setItem(
+            "cookieConsent",
+            JSON.stringify({
+              version: 1,
+              necessary: true,
+              analytics: true,
+              marketing: true,
+              functional: false,
+              updatedAt,
+            })
+          );
+        }, nowIso);
+
+        await expect
+          .poll(
+            () =>
+              tabA.evaluate(() =>
+                (window.dataLayer || [])
+                  .map((entry) => Array.from(entry))
+                  .some(
+                    (args) =>
+                      args[0] === "consent" &&
+                      args[1] === "update" &&
+                      args[2]?.ad_storage === "granted"
+                  )
+              ),
+            {timeout: 10_000}
+          )
+          .toBe(true);
+
+        await tabA.evaluate(() => {
+          window.gtag("event", "consent_optin_storage_verified");
+          window.dispatchEvent(new Event("pagehide"));
+        });
+
+        await expect
+          .poll(
+            () => {
+              const sentinelTids = new Set(
+                netA.collectHits
+                  .filter((hit) =>
+                    hit.events.includes("consent_optin_storage_verified")
+                  )
+                  .map((hit) => hit.tid)
+              );
+              return (
+                sentinelTids.has("G-LLS95VWZPC") &&
+                sentinelTids.has("G-TLL6DW2H6N")
+              );
+            },
+            {
+              timeout: 15_000,
+              message:
+                "cross-tab post-opt-in GA4 sentinel event must flush for both properties",
+            }
+          )
+          .toBe(true);
+
+        const pageViews = countPageViewsByTid(netA.collectHits);
+        expect(
+          pageViews,
+          "cross-tab storage Marketing opt-in must not send a duplicate page_view"
+        ).toEqual({
+          "G-LLS95VWZPC": 1,
+          "G-TLL6DW2H6N": 1,
+        });
+
+        const optInEventHits = netA.collectHits.filter((hit) =>
+          hit.events.includes("consent_optin_storage_verified")
+        );
+        expect(optInEventHits.length).toBeGreaterThanOrEqual(1);
+        for (const hit of optInEventHits) {
+          expect(hit.gcs).toBe("G111");
+          expect(hit.npa).toBe("1");
+        }
+        for (const hit of netA.collectHits) {
+          expect(hit.npa).toBe("1");
+        }
+      } finally {
+        await context.close();
+      }
+    }
+
+    // 6. Pre-set keploy_do_not_sell_share=1 cookie with stored marketing=true:
+    //    must enforce gcs=G101, npa=1, and zero marketing/ad signals.
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        await context.addCookies([
+          {
+            name: "keploy_do_not_sell_share",
+            value: "1",
+            domain: ".keploy.io",
+            path: "/",
+          },
+        ]);
+        const page = await context.newPage();
+        await page.addInitScript(
+          (storedConsent) => {
+            localStorage.setItem(
+              "cookieConsent",
+              JSON.stringify(storedConsent)
+            );
+          },
+          {
+            version: 1,
+            necessary: true,
+            analytics: true,
+            marketing: true,
+            functional: true,
+            updatedAt: nowIso,
+          }
+        );
+
+        const net = await attachGaNetworkTruthRouter(page);
+        await page.goto("/docs/", {waitUntil: "load"});
+        await expect
+          .poll(
+            () => {
+              const tids = new Set(net.collectHits.map((h) => h.tid));
+              return tids.has("G-LLS95VWZPC") && tids.has("G-TLL6DW2H6N");
+            },
+            {timeout: 20_000}
+          )
+          .toBe(true);
+
+        expect(net.marketingHits).toEqual([]);
+        expect(net.googleAdsHits).toEqual([]);
+        for (const hit of net.collectHits) {
+          expect(hit.gcs).toBe("G101");
+          expect(hit.npa).toBe("1");
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  });
+
+  test("Do Not Sell or Share My Personal Information footer link sets shared .keploy.io opt-out cookie and enforces opt-out", async ({
+    browser,
+    baseURL,
+  }) => {
+    // 1. Persistent footer link is visible on regular doc pages, standalone
+    //    pages, and archived tag pages for all visitors (not geo-gated).
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        const page = await context.newPage();
+        await attachNetworkGuard(page, baseURL);
+
+        for (const routePath of [
+          "/docs/",
+          "/docs/security/",
+          "/docs/1.0.0/tags/",
+        ]) {
+          await page.goto(routePath, {waitUntil: "load"});
+          const dnsBtn = page.getByTestId("footer-do-not-sell");
+          await expect(dnsBtn).toHaveCount(1);
+          await dnsBtn.scrollIntoViewIfNeeded();
+          await expect(dnsBtn).toBeVisible();
+          await expect(dnsBtn).toHaveText(
+            "Do Not Sell or Share My Personal Information"
+          );
+        }
+      } finally {
+        await context.close();
+      }
+    }
+
+    // 2. Clicking "Do Not Sell or Share My Personal Information" after Accept All
+    //    sets keploy_do_not_sell_share=1 (.keploy.io), denies GA Consent Mode v2
+    //    ad_* signals (and keeps them denied on reload), blocks marketing tags,
+    //    and clears both cookie scopes only when Marketing is explicitly re-enabled.
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        const page = await context.newPage();
+        const guard = await attachNetworkGuard(page, baseURL);
+        await page.goto("/docs/", {waitUntil: "load"});
+        await page.getByRole("button", {name: "Accept All"}).click();
+
+        await expect
+          .poll(
+            () => {
+              const names = new Set(guard.trackers.map((t) => t.name));
+              return (
+                names.has("google-analytics") &&
+                names.has("facebook") &&
+                names.has("linkedin")
+              );
+            },
+            {timeout: 15_000}
+          )
+          .toBe(true);
+
+        const dnsBtn = page.getByTestId("footer-do-not-sell");
+        await dnsBtn.scrollIntoViewIfNeeded();
+        page.once("framenavigated", () => {
+          guard.trackers.length = 0;
+          guard.unmapped.length = 0;
+        });
+        await Promise.all([page.waitForEvent("load"), dnsBtn.click()]);
+
+        const cookiesAfterOptOut = await context.cookies();
+        const dnsCookie = cookiesAfterOptOut.find(
+          (c) => c.name === "keploy_do_not_sell_share"
+        );
+        expect(dnsCookie).toBeTruthy();
+        expect(dnsCookie.value).toBe("1");
+        expect(dnsCookie.domain).toBe(".keploy.io");
+        expect(dnsCookie.path).toBe("/");
+        expect(dnsCookie.sameSite).toBe("Lax");
+
+        await triggerUserEngagement(page);
+        await expect
+          .poll(
+            () => guard.trackers.some((t) => t.name === "google-analytics"),
+            {timeout: 15_000}
+          )
+          .toBe(true);
+        await page.waitForTimeout(1000);
+
+        const assertConsentModeDenied = async () => {
+          const layer = await page.evaluate(() =>
+            (window.dataLayer || []).map((entry) => Array.from(entry))
+          );
+          const deniedDefault = layer.some(
+            (args) =>
+              args[0] === "consent" &&
+              args[1] === "default" &&
+              args[2]?.ad_storage === "denied" &&
+              args[2]?.ad_user_data === "denied" &&
+              args[2]?.ad_personalization === "denied" &&
+              args[2]?.analytics_storage === "granted"
+          );
+          expect(deniedDefault).toBe(true);
+          const configs = layer.filter((args) => args[0] === "config");
+          expect(configs.length).toBeGreaterThanOrEqual(2);
+          for (const args of configs) {
+            expect(args[2]).toMatchObject({
+              restricted_data_processing: true,
+              allow_google_signals: false,
+              allow_ad_personalization_signals: false,
+            });
+          }
+          expect(
+            guard.trackers.filter((t) => t.category === "marketing")
+          ).toEqual([]);
+        };
+
+        await assertConsentModeDenied();
+
+        // Reload again and verify keploy_do_not_sell_share=1 and denied ad_* persist.
+        guard.trackers.length = 0;
+        guard.unmapped.length = 0;
+        await page.reload({waitUntil: "load"});
+        await triggerUserEngagement(page);
+        await expect
+          .poll(
+            () => guard.trackers.some((t) => t.name === "google-analytics"),
+            {timeout: 15_000}
+          )
+          .toBe(true);
+        await page.waitForTimeout(1000);
+        await assertConsentModeDenied();
+
+        // Explicitly re-enabling Marketing in Cookie settings clears the opt-out
+        // cookie across both host and .keploy.io scopes.
+        const settingsBtn = page.getByTestId("footer-cookie-settings");
+        await settingsBtn.scrollIntoViewIfNeeded();
+        await settingsBtn.click();
+        await expect(page.getByTestId("cookie-modal-dns-notice")).toBeVisible();
+        await expect(
+          page.getByTestId("cookie-toggle-marketing")
+        ).toHaveAttribute("aria-checked", "false");
+        await page.getByTestId("cookie-toggle-marketing").click();
+        await page.getByRole("button", {name: "Save My Preferences"}).click();
+
+        const cookiesAfterReEnable = await context.cookies();
+        expect(
+          cookiesAfterReEnable.filter(
+            (c) => c.name === "keploy_do_not_sell_share" && c.value === "1"
+          )
+        ).toEqual([]);
+        await expect
+          .poll(() => guard.trackers.some((t) => t.name === "facebook"), {
+            timeout: 15_000,
+          })
+          .toBe(true);
+      } finally {
+        await context.close();
+      }
+    }
+
+    // 3. Pre-setting keploy_do_not_sell_share=1 (simulating opt-out from
+    //    keploy.io or blog.keploy.io) immediately enforces opt-out on docs even
+    //    with clean localStorage.
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        await context.addCookies([
+          {
+            name: "keploy_do_not_sell_share",
+            value: "1",
+            domain: ".keploy.io",
+            path: "/",
+          },
+        ]);
+        const page = await context.newPage();
+        const guard = await attachNetworkGuard(page, baseURL);
+
+        await page.goto("/docs/", {waitUntil: "load"});
+        await expect(
+          page.getByTestId("cookie-banner-dns-notice")
+        ).toBeVisible();
+        await page.getByRole("button", {name: "Accept All"}).click();
+
+        const saved = JSON.parse(
+          await page.evaluate(() => localStorage.getItem("cookieConsent"))
+        );
+        expect(saved).toMatchObject({
+          version: 1,
+          necessary: true,
+          analytics: true,
+          marketing: false,
+          functional: true,
+        });
+
+        await expect
+          .poll(
+            () => guard.trackers.some((t) => t.name === "google-analytics"),
+            {timeout: 15_000}
+          )
+          .toBe(true);
+        await page.waitForTimeout(1000);
+
+        const layer = await page.evaluate(() =>
+          (window.dataLayer || []).map((entry) => Array.from(entry))
+        );
+        expect(
+          layer.some(
+            (args) =>
+              args[0] === "consent" &&
+              args[1] === "default" &&
+              args[2]?.ad_storage === "denied" &&
+              args[2]?.ad_user_data === "denied" &&
+              args[2]?.ad_personalization === "denied" &&
+              args[2]?.analytics_storage === "granted"
+          )
+        ).toBe(true);
+        expect(
+          guard.trackers.filter((t) => t.category === "marketing")
+        ).toEqual([]);
+        const cookies = await context.cookies();
+        expect(
+          cookies.some(
+            (c) => c.name === "keploy_do_not_sell_share" && c.value === "1"
+          )
+        ).toBe(true);
+      } finally {
+        await context.close();
+      }
+    }
+
+    // 4. Clicking "Do Not Sell or Share My Personal Information" with clean
+    //    localStorage sets keploy_do_not_sell_share=1, opens confirmation in
+    //    the preferences modal, and persists across reload with zero trackers.
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        const page = await context.newPage();
+        const guard = await attachNetworkGuard(page, baseURL);
+
+        await page.goto("/docs/", {waitUntil: "load"});
+        await expect(page.getByTestId("cookie-banner")).toBeVisible();
+        const dnsBtn = page.getByTestId("footer-do-not-sell");
+        await page.evaluate(() =>
+          window.scrollTo(0, document.documentElement.scrollHeight)
+        );
+        await dnsBtn.click({timeout: 10_000});
+
+        await expect(page.getByTestId("cookie-modal-dns-notice")).toBeVisible();
+        await expect(
+          page.getByTestId("cookie-toggle-marketing")
+        ).toHaveAttribute("aria-checked", "false");
+        const cookies = await context.cookies();
+        expect(
+          cookies.some(
+            (c) =>
+              c.name === "keploy_do_not_sell_share" &&
+              c.value === "1" &&
+              c.domain === ".keploy.io"
+          )
+        ).toBe(true);
+
+        await page.reload({waitUntil: "load"});
+        await expect(
+          page.getByTestId("cookie-banner-dns-notice")
+        ).toBeVisible();
+        expect(guard.trackers).toEqual([]);
+      } finally {
+        await context.close().catch(() => {});
+      }
+    }
   });
 });

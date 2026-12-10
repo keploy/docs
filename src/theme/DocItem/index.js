@@ -26,7 +26,10 @@ import {
   useDocsVersion,
 } from "@docusaurus/plugin-content-docs/client";
 import {KeployCloud} from "@site/src/components/KeployCloud";
-import {openCookiePreferences} from "@site/src/cookieConsent/cookieConsent";
+import {
+  openCookiePreferences,
+  optOutOfSaleOrSharing,
+} from "@site/src/cookieConsent/cookieConsent";
 import MarkdownPageActions from "@site/src/components/MarkdownPageActions";
 import {PageActionsProvider} from "@site/src/components/PageActionsAfterTitle";
 import {
@@ -578,6 +581,15 @@ export default function DocItem(props) {
                     onClick={openCookiePreferences}
                   >
                     Cookie settings
+                  </button>
+                  <span className="docs-inline-footer__sep">|</span>
+                  <button
+                    type="button"
+                    data-testid="footer-do-not-sell"
+                    className="docs-inline-footer__link-btn"
+                    onClick={() => optOutOfSaleOrSharing()}
+                  >
+                    Do Not Sell or Share My Personal Information
                   </button>
                 </div>
               </div>

@@ -1,6 +1,9 @@
 import React, {useEffect, useRef, useState} from "react";
 import {
+  DO_NOT_SELL_SHARE_COOKIE_NAME,
+  DO_NOT_SELL_SHARE_COOKIE_VALUE,
   getDefaultModalChoices,
+  hasDoNotSellOrShareCookie,
   isGlobalPrivacyControlEnabled,
   readStoredConsent,
 } from "../cookieConsent/cookieConsent";
@@ -23,6 +26,7 @@ const COOKIE_CATEGORIES = [
       "Required for core documentation functionality, theme and install-tab preferences, local search history, and storing your cookie consent choice.",
     tools: [
       "cookieConsent (localStorage, 12 months) — stores your selected cookie preferences shared across keploy.io and keploy.io/docs",
+      "keploy_do_not_sell_share (cookie, 12 months, .keploy.io) — stores your Do Not Sell or Share opt-out across keploy.io subdomains",
       "theme (localStorage) — remembers your light or dark mode preference",
       "docusaurus.tab.* (localStorage, e.g. install-os, linux-method, macos-method, windows-method, run-where, interface) — remembers your selected documentation tabs",
       "keploy.platform and keploy.interface.* (localStorage) — remembers your selected platform and interface mode in documentation",
@@ -37,7 +41,7 @@ const COOKIE_CATEGORIES = [
     description:
       "Helps us understand how visitors use keploy.io and keploy.io/docs and improve documentation.",
     tools: [
-      "Google Analytics (G-LLS95VWZPC and G-TLL6DW2H6N) — documentation traffic and event measurement with Consent Mode, Restricted Data Processing, and ad personalization disabled",
+      "Google Analytics (G-LLS95VWZPC and G-TLL6DW2H6N) — documentation traffic and event measurement with Consent Mode and Restricted Data Processing on, and ad personalization off",
       "Keploy Session Telemetry (telemetry.keploy.io) — first-party session analytics (daily localStorage dedup flag)",
       "Microsoft Clarity — session heatmaps and interaction analytics (loads after engagement)",
       "On keploy.io, this category also covers Convert (A/B testing) and Keploy UI capture (masked session recording)",
@@ -69,6 +73,7 @@ const COOKIE_CATEGORIES = [
 
 export default function CookiePreferencesModal({
   gpcEnabled,
+  doNotSellActive,
   onClose,
   onAcceptAll,
   onRejectAll,
@@ -76,10 +81,18 @@ export default function CookiePreferencesModal({
 }) {
   const isGpcActive =
     gpcEnabled !== undefined ? gpcEnabled : isGlobalPrivacyControlEnabled();
+  const isDnsActive =
+    doNotSellActive !== undefined
+      ? doNotSellActive
+      : hasDoNotSellOrShareCookie();
   const [choices, setChoices] = useState(() =>
-    getDefaultModalChoices(readStoredConsent(), {
-      globalPrivacyControl: isGpcActive,
-    })
+    getDefaultModalChoices(
+      readStoredConsent(),
+      {globalPrivacyControl: isGpcActive},
+      isDnsActive
+        ? `${DO_NOT_SELL_SHARE_COOKIE_NAME}=${DO_NOT_SELL_SHARE_COOKIE_VALUE}`
+        : ""
+    )
   );
   const modalRef = useRef(null);
   const closeButtonRef = useRef(null);
@@ -218,6 +231,16 @@ export default function CookiePreferencesModal({
                 Marketing and advertising tags stay off.
               </p>
             )}
+            {!isGpcActive && isDnsActive && (
+              <p
+                data-testid="cookie-modal-dns-notice"
+                className="kcc-gpc-notice"
+              >
+                Your Do Not Sell or Share My Personal Information opt-out is
+                active across keploy.io, so Marketing and advertising tags stay
+                off unless you explicitly re-enable Marketing below.
+              </p>
+            )}
           </div>
 
           {COOKIE_CATEGORIES.map((category) => {
@@ -245,6 +268,17 @@ export default function CookiePreferencesModal({
                           Opted out via GPC
                         </span>
                       )}
+                      {!blockedByGpc &&
+                        category.id === "marketing" &&
+                        isDnsActive &&
+                        !isChecked && (
+                          <span
+                            data-testid="cookie-marketing-dns-badge"
+                            className="kcc-category__gpc-badge"
+                          >
+                            Opted out
+                          </span>
+                        )}
                       <button
                         type="button"
                         role="switch"
@@ -294,11 +328,14 @@ export default function CookiePreferencesModal({
             type="button"
             className="kcc-btn kcc-btn--secondary"
             onClick={() =>
-              onSavePreferences({
-                analytics: choices.analytics,
-                marketing: isGpcActive ? false : choices.marketing,
-                functional: choices.functional,
-              })
+              onSavePreferences(
+                {
+                  analytics: choices.analytics,
+                  marketing: isGpcActive ? false : choices.marketing,
+                  functional: choices.functional,
+                },
+                {allowClearDoNotSell: !isGpcActive && choices.marketing}
+              )
             }
           >
             Save My Preferences

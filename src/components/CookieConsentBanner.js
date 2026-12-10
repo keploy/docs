@@ -1,7 +1,9 @@
 import React, {useCallback, useEffect, useRef, useState} from "react";
 import {
+  CONSENT_CHANGE_EVENT,
   CONSENT_STORAGE_KEY,
   OPEN_COOKIE_PREFERENCES_EVENT,
+  hasDoNotSellOrShareCookie,
   hasRevokedAnyCategory,
   isGlobalPrivacyControlEnabled,
   readStoredConsent,
@@ -15,23 +17,32 @@ export default function CookieConsentBanner() {
   const [showBanner, setShowBanner] = useState(false);
   const [showPreferences, setShowPreferences] = useState(false);
   const [gpcEnabled, setGpcEnabled] = useState(false);
+  const [doNotSellActive, setDoNotSellActive] = useState(false);
   const customizeButtonRef = useRef(null);
   const restoreBannerFocusRef = useRef(false);
 
   useEffect(() => {
     setGpcEnabled(isGlobalPrivacyControlEnabled());
+    setDoNotSellActive(hasDoNotSellOrShareCookie());
     const stored = readStoredConsent();
     if (!stored) {
       setShowBanner(true);
     }
 
     const handleOpenPreferences = () => {
+      setDoNotSellActive(hasDoNotSellOrShareCookie());
       setShowPreferences(true);
+    };
+
+    const handleConsentChange = () => {
+      setDoNotSellActive(hasDoNotSellOrShareCookie());
+      setShowBanner(!readStoredConsent());
     };
 
     const handleStorage = (event) => {
       if (event.key === null || event.key === CONSENT_STORAGE_KEY) {
         const next = readStoredConsent();
+        setDoNotSellActive(hasDoNotSellOrShareCookie());
         setShowBanner(!next);
       }
     };
@@ -40,12 +51,14 @@ export default function CookieConsentBanner() {
       OPEN_COOKIE_PREFERENCES_EVENT,
       handleOpenPreferences
     );
+    window.addEventListener(CONSENT_CHANGE_EVENT, handleConsentChange);
     window.addEventListener("storage", handleStorage);
     return () => {
       window.removeEventListener(
         OPEN_COOKIE_PREFERENCES_EVENT,
         handleOpenPreferences
       );
+      window.removeEventListener(CONSENT_CHANGE_EVENT, handleConsentChange);
       window.removeEventListener("storage", handleStorage);
     };
   }, []);
@@ -57,17 +70,35 @@ export default function CookieConsentBanner() {
     }
   }, [showBanner, showPreferences]);
 
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const isBannerVisible = showBanner && !showPreferences;
+    document.body.classList.toggle("kcc-banner-open", isBannerVisible);
+    return () => {
+      document.body.classList.remove("kcc-banner-open");
+    };
+  }, [showBanner, showPreferences]);
+
   const handleClosePreferences = useCallback(() => {
     setShowPreferences(false);
   }, []);
 
-  const persistPreferences = useCallback((choices) => {
+  const persistPreferences = useCallback((choices, options) => {
     const previous = readStoredConsent();
-    const saved = saveConsentPreferences(choices);
+    const cookieBefore =
+      typeof document !== "undefined" ? document.cookie || "" : "";
+    const saved = saveConsentPreferences(
+      choices,
+      undefined,
+      new Date(),
+      undefined,
+      options
+    );
+    setDoNotSellActive(hasDoNotSellOrShareCookie());
     restoreBannerFocusRef.current = false;
     setShowBanner(false);
     setShowPreferences(false);
-    if (hasRevokedAnyCategory(previous, saved)) {
+    if (hasRevokedAnyCategory(previous, saved, undefined, cookieBefore)) {
       triggerRevocationReload();
     }
   }, []);
@@ -75,7 +106,8 @@ export default function CookieConsentBanner() {
   const handleAcceptAll = useCallback(() => {
     persistPreferences({
       analytics: true,
-      marketing: !isGlobalPrivacyControlEnabled(),
+      marketing:
+        !isGlobalPrivacyControlEnabled() && !hasDoNotSellOrShareCookie(),
       functional: true,
     });
   }, [persistPreferences]);
@@ -109,6 +141,12 @@ export default function CookieConsentBanner() {
                 {gpcEnabled && (
                   <span data-testid="cookie-banner-gpc-notice">
                     Global Privacy Control (GPC) detected — marketing and
+                    advertising tags stay off.{" "}
+                  </span>
+                )}
+                {!gpcEnabled && doNotSellActive && (
+                  <span data-testid="cookie-banner-dns-notice">
+                    Your Do Not Sell or Share opt-out is active — marketing and
                     advertising tags stay off.{" "}
                   </span>
                 )}
@@ -161,6 +199,7 @@ export default function CookieConsentBanner() {
       {showPreferences && (
         <CookiePreferencesModal
           gpcEnabled={gpcEnabled}
+          doNotSellActive={doNotSellActive}
           onClose={handleClosePreferences}
           onAcceptAll={handleAcceptAll}
           onRejectAll={handleRejectAll}

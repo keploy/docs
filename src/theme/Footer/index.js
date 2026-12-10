@@ -2,7 +2,10 @@ import React from "react";
 import Footer from "@theme-original/Footer";
 import useRouteContext from "@docusaurus/useRouteContext";
 import {useLocation} from "@docusaurus/router";
-import {openCookiePreferences} from "../../cookieConsent/cookieConsent";
+import {
+  openCookiePreferences,
+  optOutOfSaleOrSharing,
+} from "../../cookieConsent/cookieConsent";
 import "../../components/CookieConsent.css";
 
 export default function FooterWrapper(props) {
@@ -35,6 +38,17 @@ export default function FooterWrapper(props) {
           >
             Cookie settings
           </button>
+          <span className="kcc-footer-sep" aria-hidden="true">
+            |
+          </span>
+          <button
+            type="button"
+            data-testid="footer-do-not-sell"
+            className="footer__link-item kcc-footer-btn"
+            onClick={() => optOutOfSaleOrSharing()}
+          >
+            Do Not Sell or Share My Personal Information
+          </button>
         </div>
       </div>
     );
@@ -51,6 +65,17 @@ export default function FooterWrapper(props) {
           onClick={openCookiePreferences}
         >
           Cookie settings
+        </button>
+        <span className="kcc-footer-sep" aria-hidden="true">
+          |
+        </span>
+        <button
+          type="button"
+          data-testid="footer-do-not-sell"
+          className="footer__link-item kcc-footer-btn"
+          onClick={() => optOutOfSaleOrSharing()}
+        >
+          Do Not Sell or Share My Personal Information
         </button>
       </div>
     </div>

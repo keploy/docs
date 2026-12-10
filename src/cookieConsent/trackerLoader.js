@@ -24,7 +24,7 @@ import {
   readStoredConsent,
   subscribeConsentChange,
   triggerRevocationReload,
-} from "./cookieConsent";
+} from "./cookieConsent.js";
 
 const META_PIXEL_ID = "2006330080011702";
 const DEFAULT_GA_TRACKING_IDS = ["G-LLS95VWZPC", "G-TLL6DW2H6N"];
@@ -126,10 +126,15 @@ function syncGoogleAnalyticsMarketingConsent(prefs) {
   if (state.gaLastMarketingAllowed === marketingAllowed) return;
   state.gaLastMarketingAllowed = marketingAllowed;
   window.gtag("consent", "update", buildGaConsentPayload(marketingAllowed));
+  window.gtag("set", "restricted_data_processing", true);
   window.gtag("set", "allow_google_signals", marketingAllowed);
   window.gtag("set", "allow_ad_personalization_signals", false);
   for (const id of state.gaTrackingIds.filter(Boolean)) {
-    window.gtag("config", id, buildGaConfigParams(marketingAllowed));
+    window.gtag(
+      "config",
+      id,
+      buildGaConfigParams(marketingAllowed, {send_page_view: false})
+    );
   }
 }
 
@@ -318,6 +323,9 @@ export function initConsentTrackers() {
       state.chatwootLoaded && !isCategoryAllowed("functional", nextPrefs);
 
     if (hadAnalyticsRevoked || hadMarketingRevoked || hadFunctionalRevoked) {
+      if (state.gaLoaded && isCategoryAllowed("analytics", nextPrefs)) {
+        syncGoogleAnalyticsMarketingConsent(nextPrefs);
+      }
       triggerRevocationReload();
       return;
     }

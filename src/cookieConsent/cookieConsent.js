@@ -17,6 +17,11 @@ export const CONSENT_SCHEMA_VERSION = 1;
 export const CONSENT_TTL_DAYS = 365;
 export const CONSENT_TTL_MS = CONSENT_TTL_DAYS * 24 * 60 * 60 * 1000;
 
+export const DO_NOT_SELL_SHARE_COOKIE_NAME = "keploy_do_not_sell_share";
+export const DO_NOT_SELL_SHARE_COOKIE_VALUE = "1";
+export const DO_NOT_SELL_SHARE_MAX_AGE = 31536000;
+export const DO_NOT_SELL_SHARE_DOMAIN = ".keploy.io";
+
 export const OPTIONAL_CONSENT_CATEGORIES = [
   "analytics",
   "marketing",
@@ -96,15 +101,140 @@ export function isGlobalPrivacyControlEnabled(nav) {
 }
 
 /**
+ * True when hostname is keploy.io or a subdomain of keploy.io, so shared
+ * opt-out cookies should also be scoped to Domain=.keploy.io.
+ */
+export function isKeployDomain(hostname) {
+  const normalized = String(hostname || "")
+    .trim()
+    .toLowerCase();
+  return normalized === "keploy.io" || normalized.endsWith(".keploy.io");
+}
+
+/**
+ * True when the shared cross-subdomain opt-out cookie
+ * (`keploy_do_not_sell_share=1`) is present.
+ */
+export function hasDoNotSellOrShareCookie(cookieString) {
+  const raw =
+    cookieString !== undefined
+      ? String(cookieString || "")
+      : typeof document !== "undefined"
+      ? document.cookie || ""
+      : "";
+  if (!raw) return false;
+  for (const part of raw.split(";")) {
+    const eqIdx = part.indexOf("=");
+    if (eqIdx === -1) continue;
+    const key = part.slice(0, eqIdx).trim();
+    const val = part.slice(eqIdx + 1).trim();
+    if (
+      key === DO_NOT_SELL_SHARE_COOKIE_NAME &&
+      val === DO_NOT_SELL_SHARE_COOKIE_VALUE
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Persist the shared cross-subdomain opt-out cookie (`keploy_do_not_sell_share=1`)
+ * matching keploy.io and blog.keploy.io.
+ */
+export function setDoNotSellOrShareCookie(doc, loc) {
+  const targetDoc =
+    doc !== undefined ? doc : typeof document !== "undefined" ? document : null;
+  const targetLoc =
+    loc !== undefined
+      ? loc
+      : typeof window !== "undefined"
+      ? window.location
+      : null;
+  const parts = [
+    `${DO_NOT_SELL_SHARE_COOKIE_NAME}=${DO_NOT_SELL_SHARE_COOKIE_VALUE}`,
+    "Path=/",
+    `Max-Age=${DO_NOT_SELL_SHARE_MAX_AGE}`,
+    "SameSite=Lax",
+  ];
+  if (isKeployDomain(targetLoc?.hostname)) {
+    parts.push(`Domain=${DO_NOT_SELL_SHARE_DOMAIN}`);
+  }
+  if (targetLoc?.protocol === "https:") {
+    parts.push("Secure");
+  }
+  const cookie = parts.join("; ");
+  if (targetDoc) {
+    targetDoc.cookie = cookie;
+  }
+  return cookie;
+}
+
+/**
+ * Clear the opt-out cookie on both host-only and `.keploy.io` scopes so a
+ * cookie set by keploy.io or blog.keploy.io does not stick after the user
+ * explicitly re-enables Marketing in Cookie Settings.
+ */
+export function clearDoNotSellOrShareCookie(doc, loc) {
+  const targetDoc =
+    doc !== undefined ? doc : typeof document !== "undefined" ? document : null;
+  const targetLoc =
+    loc !== undefined
+      ? loc
+      : typeof window !== "undefined"
+      ? window.location
+      : null;
+  const baseParts = [
+    `${DO_NOT_SELL_SHARE_COOKIE_NAME}=`,
+    "Path=/",
+    "Max-Age=0",
+    "SameSite=Lax",
+  ];
+  if (targetLoc?.protocol === "https:") {
+    baseParts.push("Secure");
+  }
+  const hostCookie = baseParts.join("; ");
+  const written = [hostCookie];
+  if (targetDoc) {
+    targetDoc.cookie = hostCookie;
+  }
+  if (isKeployDomain(targetLoc?.hostname)) {
+    const domainCookie = [
+      ...baseParts,
+      `Domain=${DO_NOT_SELL_SHARE_DOMAIN}`,
+    ].join("; ");
+    written.push(domainCookie);
+    if (targetDoc) {
+      targetDoc.cookie = domainCookie;
+    }
+  }
+  return written;
+}
+
+/**
+ * True when either Global Privacy Control (GPC) or the shared
+ * `keploy_do_not_sell_share=1` cookie opts the visitor out of sale/sharing.
+ */
+export function isSaleOrShareOptOutActive(nav, cookieString) {
+  return (
+    isGlobalPrivacyControlEnabled(nav) ||
+    hasDoNotSellOrShareCookie(cookieString)
+  );
+}
+
+/**
  * Resolve whether a category is currently allowed on docs.
  * "necessary" is always true; optional categories require explicit v1 consent.
- * When Global Privacy Control (GPC) is active, "marketing" is always denied
- * even if stored preferences previously allowed it.
+ * When Global Privacy Control (GPC) or `keploy_do_not_sell_share=1` is active,
+ * "marketing" is always denied even if stored preferences previously allowed it.
  */
-export function isCategoryAllowed(category, stored, nav) {
+export function isCategoryAllowed(category, stored, nav, cookieString) {
   if (category === "necessary") return true;
   if (!OPTIONAL_CONSENT_CATEGORIES.includes(category)) return false;
-  if (category === "marketing" && isGlobalPrivacyControlEnabled(nav)) {
+  if (
+    category === "marketing" &&
+    isSaleOrShareOptOutActive(nav, cookieString)
+  ) {
     return false;
   }
   const prefs = stored !== undefined ? stored : readStoredConsent();
@@ -114,15 +244,16 @@ export function isCategoryAllowed(category, stored, nav) {
 /**
  * Initial switch state when opening the Customize Consent Preferences modal.
  * Before a choice is stored on docs, optional toggles always start unchecked.
- * When GPC is active, marketing always starts unchecked.
+ * When GPC or `keploy_do_not_sell_share=1` is active, marketing always starts
+ * unchecked.
  */
-export function getDefaultModalChoices(stored, nav) {
-  const gpcActive = isGlobalPrivacyControlEnabled(nav);
+export function getDefaultModalChoices(stored, nav, cookieString) {
+  const marketingOptedOut = isSaleOrShareOptOutActive(nav, cookieString);
   const prefs = stored !== undefined ? stored : readStoredConsent();
   if (prefs) {
     return {
       analytics: prefs.analytics,
-      marketing: gpcActive ? false : prefs.marketing,
+      marketing: marketingOptedOut ? false : prefs.marketing,
       functional: prefs.functional,
     };
   }
@@ -138,12 +269,12 @@ export function getDefaultModalChoices(stored, nav) {
  * off. Callers reload the page on revocation so already-loaded third-party
  * scripts are torn down immediately and never fire on subsequent interactions.
  */
-export function hasRevokedAnyCategory(previous, next, nav) {
+export function hasRevokedAnyCategory(previous, next, nav, cookieString) {
   if (!previous) return false;
   return OPTIONAL_CONSENT_CATEGORIES.some(
     (category) =>
-      isCategoryAllowed(category, previous, nav) &&
-      !isCategoryAllowed(category, next, nav)
+      isCategoryAllowed(category, previous, nav, cookieString) &&
+      !isCategoryAllowed(category, next, nav, cookieString)
   );
 }
 
@@ -151,14 +282,44 @@ export function saveConsentPreferences(
   choices,
   storage,
   now = new Date(),
-  nav
+  nav,
+  options = {}
 ) {
   const gpcActive = isGlobalPrivacyControlEnabled(nav);
+  const targetDoc =
+    options.doc !== undefined
+      ? options.doc
+      : typeof document !== "undefined"
+      ? document
+      : null;
+  const targetLoc =
+    options.loc !== undefined
+      ? options.loc
+      : typeof window !== "undefined"
+      ? window.location
+      : null;
+  const cookieString =
+    options.cookieString !== undefined
+      ? options.cookieString
+      : targetDoc?.cookie || "";
+  const dnsActive = hasDoNotSellOrShareCookie(cookieString);
+
+  let marketingAllowed = Boolean(choices.marketing);
+  if (gpcActive) {
+    marketingAllowed = false;
+  } else if (dnsActive) {
+    if (marketingAllowed && options.allowClearDoNotSell === true) {
+      clearDoNotSellOrShareCookie(targetDoc, targetLoc);
+    } else {
+      marketingAllowed = false;
+    }
+  }
+
   const prefs = {
     version: CONSENT_SCHEMA_VERSION,
     necessary: true,
     analytics: Boolean(choices.analytics),
-    marketing: gpcActive ? false : Boolean(choices.marketing),
+    marketing: marketingAllowed,
     functional: Boolean(choices.functional),
     updatedAt: now.toISOString(),
   };
@@ -184,6 +345,54 @@ export function saveConsentPreferences(
   }
 
   return prefs;
+}
+
+/**
+ * One-click "Do Not Sell or Share My Personal Information" handler:
+ * sets the shared `.keploy.io` opt-out cookie, forces marketing off in stored
+ * preferences (triggering a clean reload if marketing tags were loaded), and
+ * opens the preferences modal when no reload is needed so the visitor gets
+ * immediate confirmation.
+ */
+export function optOutOfSaleOrSharing(
+  storage,
+  now = new Date(),
+  nav,
+  doc,
+  loc
+) {
+  const previous = readStoredConsent(storage, now.getTime());
+  const cookieBefore =
+    doc !== undefined
+      ? doc?.cookie || ""
+      : typeof document !== "undefined"
+      ? document.cookie || ""
+      : "";
+  const wasMarketingAllowed = Boolean(
+    previous && isCategoryAllowed("marketing", previous, nav, cookieBefore)
+  );
+
+  setDoNotSellOrShareCookie(doc, loc);
+
+  if (previous) {
+    saveConsentPreferences(
+      {
+        analytics: previous.analytics,
+        marketing: false,
+        functional: previous.functional,
+      },
+      storage,
+      now,
+      nav,
+      {doc, loc, allowClearDoNotSell: false}
+    );
+    if (wasMarketingAllowed) {
+      triggerRevocationReload();
+      return;
+    }
+  }
+
+  openCookiePreferences();
 }
 
 let revocationReloadTriggered = false;
