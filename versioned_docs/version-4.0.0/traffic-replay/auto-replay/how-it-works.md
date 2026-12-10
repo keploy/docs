@@ -24,7 +24,7 @@ A round takes the test sets that captured new tests since the previous round, an
 
 1. **Pass 1** replays every new test against all the mocks the set recorded. It notes which mocks each test used, learns noise, and **filters** the tests that fail for a reason noise can't explain.
 2. **Curation.** Keploy builds a smaller mock pool from what the remaining tests used.
-3. **Pass 2** replays the remaining tests on a **new replay pod**, against that smaller pool, with the noise Pass 1 learned. Its verdict is the one you see.
+3. **Pass 2** replays the remaining tests on a **cold app** (restarting only the app container in place with clean app-owned storage, or on a fresh replay pod when in-place restart isn't available or safe), against that smaller pool, with the noise Pass 1 learned. Its verdict is the one you see.
 4. **Save.** Keploy stores the tests that passed Pass 2 and the mocks they used. They're the suite your pull requests are checked against.
 
 A set finishes all four steps before the next set starts, so a problem in a later set doesn't undo the results of an earlier one.
@@ -37,7 +37,7 @@ Keploy learns in one replay and checks in another. Pass 1 learns two things: whi
 
 - **The test must pass again with the learned noise.** Pass 2 learns no noise from differences, so one that Pass 1's noise doesn't cover fails the test.
 - **The saved mocks must be enough.** Pass 2 has only the mocks Keploy is about to save. If one that a test needs was pruned, the test fails here instead of in CI.
-- **The test must pass on a cold app.** Pass 2 runs on a new pod, so your app starts from nothing, as it does in CI. An app that already ran Pass 1 has warm caches and skips calls it makes once per process, such as fetching a JWKS (the keys it checks tokens with). Without a cold start, those mocks would look unused, they'd be pruned, and the first replay in CI would fail.
+- **The test must pass on a cold app.** Between Pass 1 and Pass 2, Keploy cleans app-owned Pass-1 storage and restarts your app container cold in place on the same replay pod (falling back to a fresh replay pod when in-place restart isn't available or safe), so your app starts from nothing, as it does in CI. An app that already ran Pass 1 has warm caches and skips calls it makes once per process, such as fetching a JWKS (the keys it checks tokens with). Without a cold start, those mocks would look unused, they'd be pruned, and the first replay in CI would fail.
 
 The suite you get therefore replays on its own, the way `keploy cloud replay` runs it in CI.
 
@@ -67,7 +67,7 @@ Keploy builds Pass 2's mock pool from:
 
 ### Pass 2
 
-Pass 2 replays only the tests that survived Pass 1, in the same order, on a new replay pod, against the curated pool, with Pass 1's noise applied.
+Pass 2 replays only the tests that survived Pass 1, in the same order, against the curated pool, with Pass 1's noise applied, after restarting the app container cold in place with clean app-owned storage (or on a fresh replay pod when falling back).
 
 - **A test that passes** is **Replayable**. If it needed the noise Pass 1 learned, it's still Replayable, and the Console marks it **✨ Detected & fixed N noisy fields**.
 - **A test that fails** is **Unreplayable**, reported as failed in Pass 2. Most likely its response depends on state that an earlier test leaves in the app, or changes from run to run.
@@ -93,13 +93,15 @@ Two passes run for newly recorded test sets, in the rounds during a recording an
 
 ### Replay pods during a round
 
-Pass 2 needs a cold app, so a round doesn't keep one pod. The first set's Pass 1 runs on the round's first replay pod. Each later set's Pass 1, and every Pass 2, gets a new one: Keploy deletes the previous pod with its Service and NetworkPolicy, and creates a new `<deployment>-rpl-<suffix>` pod. On each new pod, it waits the [initial delay](/traffic-replay/auto-replay/initial-delay/) and for your app to start before it sends tests.
+Each test set in a round runs in its own `<deployment>-rpl-<suffix>` replay pod, with its own Service and NetworkPolicy. When a set finishes, Keploy deletes that pod and creates a fresh one for the next set. On each pod, it waits the [initial delay](/traffic-replay/auto-replay/initial-delay/) and for your app to start before it sends tests.
 
-So `kubectl get pods -n keploy` shows the replay pod being replaced during a round, about twice per new test set. That's expected. If a new pod can't be created or reached, the round ends with an error, and the sets that already finished keep their results.
+Between Pass 1 and Pass 2 of the same set, Keploy normally keeps the replay pod, cleans app-owned Pass-1 storage in place (`/dev/shm`, `/dev/mqueue`, SysV IPC, and app-only writable `emptyDir` volumes, restoring bounded init-seeded `emptyDir` snapshots), and restarts only the app container (`RESTARTS >= 1` is expected, while other user sidecar containers stay running). Debug bundles keep both the Pass-1 (`-pass1.log`) and Pass-2 app logs. When in-place restart isn't available or safe (shared writable volumes, non-`emptyDir` writable volumes, over-bound init-seeded volumes, or older agents), Keploy falls back automatically to a fresh replay pod for Pass 2.
+
+So `kubectl get pods -n keploy` shows one replay pod per new test set with `RESTARTS >= 1` after Pass 2 begins, or a replacement pod when a set falls back. That's expected. If a new pod can't be created or reached, the round ends with an error, and the sets that already finished keep their results.
 
 ### The round's time limit
 
-Both passes of every set, and starting your app on each new pod, count against one time limit per round: **45 minutes** by default. Change it with the Helm value `autoReplay.maxDuration`, from `1m` to `24h` (for example `90m`).
+Both passes of every set, and starting or restarting your app, count against one time limit per round: **45 minutes** by default. Change it with the Helm value `autoReplay.maxDuration`, from `1m` to `24h` (for example `90m`).
 
 When a round runs out of time, the sets it finished keep their results. For the rest:
 

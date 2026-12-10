@@ -16,7 +16,7 @@ An **unreplayable** test is one auto-replay **couldn't verify** against the buil
 Auto-replay replays each new test in [two passes](/traffic-replay/auto-replay/how-it-works/#why-two-passes), so a test is unreplayable when it was:
 
 - **filtered in Pass 1:** it failed with every recorded mock available, for a reason noise can't explain. It isn't run again in Pass 2. The Console marks it **Filtered in pass 1 · not re-run**.
-- **failed in Pass 2:** it got through Pass 1, but failed on a fresh replay pod with only the mocks it used and the noise Pass 1 learned.
+- **failed in Pass 2:** it got through Pass 1, but failed on a cold app restart (restarted in place with clean storage, or on a fresh replay pod when falling back) with only the mocks it used and the noise Pass 1 learned.
 
 The **Recordings** page counts one more kind as unreplayable, tests that were **not replayed**: no round saved a verdict for them before the recording ended, for example because the last round [ran out of time](/traffic-replay/auto-replay/how-it-works/#the-rounds-time-limit) or your app crashed in it.
 

@@ -59,7 +59,7 @@ On the **Active recording** page, **Auto-replay rounds** lists each round so far
 
 - **Test cases** and **Test sets** replayed so far, and how many are **Replayable** and **Unreplayable**. **incl. N filtered in pass 1** under **Unreplayable** counts the tests filtered in Pass 1.
 - Each test as it finishes, and each test set's progress. The running set shows **Pass 1 of 2** or **Pass 2 of 2**. Once Pass 2 starts, the tests filtered in Pass 1 are grouped under **Failed in pass 1 (filtered, not re-run)**.
-- The **Replay pod**: where it was scheduled, and when its setup, the Keploy agent and your app became ready. A round replaces its replay pod between passes.
+- The **Replay pod**: where it was scheduled, and when its setup, the Keploy agent and your app became ready. Each test set runs in its own replay pod; between Pass 1 and Pass 2, Keploy normally restarts only the app container in place on that same pod (falling back to a fresh replay pod only when in-place restart isn't available or safe).
 - **Stop auto-replay**, to cancel the round.
 
 ## Auto-Replay History
@@ -75,11 +75,11 @@ Open it from the deployment's **⋮** menu, or from the **Active recording** pag
 
 ## Debug bundles
 
-A run with at least one unreplayable test offers **Download debug bundle**: a zip with a snapshot of the mocks and the app's logs, for you or Keploy support to see why. To build one on every round, turn on **Debug Bundle** in [Record config](/traffic-replay/record-traffic/debugging/). More in [Troubleshooting](/traffic-replay/troubleshooting/#debug-bundles).
+A run with at least one unreplayable test offers **Download debug bundle**: a zip with a snapshot of the mocks and the app's logs (including both the Pass-1 `-pass1.log` and Pass-2 app logs when Pass 2 restarted the app container in place on the same replay pod), for you or Keploy support to see why. To build one on every round, turn on **Debug Bundle** in [Record config](/traffic-replay/record-traffic/debugging/). More in [Troubleshooting](/traffic-replay/troubleshooting/#debug-bundles).
 
 ## Troubleshooting
 
 - **Many tests are Unreplayable.** Open one to see why. For a call no mock answered, see [When a test is missing a mock](/traffic-replay/auto-replay/how-it-works/#when-a-test-is-missing-a-mock). Every cause and its fix is in [Unreplayable tests](/traffic-replay/auto-replay/unreplayable-tests/).
 - **Tests fail only on dates or tokens.** That run used the real clock. See [Time freezing](/traffic-replay/auto-replay/time-freezing/).
 - **No auto-replay has run yet.** The first round runs when an [interval](/traffic-replay/auto-replay/interval/) ends with tests captured, then waits the [initial delay](/traffic-replay/auto-replay/initial-delay/) for your app.
-- **The replay pod keeps changing during a round.** That's expected: each later test set's Pass 1, and every Pass 2, runs on a new pod, so your app starts cold. See [Replay pods during a round](/traffic-replay/auto-replay/how-it-works/#replay-pods-during-a-round).
+- **The replay pod changes or shows restarts during a round.** That's expected: each test set gets its own replay pod, Pass 2 normally restarts only the app container in place on that same pod after cleaning app-owned storage (`RESTARTS >= 1`), and Keploy creates a fresh pod between passes only when falling back (for example with shared or non-`emptyDir` writable volumes, over-bound init-seeded volumes, or older agents). See [Replay pods during a round](/traffic-replay/auto-replay/how-it-works/#replay-pods-during-a-round).
