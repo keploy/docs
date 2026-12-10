@@ -21,6 +21,7 @@ export const DO_NOT_SELL_SHARE_COOKIE_NAME = "keploy_do_not_sell_share";
 export const DO_NOT_SELL_SHARE_COOKIE_VALUE = "1";
 export const DO_NOT_SELL_SHARE_MAX_AGE = 31536000;
 export const DO_NOT_SELL_SHARE_DOMAIN = ".keploy.io";
+export const REOPEN_AFTER_OPT_OUT_KEY = "keploy:reopen-dns-confirmation";
 
 export const OPTIONAL_CONSENT_CATEGORIES = [
   "analytics",
@@ -315,13 +316,18 @@ export function saveConsentPreferences(
     }
   }
 
+  const updatedAt =
+    typeof options.preserveUpdatedAt === "string" && options.preserveUpdatedAt
+      ? options.preserveUpdatedAt
+      : now.toISOString();
+
   const prefs = {
     version: CONSENT_SCHEMA_VERSION,
     necessary: true,
     analytics: Boolean(choices.analytics),
     marketing: marketingAllowed,
     functional: Boolean(choices.functional),
-    updatedAt: now.toISOString(),
+    updatedAt,
   };
 
   try {
@@ -348,18 +354,63 @@ export function saveConsentPreferences(
 }
 
 /**
+ * Record a one-shot sessionStorage flag so the preferences modal reopens with
+ * confirmation notice and focus after a sale/sharing opt-out reload.
+ */
+export function markReopenAfterOptOut(sessionStore) {
+  try {
+    const store =
+      sessionStore !== undefined
+        ? sessionStore
+        : typeof window !== "undefined"
+        ? window.sessionStorage
+        : null;
+    if (store) {
+      store.setItem(REOPEN_AFTER_OPT_OUT_KEY, "1");
+    }
+  } catch {
+    // Ignore storage errors in restricted environments.
+  }
+}
+
+/**
+ * Consume the one-shot reopen flag after a sale/sharing opt-out reload.
+ */
+export function consumeReopenAfterOptOut(sessionStore) {
+  try {
+    const store =
+      sessionStore !== undefined
+        ? sessionStore
+        : typeof window !== "undefined"
+        ? window.sessionStorage
+        : null;
+    if (!store) return false;
+    const val = store.getItem(REOPEN_AFTER_OPT_OUT_KEY);
+    if (val === "1") {
+      store.removeItem(REOPEN_AFTER_OPT_OUT_KEY);
+      return true;
+    }
+  } catch {
+    // Ignore storage errors in restricted environments.
+  }
+  return false;
+}
+
+/**
  * One-click "Do Not Sell or Share My Personal Information" handler:
  * sets the shared `.keploy.io` opt-out cookie, forces marketing off in stored
- * preferences (triggering a clean reload if marketing tags were loaded), and
- * opens the preferences modal when no reload is needed so the visitor gets
- * immediate confirmation.
+ * preferences without fabricating analytics/functional grants or extending
+ * their original updatedAt timestamp, reloads to tear down any already-loaded
+ * marketing tags (marking the modal to reopen with confirmation), or opens the
+ * preferences modal immediately when no reload is needed.
  */
 export function optOutOfSaleOrSharing(
   storage,
   now = new Date(),
   nav,
   doc,
-  loc
+  loc,
+  sessionStore
 ) {
   const previous = readStoredConsent(storage, now.getTime());
   const cookieBefore =
@@ -384,9 +435,15 @@ export function optOutOfSaleOrSharing(
       storage,
       now,
       nav,
-      {doc, loc, allowClearDoNotSell: false}
+      {
+        doc,
+        loc,
+        allowClearDoNotSell: false,
+        preserveUpdatedAt: previous.updatedAt,
+      }
     );
     if (wasMarketingAllowed) {
+      markReopenAfterOptOut(sessionStore);
       triggerRevocationReload();
       return;
     }

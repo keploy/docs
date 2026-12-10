@@ -56,6 +56,15 @@ function resolveFile(urlPathname) {
 const server = http.createServer((req, res) => {
   const file = resolveFile(req.url || "/docs/");
   if (!file) {
+    const notFoundFile = path.join(BUILD_DIR, "404.html");
+    if (fs.existsSync(notFoundFile) && fs.statSync(notFoundFile).isFile()) {
+      res.writeHead(404, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      fs.createReadStream(notFoundFile).pipe(res);
+      return;
+    }
     res.writeHead(404, {"Content-Type": "text/plain; charset=utf-8"});
     res.end("Not found");
     return;

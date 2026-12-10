@@ -11,30 +11,16 @@
 }
 
 /* Keep footer links scrollable and clickable above the fixed bottom banner. */
-body.kcc-banner-open .docs-inline-footer,
-body.kcc-banner-open .kcc-footer-row {
-  padding-bottom: 14rem;
+html[data-kcc-banner-open="true"] .docs-inline-footer,
+html[data-kcc-banner-open="true"] .kcc-footer-row {
+  padding-bottom: calc(var(--kcc-banner-height, 0px) + 2rem);
 }
 
-body.kcc-banner-open .docs-inline-footer,
-body.kcc-banner-open .kcc-footer-row,
-body.kcc-banner-open .docs-inline-footer__link-btn,
-body.kcc-banner-open .kcc-footer-btn {
-  scroll-margin-bottom: 14.5rem;
-}
-
-@media (min-width: 768px) {
-  body.kcc-banner-open .docs-inline-footer,
-  body.kcc-banner-open .kcc-footer-row {
-    padding-bottom: 10rem;
-  }
-
-  body.kcc-banner-open .docs-inline-footer,
-  body.kcc-banner-open .kcc-footer-row,
-  body.kcc-banner-open .docs-inline-footer__link-btn,
-  body.kcc-banner-open .kcc-footer-btn {
-    scroll-margin-bottom: 10.5rem;
-  }
+html[data-kcc-banner-open="true"] .docs-inline-footer,
+html[data-kcc-banner-open="true"] .kcc-footer-row,
+html[data-kcc-banner-open="true"] .docs-inline-footer__link-btn,
+html[data-kcc-banner-open="true"] .kcc-footer-btn {
+  scroll-margin-bottom: calc(var(--kcc-banner-height, 0px) + 2.5rem);
 }
 
 [data-theme="dark"] .kcc-banner {

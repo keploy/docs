@@ -1666,8 +1666,10 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
     browser,
     baseURL,
   }) => {
-    // 1. Persistent footer link is visible on regular doc pages, standalone
-    //    pages, and archived tag pages for all visitors (not geo-gated).
+    test.setTimeout(120_000);
+
+    // 1. Persistent footer controls are visible on regular doc pages,
+    //    standalone pages, archived tag pages, and the 404 page for all visitors.
     {
       const context = await browser.newContext({baseURL});
       try {
@@ -1676,6 +1678,7 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
 
         for (const routePath of [
           "/docs/",
+          "/docs/server/install/",
           "/docs/security/",
           "/docs/1.0.0/tags/",
         ]) {
@@ -1687,23 +1690,65 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
           await expect(dnsBtn).toHaveText(
             "Do Not Sell or Share My Personal Information"
           );
+          await expect(page.getByTestId("footer-cookie-settings")).toHaveCount(
+            1
+          );
         }
       } finally {
-        await context.close();
+        await context.close().catch(() => {});
+      }
+
+      // Inspect the rendered 404 page statically (before its client redirect).
+      const noJsContext = await browser.newContext({
+        baseURL,
+        javaScriptEnabled: false,
+      });
+      try {
+        const page = await noJsContext.newPage();
+        for (const routePath of ["/docs/404.html", "/docs/404"]) {
+          await page.goto(routePath, {waitUntil: "load"});
+          const settingsBtn = page.getByTestId("footer-cookie-settings");
+          const dnsBtn = page.getByTestId("footer-do-not-sell");
+          await expect(settingsBtn).toHaveCount(1);
+          await expect(settingsBtn).toBeVisible();
+          await expect(dnsBtn).toHaveCount(1);
+          await expect(dnsBtn).toBeVisible();
+          await expect(dnsBtn).toHaveText(
+            "Do Not Sell or Share My Personal Information"
+          );
+        }
+      } finally {
+        await noJsContext.close().catch(() => {});
       }
     }
 
     // 2. Clicking "Do Not Sell or Share My Personal Information" after Accept All
-    //    sets keploy_do_not_sell_share=1 (.keploy.io), denies GA Consent Mode v2
-    //    ad_* signals (and keeps them denied on reload), blocks marketing tags,
-    //    and clears both cookie scopes only when Marketing is explicitly re-enabled.
+    //    sets keploy_do_not_sell_share=1 (.keploy.io), preserves original
+    //    updatedAt, reloads to tear down marketing tags, reopens confirmation
+    //    modal with focus once, denies GA Consent Mode v2 ad_* signals across
+    //    reloads, and clears both scopes only on explicit non-GPC re-enable.
     {
       const context = await browser.newContext({baseURL});
       try {
         const page = await context.newPage();
+        const originalUpdatedAt = "2026-06-01T00:00:00.000Z";
+        await page.addInitScript((ts) => {
+          if (!localStorage.getItem("cookieConsent")) {
+            localStorage.setItem(
+              "cookieConsent",
+              JSON.stringify({
+                version: 1,
+                necessary: true,
+                analytics: true,
+                marketing: true,
+                functional: true,
+                updatedAt: ts,
+              })
+            );
+          }
+        }, originalUpdatedAt);
         const guard = await attachNetworkGuard(page, baseURL);
         await page.goto("/docs/", {waitUntil: "load"});
-        await page.getByRole("button", {name: "Accept All"}).click();
 
         await expect
           .poll(
@@ -1736,6 +1781,37 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
         expect(dnsCookie.domain).toBe(".keploy.io");
         expect(dnsCookie.path).toBe("/");
         expect(dnsCookie.sameSite).toBe("Lax");
+
+        // Stored updatedAt is preserved rather than extended.
+        const savedAfterOptOut = JSON.parse(
+          await page.evaluate(() => localStorage.getItem("cookieConsent"))
+        );
+        expect(savedAfterOptOut).toEqual({
+          version: 1,
+          necessary: true,
+          analytics: true,
+          marketing: false,
+          functional: true,
+          updatedAt: originalUpdatedAt,
+        });
+
+        // Preferences modal reopens automatically once with scoped opt-out
+        // confirmation notice and focus inside the dialog.
+        const reopenedModal = page.getByTestId("cookie-preferences-modal");
+        await expect(reopenedModal).toBeVisible();
+        const dnsNotice = page.getByTestId("cookie-modal-dns-notice");
+        await expect(dnsNotice).toBeVisible();
+        await expect(dnsNotice).toContainText("on Keploy docs");
+        await expect(dnsNotice).not.toContainText("active across keploy.io");
+        const focusInsideReopenedModal = await page.evaluate(() => {
+          const m = document.querySelector(
+            '[data-testid="cookie-preferences-modal"]'
+          );
+          return Boolean(m && m.contains(document.activeElement));
+        });
+        expect(focusInsideReopenedModal).toBe(true);
+        await page.keyboard.press("Escape");
+        await expect(reopenedModal).toHaveCount(0);
 
         await triggerUserEngagement(page);
         await expect
@@ -1776,10 +1852,11 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
 
         await assertConsentModeDenied();
 
-        // Reload again and verify keploy_do_not_sell_share=1 and denied ad_* persist.
+        // Subsequent reload does not reopen the modal and keeps ad_* denied.
         guard.trackers.length = 0;
         guard.unmapped.length = 0;
         await page.reload({waitUntil: "load"});
+        await expect(reopenedModal).toHaveCount(0);
         await triggerUserEngagement(page);
         await expect
           .poll(
@@ -1814,13 +1891,14 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
           })
           .toBe(true);
       } finally {
-        await context.close();
+        await context.close().catch(() => {});
       }
     }
 
-    // 3. Pre-setting keploy_do_not_sell_share=1 (simulating opt-out from
-    //    keploy.io or blog.keploy.io) immediately enforces opt-out on docs even
-    //    with clean localStorage.
+    // 3. Pre-setting keploy_do_not_sell_share=1 with clean localStorage:
+    //    banner Accept All keeps the cookie, keeps marketing:false with zero ad
+    //    requests, and only explicit Cookie settings Save with Marketing ON
+    //    clears the cookie.
     {
       const context = await browser.newContext({baseURL});
       try {
@@ -1883,49 +1961,282 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
             (c) => c.name === "keploy_do_not_sell_share" && c.value === "1"
           )
         ).toBe(true);
+
+        // Explicit Cookie settings opt-in clears the cookie and loads marketing.
+        const settingsBtn = page.getByTestId("footer-cookie-settings");
+        await settingsBtn.scrollIntoViewIfNeeded();
+        await settingsBtn.click();
+        await page.getByTestId("cookie-toggle-marketing").click();
+        await page.getByRole("button", {name: "Save My Preferences"}).click();
+        const cookiesAfterClear = await context.cookies();
+        expect(
+          cookiesAfterClear.filter(
+            (c) => c.name === "keploy_do_not_sell_share" && c.value === "1"
+          )
+        ).toEqual([]);
+        await expect
+          .poll(() => guard.trackers.some((t) => t.name === "facebook"), {
+            timeout: 15_000,
+          })
+          .toBe(true);
       } finally {
-        await context.close();
+        await context.close().catch(() => {});
       }
     }
 
-    // 4. Clicking "Do Not Sell or Share My Personal Information" with clean
-    //    localStorage sets keploy_do_not_sell_share=1, opens confirmation in
-    //    the preferences modal, and persists across reload with zero trackers.
+    // 4. Opt-out never fabricates analytics or functional grants (both from
+    //    clean localStorage and from a marketing-only stored record).
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        const page = await context.newPage();
+        const ts = "2026-06-01T00:00:00.000Z";
+        await page.addInitScript((updatedAt) => {
+          if (!localStorage.getItem("cookieConsent")) {
+            localStorage.setItem(
+              "cookieConsent",
+              JSON.stringify({
+                version: 1,
+                necessary: true,
+                analytics: false,
+                marketing: true,
+                functional: false,
+                updatedAt,
+              })
+            );
+          }
+        }, ts);
+        const guard = await attachNetworkGuard(page, baseURL);
+        await page.goto("/docs/", {waitUntil: "load"});
+        await expect
+          .poll(() => guard.trackers.some((t) => t.name === "linkedin"), {
+            timeout: 15_000,
+          })
+          .toBe(true);
+
+        const dnsBtn = page.getByTestId("footer-do-not-sell");
+        await dnsBtn.scrollIntoViewIfNeeded();
+        page.once("framenavigated", () => {
+          guard.trackers.length = 0;
+          guard.unmapped.length = 0;
+        });
+        await Promise.all([page.waitForEvent("load"), dnsBtn.click()]);
+
+        const stored = JSON.parse(
+          await page.evaluate(() => localStorage.getItem("cookieConsent"))
+        );
+        expect(stored).toEqual({
+          version: 1,
+          necessary: true,
+          analytics: false,
+          marketing: false,
+          functional: false,
+          updatedAt: ts,
+        });
+        await triggerUserEngagement(page);
+        await page.waitForTimeout(1000);
+        expect(guard.trackers).toEqual([]);
+      } finally {
+        await context.close().catch(() => {});
+      }
+    }
+
+    // 5. Mid-session cross-subdomain opt-out cookie triggers clean reload on
+    //    SPA navigation so loaded marketing scripts cannot keep firing.
     {
       const context = await browser.newContext({baseURL});
       try {
         const page = await context.newPage();
         const guard = await attachNetworkGuard(page, baseURL);
-
         await page.goto("/docs/", {waitUntil: "load"});
-        await expect(page.getByTestId("cookie-banner")).toBeVisible();
-        const dnsBtn = page.getByTestId("footer-do-not-sell");
-        await page.evaluate(() =>
-          window.scrollTo(0, document.documentElement.scrollHeight)
-        );
-        await dnsBtn.click({timeout: 10_000});
+        await page.getByRole("button", {name: "Accept All"}).click();
 
-        await expect(page.getByTestId("cookie-modal-dns-notice")).toBeVisible();
-        await expect(
-          page.getByTestId("cookie-toggle-marketing")
-        ).toHaveAttribute("aria-checked", "false");
-        const cookies = await context.cookies();
+        await expect
+          .poll(
+            () => {
+              const names = new Set(guard.trackers.map((t) => t.name));
+              return (
+                names.has("google-analytics") &&
+                names.has("facebook") &&
+                names.has("linkedin") &&
+                names.has("apollo")
+              );
+            },
+            {timeout: 15_000}
+          )
+          .toBe(true);
+
+        // Set opt-out cookie outside the page (as another subdomain would).
+        await context.addCookies([
+          {
+            name: "keploy_do_not_sell_share",
+            value: "1",
+            domain: ".keploy.io",
+            path: "/",
+          },
+        ]);
+
+        page.once("framenavigated", () => {
+          guard.trackers.length = 0;
+          guard.unmapped.length = 0;
+        });
+        await Promise.all([
+          page.waitForEvent("load"),
+          page.getByRole("link", {name: "Universal Mocker"}).first().click(),
+        ]);
+
+        await triggerUserEngagement(page);
+        await expect
+          .poll(
+            () => guard.trackers.some((t) => t.name === "google-analytics"),
+            {timeout: 15_000}
+          )
+          .toBe(true);
+        await page.waitForTimeout(1000);
+
         expect(
-          cookies.some(
-            (c) =>
-              c.name === "keploy_do_not_sell_share" &&
-              c.value === "1" &&
-              c.domain === ".keploy.io"
+          guard.trackers.filter((t) => t.category === "marketing"),
+          "loaded marketing tags must be torn down after mid-session opt-out cookie"
+        ).toEqual([]);
+        const layer = await page.evaluate(() =>
+          (window.dataLayer || []).map((entry) => Array.from(entry))
+        );
+        expect(
+          layer.some(
+            (args) =>
+              args[0] === "consent" &&
+              args[1] === "default" &&
+              args[2]?.ad_storage === "denied" &&
+              args[2]?.ad_user_data === "denied" &&
+              args[2]?.ad_personalization === "denied"
           )
         ).toBe(true);
-
-        await page.reload({waitUntil: "load"});
-        await expect(
-          page.getByTestId("cookie-banner-dns-notice")
-        ).toBeVisible();
-        expect(guard.trackers).toEqual([]);
       } finally {
         await context.close().catch(() => {});
+      }
+    }
+
+    // 6. Fixed cookie banner never covers the footer opt-out control across
+    //    doc, tag, standalone, and 404 routes on both desktop and mobile
+    //    viewports, including after SPA navigation with the banner open.
+    for (const viewport of [
+      {width: 1280, height: 720},
+      {width: 360, height: 640},
+    ]) {
+      for (const routePath of [
+        "/docs/",
+        "/docs/server/install/",
+        "/docs/1.0.0/tags/",
+        "/docs/security/",
+        "/docs/404",
+      ]) {
+        const context = await browser.newContext({baseURL, viewport});
+        try {
+          const page = await context.newPage();
+          const guard = await attachNetworkGuard(page, baseURL);
+
+          await page.goto(routePath, {waitUntil: "load"});
+          if (routePath === "/docs/404") {
+            await page.waitForURL(/\/docs\/?$/);
+          }
+          await expect(page.getByTestId("cookie-banner")).toBeVisible();
+          await expect
+            .poll(
+              () =>
+                page.evaluate(() => ({
+                  open: document.documentElement.dataset.kccBannerOpen,
+                  height: document.documentElement.style.getPropertyValue(
+                    "--kcc-banner-height"
+                  ),
+                })),
+              {timeout: 10_000}
+            )
+            .toMatchObject({open: "true"});
+
+          await page.evaluate(() =>
+            window.scrollTo(0, document.documentElement.scrollHeight)
+          );
+
+          const dnsBtn = page.getByTestId("footer-do-not-sell");
+          const centerHitIsButton = await dnsBtn.evaluate((el) => {
+            const rect = el.getBoundingClientRect();
+            const topEl = document.elementFromPoint(
+              rect.left + rect.width / 2,
+              rect.top + rect.height / 2
+            );
+            return Boolean(topEl && (topEl === el || el.contains(topEl)));
+          });
+          expect(
+            centerHitIsButton,
+            `footer-do-not-sell must not be covered by banner on ${routePath} at ${viewport.width}x${viewport.height}`
+          ).toBe(true);
+
+          await dnsBtn.click({timeout: 10_000});
+
+          await expect(
+            page.getByTestId("cookie-modal-dns-notice")
+          ).toBeVisible();
+          await expect(
+            page.getByTestId("cookie-toggle-marketing")
+          ).toHaveAttribute("aria-checked", "false");
+          expect(
+            await page.evaluate(() => localStorage.getItem("cookieConsent"))
+          ).toBeNull();
+          const cookies = await context.cookies();
+          expect(
+            cookies.some(
+              (c) =>
+                c.name === "keploy_do_not_sell_share" &&
+                c.value === "1" &&
+                c.domain === ".keploy.io"
+            )
+          ).toBe(true);
+
+          await page.reload({waitUntil: "load"});
+          await expect(
+            page.getByTestId("cookie-banner-dns-notice")
+          ).toBeVisible();
+          expect(guard.trackers).toEqual([]);
+        } finally {
+          await context.close().catch(() => {});
+        }
+      }
+
+      // SPA navigation with the banner open keeps measured clearance active.
+      {
+        const context = await browser.newContext({baseURL, viewport});
+        try {
+          const page = await context.newPage();
+          await attachNetworkGuard(page, baseURL);
+          await page.goto("/docs/", {waitUntil: "load"});
+          await expect(page.getByTestId("cookie-banner")).toBeVisible();
+
+          const spaLink = page
+            .locator('main a[href^="/docs/"]')
+            .filter({hasNot: page.locator('[href="/docs/"]')})
+            .first();
+          const targetHref = await spaLink.getAttribute("href");
+          await spaLink.click();
+          await page.waitForFunction(
+            (expected) =>
+              window.location.pathname !== "/docs/" &&
+              (!expected || window.location.pathname.includes(expected)),
+            targetHref,
+            {timeout: 10_000}
+          );
+
+          await expect(page.getByTestId("cookie-banner")).toBeVisible();
+          await page.evaluate(() =>
+            window.scrollTo(0, document.documentElement.scrollHeight)
+          );
+          const dnsBtn = page.getByTestId("footer-do-not-sell");
+          await dnsBtn.click({timeout: 10_000});
+          await expect(
+            page.getByTestId("cookie-modal-dns-notice")
+          ).toBeVisible();
+        } finally {
+          await context.close().catch(() => {});
+        }
       }
     }
   });

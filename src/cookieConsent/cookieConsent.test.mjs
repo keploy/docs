@@ -11,7 +11,9 @@ import {
   DO_NOT_SELL_SHARE_DOMAIN,
   DO_NOT_SELL_SHARE_MAX_AGE,
   OPEN_COOKIE_PREFERENCES_EVENT,
+  REOPEN_AFTER_OPT_OUT_KEY,
   clearDoNotSellOrShareCookie,
+  consumeReopenAfterOptOut,
   getDefaultModalChoices,
   hasDoNotSellOrShareCookie,
   hasRevokedAnyCategory,
@@ -19,6 +21,7 @@ import {
   isGlobalPrivacyControlEnabled,
   isKeployDomain,
   isSaleOrShareOptOutActive,
+  markReopenAfterOptOut,
   optOutOfSaleOrSharing,
   parseStoredConsent,
   readStoredConsent,
@@ -694,12 +697,35 @@ test("keploy_do_not_sell_share=1 enforces marketing opt-out identically to GPC a
   assert.ok(doc3.writes[0].includes("Max-Age=0"));
   assert.ok(doc3.writes[1].includes("Domain=.keploy.io"));
 
-  // One-click optOutOfSaleOrSharing sets the shared cookie and persists marketing:false.
+  // One-click optOutOfSaleOrSharing sets the shared cookie, persists
+  // marketing:false, preserves the original updatedAt timestamp, and never
+  // fabricates analytics or functional grants.
+  const olderConsent = {
+    version: 1,
+    necessary: true,
+    analytics: true,
+    marketing: true,
+    functional: true,
+    updatedAt: "2026-06-01T00:00:00.000Z",
+  };
   const store4 = createMemoryStorage({
-    cookieConsent: JSON.stringify(allAllowed),
+    cookieConsent: JSON.stringify(olderConsent),
   });
   const doc4 = makeMockDoc("");
-  optOutOfSaleOrSharing(store4, fixedDate, gpcOff, doc4, keployLoc);
+  const sessionMap = new Map();
+  const sessionStore = {
+    getItem: (k) => (sessionMap.has(k) ? sessionMap.get(k) : null),
+    setItem: (k, v) => sessionMap.set(k, String(v)),
+    removeItem: (k) => sessionMap.delete(k),
+  };
+  optOutOfSaleOrSharing(
+    store4,
+    fixedDate,
+    gpcOff,
+    doc4,
+    keployLoc,
+    sessionStore
+  );
   assert.equal(doc4.writes.length, 1);
   assert.equal(
     doc4.writes[0],
@@ -709,4 +735,52 @@ test("keploy_do_not_sell_share=1 enforces marketing opt-out identically to GPC a
   assert.equal(storedAfterOptOut.analytics, true);
   assert.equal(storedAfterOptOut.marketing, false);
   assert.equal(storedAfterOptOut.functional, true);
+  assert.equal(storedAfterOptOut.updatedAt, "2026-06-01T00:00:00.000Z");
+  assert.equal(sessionStore.getItem(REOPEN_AFTER_OPT_OUT_KEY), "1");
+  assert.equal(consumeReopenAfterOptOut(sessionStore), true);
+  assert.equal(consumeReopenAfterOptOut(sessionStore), false);
+
+  // Clean storage: opt-out sets only the cookie and never fabricates a record.
+  const emptyStore = createMemoryStorage();
+  const docEmpty = makeMockDoc("");
+  optOutOfSaleOrSharing(emptyStore, fixedDate, gpcOff, docEmpty, keployLoc);
+  assert.equal(docEmpty.writes.length, 1);
+  assert.equal(emptyStore.getItem("cookieConsent"), null);
+
+  // Existing record with analytics:false and functional:false must stay false
+  // and keep its original updatedAt timestamp.
+  const marketingOnly = {
+    version: 1,
+    necessary: true,
+    analytics: false,
+    marketing: true,
+    functional: false,
+    updatedAt: "2026-06-01T00:00:00.000Z",
+  };
+  const store5 = createMemoryStorage({
+    cookieConsent: JSON.stringify(marketingOnly),
+  });
+  const doc5 = makeMockDoc("");
+  optOutOfSaleOrSharing(store5, fixedDate, gpcOff, doc5, keployLoc);
+  const stored5 = readStoredConsent(store5, fixedDate.getTime());
+  assert.deepEqual(stored5, {
+    version: 1,
+    necessary: true,
+    analytics: false,
+    marketing: false,
+    functional: false,
+    updatedAt: "2026-06-01T00:00:00.000Z",
+  });
+
+  // One-shot reopen helper sets, reads, and clears cleanly.
+  const session2Map = new Map();
+  const session2 = {
+    getItem: (k) => (session2Map.has(k) ? session2Map.get(k) : null),
+    setItem: (k, v) => session2Map.set(k, String(v)),
+    removeItem: (k) => session2Map.delete(k),
+  };
+  assert.equal(consumeReopenAfterOptOut(session2), false);
+  markReopenAfterOptOut(session2);
+  assert.equal(consumeReopenAfterOptOut(session2), true);
+  assert.equal(consumeReopenAfterOptOut(session2), false);
 });

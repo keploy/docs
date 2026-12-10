@@ -8,24 +8,29 @@ import {
 } from "../../cookieConsent/cookieConsent";
 import "../../components/CookieConsent.css";
 
+export const NotFoundFooterContext = React.createContext(false);
+
 export default function FooterWrapper(props) {
   const routeContext = useRouteContext();
   const location = useLocation();
+  const isNotFoundContext = React.useContext(NotFoundFooterContext);
   const isDocsPlugin =
     routeContext?.plugin?.name === "docusaurus-plugin-content-docs";
+  const pathname = location?.pathname || "";
   const isDocsTagPage =
-    isDocsPlugin &&
-    /^\/docs\/(?:\d+\.\d+\.\d+\/)?tags(?:\/|$)/.test(location?.pathname || "");
+    isDocsPlugin && /^\/docs\/(?:\d+\.\d+\.\d+\/)?tags(?:\/|$)/.test(pathname);
+  const isNotFoundPage =
+    isNotFoundContext || /^\/docs\/404(?:\.html|\/)?$/i.test(pathname);
 
   // Regular doc pages hide the global footer via CSS and render their inline
-  // footer (including the Cookie settings button) inside src/theme/DocItem/index.js.
-  // Archived docs-plugin tag pages (/docs/1.0.0/tags/...) do not use DocItem,
-  // so render a standalone Cookie settings footer row for them.
-  if (isDocsPlugin && !isDocsTagPage) {
+  // footer (including privacy controls) inside src/theme/DocItem/index.js.
+  // Archived docs-plugin tag pages (/docs/1.0.0/tags/...) and NotFound pages
+  // (/docs/404.html) do not use DocItem, so render a standalone footer row.
+  if (isDocsPlugin && !isDocsTagPage && !isNotFoundPage) {
     return <Footer {...props} />;
   }
 
-  if (isDocsTagPage) {
+  if (isDocsTagPage || isNotFoundPage) {
     return (
       <div className="kcc-tags-footer">
         <Footer {...props} />

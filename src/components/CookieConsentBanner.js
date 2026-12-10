@@ -3,6 +3,7 @@ import {
   CONSENT_CHANGE_EVENT,
   CONSENT_STORAGE_KEY,
   OPEN_COOKIE_PREFERENCES_EVENT,
+  consumeReopenAfterOptOut,
   hasDoNotSellOrShareCookie,
   hasRevokedAnyCategory,
   isGlobalPrivacyControlEnabled,
@@ -18,6 +19,7 @@ export default function CookieConsentBanner() {
   const [showPreferences, setShowPreferences] = useState(false);
   const [gpcEnabled, setGpcEnabled] = useState(false);
   const [doNotSellActive, setDoNotSellActive] = useState(false);
+  const bannerRef = useRef(null);
   const customizeButtonRef = useRef(null);
   const restoreBannerFocusRef = useRef(false);
 
@@ -27,6 +29,9 @@ export default function CookieConsentBanner() {
     const stored = readStoredConsent();
     if (!stored) {
       setShowBanner(true);
+    }
+    if (consumeReopenAfterOptOut()) {
+      setShowPreferences(true);
     }
 
     const handleOpenPreferences = () => {
@@ -72,12 +77,49 @@ export default function CookieConsentBanner() {
 
   useEffect(() => {
     if (typeof document === "undefined") return;
+    const root = document.documentElement;
     const isBannerVisible = showBanner && !showPreferences;
-    document.body.classList.toggle("kcc-banner-open", isBannerVisible);
-    return () => {
-      document.body.classList.remove("kcc-banner-open");
+    if (!isBannerVisible) {
+      delete root.dataset.kccBannerOpen;
+      root.style.removeProperty("--kcc-banner-height");
+      return;
+    }
+
+    const syncBannerHeight = () => {
+      const el = bannerRef.current;
+      if (!el) return;
+      const height = Math.ceil(el.getBoundingClientRect().height);
+      if (height > 0) {
+        root.dataset.kccBannerOpen = "true";
+        root.style.setProperty("--kcc-banner-height", `${height}px`);
+      }
     };
-  }, [showBanner, showPreferences]);
+
+    syncBannerHeight();
+    const rafId =
+      typeof window !== "undefined" && window.requestAnimationFrame
+        ? window.requestAnimationFrame(syncBannerHeight)
+        : null;
+
+    let observer = null;
+    if (typeof ResizeObserver !== "undefined" && bannerRef.current) {
+      observer = new ResizeObserver(syncBannerHeight);
+      observer.observe(bannerRef.current);
+    }
+    window.addEventListener("resize", syncBannerHeight);
+
+    return () => {
+      if (rafId !== null && window.cancelAnimationFrame) {
+        window.cancelAnimationFrame(rafId);
+      }
+      if (observer) {
+        observer.disconnect();
+      }
+      window.removeEventListener("resize", syncBannerHeight);
+      delete root.dataset.kccBannerOpen;
+      root.style.removeProperty("--kcc-banner-height");
+    };
+  }, [showBanner, showPreferences, gpcEnabled, doNotSellActive]);
 
   const handleClosePreferences = useCallback(() => {
     setShowPreferences(false);
@@ -126,6 +168,7 @@ export default function CookieConsentBanner() {
     <>
       {showBanner && !showPreferences && (
         <div
+          ref={bannerRef}
           role="region"
           aria-label="Cookie consent"
           data-testid="cookie-banner"
@@ -146,8 +189,8 @@ export default function CookieConsentBanner() {
                 )}
                 {!gpcEnabled && doNotSellActive && (
                   <span data-testid="cookie-banner-dns-notice">
-                    Your Do Not Sell or Share opt-out is active — marketing and
-                    advertising tags stay off.{" "}
+                    Your Do Not Sell or Share opt-out is active on Keploy docs —
+                    marketing and advertising tags stay off.{" "}
                   </span>
                 )}
                 <a

@@ -258,8 +258,25 @@ export function configureTrackers(customFields) {
 }
 
 export function syncTrackersWithConsent(stored) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") return false;
   const prefs = stored !== undefined ? stored : readStoredConsent();
+
+  const hadAnalyticsRevoked =
+    (state.gaLoaded || state.telemetryLoaded || state.clarityLoaded) &&
+    !isCategoryAllowed("analytics", prefs);
+  const hadMarketingRevoked =
+    (state.metaPixelLoaded || state.linkedinLoaded || state.apolloLoaded) &&
+    !isCategoryAllowed("marketing", prefs);
+  const hadFunctionalRevoked =
+    state.chatwootLoaded && !isCategoryAllowed("functional", prefs);
+
+  if (hadAnalyticsRevoked || hadMarketingRevoked || hadFunctionalRevoked) {
+    if (state.gaLoaded && isCategoryAllowed("analytics", prefs)) {
+      syncGoogleAnalyticsMarketingConsent(prefs);
+    }
+    triggerRevocationReload();
+    return true;
+  }
 
   if (isCategoryAllowed("analytics", prefs)) {
     loadGoogleAnalytics(prefs);
@@ -281,6 +298,8 @@ export function syncTrackersWithConsent(stored) {
   if (isCategoryAllowed("functional", prefs) && state.directEngaged) {
     loadChatwoot();
   }
+
+  return false;
 }
 
 function onScrollEngagement() {
@@ -338,6 +357,17 @@ export function initConsentTrackers() {
     syncTrackersWithConsent(nextPrefs);
   });
 
+  window.addEventListener("focus", () => {
+    syncTrackersWithConsent();
+  });
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        syncTrackersWithConsent();
+      }
+    });
+  }
+
   syncTrackersWithConsent();
 }
 
@@ -359,7 +389,9 @@ export function trackRouteChange({location, previousLocation}) {
   state.scrollEngaged = true;
   state.directEngaged = true;
   const prefs = readStoredConsent();
-  syncTrackersWithConsent(prefs);
+  if (syncTrackersWithConsent(prefs)) {
+    return;
+  }
 
   if (
     isCategoryAllowed("analytics", prefs) &&

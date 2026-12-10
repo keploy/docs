@@ -26,7 +26,7 @@ const COOKIE_CATEGORIES = [
       "Required for core documentation functionality, theme and install-tab preferences, local search history, and storing your cookie consent choice.",
     tools: [
       "cookieConsent (localStorage, 12 months) — stores your selected cookie preferences shared across keploy.io and keploy.io/docs",
-      "keploy_do_not_sell_share (cookie, 12 months, .keploy.io) — stores your Do Not Sell or Share opt-out across keploy.io subdomains",
+      "keploy_do_not_sell_share (cookie, 12 months, .keploy.io) — stores your Do Not Sell or Share opt-out on Keploy docs and shares it with supporting Keploy web properties",
       "theme (localStorage) — remembers your light or dark mode preference",
       "docusaurus.tab.* (localStorage, e.g. install-os, linux-method, macos-method, windows-method, run-where, interface) — remembers your selected documentation tabs",
       "keploy.platform and keploy.interface.* (localStorage) — remembers your selected platform and interface mode in documentation",
@@ -237,8 +237,9 @@ export default function CookiePreferencesModal({
                 className="kcc-gpc-notice"
               >
                 Your Do Not Sell or Share My Personal Information opt-out is
-                active across keploy.io, so Marketing and advertising tags stay
-                off unless you explicitly re-enable Marketing below.
+                active on Keploy docs (and shared via cookie with other Keploy
+                web properties that support it), so Marketing and advertising
+                tags stay off unless you explicitly re-enable Marketing below.
               </p>
             )}
           </div>

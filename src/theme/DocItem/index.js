@@ -582,7 +582,9 @@ export default function DocItem(props) {
                   >
                     Cookie settings
                   </button>
-                  <span className="docs-inline-footer__sep">|</span>
+                  <span className="docs-inline-footer__sep" aria-hidden="true">
+                    |
+                  </span>
                   <button
                     type="button"
                     data-testid="footer-do-not-sell"
