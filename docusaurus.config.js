@@ -460,13 +460,13 @@ module.exports = {
         <span class="footer__separators"> | </span>
         <a class="footer__link-item" href="/docs/concepts/versions-and-compatibility/">Versions and compatibility</a>
         <span class="footer__separators"> | </span>
-        <a class="footer__link-item" href="/privacy-policy">Privacy Policy</a>
+        <a class="footer__link-item" href="https://keploy.io/legal/privacy-policy">Privacy Policy</a>
         <span class="footer__separators"> | </span>
         <a class="footer__link-item" href="/docs/concepts/reference/glossary/">Glossary</a>
         <span class="footer__separators"> | </span>
         <a class="footer__link-item" href="/docs/llms.txt">llms.txt</a>
         <span class="footer__separators"> | </span>
-        <span class="footer__link-item footer__archived">Archived docs: <a class="footer__link-item" href="/docs/2.0.0/keploy-explained/introduction/">v2</a>, <a class="footer__link-item" href="/docs/1.0.0/keploy-explained/introduction/">v1</a></span>
+        <span class="footer__link-item footer__archived">Archived docs: <a class="footer__link-item" href="/docs/2.0.0/keploy-explained/how-keploy-works/">v2</a>, <a class="footer__link-item" href="/docs/1.0.0/keploy-explained/introduction/">v1</a></span>
       </div>
       `,
     },
@@ -643,10 +643,21 @@ module.exports = {
           // emitted `/docs/tags/...` and `/docs/1.0.0/...` routes. Bare
           // patterns are kept as defence-in-depth in case `baseUrl` is ever
           // flattened to `/`.
+          //
+          // The glossary pages below set a `rel=canonical` in their front
+          // matter that points at a blog post, so they are not the canonical
+          // URL and must not be listed: a sitemap should only hold canonical
+          // URLs ("Alternative page with proper canonical tag" in Search
+          // Console otherwise). Drop a path from here if its page ever stops
+          // pointing its canonical elsewhere.
           ignorePatterns: [
             "/docs/tags/**",
             "/docs/1.0.0/**",
             "/docs/2.0.0/**",
+            "/docs/concepts/reference/glossary/black-box-testing/",
+            "/docs/concepts/reference/glossary/continuous-integration/",
+            "/docs/concepts/reference/glossary/regression-testing/",
+            "/docs/concepts/reference/glossary/white-box-testing/",
             "/tags/**",
             "/1.0.0/**",
             "/2.0.0/**",
