@@ -32,6 +32,9 @@ yarn-error.log*
 .netlify
 
 package-lock.json
+!tests/e2e/package-lock.json
+/tests/e2e/node_modules
+/tests/e2e/test-results
 
 # User-specific stuff
 .idea/**/workspace.xml

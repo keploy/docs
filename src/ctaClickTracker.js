@@ -15,13 +15,16 @@
 //   - data-cta="none"           opts a link out of tracking
 //   - data-cta-placement="..."  stable placement ID sent as cta_placement
 import {classifyCta, ctaText, getCtaClickParams} from "./ctaClickClassify";
+import {isCategoryAllowed} from "./cookieConsent/cookieConsent";
 
 function onClick(e) {
   try {
     // auxclick fires for non-primary buttons; only middle-click (opens a new
     // tab) is relevant.
     if (e.type === "auxclick" && e.button !== 1) return;
-    if (typeof window.gtag !== "function") return;
+    if (!isCategoryAllowed("analytics") || typeof window.gtag !== "function") {
+      return;
+    }
     const link = e.target?.closest?.("a[href]");
     if (!link) return;
     const text = ctaText(link.getAttribute("aria-label") || link.textContent);
