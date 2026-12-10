@@ -72,4 +72,17 @@ module.exports = [
     from: ["/tags/devs/", "/tags/software-quality/"],
     to: "/quickstart/code-coverage/",
   },
+  // Old URLs that keploy.io blog and landing pages still link to.
+  {from: "/introduction/", to: "/keploy-explained/introduction/"},
+  {
+    from: "/advanced/test-templatisation/",
+    to: "/running-keploy/keploy-templatize/",
+  },
+  {from: "/cli/commands/", to: "/running-keploy/cli-commands/"},
+  {from: "/features/testing/", to: "/operation/test-operations/"},
+  {
+    from: "/server/sdk-installation/typescript/",
+    to: "/server/sdk-installation/javascript/",
+  },
+  {from: "/ci-cd/", to: "/ci-cd/overview/"},
 ];
