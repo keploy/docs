@@ -642,7 +642,7 @@ A journey ID the plan does not run is `400` `INVALID_PARAMETER`; a `planId` that
 
 The app's UI test runs, newest first, one summary each: `status`, `verdict`, a one-line `summary`, the `planId` it replays, the number of tests, a counter per verdict, the share of sessions its failing journeys stand for (`impact`) and their IDs (`failingJourneyIds`). It takes `offset` and `limit` (at most 100, default 20), and `meta.pagination` says whether more follow.
 
-UI test runs are created and uploaded by [`keploy ui run`](./cli.md#keploy-ui-run) (`keploy` CLI `v3.9.24+`); clicking **Generate Test** on a flow page in the Keploy Console only creates a `PENDING` run record. No public REST route starts a run. For an app with no runs:
+UI test runs are created and uploaded by [`keploy ui run`](./cli.md#keploy-ui-run) (`keploy` CLI `v3.9.24+`). No public REST route starts a run. For an app with no runs:
 
 ```bash
 curl "https://api.keploy.io/client/v1/apps/APP_ID/ui/test-runs" \

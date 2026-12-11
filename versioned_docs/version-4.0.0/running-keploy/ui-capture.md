@@ -78,7 +78,7 @@ Each flow is the sequence of steps a user took on one page, with the network cal
 | Journeys, and the share of sessions that took each | Beta   | Console **Journeys** tab; REST and MCP (`uiJourneys`, `uiJourneyImpact`)                           |
 | Replaying journeys as Playwright tests, with mocks | Beta   | `keploy` CLI `v3.9.24+` on Linux and macOS ([`keploy ui run`](../ui-capture/cli.md#keploy-ui-run)) |
 
-[Features and availability](../ui-capture/features.md) lists every feature, where you use it and its status. The SDK only records: generating and running tests is handled by the `keploy` CLI (`keploy ui run`), locally or in CI, with recorded network calls mocked so no live backend is required. (Clicking **Generate Test** on a flow's page in the Console only creates a `PENDING` test run record; use `keploy ui run` to execute and upload journey runs.)
+[Features and availability](../ui-capture/features.md) lists every feature, where you use it and its status. The SDK only records: generating and running tests is handled by the `keploy` CLI (`keploy ui run`), locally or in CI, with recorded network calls mocked so no live backend is required.
 
 ## Set up UI capture
 

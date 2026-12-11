@@ -80,14 +80,15 @@ The status of each feature is one of these:
 
 ## Not available yet
 
-| Feature                                                                                                   | Notes                                                                               |
-| --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Pin a journey into the test plan                                                                          | No surface pins one. See [Pinning](./journeys.md#pinning).                          |
-| Recompute the journey plan from the Console                                                               | Use `refresh=true` over the REST API or MCP.                                        |
-| Accept an intended change                                                                                 | On no surface.                                                                      |
-| Run reports by email, and share links                                                                     | On no surface.                                                                      |
-| The Console's **Flow Graph** panel, **Coverage** tab, **Impact Analysis** panel and generated test source | Each says the server does not expose it. The flow graph is on the REST API and MCP. |
-| A retention setting for recordings                                                                        | Recordings have no retention setting. A journey plan is kept 14 days.               |
+| Feature                                                                             | Notes                                                                               |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Pin a journey into the test plan                                                    | No surface pins one. See [Pinning](./journeys.md#pinning).                          |
+| Recompute the journey plan from the Console                                         | Use `refresh=true` over the REST API or MCP.                                        |
+| Accept an intended change                                                           | On no surface.                                                                      |
+| Run reports by email, and share links                                               | On no surface.                                                                      |
+| The Console's **Flow Graph** panel, **Coverage** tab, and **Impact Analysis** panel | Each says the server does not expose it. The flow graph is on the REST API and MCP. |
+| Single-flow test generation from the Console                                        | Removed from the Console; use `keploy ui run` to generate and replay journey tests. |
+| A retention setting for recordings                                                  | Recordings have no retention setting. A journey plan is kept 14 days.               |
 
 ## Related
 

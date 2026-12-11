@@ -103,7 +103,7 @@ See [UI Testing CLI reference](./cli.md#keploy-ui-run) for replay flags (includi
 
 What you see in the Keploy Console and APIs:
 
-- **Test runs.** Completed and in-progress runs from `keploy ui run` are listed on the **Test Runs** tab and over the REST API and MCP: [List test runs](./rest-api.md#list-test-runs) and `listUITestRuns`, [Get a test run](./rest-api.md#get-a-test-run) and `getUITestRun`. Clicking **Generate Test** on a flow's page in the Console only creates a `PENDING` test run record; use `keploy ui run` to execute and upload journey runs.
+- **Test runs.** Completed and in-progress runs from `keploy ui run` are listed on the **Test Runs** tab and over the REST API and MCP: [List test runs](./rest-api.md#list-test-runs) and `listUITestRuns`, [Get a test run](./rest-api.md#get-a-test-run) and `getUITestRun`.
 - **Verdicts.** A run's results use a closed set of verdicts, shown in the Console with these labels:
 
 | Verdict            | Console label     | What it means                                                  |
