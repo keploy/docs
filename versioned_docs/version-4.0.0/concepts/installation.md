@@ -52,7 +52,7 @@ The last line shows the version you installed (yours may be newer):
 Keploy 3.9.20
 ```
 
-On **Windows** (x86-64), Keploy is a single `keploy.exe`, installed from PowerShell without Administrator — see [Run Keploy natively on Windows](/docs/installation/windows-installation/#option-1-run-keploy-natively).
+On **Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later** (x86-64), Keploy is a single `keploy.exe`, installed from PowerShell without Administrator; see [Run Keploy natively on Windows](/docs/installation/windows-installation/#option-1-run-keploy-natively).
 
 ## Other Installation Methods
 
@@ -61,7 +61,7 @@ On **Windows** (x86-64), Keploy is a single `keploy.exe`, installed from PowerSh
 
 **_Downloading and running Keploy in Docker_**
 
-With this method your application and Keploy's agent run in Docker, but the `keploy` CLI — which starts them both — runs on your machine. Use it when your app runs in containers. Natively on Linux, macOS, and Windows (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS), Keploy understands the same outgoing dependency services: HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper; calls to any other service are captured only as raw bytes and usually don't replay. Without `--low-latency` (the only mode on macOS and Windows), incoming HTTPS connections pass to your app without being read — see [Windows installation](/docs/installation/windows-installation/#option-1-run-keploy-natively).
+With this method your application and Keploy's agent run in Docker, while the `keploy` CLI (which starts them both) runs on your machine. Use it when your app runs in containers. Natively on Linux, macOS, and Windows (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS), Keploy understands the same outgoing dependency services: HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper; calls to any other service are captured only as raw bytes and usually don't replay. On macOS, and on Linux without `--low-latency`, incoming HTTPS connections pass to your app without being read. On Windows, Keploy records outgoing HTTPS across Node.js, Python, Go (1.27 or later), Java (Java 8 or later), and .NET, and also records incoming HTTPS for Java (Java 8 or later) and .NET apps without installing any certificate: see [Record and replay an HTTPS app on Windows](/docs/running-keploy/windows-tls/).
 
 1. Open up a terminal window.
 

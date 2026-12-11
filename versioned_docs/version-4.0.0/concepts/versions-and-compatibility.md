@@ -22,11 +22,12 @@ Each table lists a feature, the minimum version that has it, and the page that s
 | Answering a call with a new id from a similar recorded call, in a replay of the whole run (`keploy mock replay`) | 3.9.4           | [Universal Mocker overview](/docs/universal-mocker/overview/)    |
 | CI recipe, `keploy mock ci` (and the VS Code extension's **Wire CI** recipe)                                     | 3.9.13          | [Universal Mocker overview](/docs/universal-mocker/overview/)    |
 | Skipped test names from `keploy.lock` in the VS Code Testing view                                                | 3.9.17          | [VS Code: replay results](/docs/universal-mocker/vscode/replay/) |
-| Native Windows (Windows 10 or 11 on x64)                                                                         | 3.9.19          | [Universal Mocker overview](/docs/universal-mocker/overview/)    |
+| Native Windows (Windows 10 version 1809+, Windows 11, or Windows Server 2019+ on x64)                            | 3.9.19          | [Universal Mocker overview](/docs/universal-mocker/overview/)    |
 | Native macOS on Intel Macs (with `keploy.io/install.sh`; Homebrew is Apple silicon only)                         | 3.9.23          | [Install](/docs/server/install/)                                 |
 | UI journey replay as Playwright tests, `keploy ui run` (Linux and macOS)                                         | 3.9.24          | [UI Testing CLI reference](/docs/ui-capture/cli/)                |
 | Redis, Kafka, Apache Pulsar and Amazon SQS, natively on macOS and Windows                                        | 3.9.25          | [Install](/docs/server/install/)                                 |
 | VS Code sign-in through the browser with no code to copy, and the VS Code extension on Windows                   | 3.9.26          | [VS Code](/docs/universal-mocker/vscode/)                        |
+| Native Windows Java 8+ and .NET HTTPS capture with no certificate installed, automatic app trust, and ConPTY     | 3.13.0          | [HTTPS on Windows](/docs/running-keploy/windows-tls/)            |
 
 ## k8s-proxy
 
@@ -43,12 +44,12 @@ k8s-proxy is installed with its Helm chart, `k8s-proxy-chart`. The pages give th
 
 ## VS Code extension
 
-| Feature                                                                                                | Minimum version | Source                                                       |
-| ------------------------------------------------------------------------------------------------------ | --------------- | ------------------------------------------------------------ |
-| The extension itself                                                                                   | VS Code 1.125   | [VS Code](/docs/universal-mocker/vscode/#requirements)       |
-| Windows 10 and 11 on x64 (with Keploy CLI 3.9.26, which it installs)                                   | Extension 3.1.9 | [VS Code on Windows](/docs/universal-mocker/vscode/windows/) |
-| Guided onboarding, Safety-Net Home, Replay on Save, Failure view, and Dashboard                        | Extension 3.4.0 | [VS Code](/docs/universal-mocker/vscode/)                    |
-| Sidebar header switch to Keploy on Home and automatic dismissal of earlier replay-failed notifications | Extension 3.4.1 | [VS Code](/docs/universal-mocker/vscode/)                    |
+| Feature                                                                                                       | Minimum version | Source                                                       |
+| ------------------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------ |
+| The extension itself                                                                                          | VS Code 1.125   | [VS Code](/docs/universal-mocker/vscode/#requirements)       |
+| Windows 10 (version 1809+), Windows 11, and Windows Server 2019+ on x64 (installs Keploy CLI 3.13.0 or later) | Extension 3.1.9 | [VS Code on Windows](/docs/universal-mocker/vscode/windows/) |
+| Guided onboarding, Safety-Net Home, Replay on Save, Failure view, and Dashboard                               | Extension 3.4.0 | [VS Code](/docs/universal-mocker/vscode/)                    |
+| Sidebar header switch to Keploy on Home and automatic dismissal of earlier replay-failed notifications        | Extension 3.4.1 | [VS Code](/docs/universal-mocker/vscode/)                    |
 
 ## SDKs
 

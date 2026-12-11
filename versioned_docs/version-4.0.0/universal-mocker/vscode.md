@@ -50,16 +50,16 @@ done={<><strong>Keploy: Replay my app's recording as tests</strong> replays ever
 
 ## Requirements {#requirements}
 
-| Requirement    | Details                                                                                                                                                                                                                    |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Editor         | VS Code 1.125 or later.                                                                                                                                                                                                    |
-| Coding agent   | Claude Code (its VS Code extension or the `claude` CLI) or GitHub Copilot in VS Code, or Cursor's agent in Cursor.                                                                                                         |
-| Keploy account | A free account. You sign in from the extension.                                                                                                                                                                            |
-| Linux          | x86-64 or arm64, with Linux kernel 5.10 or later.                                                                                                                                                                          |
-| macOS          | macOS 13 (Ventura) or later, on Apple silicon, or on an Intel Mac from Keploy CLI 3.9.23.                                                                                                                                  |
-| Windows        | Windows 10 or 11 on an x64 PC, with extension 3.1.9 or later and Keploy CLI 3.9.26 or later, which the extension installs. Windows on Arm isn't supported yet. See [Run it on Windows](/universal-mocker/vscode/windows/). |
-| Project        | A Git repository with tests that call a database or an API.                                                                                                                                                                |
-| Disk           | 300 to 400 MB in your home folder for the CLI, depending on your platform.                                                                                                                                                 |
+| Requirement    | Details                                                                                                                                                                                                                                                              |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Editor         | VS Code 1.125 or later.                                                                                                                                                                                                                                              |
+| Coding agent   | Claude Code (its VS Code extension or the `claude` CLI) or GitHub Copilot in VS Code, or Cursor's agent in Cursor.                                                                                                                                                   |
+| Keploy account | A free account. You sign in from the extension.                                                                                                                                                                                                                      |
+| Linux          | x86-64 or arm64, with Linux kernel 5.10 or later.                                                                                                                                                                                                                    |
+| macOS          | macOS 13 (Ventura) or later, on Apple silicon, or on an Intel Mac from Keploy CLI 3.9.23.                                                                                                                                                                            |
+| Windows        | Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on an x64 PC, with extension 3.1.9 or later and Keploy CLI 3.13.0 or later (installed by the extension). Use WSL on Arm. See [Run it on Windows](/universal-mocker/vscode/windows/). |
+| Project        | A Git repository with tests that call a database or an API.                                                                                                                                                                                                          |
+| Disk           | 300 to 400 MB in your home folder for the CLI, depending on your platform.                                                                                                                                                                                           |
 
 :::tip On Windows with an extension older than 3.1.9?
 
@@ -124,7 +124,7 @@ Your agent records once during setup. Record again yourself whenever you add or 
 1. Start your dependencies, such as the database and the API your tests call.
 2. Select **Record** on the **Record** card (or **Record again** from Home, or run **Keploy: Record**).
 3. On `main` or `master`, the extension offers a work branch. Select **Create keploy/_name_ and record**. Keploy never records on the default branch, so CI replays only what was reviewed.
-4. The extension runs `KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock` in a terminal while the sidebar shows an elapsed run clock (and live test/dependency counters when the CLI emits progress events). On Windows, the first record asks you to trust Keploy MITM CA: select **Yes**. See [Windows](/universal-mocker/vscode/windows/#trust-keploys-certificate).
+4. The extension runs `KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock` in a terminal while the sidebar shows an elapsed run clock (and live test/dependency counters when the CLI emits progress events).
 
    One case differs. If the project's only recordings were made without `KEPLOY_PROVEN=1` (for example, with `keploy mock record --local` typed in a terminal), the extension stays on that path: it runs `keploy mock record --local`, with no `--lock` and no `KEPLOY_PROVEN=1`. Those recordings stay on your machine, and they carry no per-test results.
 
@@ -204,7 +204,7 @@ The recording goes to `keploy/test-set-<n>`. The terminal stays open with Keploy
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **macOS**   | Give the command that runs your app itself, such as its built binary or `node server.js`, not a launcher such as `npm start` or a wrapper script. For a Go app, build it first (`go build -o app .`) and give `./app`. |
 | **Linux**   | Keploy needs root to capture your app's traffic, so the CLI asks for your `sudo` password in that terminal.                                                                                                            |
-| **Windows** | No admin rights needed. See [Windows](/universal-mocker/vscode/windows/) for the one-time certificate prompt.                                                                                                          |
+| **Windows** | No admin rights needed. See [Windows](/universal-mocker/vscode/windows/).                                                                                                                                              |
 
 ### Replay the recording as tests
 

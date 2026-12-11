@@ -96,7 +96,7 @@ This page is the whole path: install the CLI on your platform, sign in, record, 
 
 I want my existing test suite to run with its databases, queues and APIs switched off, using Keploy's Universal Mocker. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
 
-1. Check my setup before you change anything: run `keploy --version`, check my OS (Linux needs `sudo` for Keploy's agent; macOS 13 or later; Windows 10 or 11 on x64), find my test command (TEST_COMMAND) and the dependencies my tests call. On macOS, use the test runner itself, not a launcher such as `npm test`. If Keploy is missing, install it the way the page's tab for my OS shows and tell me what you installed.
+1. Check my setup before you change anything: run `keploy --version`, check my OS (Linux needs `sudo` for Keploy's agent; macOS 13 or later; Windows 10 version 1809+, Windows 11, or Windows Server 2019+ on x64), find my test command (TEST_COMMAND) and the dependencies my tests call. On macOS, use the test runner itself, not a launcher such as `npm test`. If Keploy is missing, install it the way the page's tab for my OS shows and tell me what you installed.
 2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repository with `--local` (no sign-in), or in Keploy Cloud (the default, after `keploy login`).
 3. With my dependencies up, record with `keploy mock record -c "TEST_COMMAND"` (plus `--local` if I chose it), and check that the recording was written (`keploy/default/mocks.yaml` with `--local`).
 4. Ask me before you stop any dependency. With them off, replay with `keploy mock replay -c "TEST_COMMAND"` and the same flags, and show me what passed and failed. With the open-source `keploy`, Redis must stay up.
@@ -435,7 +435,7 @@ If your shell says `keploy: command not found`, open a new terminal so it picks 
 <details>
 <summary>What Keploy supports natively on Windows</summary>
 
-Keploy runs **natively** on Windows (x86-64): no WSL, no Docker and no Administrator. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, natively it understands the same outgoing dependency services as Linux and macOS, **HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper**, on Windows 10 or 11 on an x64 PC. Calls to any other service are captured only as raw bytes and usually don't replay. For incoming requests on native Windows, Keploy records plain HTTP, gRPC without TLS (`h2c`), and server-sent events — an incoming HTTPS connection passes to your app without being read (see [Windows installation](/docs/installation/windows-installation/#option-1-run-keploy-natively)). `.NET` outgoing HTTPS works once Keploy's CA is trusted in the Windows store, while incoming HTTPS and SQL Server are not supported.
+Keploy runs **natively** on Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later (x86-64): no WSL, no Docker and no Administrator. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, natively it understands the same outgoing dependency services as Linux and macOS, **HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper**. For incoming requests on native Windows, Keploy records plain HTTP, HTTPS to Java (Java 8 or later) and .NET apps ([try it](/docs/running-keploy/windows-tls/)), gRPC without TLS (`h2c`), and server-sent events. You can also run your existing test suite offline with `keploy mock` ([see Windows guide](/docs/universal-mocker/mock-your-tests/#windows)).
 
 - Your app runs in containers? Use the **Docker** tab.
 - On Windows on ARM, use the **WSL** tab.
@@ -450,7 +450,7 @@ Keploy runs **natively** on Windows (x86-64): no WSL, no Docker and no Administr
 
 #### 1. Install Keploy
 
-**Prerequisites:** Windows PowerShell 5.1 or PowerShell 7+ (`pwsh`) on Windows 10/11 or Windows Server 2019/2022 (uses only built-in .NET `GZipStream` and `Get-FileHash`; no external tools needed, and `keploy update` requires no external tools).
+**Prerequisites:** Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on an x64 PC, with Windows PowerShell 5.1 or PowerShell 7+ (`pwsh`) (uses only built-in .NET `GZipStream` and `Get-FileHash`; no external tools needed, and `keploy update` requires no external tools).
 
 Run this in **PowerShell** — a normal one; Keploy does not need Administrator. It downloads `keploy.exe` into `%LOCALAPPDATA%\.keploy\bin`, the folder the [VS Code extension](/docs/universal-mocker/vscode/) uses from version 3.1.9, and adds that folder to your user `PATH`. If an earlier install put `keploy.exe` in `%USERPROFILE%\.keploy\bin`, remove it [as the Windows guide shows](/docs/installation/windows-installation/#option-1-run-keploy-natively):
 

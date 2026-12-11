@@ -120,33 +120,34 @@ Replays the recorded test cases against your app, serves the recorded mocks for 
 keploy test -c "<command that starts your app>" [flags]
 ```
 
-| Flag                                             | What it does                                                                                               |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `-c, --command`                                  | Command that starts your app.                                                                              |
-| `--container-name`, `-n, --network-name`         | Your app's Docker container and network, for Docker apps.                                                  |
-| `-d, --delay`                                    | Seconds to wait for your app to start before the first test. Default `5`.                                  |
-| `--health-url`                                   | URL Keploy polls until it answers 2xx, then starts the tests.                                              |
-| `--api-timeout`                                  | Seconds to wait for each response from your app. Default `5`.                                              |
-| `-t, --test-sets`                                | Test sets to run, for example `-t "test-set-1,test-set-3"`. Default: all.                                  |
-| `-p, --path`                                     | Folder that holds the `keploy` folder. Default: the current folder.                                        |
-| `--freezeTime`                                   | Set the app's clock to the recording time. See [Time freezing](/docs/keploy-cloud/time-freezing/).         |
-| `--dedup`                                        | Collect per-test coverage to find duplicate tests. See [Deduplication](/docs/keploy-cloud/deduplication/). |
-| `-l, --language`                                 | Your app's programming language.                                                                           |
-| `--disableMockUpload`                            | Do not upload mocks to the Keploy mock registry. See [Mock registry](/docs/keploy-cloud/mock-registry/).   |
-| `--useLocalMock`                                 | Use local mocks instead of fetching them from the cloud.                                                   |
-| `--mappings`                                     | Create test-to-mock mappings if they are missing, and check them.                                          |
-| `--remove-unused-mocks`                          | Remove mocks that no test used, for the test sets you ran.                                                 |
-| `--ignore-ordering`                              | Ignore the order of array items in responses. Default `true`.                                              |
-| `--keep-app-alive`                               | Start your app once for the whole run instead of once per test set.                                        |
-| `--must-pass`                                    | Remove failing test cases so the run passes.                                                               |
-| `--host`, `--port`, `--base-path`                | Send the tests to another host, port or base URL. With `--base-path`, Keploy does not start your app.      |
-| `--skip-coverage`                                | Skip code coverage.                                                                                        |
-| `--disable-line-coverage`                        | Show only total coverage, without the line-by-line preview, for JavaScript apps.                           |
-| `--jacoco-agent-path`                            | Use your own JaCoCo agent jar for Java coverage.                                                           |
-| `--mongo-password`                               | Password your app uses for MongoDB, so Keploy can mock the connection. No default.                         |
-| `--proto-file`, `--proto-dir`, `--proto-include` | Proto files for gRPC tests, so responses are compared field by field.                                      |
-| `--proxy-port`                                   | Port of Keploy's proxy for outgoing calls. Default `16789`.                                                |
-| `--pass-through-ports`                           | Ports whose traffic Keploy leaves alone and does not mock.                                                 |
+| Flag                                             | What it does                                                                                                                |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `-c, --command`                                  | Command that starts your app.                                                                                               |
+| `--container-name`, `-n, --network-name`         | Your app's Docker container and network, for Docker apps.                                                                   |
+| `-d, --delay`                                    | Seconds to wait for your app to start before the first test. Default `5`.                                                   |
+| `--health-url`                                   | URL Keploy polls until it answers 2xx, then starts the tests.                                                               |
+| `--api-timeout`                                  | Seconds to wait for each response from your app. Default `5`.                                                               |
+| `-t, --test-sets`                                | Test sets to run, for example `-t "test-set-1,test-set-3"`. Default: all.                                                   |
+| `-p, --path`                                     | Folder that holds the `keploy` folder. Default: the current folder.                                                         |
+| `--freezeTime`                                   | Set the app's clock to the recording time. See [Time freezing](/docs/keploy-cloud/time-freezing/).                          |
+| `--dedup`                                        | Collect per-test coverage to find duplicate tests. See [Deduplication](/docs/keploy-cloud/deduplication/).                  |
+| `-l, --language`                                 | Your app's programming language.                                                                                            |
+| `--disableMockUpload`                            | Do not upload mocks to the Keploy mock registry. See [Mock registry](/docs/keploy-cloud/mock-registry/).                    |
+| `--useLocalMock`                                 | Use local mocks instead of fetching them from the cloud.                                                                    |
+| `--mappings`                                     | Create test-to-mock mappings if they are missing, and check them.                                                           |
+| `--remove-unused-mocks`                          | Remove mocks that no test used, for the test sets you ran.                                                                  |
+| `--ignore-ordering`                              | Ignore the order of array items in responses. Default `true`.                                                               |
+| `--keep-app-alive`                               | Start your app once for the whole run instead of once per test set.                                                         |
+| `--must-pass`                                    | Remove failing test cases so the run passes.                                                                                |
+| `--host`, `--port`, `--base-path`                | Send the tests to another host, port or base URL. With `--base-path`, Keploy does not start your app.                       |
+| `--app-ca`                                       | Replay against an already-running HTTPS app Keploy didn't start: a PEM file with its certificate, or the CA that signed it. |
+| `--skip-coverage`                                | Skip code coverage.                                                                                                         |
+| `--disable-line-coverage`                        | Show only total coverage, without the line-by-line preview, for JavaScript apps.                                            |
+| `--jacoco-agent-path`                            | Use your own JaCoCo agent jar for Java coverage.                                                                            |
+| `--mongo-password`                               | Password your app uses for MongoDB, so Keploy can mock the connection. No default.                                          |
+| `--proto-file`, `--proto-dir`, `--proto-include` | Proto files for gRPC tests, so responses are compared field by field.                                                       |
+| `--proxy-port`                                   | Port of Keploy's proxy for outgoing calls. Default `16789`.                                                                 |
+| `--pass-through-ports`                           | Ports whose traffic Keploy leaves alone and does not mock.                                                                  |
 
 ```bash
 keploy test -c "node src/app.js" --delay 10

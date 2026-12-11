@@ -157,11 +157,10 @@ This removes Keploy's CA from the system trust store, the JDK keystore and any
 leftover temp files, **matched by fingerprint** so your own certificates are left
 untouched.
 
-- **Windows:** the CA is added to your user's `Root` store (older elevated runs
-  may have used the machine store). Remove it with
-  `certutil -user -delstore Root "Keploy MITM CA"` (and, for a machine-store
-  entry, the same command without `-user` from an elevated prompt). The retired
-  static CA used the name `My Custom CA`.
+- **Windows:** from Keploy 3.13.0, native runs add no certificate to Windows or
+  to your JDK. To remove one that an earlier version added, run
+  `keploy ca clean` (Windows asks to confirm the removal: select **Yes**; run
+  from an Administrator PowerShell if you ever ran Keploy as Administrator).
 - **macOS:** native runs do not add anything to the system keychain (trust is set
   per process), so there is nothing to remove.
 
