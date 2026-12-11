@@ -276,7 +276,7 @@ on a clock shifted back to when that test was recorded.
 
 ### A test Keploy quarantined
 
-`keploy mock explain` says why a test is set aside, and how to run it again:
+`keploy mock explain` says why a test is filtered, and how to run it again:
 
 ```bash
 keploy mock explain --local TestToken

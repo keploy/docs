@@ -61,7 +61,7 @@ Each new test case is replayed in two passes, and only the second one's verdict 
 - **Pass 1** replays every new test case against all the recorded mocks. It learns the fields that change on every call, such as a timestamp, a request ID or a generated UUID, as noise, and sets aside the test cases that fail for any other reason.
 - **Pass 2** replays the rest on a fresh Pod, with only the mocks they used and the noise Pass 1 learned.
 
-A test case that passes Pass 2 is kept as a stable test. One that was set aside, or failed Pass 2, is stored as failed so you can investigate it, and replays in CI skip it. See [How auto-replay works](/docs/traffic-replay/auto-replay/how-it-works/).
+A test case that passes Pass 2 is kept as a stable test. One that was filtered, or failed Pass 2, is stored as failed so you can investigate it, and replays in CI skip it. See [How auto-replay works](/docs/traffic-replay/auto-replay/how-it-works/).
 
 While the proxy is at it, mocks the test case did not actually need are pruned. So even if the original Pod made 200 dependency calls per request, the final test case only carries the mocks it depended on, and your test sets stay tiny.
 

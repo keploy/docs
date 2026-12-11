@@ -23,9 +23,9 @@ Some noise needs no learning:
 - `ETag`, `Digest` and `Content-MD5` are ignored when the body differs only in fields that are already noise.
 - Other request and correlation ID headers, trace headers (such as `traceparent` and `X-B3-TraceId`) and rate-limit counters are ignored when only their value changes. One that appears or disappears still fails the test.
 
-So that noise doesn't hide a real change, some differences need your review. When the status code changes, a field is added or removed, or a protected header such as `Authorization` or a cookie changes, the test is set aside as unreplayable. See [Noise in How auto-replay works](/traffic-replay/auto-replay/how-it-works/#noise) for what Keploy learns.
+So that noise doesn't hide a real change, some differences need your review. When the status code changes, a field is added or removed, or a protected header such as `Authorization` or a cookie changes, the test is filtered as unreplayable. See [Noise in How auto-replay works](/traffic-replay/auto-replay/how-it-works/#noise) for what Keploy learns.
 
-List noise yourself when you already know which fields change, or when a test was set aside for a field or header you expect to change.
+List noise yourself when you already know which fields change, or when a test was filtered for a field or header you expect to change.
 
 ## Three places to set it
 

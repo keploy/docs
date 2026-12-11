@@ -7,7 +7,7 @@ description: "What an auto-replay round does: the two passes, which mocks each t
 keywords:
   - auto replay
   - two passes
-  - set aside
+  - filtered
   - mock mapping
   - background calls
   - noise
@@ -45,7 +45,7 @@ The suite you get therefore replays on its own, the way `keploy cloud replay` ru
 Pass 1 replays every new test of the set against the set's whole recorded mock pool. A test that passes goes on to Pass 2. A test that fails goes one of two ways:
 
 - **Its outgoing calls went as recorded, and its differences are low-risk ones that Keploy can learn as noise,** such as a timestamp or a generated ID. Keploy learns the noise, and the test goes on to Pass 2 with it.
-- **Otherwise the test is set aside.** That happens when:
+- **Otherwise the test is filtered.** That happens when:
   - the status code or `Content-Type` changed, the body changed from JSON to something else or became empty (or the reverse), or the response's shape changed (a field added or removed). The build is the one that was recorded, so any change of shape counts as high-risk;
   - one of the test's outgoing calls had no matching mock (see [When a test is missing a mock](#when-a-test-is-missing-a-mock));
   - your app didn't make, at replay, a call recorded under the test, and the response differs (see [When a recorded call isn't made](#when-a-recorded-call-isnt-made));
@@ -62,7 +62,7 @@ Keploy builds Pass 2's mock pool from:
 
 - the mocks each remaining test used in Pass 1;
 - the set's shared mocks: its start-up calls, its connection and configuration calls, and the [worker mocks](#at-replay) you marked;
-- the mocks that only set-aside tests used, in case another test needs the same call. A typical one is an HTTP token fetch that the app made while a test that was later set aside was running.
+- the mocks that only filtered tests used, in case another test needs the same call. A typical one is an HTTP token fetch that the app made while a test that was later filtered was running.
 
 ### Pass 2
 
@@ -71,7 +71,7 @@ Pass 2 replays only the tests that survived Pass 1, in the same order, on a new 
 - **A test that passes** is **Replayable**. If it needed the noise Pass 1 learned, it's still Replayable, and the Console marks it **✨ Detected & fixed N noisy fields**.
 - **A test that fails** is **Unreplayable**, reported as failed in Pass 2. Most likely its response depends on state that an earlier test leaves in the app, or changes from run to run.
 
-If no test of a set passes Pass 1, there's no Pass 2: every test of the set is set aside.
+If no test of a set passes Pass 1, there's no Pass 2: every test of the set is filtered.
 
 If your app crashes or stops during either pass, the set is reported as halted, and its tests run again in the next round. If it happens in the recording's last round, the set's tests are stored as **Not replayed**. Fix the crash, deploy the fix and record again. If the fix doesn't change the release your deployment runs, a [retry](#after-you-fix-the-cause) is enough.
 
@@ -103,7 +103,7 @@ Both passes of every set, and starting your app on each new pod, count against o
 When a round runs out of time, the sets it finished keep their results. For the rest:
 
 - **While the recording runs,** the set it was replaying, and the sets after it, are left for a later round.
-- **In the recording's last round,** tests that Pass 2 already verified are kept, and set-aside tests keep their reasons. The tests it didn't reach are stored as **Not replayed**, with a reason such as "Cut at 45m in pass 2". The **Recordings** page counts them under **Unreplayable**, and pull-request runs skip them, until a [retry](#after-you-fix-the-cause) verifies them.
+- **In the recording's last round,** tests that Pass 2 already verified are kept, and filtered tests keep their reasons. The tests it didn't reach are stored as **Not replayed**, with a reason such as "Cut at 45m in pass 2". The **Recordings** page counts them under **Unreplayable**, and pull-request runs skip them, until a [retry](#after-you-fix-the-cause) verifies them.
 
 ## Which mocks a test gets
 
@@ -150,7 +150,7 @@ When a test makes the same HTTP call several times, it usually gets the recorded
 
 ### When a test is missing a mock
 
-When your app makes a call that no mock answers, that alone doesn't fail the test: if the response still matches the recording, the test passes. If the response differs, Keploy **learns no noise from the test**, and sets it aside. Your app built that response without the dependency, so the differences come from its error path, not from noise.
+When your app makes a call that no mock answers, that alone doesn't fail the test: if the response still matches the recording, the test passes. If the response differs, Keploy **learns no noise from the test**, and filters it. Your app built that response without the dependency, so the differences come from its error path, not from noise.
 
 Two kinds of unanswered call don't count: DNS lookups, which Keploy answers itself, and [background misses](#how-background-calls-are-replayed).
 
@@ -175,18 +175,18 @@ Only an org admin marks a worker mock on main. Other members choose **Mark on a 
 
 ### When a recorded call isn't made
 
-Your app can also make fewer calls at replay than while recording: a cached value is still fresh, say, or a background call runs at another moment. The mock of such a call goes unused. If the response still matches the recording, the test passes. If the response differs, Keploy **learns no noise from the test**, and sets it aside. The unused mock can be:
+Your app can also make fewer calls at replay than while recording: a cached value is still fresh, say, or a background call runs at another moment. The mock of such a call goes unused. If the response still matches the recording, the test passes. If the response differs, Keploy **learns no noise from the test**, and filters it. The unused mock can be:
 
 - **on any protocol,** one listed under the test in the mapping;
 - **on gRPC, HTTP/2, Redis, Kafka, Memcached, Couchbase, ZooKeeper and Aerospike,** also one recorded while the test ran, if no test used it.
 
-Look here when a test is set aside and its panel shows a ✓ on every call, or shows only **Set aside in pass 1 (not re-run)** and a line such as "response body mismatch".
+Look here when a test is filtered and its panel shows a ✓ on every call, or shows only **Filtered in pass 1 (not re-run)** and a line such as "response body mismatch".
 
 Compare the recorded and replayed responses. If they differ only in values that change on every call, [add those fields as noise](#add-noise-yourself). With them ignored, the response matches, and the test passes.
 
 ### In CI
 
-`keploy cloud replay` serves each test the mocks its mapping entry lists. A test with no entry, such as one that auto-replay set aside, is skipped. The CLI logs "Skipping tests with no mapping entry", and the skip reason starts with `no mapping entry:` and lists the steps to fix it: retry the auto-replay of the latest recording (k8s-proxy 3.8.40 or later), or record again; on a Keploy branch, bring the branch up to date with `keploy cloud branch-rebase`.
+`keploy cloud replay` serves each test the mocks its mapping entry lists. A test with no entry, such as one that auto-replay filtered, is skipped. The CLI logs "Skipping tests with no mapping entry", and the skip reason starts with `no mapping entry:` and lists the steps to fix it: retry the auto-replay of the latest recording (k8s-proxy 3.8.40 or later), or record again; on a Keploy branch, bring the branch up to date with `keploy cloud branch-rebase`.
 
 ## Background calls
 
@@ -258,7 +258,7 @@ Keploy learns:
 
 #### What Keploy keeps checking
 
-So that noise doesn't hide a real change, Keploy keeps checking these. When one of them differs, it sets the test aside for you to review:
+So that noise doesn't hide a real change, Keploy keeps checking these. When one of them differs, it filters the test for you to review:
 
 - a changed status code or `Content-Type`, or a body that changed from JSON to something else or became empty (or the reverse);
 - a field added or removed, a value that changed type, or an array that changed length;
@@ -383,23 +383,23 @@ Give your app the file another way: put it in a ConfigMap or Secret, which Keplo
 
 ## What you see in the results
 
-| Where                         | What it shows                                                                                                                                                                                                                                                                    |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Active auto replay** page   | **Pass 1 of 2** or **Pass 2 of 2** on the set that's running, and **Pass 1 of 2: checking N cases**. Once Pass 2 starts, the set-aside tests are grouped under **Failed in pass 1 (set aside, not re-run) · N**. The **Unreplayable** count adds **incl. N set aside in pass 1** |
-| **Auto-Replay History**       | Each run's tests, with a **Failed in pass 1 (set aside, not re-run) · N** group per test set, and **✨ Detected & fixed N noisy fields** on tests whose noise was learned                                                                                                        |
-| A test's details              | **Set aside in pass 1 · not re-run** on a set-aside test, with its Pass 1 reason. Its replayed response is labelled **Pass 1 response (whole recorded mock pool)**                                                                                                               |
-| The app's **Recordings** page | **Replayable**, **Bugs** and **Unreplayable** per release. **Bugs** are tests where Keploy answered every outgoing call (or there were none) but the response changed. **Replayable** here includes tests no round has replayed yet                                              |
-| `keploy k8s status`           | `Latest auto-replay: 8 of 10 passed, 2 failed, with changing fields auto-detected and ignored in 3 (1 of the failed failed pass 1 and were set aside, not re-run).`, then `Failed in pass 1 (set aside, not re-run): ...` and `Failed in pass 2: ...`                            |
+| Where                         | What it shows                                                                                                                                                                                                                                                                 |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Active auto replay** page   | **Pass 1 of 2** or **Pass 2 of 2** on the set that's running, and **Pass 1 of 2: checking N cases**. Once Pass 2 starts, the filtered tests are grouped under **Failed in pass 1 (filtered, not re-run) · N**. The **Unreplayable** count adds **incl. N filtered in pass 1** |
+| **Auto-Replay History**       | Each run's tests, with a **Failed in pass 1 (filtered, not re-run) · N** group per test set, and **✨ Detected & fixed N noisy fields** on tests whose noise was learned                                                                                                      |
+| A test's details              | **Filtered in pass 1 · not re-run** on a filtered test, with its Pass 1 reason. Its replayed response is labelled **Pass 1 response (whole recorded mock pool)**                                                                                                              |
+| The app's **Recordings** page | **Replayable**, **Bugs** and **Unreplayable** per release. **Bugs** are tests where Keploy answered every outgoing call (or there were none) but the response changed. **Replayable** here includes tests no round has replayed yet                                           |
+| `keploy k8s status`           | `Latest auto-replay: 8 of 10 passed, 2 failed, with changing fields auto-detected and ignored in 3 (1 of the failed failed pass 1 and were filtered, not re-run).`, then `Failed in pass 1 (filtered, not re-run): ...` and `Failed in pass 2: ...`                           |
 
 **Replayable** includes the tests whose noise Keploy learned.
 
 ## Debug a test that didn't make the suite
 
-1. **Read the reason.** Open the test on the app's **Recordings** page. The panel **Why is this test unreplayable?** (or **Why did this test fail?**, for one counted under **Bugs**) has a title. A test set aside in Pass 1 always has the first one:
+1. **Read the reason.** Open the test on the app's **Recordings** page. The panel **Why is this test unreplayable?** (or **Why did this test fail?**, for one counted under **Bugs**) has a title. A test filtered in Pass 1 always has the first one:
 
    | Title                                     | Means                                                                                                                             | Next step                                                                                                                                               |
    | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | **Set aside in pass 1 (not re-run)**      | It failed Pass 1. The line below the title says what differed                                                                     | Read the chips and the calls (step 2). If there are none, [When a recorded call isn't made](#when-a-recorded-call-isnt-made)                            |
+   | **Filtered in pass 1 (not re-run)**       | It failed Pass 1. The line below the title says what differed                                                                     | Read the chips and the calls (step 2). If there are none, [When a recorded call isn't made](#when-a-recorded-call-isnt-made)                            |
    | **Not replayed**                          | No round saved a verdict for it, for example because the last round [ran out of time](#the-rounds-time-limit) or your app crashed | [Retry the auto-replay](#after-you-fix-the-cause), or record again if the panel says to. After a crash, see [Pass 2](#pass-2)                           |
    | **Unmatched dependency call**             | The app made a call no mock answered                                                                                              | [When a test is missing a mock](#when-a-test-is-missing-a-mock). If no call has a ✗, [When a recorded call isn't made](#when-a-recorded-call-isnt-made) |
    | **Minor differences**                     | Small differences in the response                                                                                                 | If they change on every call, [add them as noise](#add-noise-yourself). See [What Keploy keeps checking](#what-keploy-keeps-checking)                   |
@@ -419,7 +419,7 @@ Give your app the file another way: put it in a ConfigMap or Secret, which Keplo
    | **status code differs**, **response structure differs**, **new fields in response** | Compare the recorded and replayed responses. A replayed error page usually means the app couldn't get something it needed                                                                                      |
    | **headers differ**, **same structure, values differ**                               | If the values change on every call, [add them as noise](#add-noise-yourself)                                                                                                                                   |
 
-   **Outgoing calls during replay** and **Mocks in request/response window** show what the test called, and what was recorded while it ran. On a test set aside in Pass 1, a panel with no chips and no calls usually means that [a recorded call wasn't made](#when-a-recorded-call-isnt-made).
+   **Outgoing calls during replay** and **Mocks in request/response window** show what the test called, and what was recorded while it ran. On a test filtered in Pass 1, a panel with no chips and no calls usually means that [a recorded call wasn't made](#when-a-recorded-call-isnt-made).
 
 3. **Reproduce it on your machine.** **Download Failure Snapshot**, then **Copy debug command**, gives you a `keploy debug failures` command that downloads the failing test, the mocks it matched and the mocks around it. See [Reproduce a failure on your machine](/traffic-replay/troubleshooting/#reproduce-a-failure-on-your-machine).
 4. **Get a debug bundle** for Keploy support. See [Debug bundles](/traffic-replay/troubleshooting/#debug-bundles).

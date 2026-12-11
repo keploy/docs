@@ -172,7 +172,7 @@ records and replays find `keploy.lock` by themselves.
 holds and how to publish a recording that a record kept.
 
 When the record ends, it says what it decided: `QUARANTINED` with the reason for
-each test it set aside, a `FIX` line for each kind of failure, `RUNS AGAIN` for a
+each test it filtered, a `FIX` line for each kind of failure, `RUNS AGAIN` for a
 test that replays now, and `DROPPED` for a skip that no longer applies. A test it
 sets aside gets a `skip:` line under its entry in `keploy.lock`, which holds only
 for that recording: record the test again and it runs again.
