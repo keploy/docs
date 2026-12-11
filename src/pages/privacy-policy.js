@@ -12,7 +12,7 @@ function PrivacyPolicy() {
   const privacySchema = {
     "@context": "https://schema.org",
     "@type": "DigitalDocument",
-    name: "Keploy, Inc. Privacy Policy",
+    name: "Keploy Inc Privacy Policy",
     url: `${DOCS_URL}privacy-policy/`,
     dateModified: "2024-04-28",
     isPartOf: websiteRef,
@@ -20,7 +20,7 @@ function PrivacyPolicy() {
   };
   return (
     <Layout
-      title="Keploy, Inc. Privacy Policy"
+      title="Keploy Inc Privacy Policy"
       permalink="/privacy-policy"
       description="Privacy Policy information about Keploy."
     >
