@@ -52,12 +52,16 @@ k8s-proxy is installed with its Helm chart, `k8s-proxy-chart`. The pages give th
 
 ## SDKs
 
-| SDK                                    | Feature                                                                                                 | Minimum version | Source                                                                                     |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------ |
-| Go SDK (`github.com/keploy/go-sdk/v3`) | Dynamic deduplication (safe duplicate removal)                                                          | v3.4.1          | [Dynamic deduplication](/docs/keploy-cloud/deduplication/#go-apps)                         |
-| Java SDK (`io.keploy:keploy-sdk`)      | Dynamic deduplication (the current release is 2.4.0)                                                    | 2.3.0           | [Java SDK](/docs/server/sdk-installation/java/)                                            |
-| UI capture SDK (`@keploy/capture-sdk`) | Each route a visitor opens is its own flow; Do Not Track and Global Privacy Control honoured by default | 3.1.0           | [Single-page apps](/docs/ui-capture/spa-navigation/), [Privacy](/docs/ui-capture/privacy/) |
-| UI capture SDK (`@keploy/capture-sdk`) | `fetch` and `XMLHttpRequest` patched as soon as `init()` is called, so early requests are recorded      | 3.2.0           | [Install the SDK](/docs/ui-capture/install-sdk/)                                           |
+| SDK                                    | Feature                                                                                                   | Minimum version | Source                                                                                     |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------ |
+| Go SDK (`github.com/keploy/go-sdk/v3`) | Dynamic deduplication (safe duplicate removal)                                                            | v3.4.1          | [Dynamic deduplication](/docs/keploy-cloud/deduplication/#go-apps)                         |
+| Java SDK (`io.keploy:keploy-sdk`)      | Dynamic deduplication (the current release is 2.4.0)                                                      | 2.3.0           | [Java SDK](/docs/server/sdk-installation/java/)                                            |
+| UI capture SDK (`@keploy/capture-sdk`) | Each route a visitor opens is its own flow; Do Not Track and Global Privacy Control honoured by default   | 3.1.0           | [Single-page apps](/docs/ui-capture/spa-navigation/), [Privacy](/docs/ui-capture/privacy/) |
+| UI capture SDK (`@keploy/capture-sdk`) | `fetch` and `XMLHttpRequest` patched as soon as `init()` is called, so early requests are recorded        | 3.2.0           | [Install the SDK](/docs/ui-capture/install-sdk/)                                           |
+| UI capture SDK (`@keploy/capture-sdk`) | `data-keploy-mask` stamping, continuous boot-read retention, and `rrweb` `^2.2.2` iframe fixes            | 3.3.0           | [SDK 3.3.0 release notes](/docs/ui-capture/capture-sdk-3-3-0-release-notes/)               |
+| UI capture SDK (`@keploy/capture-sdk`) | Linear-time URL redaction (no Firefox recursion error on large bodies) and anchored async refusal backoff | 3.3.1           | [SDK 3.3.1 release notes](/docs/ui-capture/capture-sdk-3-3-1-release-notes/)               |
+| UI capture SDK (`@keploy/capture-sdk`) | Ignored requests, such as the SDK's own uploads, no longer start the body worker                          | 3.3.2           | [SDK 3.3.2 release notes](/docs/ui-capture/capture-sdk-3-3-2-release-notes/)               |
+| UI capture SDK (`@keploy/capture-sdk`) | Fast-skip absent credential forms during redaction (the current release is 3.3.3)                         | 3.3.3           | [SDK 3.3.3 release notes](/docs/ui-capture/capture-sdk-3-3-3-release-notes/)               |
 
 ## What the docs version labels mean
 
