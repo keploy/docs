@@ -10,7 +10,7 @@ keywords:
   - vs code windows
 ---
 
-From extension 3.1.9, the extension sets Keploy up natively on **Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on x64 PCs**, using Keploy CLI 3.13.0 or later for Java 8+ and .NET HTTPS capture, live terminal output, clean Ctrl+C stop in a terminal, and multi-runtime test suites (3.4.0 and later add the guided onboarding sidebar, Safety-Net Home, Replay on Save, Failure view, and Dashboard). No step needs an administrator: installing and updating the CLI, recording and replaying all run as you.
+From extension 3.1.9, the extension sets Keploy up natively on **Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on x64 PCs**, using Keploy CLI 3.13.0 or later for Java 8+ and .NET HTTPS capture, live terminal output, clean stop, and multi-runtime test suites (3.4.0 and later add the guided onboarding sidebar, Safety-Net Home, Replay on Save, Failure view, and Dashboard). No step needs an administrator: installing and updating the CLI, recording and replaying all run as you.
 
 ## Set it up
 
@@ -27,7 +27,7 @@ To remove a certificate an older CLI added, run `keploy ca clean` in a terminal.
 ## What to know on Windows
 
 - **Setup requirements.** Native capture requires **Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on an x64 PC**. On Windows on Arm, run Keploy in [WSL](/docs/installation/windows-installation/#option-2-install-keploy-with-wsl).
-- **Live output and clean stop.** With Keploy CLI 3.13.0 or later, recordings and test runs stream live output with colors in VS Code's integrated terminal, and pressing **Ctrl+C** in a terminal stops the app or test process cleanly.
+- **Live output and clean stop.** With Keploy CLI 3.13.0 or later, recordings and test runs stream live output with colors in VS Code's integrated terminal. When you stop a recording or test run from VS Code (or press **Ctrl+C** in a terminal), Keploy stops your app or test process gracefully so recorded tests, mocks, and reports finish saving cleanly.
 - **Universal Mocker (`KEPLOY_PROVEN=1`) across runtimes.** From Keploy CLI 3.13.0, proven mock runs (`KEPLOY_PROVEN=1 keploy mock`, which the VS Code extension runs) work with Go (`go test`), Python (`pytest`), JavaScript/TypeScript (`jest`), Java (`mvn test`), and `.NET` suites on Windows: Go test binaries run on the frozen replay clock while non-Go test runners run on the real clock by default (pass `keploy mock replay --freeze-time` explicitly when you want strict frozen-clock enforcement).
 - **HTTPS apps.** From Keploy CLI 3.13.0, Java (Java 8 or later) and `.NET` apps record and replay HTTPS without installing any certificate: Keploy trusts the HTTPS server of an app it launches automatically (pass `--app-ca <cert.pem>` only for an HTTPS app Keploy didn't start; see [Record and replay an HTTPS app on Windows](/docs/running-keploy/windows-tls/)).
 - **DNS.** A name in your Windows `hosts` file is answered by Windows itself. Every other lookup goes through Keploy, as on Linux.

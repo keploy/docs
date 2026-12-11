@@ -179,7 +179,7 @@ See [Mock your tests on Windows](/docs/universal-mocker/mock-your-tests/#windows
 
 ### Live output and clean stop
 
-From Keploy 3.13.0, Keploy starts your app or test command inside its own Windows pseudo console (ConPTY). Your application and test runner keep live line-buffered output and terminal colors in PowerShell, Command Prompt, and the VS Code terminal, and pressing **Ctrl+C** sends Ctrl+C directly to the launched process so it shuts down cleanly.
+From Keploy 3.13.0, Keploy starts your app or test command inside its own Windows pseudo console (ConPTY). Your application and test runner keep live line-buffered output and terminal colors in PowerShell, Command Prompt, and the VS Code terminal, and pressing **Ctrl+C** (or stopping a run from VS Code) sends Ctrl+C directly to the launched process so it shuts down cleanly.
 
 ### HTTPS needs no certificate
 
