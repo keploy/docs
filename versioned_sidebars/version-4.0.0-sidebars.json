@@ -198,6 +198,20 @@
               "label": "Dynamic deduplication"
             },
             {
+              "type": "category",
+              "label": "C# (.NET Core)",
+              "collapsible": true,
+              "collapsed": true,
+              "items": ["quickstart/samples-csharp"]
+            },
+            {
+              "type": "category",
+              "label": "Ruby",
+              "collapsible": true,
+              "collapsed": true,
+              "items": [
+                "quickstart/samples-ruby"
+              ]
               "type": "doc",
               "id": "traffic-replay/record-traffic/advanced-settings",
               "label": "Advanced settings"
