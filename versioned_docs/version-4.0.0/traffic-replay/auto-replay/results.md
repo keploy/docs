@@ -3,7 +3,7 @@ id: results
 title: See the auto-replay results
 sidebar_label: Read results
 pagination_label: Auto-replay results
-description: "Read auto-replay results: keploy k8s status, the Active recording page's rounds, Auto-Replay History, what Replayable and Unreplayable mean, tests set aside in pass 1, and debug bundles."
+description: "Read auto-replay results: keploy k8s status, the Active recording page's rounds, Auto-Replay History, what Replayable and Unreplayable mean, tests filtered in pass 1, and debug bundles."
 keywords:
   - auto replay history
   - replayable
@@ -15,10 +15,10 @@ interface_switch: true
 
 Each auto-replay replays the new tests in [two passes](/traffic-replay/auto-replay/how-it-works/#why-two-passes) and sorts them into two groups:
 
-| Result           | Means                                                                                                                                                                                       | What happens to the test                         |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| **Replayable**   | It passed Pass 2. This includes tests with fields that change on every call, which Keploy found and now ignores; the Console marks them **✨ Detected & fixed N noisy fields**              | It's part of the suite that checks pull requests |
-| **Unreplayable** | It was set aside in Pass 1 or failed Pass 2: for example no mock matched a call, or the response's shape changed. See [Unreplayable tests](/traffic-replay/auto-replay/unreplayable-tests/) | It's left out of pull-request runs               |
+| Result           | Means                                                                                                                                                                                      | What happens to the test                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| **Replayable**   | It passed Pass 2. This includes tests with fields that change on every call, which Keploy found and now ignores; the Console marks them **✨ Detected & fixed N noisy fields**             | It's part of the suite that checks pull requests |
+| **Unreplayable** | It was filtered in Pass 1 or failed Pass 2: for example no mock matched a call, or the response's shape changed. See [Unreplayable tests](/traffic-replay/auto-replay/unreplayable-tests/) | It's left out of pull-request runs               |
 
 <CLI>
 
@@ -37,9 +37,9 @@ summary:  shop/orders has 1 recorded test set(s). 10 replayable, 0 unreplayable.
 The summary adds a clause when it applies:
 
 - `, with changing fields auto-detected and ignored in N`: N of the passed tests passed with fields that Keploy found change and now ignores.
-- `(N of the failed failed pass 1 and were set aside, not re-run)`: N of the failed tests were set aside in Pass 1.
+- `(N of the failed failed pass 1 and were filtered, not re-run)`: N of the failed tests were filtered in Pass 1.
 
-The failed tests are then listed under `Failed in pass 1 (set aside, not re-run): ...` and `Failed in pass 2: ...`.
+The failed tests are then listed under `Failed in pass 1 (filtered, not re-run): ...` and `Failed in pass 2: ...`.
 
 An org admin can run the latest recording's auto-replay again:
 
@@ -57,8 +57,8 @@ Retry while the deployment still runs the release that was recorded, and if you 
 
 On the **Active recording** page, **Auto-replay rounds** lists each round so far. **View running auto-replay** opens the round that's running now, on the **Active auto replay** page:
 
-- **Test cases** and **Test sets** replayed so far, and how many are **Replayable** and **Unreplayable**. **incl. N set aside in pass 1** under **Unreplayable** counts the tests set aside in Pass 1.
-- Each test as it finishes, and each test set's progress. The running set shows **Pass 1 of 2** or **Pass 2 of 2**. Once Pass 2 starts, the tests set aside in Pass 1 are grouped under **Failed in pass 1 (set aside, not re-run)**.
+- **Test cases** and **Test sets** replayed so far, and how many are **Replayable** and **Unreplayable**. **incl. N filtered in pass 1** under **Unreplayable** counts the tests filtered in Pass 1.
+- Each test as it finishes, and each test set's progress. The running set shows **Pass 1 of 2** or **Pass 2 of 2**. Once Pass 2 starts, the tests filtered in Pass 1 are grouped under **Failed in pass 1 (filtered, not re-run)**.
 - The **Replay pod**: where it was scheduled, and when its setup, the Keploy agent and your app became ready. A round replaces its replay pod between passes.
 - **Stop auto-replay**, to cancel the round.
 
@@ -69,7 +69,7 @@ Open it from the deployment's **⋮** menu, or from the **Active recording** pag
 <Screenshot src="/img/traffic-replay/console/auto-replay-history.webp" alt="Auto-Replay History for shop/orders: a recording expanded to its Auto Replay Run #1, with 10 of 10 tests replayable" />
 
 - Each row is a recording, with its release tag (the tag of the image it recorded, such as `docs` for `orders:docs`), its captured tests, its duration, and a bar of replayable and unreplayable tests. Filter by **Release tag** and by date.
-- Expand a row to see its **Captured Test Cases** and its **Auto Replay Runs** (**Auto Replay Run #1**, **#2** and so on), with each test's result. Tests set aside in Pass 1 are grouped per test set under **Failed in pass 1 (set aside, not re-run)**. Open one to see its Pass 1 reason and its **Pass 1 response (whole recorded mock pool)**.
+- Expand a row to see its **Captured Test Cases** and its **Auto Replay Runs** (**Auto Replay Run #1**, **#2** and so on), with each test's result. Tests filtered in Pass 1 are grouped per test set under **Failed in pass 1 (filtered, not re-run)**. Open one to see its Pass 1 reason and its **Pass 1 response (whole recorded mock pool)**.
 
 </Console>
 

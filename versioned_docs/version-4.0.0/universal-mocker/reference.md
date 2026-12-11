@@ -852,7 +852,7 @@ command to run next in `run` and `options`. `keploy mock status`, without
 | `below_floor`  | It was isolated, but the run covered less code than `--min-coverage`.                                     |
 | `no_coverage`  | It was isolated, and the repository sets a coverage floor, but the run wrote no coverage report.          |
 | `not_judged`   | With `KEPLOY_PROVEN=1`: some tests were left without a verdict, and none failed.                          |
-| `quarantined`  | Its tests passed, but the set's `verdicts.yaml` sets most of them aside.                                  |
+| `quarantined`  | Its tests passed, but the set's `verdicts.yaml` filters most of them.                                     |
 | `unknown`      | Keploy could not read the last replay's results. Replay again.                                            |
 
 ### The last replay

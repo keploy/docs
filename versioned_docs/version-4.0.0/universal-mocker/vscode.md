@@ -138,7 +138,7 @@ keploy: committed keploy/docs-vscode-orders and its skip lines (pinned in keploy
 
 - **The first line** asks you to commit `keploy.lock`. [Stage and commit](#stage-and-commit) does that.
 - **The second line** shows while the app's recording pin is off. See [Turn on the app's recording pin](/universal-mocker/guides/keploy-yml-and-lock/#turn-on-the-apps-recording-pin).
-- **The last line** says how many tests replay from the recording, and how many were set aside.
+- **The last line** says how many tests replay from the recording, and how many were filtered.
 
 The recording itself goes to Keploy Cloud. `keploy.lock`, in your repository, pins each test to it.
 
@@ -255,7 +255,7 @@ Once you select **Continue to Keploy** after your first green replay (or once op
 
 - **The Keploy sidebar:** a five-step onboarding journey (**Install**, **Sign in**, **Project**, **Record**, **Replay**) that transitions to the [Safety-Net Home](#the-everyday-view) after setup, with **Setup steps** always accessible below.
 - **The Failure view and Dashboard:** dedicated editor panels for inspecting breaks and tracking replay history.
-- **The Testing view**, "Keploy (mocked)": each recording set, and every test the CLI names as red, not judged, stale or set aside, with the CLI's reason. A recording in Keploy Cloud is one row, with its failed and skipped test names under it.
+- **The Testing view**, "Keploy (mocked)": each recording set, and every test the CLI names as red, not judged, stale or filtered, with the CLI's reason. A recording in Keploy Cloud is one row, with its failed and skipped test names under it.
 - **The status bar:** always-visible health indicator (`✓ Keploy`, `✕ Keploy`, with pass counts when reported, or `Keploy · setting up N/5` during onboarding).
 - **A guided tour:** run **Welcome: Open Walkthrough** from the Command Palette and choose **Get started with Keploy**.
 

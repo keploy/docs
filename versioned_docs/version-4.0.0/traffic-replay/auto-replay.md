@@ -19,7 +19,7 @@ Auto-replay is the replay Keploy runs **inside your cluster**, against the same 
 I want to check how Keploy's auto-replay went for my service, understand the result, and fix what stops it from replaying. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
 
 1. Check my setup before you change anything: run `keploy --version` and `keploy k8s apps`. If the Keploy CLI is missing, install it as the Kubernetes quickstart shows (https://keploy.io/docs/traffic-replay/quickstart/kubernetes.md) and tell me what you installed. If I haven't named the app, ask me which one (APP, written as `namespace.deployment`).
-2. Run `keploy k8s status --app APP`. If the app has no recording yet, stop and point me to https://keploy.io/docs/traffic-replay/record-traffic.md. Otherwise explain the latest auto-replay in plain words: how many tests passed and failed, how many passed with changing fields ignored, how many failed pass 1 and were set aside, and how many are replayable (they check pull requests) or unreplayable (left out).
+2. Run `keploy k8s status --app APP`. If the app has no recording yet, stop and point me to https://keploy.io/docs/traffic-replay/record-traffic.md. Otherwise explain the latest auto-replay in plain words: how many tests passed and failed, how many passed with changing fields ignored, how many failed pass 1 and were filtered, and how many are replayable (they check pull requests) or unreplayable (left out).
 3. If a recording is still running, tell me when the next round comes: one interval (5 minutes by default) after the previous round ends, and one more round when the recording stops.
 4. If rounds fail or tests are unreplayable, explain why using https://keploy.io/docs/traffic-replay/auto-replay/how-it-works.md, and look at the replay pods with `kubectl get pods -n keploy` (named after the deployment, such as `orders-rpl-212fb4`; a round replaces its pod between passes). If they can't pull the app's image, explain the two fixes in one line each and ask me which fits: `autoReplay.namespace` (the image is pulled with the app's ServiceAccount cloud identity: ECR, GCR, Artifact Registry or ACR) or `autoReplay.imagePullSecrets` (a private registry).
 5. Run `keploy k8s values`, show me the exact command it prints for that value, and run it once I agree.
@@ -46,13 +46,13 @@ A round can run for 45 minutes by default. Change that with the Helm value `auto
 
 Each new test set is replayed in **two passes**:
 
-1. **Pass 1** replays every new test against all the mocks the set recorded. It learns **noise** (fields that change on every call, such as timestamps and generated IDs), and notes which mocks each test used. A test that fails for a reason noise can't explain is **set aside**: it isn't run again.
+1. **Pass 1** replays every new test against all the mocks the set recorded. It learns **noise** (fields that change on every call, such as timestamps and generated IDs), and notes which mocks each test used. A test that fails for a reason noise can't explain is **filtered**: it isn't run again.
 2. **Pass 2** replays the other tests on a **fresh replay pod**, with only the mocks they used and the noise Pass 1 learned. It learns no noise from differences. Its verdict is the one you see.
 
 That sorts each test:
 
 - **Replayable:** it passed Pass 2. It checks pull requests.
-- **Unreplayable:** it was set aside, or failed Pass 2. It's left out of pull-request runs. See [Unreplayable tests](/traffic-replay/auto-replay/unreplayable-tests/).
+- **Unreplayable:** it was filtered, or failed Pass 2. It's left out of pull-request runs. See [Unreplayable tests](/traffic-replay/auto-replay/unreplayable-tests/).
 
 Keploy saves the replayable tests with the mocks they used, and prunes mocks that none of them used.
 
@@ -66,7 +66,7 @@ Keploy learns in one replay and checks in another. Pass 1 learns the noise, and 
 
 While recording, Keploy saves each outgoing call as a **mock**. It lists the mock under a test when your app made the call **between that test's request arriving and its response going out**. Calls your app makes as it starts belong to the whole set. Pass 1 then notes which mocks each test really uses.
 
-At replay, a test is served its own mocks and the set's start-up calls, not another test's. If your app makes a call that no mock answers, or doesn't make one recorded under the test, and the response changes, the test is set aside. See [Which mocks a test gets](/traffic-replay/auto-replay/how-it-works/#which-mocks-a-test-gets), which also covers what to do about a missing mock.
+At replay, a test is served its own mocks and the set's start-up calls, not another test's. If your app makes a call that no mock answers, or doesn't make one recorded under the test, and the response changes, the test is filtered. See [Which mocks a test gets](/traffic-replay/auto-replay/how-it-works/#which-mocks-a-test-gets), which also covers what to do about a missing mock.
 
 ### Background calls
 
@@ -74,7 +74,7 @@ Pollers, heartbeats and cache refreshes run on your app's own schedule, so they 
 
 ### Noise
 
-Keploy ignores dates, request IDs and trace headers from the start. In Pass 1 it also learns the other values that changed, such as a generated ID, and Pass 2 must then pass with them ignored. A changed status code, a field added or removed, or a changed cookie or `Authorization` header counts as a real change: the test is set aside. See [Noise](/traffic-replay/auto-replay/how-it-works/#noise) for what's learned and how to change it.
+Keploy ignores dates, request IDs and trace headers from the start. In Pass 1 it also learns the other values that changed, such as a generated ID, and Pass 2 must then pass with them ignored. A changed status code, a field added or removed, or a changed cookie or `Authorization` header counts as a real change: the test is filtered. See [Noise](/traffic-replay/auto-replay/how-it-works/#noise) for what's learned and how to change it.
 
 ### Network isolation
 

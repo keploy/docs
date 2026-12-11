@@ -63,7 +63,7 @@ Stop and ask me before you sign in to Keploy, stop my services, delete files, or
    [Calls the recording doesn't have](#calls-the-recording-doesnt-have).
 3. **Check every test on its own (optional).** With `KEPLOY_PROVEN=1`,
    `keploy mock record` also replays each test with the dependencies off before
-   it keeps the recording. A test that doesn't replay is set aside, with the
+   it keeps the recording. A test that doesn't replay is filtered, with the
    reason and the next step. See
    [Prove each test offline](./mock-your-tests.md#proven).
 4. **Share.** In that mode, when you are signed in, the recordings go to Keploy

@@ -1,11 +1,12 @@
 ---
 id: unreplayable-tests
 title: Unreplayable tests
-description: "What an unreplayable Keploy test is, why it happens (set aside in pass 1 or failed in pass 2), whether it's a problem in your app, and how to bring the number down."
+description: "What an unreplayable Keploy test is, why it happens (filtered in pass 1 or failed in pass 2), whether it's a problem in your app, and how to bring the number down."
 keywords:
   - unreplayable tests
   - auto replay
   - no mock matched
+  - filtered
   - set aside
   - debug bundle
 ---
@@ -14,7 +15,7 @@ An **unreplayable** test is one auto-replay **couldn't verify** against the buil
 
 Auto-replay replays each new test in [two passes](/traffic-replay/auto-replay/how-it-works/#why-two-passes), so a test is unreplayable when it was:
 
-- **set aside in Pass 1:** it failed with every recorded mock available, for a reason noise can't explain. It isn't run again in Pass 2. The Console marks it **Set aside in pass 1 · not re-run**.
+- **filtered in Pass 1:** it failed with every recorded mock available, for a reason noise can't explain. It isn't run again in Pass 2. The Console marks it **Filtered in pass 1 · not re-run**.
 - **failed in Pass 2:** it got through Pass 1, but failed on a fresh replay pod with only the mocks it used and the noise Pass 1 learned.
 
 The **Recordings** page counts one more kind as unreplayable, tests that were **not replayed**: no round saved a verdict for them before the recording ended, for example because the last round [ran out of time](/traffic-replay/auto-replay/how-it-works/#the-rounds-time-limit) or your app crashed in it.
@@ -28,7 +29,7 @@ The app's **Recordings** page splits the tests that failed in two. **Unreplayabl
 | Result           | Means                                                                                             | What happens to the test           |
 | ---------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | **Replayable**   | It passed Pass 2, including tests with fields that change on every call, which Keploy now ignores | It's part of the suite             |
-| **Unreplayable** | It was set aside in Pass 1 or failed Pass 2                                                       | It's left out of pull-request runs |
+| **Unreplayable** | It was filtered in Pass 1 or failed Pass 2                                                        | It's left out of pull-request runs |
 
 A few unreplayable tests cost you only their coverage. The rest of the suite still runs.
 
@@ -51,9 +52,9 @@ A test that fails only on dates or tokens may have run with the real clock. See 
 
 ## Find out why one is unreplayable
 
-- **In the Console,** open the test on the app's **Recordings** page. **Why is this test unreplayable?** gives the reason, such as **Set aside in pass 1 (not re-run)** or **Unmatched dependency call**, and lists the test's **Outgoing calls during replay**. What each reason means is in [Debug a test that didn't make the suite](/traffic-replay/auto-replay/how-it-works/#debug-a-test-that-didnt-make-the-suite).
+- **In the Console,** open the test on the app's **Recordings** page. **Why is this test unreplayable?** gives the reason, such as **Filtered in pass 1 (not re-run)** or **Unmatched dependency call**, and lists the test's **Outgoing calls during replay**. What each reason means is in [Debug a test that didn't make the suite](/traffic-replay/auto-replay/how-it-works/#debug-a-test-that-didnt-make-the-suite).
 - **Download debug bundle** is offered on a run with at least one unreplayable test: a zip with a snapshot of the mocks and the app's logs, for you or Keploy support.
-- **From the CLI,** `keploy k8s status --app <app>` shows how many tests are replayable and unreplayable, and lists the failed tests under `Failed in pass 1 (set aside, not re-run)` and `Failed in pass 2`.
+- **From the CLI,** `keploy k8s status --app <app>` shows how many tests are replayable and unreplayable, and lists the failed tests under `Failed in pass 1 (filtered, not re-run)` and `Failed in pass 2`.
 
 ## After you fix the cause
 
