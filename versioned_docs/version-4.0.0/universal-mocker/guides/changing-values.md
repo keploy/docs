@@ -167,7 +167,7 @@ What happened to each value:
 
 With `KEPLOY_PROVEN=1`, Keploy knows where each test starts and ends. The
 record then replays every test before it keeps the recording, learns which
-values change, and sets aside a test that still fails. Each replay runs a test
+values change, and filters a test that still fails. Each replay runs a test
 on a clock shifted back to when that test was recorded.
 
 1. Set the project up as
@@ -217,8 +217,8 @@ on a clock shifted back to when that test was recorded.
      path of `GET /orders/{id}`. A replay takes the new id from the first
      call, expects it in the later one, and answers with it.
 
-   `TestToken` failed in round F with every call answered, so the record set
-   it aside (quarantined it) in `keploy/default/verdicts.yaml`.
+   `TestToken` failed in round F with every call answered, so the record filtered
+   it (quarantined it) in `keploy/default/verdicts.yaml`.
 
 3. Ask Keploy about a test:
 

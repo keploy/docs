@@ -58,7 +58,7 @@ This is also why replay belongs in the Kubernetes Proxy instead of a one-off CLI
 
 Each new test case is replayed in two passes, and only the second one's verdict is reported:
 
-- **Pass 1** replays every new test case against all the recorded mocks. It learns the fields that change on every call, such as a timestamp, a request ID or a generated UUID, as noise, and sets aside the test cases that fail for any other reason.
+- **Pass 1** replays every new test case against all the recorded mocks. It learns the fields that change on every call, such as a timestamp, a request ID or a generated UUID, as noise, and filters the test cases that fail for any other reason.
 - **Pass 2** replays the rest on a fresh Pod, with only the mocks they used and the noise Pass 1 learned.
 
 A test case that passes Pass 2 is kept as a stable test. One that was filtered, or failed Pass 2, is stored as failed so you can investigate it, and replays in CI skip it. See [How auto-replay works](/docs/traffic-replay/auto-replay/how-it-works/).

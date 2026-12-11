@@ -36,7 +36,7 @@ The settings stay fixed while the recording runs. To change them, stop the recor
 
 - The first round starts one interval after the recording starts. Each later round starts one interval after the previous round finishes.
 - A round runs only when something new was captured. Otherwise, Keploy skips it and waits for the next interval.
-- A round replays the new test cases in two passes. The first learns noise and sets aside the test cases that fail for another reason; the second checks the rest, and its result is the one you see. See [How auto-replay works](/docs/traffic-replay/auto-replay/how-it-works/).
+- A round replays the new test cases in two passes. The first learns noise and filters the test cases that fail for another reason; the second checks the rest, and its result is the one you see. See [How auto-replay works](/docs/traffic-replay/auto-replay/how-it-works/).
 - When you stop the recording, Keploy runs a final round if anything was captured since the last round.
 
 ## Auto-replay settings

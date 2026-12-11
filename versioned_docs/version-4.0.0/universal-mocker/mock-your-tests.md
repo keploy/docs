@@ -174,12 +174,12 @@ holds and how to publish a recording that a record kept.
 When the record ends, it says what it decided: `QUARANTINED` with the reason for
 each test it filtered, a `FIX` line for each kind of failure, `RUNS AGAIN` for a
 test that replays now, and `DROPPED` for a skip that no longer applies. A test it
-sets aside gets a `skip:` line under its entry in `keploy.lock`, which holds only
+filters gets a `skip:` line under its entry in `keploy.lock`, which holds only
 for that recording: record the test again and it runs again.
 
 To keep the recordings in the repository instead, with no account, set
 `mock.local: true` in `keploy.yml` (or pass `--local`). The record then writes
-`keploy/<set>/` and no `keploy.lock`, and a test it sets aside is listed in
+`keploy/<set>/` and no `keploy.lock`, and a test it filters is listed in
 `keploy/<set>/verdicts.yaml`.
 
 Then run:

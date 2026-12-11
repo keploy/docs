@@ -8,6 +8,7 @@ keywords:
   - auto replay
   - two passes
   - filtered
+  - set aside
   - mock mapping
   - background calls
   - noise
@@ -21,7 +22,7 @@ Auto-replay runs each new test against the build it was recorded from, inside yo
 
 A round takes the test sets that captured new tests since the previous round, and works through them one set at a time. For each set:
 
-1. **Pass 1** replays every new test against all the mocks the set recorded. It notes which mocks each test used, learns noise, and **sets aside** the tests that fail for a reason noise can't explain.
+1. **Pass 1** replays every new test against all the mocks the set recorded. It notes which mocks each test used, learns noise, and **filters** the tests that fail for a reason noise can't explain.
 2. **Curation.** Keploy builds a smaller mock pool from what the remaining tests used.
 3. **Pass 2** replays the remaining tests on a **new replay pod**, against that smaller pool, with the noise Pass 1 learned. Its verdict is the one you see.
 4. **Save.** Keploy stores the tests that passed Pass 2 and the mocks they used. They're the suite your pull requests are checked against.
@@ -52,7 +53,7 @@ Pass 1 replays every new test of the set against the set's whole recorded mock p
   - the test read data that no recording in the set holds;
   - something Keploy keeps checking changed, such as a protected header (see [What Keploy keeps checking](#what-keploy-keeps-checking)).
 
-Setting a test aside is final for the round: the test isn't run again in Pass 2. It counts as failed, and keeps its Pass 1 reason so you can see why. It isn't deleted: pull-request runs skip it, and a [retry](#after-you-fix-the-cause) checks it again.
+Filtering a test is final for the round: the test isn't run again in Pass 2. It counts as failed, and keeps its Pass 1 reason so you can see why. It isn't deleted: pull-request runs skip it, and a [retry](#after-you-fix-the-cause) checks it again.
 
 For every other test, Pass 2's verdict is the result.
 
