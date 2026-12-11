@@ -118,6 +118,11 @@
         },
         {
           "type": "doc",
+          "id": "traffic-replay/auto-replay/how-it-works",
+          "label": "How auto-replay works"
+        },
+        {
+          "type": "doc",
           "id": "traffic-replay/auto-replay/results",
           "label": "Read results"
         },

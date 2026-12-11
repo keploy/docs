@@ -355,12 +355,12 @@ export function AutoReplayTimeline() {
         <title id={`${id}-t`}>When auto-replay runs</title>
         <desc id={`${id}-d`}>
           A recording starts and captures tests. Round 1 starts one interval (5
-          minutes by default) after the first tests are captured. Each round
-          first waits the initial delay for the app to start, then replays the
-          captured tests. Each later round starts one interval after the
-          previous one ends. When the recording stops, a final round replays the
-          tests no round has replayed yet, and the tests that replay cleanly
-          become the suite.
+          minutes by default) after the recording starts, once it has captured
+          tests. Each round first waits the initial delay for the app to start,
+          then replays the captured tests. Each later round starts one interval
+          after the previous one ends. When the recording stops, a final round
+          replays the tests no round has replayed yet, and the tests that replay
+          cleanly become the suite.
         </desc>
         <Arrowhead id={arrow} />
 
@@ -418,7 +418,7 @@ export function AutoReplayTimeline() {
           Each round waits the initial delay for the app to start, then replays.
         </text>
         <text x={420} y={203} className="kd-arch__sub" textAnchor="middle">
-          It sorts tests into replayable, noisy and unreplayable.
+          It sorts tests into replayable and unreplayable.
         </text>
         <text x={420} y={226} className="kd-arch__sub" textAnchor="middle">
           The replayable ones become the suite that pull requests are checked
@@ -430,10 +430,10 @@ export function AutoReplayTimeline() {
         <li className="kd-arch__card">
           <strong>While recording</strong>
           <span>
-            Round 1 starts one interval (5 minutes by default) after the first
-            tests are captured. Each later round starts one interval after the
-            last ends. Every round first waits the initial delay for the app to
-            start.
+            Round 1 starts one interval (5 minutes by default) after the
+            recording starts, once it has captured tests. Each later round
+            starts one interval after the last ends. Every round first waits the
+            initial delay for the app to start.
           </span>
         </li>
         <li className="kd-arch__card">
@@ -445,8 +445,7 @@ export function AutoReplayTimeline() {
         <li className="kd-arch__card">
           <strong>The result</strong>
           <span>
-            Replayable tests become the suite; noisy ones get their noise
-            marked; unreplayable ones are left out.
+            Replayable tests become the suite; unreplayable ones are left out.
           </span>
         </li>
       </ol>

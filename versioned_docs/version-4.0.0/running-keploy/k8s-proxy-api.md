@@ -56,11 +56,12 @@ The proxy auto-replays captured traffic against a fresh Pod and reports back whi
 
 This is also why replay belongs in the Kubernetes Proxy instead of a one-off CLI run: the proxy has the cluster, Deployment, release, and recording-session context needed to make replay release-aware. For a new-release flow, the proxy layer is designed to coordinate replaying the traffic captured for the new release together with the historical traffic the service has recorded before, so a release is checked against both the latest behavior and the behavior users already depended on. When the smart test set gets shipped, that historical input becomes the curated smart set: newly recorded traffic plus the latest duplicate-free version of the service's long-lived test coverage.
 
-Each test case is exercised once against a freshly rolled Pod and classified into one of three buckets:
+Each new test case is replayed in two passes, and only the second one's verdict is reported:
 
-- **Pass:** kept as a real, stable test case.
-- **High-risk failure:** marked as failed (a real regression to investigate).
-- **Low-risk failure with extractable noise:** marked as noisy and kept in the test set but excluded from failure counts. These are typically captures whose only diff is a timestamp, request-ID, or generated UUID. If the proxy cannot extract the noisy fields, the capture is kept as a failed test case so it can be investigated.
+- **Pass 1** replays every new test case against all the recorded mocks. It learns the fields that change on every call, such as a timestamp, a request ID or a generated UUID, as noise, and sets aside the test cases that fail for any other reason.
+- **Pass 2** replays the rest on a fresh Pod, with only the mocks they used and the noise Pass 1 learned.
+
+A test case that passes Pass 2 is kept as a stable test. One that was set aside, or failed Pass 2, is stored as failed so you can investigate it, and replays in CI skip it. See [How auto-replay works](/docs/traffic-replay/auto-replay/how-it-works/).
 
 While the proxy is at it, mocks the test case did not actually need are pruned. So even if the original Pod made 200 dependency calls per request, the final test case only carries the mocks it depended on, and your test sets stay tiny.
 
@@ -103,7 +104,7 @@ The direct user benefit is simple: this layer is meant to maintain a smart, repl
 Current auto-replay already performs the in-session curation work:
 
 - **Cross-pod uniqueness within a session.** When a Deployment with `replicas=5` records into the same session, each pod's local `test-N` counter does not collide with any other pod's. The proxy keeps them distinct so you don't end up with five different captures all named `test-1`.
-- **Noise vs. failure separation.** During auto-replay, captures with extractable timestamp/UUID-style diffs are tagged as noisy and kept in the test set (excluded from failure counts), while real regressions and low-risk captures without extractable noise are tagged as failures. The noise tag itself is useful information because it tells later replays which fields to ignore for that endpoint.
+- **Noise vs. failure separation.** During auto-replay, captures that differ only in timestamp- or UUID-style values are kept in the test set with those fields saved as noise, which tells later replays to ignore them. Captures that fail for any other reason are tagged as failures.
 - **Fresh-capture curation.** Current auto-replay curates the test sets produced by the active recording session. Historical test set consolidation support exists in the codebase, but it is not active in the current record/start path.
 
 Combined with capture-time static deduplication (benefit 2), this keeps the current replay set small, stable, and CI-gateable even when the underlying traffic is noisy.
