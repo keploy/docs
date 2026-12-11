@@ -1,8 +1,9 @@
-import React, {useRef, useState} from "react";
+import React, {useContext, useRef, useState} from "react";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import {useLocation} from "@docusaurus/router";
 import {LuCheck, LuCircleAlert, LuCopy} from "react-icons/lu";
 import AgentLogos from "@site/src/components/AgentLogos";
+import DocPathContext from "./DocPathContext";
 
 /*
  * <AgentPrompt>: a compact card that copies a prompt for a coding agent,
@@ -53,7 +54,8 @@ export function AgentPrompt({children, divider = "Or set it up manually"}) {
   const bodyRef = useRef(null);
   const timer = useRef(null);
   const {siteConfig} = useDocusaurusContext();
-  const {pathname} = useLocation();
+  const {pathname: locationPath} = useLocation();
+  const pathname = useContext(DocPathContext) || locationPath;
   const [state, setState] = useState("idle");
 
   const base = (siteConfig.url || "").replace(/\/$/, "");
