@@ -13,9 +13,9 @@ Most dependency calls happen because a request came in. Some don't: a config wat
 
 ## Why it matters
 
-Keploy serves each recorded mock once. A call that fires an unpredictable number of times at replay can **run out of mocks**, which leaves the replay with a call it can't answer. See [Unreplayable tests](/traffic-replay/auto-replay/unreplayable-tests/).
+At replay, each test is served [its own mocks and the ones the test set shares](/traffic-replay/auto-replay/how-it-works/#at-replay). A call that runs on its own schedule can land in any test, so it needs an answer that every test can use.
 
-A **lane** fixes that. It matches these calls by their shape, and serves its mock **every time** instead of once. Lanes carry into replay automatically.
+A **lane** gives it one. It matches these calls by their shape, and serves its mock **every time** your app makes one. Lanes carry into replay automatically.
 
 ## The two kinds
 

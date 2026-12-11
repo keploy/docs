@@ -11,7 +11,7 @@ keywords:
 
 **Auto replay interval (minutes)** is the time between the end of one auto-replay round and the start of the next, while a recording runs. It's **5 minutes** by default.
 
-Rounds keep running for as long as the recording does, so you see noisy or unreplayable tests while you can still change the recording. When the recording stops, one more round replays the tests no round has replayed yet.
+Rounds keep running for as long as the recording does, so you see unreplayable tests while you can still change the recording. When the recording stops, one more round replays the tests no round has replayed yet.
 
 ## Set it
 
@@ -21,7 +21,7 @@ In **Start Recording**, step **Auto replay**, enter a whole number of minutes in
 
 ## Choosing a value
 
-- **Shorter** shows you noisy or unreplayable tests sooner, while you can still change the recording.
+- **Shorter** shows you unreplayable tests sooner, while you can still change the recording.
 - **Longer** runs fewer replay pods, for a busy cluster or a very long recording.
 
 ## The minimum

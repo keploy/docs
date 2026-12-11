@@ -36,7 +36,7 @@ The settings stay fixed while the recording runs. To change them, stop the recor
 
 - The first round starts one interval after the recording starts. Each later round starts one interval after the previous round finishes.
 - A round runs only when something new was captured. Otherwise, Keploy skips it and waits for the next interval.
-- A round replays whole test sets, so test cases that already passed run again in later rounds.
+- A round replays the new test cases in two passes. The first learns noise and sets aside the test cases that fail for another reason; the second checks the rest, and its result is the one you see. See [How auto-replay works](/docs/traffic-replay/auto-replay/how-it-works/).
 - When you stop the recording, Keploy runs a final round if anything was captured since the last round.
 
 ## Auto-replay settings
@@ -44,9 +44,9 @@ The settings stay fixed while the recording runs. To change them, stop the recor
 | Setting                        | Default                | What it does                                                                                                                                                                                         |
 | ------------------------------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Auto replay interval (minutes) | 5                      | Time between the end of one round and the start of the next. It must be at least the initial delay plus 5 seconds for each recorded pod; a shorter interval is rejected.                             |
-| Initial delay (seconds)        | 10                     | How long each round waits for your app to start in the replay pod before sending tests. If the app is still not accepting connections, Keploy waits longer.                                          |
+| Initial delay (seconds)        | 10                     | How long Keploy waits for your app to start in each replay pod before sending tests. If the app is still not accepting connections, Keploy waits longer.                                             |
 | Mock noise detection           | Off                    | Learns which request-body fields of your app's outgoing calls change between recording and replay, and saves them as noise on the matching mocks. See [Mock noise detection](#mock-noise-detection). |
-| Freeze time                    | On                     | Replays with the clock set to the recording time, so that tokens and timestamps still match. See [Time Freezing](/docs/keploy-cloud/time-freezing/).                                                 |
+| Freeze time                    | On                     | Replays with the clock set to the recording time, so that tokens and timestamps still match. See [Time freezing](/docs/traffic-replay/auto-replay/time-freezing/).                                   |
 | Replay image (optional)        | The deployment's image | Container image for the replay pod.                                                                                                                                                                  |
 | Environment variables          | None                   | Extra environment variables for your app during replay.                                                                                                                                              |
 | Noise options                  | None                   | Response fields to ignore when comparing, for all test sets or per test set, in the same format as a manual replay's [Advanced options](/docs/developer/manual-replay/#ignore-fields-in-a-run).      |
@@ -58,7 +58,7 @@ The settings stay fixed while the recording runs. To change them, stop the recor
 
 **Noise** is a field whose value changes on every run, such as a timestamp, a request ID or a token. Keploy ignores noise when it compares results.
 
-Auto-replay learns response noise by itself. In a test case's first auto-replay round, any response fields that differ are saved as noise on that test case, and the test shows as **noisy** instead of failed. After that first round, a new difference counts as a failure.
+Auto-replay learns response noise by itself. In a test case's first auto-replay round, response fields whose values differ are saved as noise on that test case. If it then passes a second replay with that noise, it counts as **Replayable**, and the Console marks it **✨ Detected & fixed N noisy fields**. A changed status code, or a field added or removed, counts as a real change. After that first round, a new difference counts as a failure. See [Noise](/docs/traffic-replay/auto-replay/how-it-works/#noise).
 
 ### Mock noise detection
 
@@ -70,17 +70,17 @@ Turn it on before you use [strict mock noise](/docs/developer/manual-replay/#str
 
 ## View the results
 
-**During the recording**, click **View running auto-replay** on the **Active recording** page. The **Replays** strip lists each round as _N passed · N failed · N noisy_. Click a round to see its test cases.
+**During the recording**, **Auto-replay rounds** on the **Active recording** page lists each round, with how many of its test cases are replayable and unreplayable. Click **View running auto-replay** to watch the one that's running.
 
 **After the recording**, open the **⋮** menu on the deployment row and choose **Auto-Replay History**.
 
 ![Deployment row menu with Auto-Replay History](/img/developer/autoreplay-row-menu.webp)
 
-The page lists each recording session with its passed, failed and noisy counts. Expand a session to see more detail.
+The page lists each recording session with a bar of its replayable and unreplayable test cases. Expand a session to see more detail.
 
 ![Auto-Replay History page listing recording sessions and their results](/img/developer/autoreplay-history.webp)
 
-A round is red when any test failed, amber when any test was noisy, and green otherwise. A **noisy** test differed only in fields that Keploy saved as noise on the test case, so it doesn't count as a failure.
+A test case marked **✨ Detected & fixed N noisy fields** differed only in fields that Keploy saved as noise on it, so it counts as replayable. What each result means is in [Read results](/docs/traffic-replay/auto-replay/results/).
 
 Auto-replay results don't appear on the **Reports** page. To get a **Test Report**, for example to delete a failing test case, run a [manual replay](/docs/developer/manual-replay/).
 
