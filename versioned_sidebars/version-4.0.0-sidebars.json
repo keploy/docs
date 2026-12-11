@@ -778,6 +778,11 @@
           "items": [
             {
               "type": "doc",
+              "id": "ui-capture/capture-sdk-3-3-3-release-notes",
+              "label": "SDK 3.3.3"
+            },
+            {
+              "type": "doc",
               "id": "ui-capture/capture-sdk-3-3-2-release-notes",
               "label": "SDK 3.3.2"
             },

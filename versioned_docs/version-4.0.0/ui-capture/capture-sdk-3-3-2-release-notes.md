@@ -19,8 +19,9 @@ keywords:
 toc_max_heading_level: 3
 ---
 
-3.3.2 is published under the npm `latest` tag. A project that depends on
-`^3.3.0`, `^3.2.0` or `^3.1.0` (or `^3`) gets it the next time its
+3.3.2 is a patch release of `@keploy/capture-sdk` (superseded by
+[3.3.3](./capture-sdk-3-3-3-release-notes.md)). A project that depends on
+`^3.3.0`, `^3.2.0` or `^3.1.0` (or `^3`) picks up the 3.3.x series when its
 lockfile is updated (for example `npm update`, or an install with no
 lockfile). To stay on 3.3.1, pin `3.3.1`.
 

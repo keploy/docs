@@ -372,6 +372,7 @@ curl -X DELETE https://api.keploy.io/client/v1/apps/APP_ID \
 - [UI Testing overview](../running-keploy/ui-capture.md)
 - [Console quickstart](./quickstart-dashboard.md)
 - [UI Capture errors and warnings](./errors.md)
+- [@keploy/capture-sdk 3.3.3 release notes](./capture-sdk-3-3-3-release-notes.md)
 - [@keploy/capture-sdk 3.3.2 release notes](./capture-sdk-3-3-2-release-notes.md)
 - [@keploy/capture-sdk 3.3.1 release notes](./capture-sdk-3-3-1-release-notes.md)
 - [@keploy/capture-sdk 3.3.0 release notes](./capture-sdk-3-3-0-release-notes.md)

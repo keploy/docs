@@ -94,7 +94,7 @@ const REFUSED_VERBS = [
 ];
 
 const README_LINKS = [
-  // The README of the releases after 3.0.1 (the 3.3.2 npm README links the
+  // The README of the releases after 3.0.1 (the 3.3.3 npm README links the
   // overview and 3.1.0 notes; 3.2.0 and 3.3.x entries below are docs-side
   // guards ensuring every published release-notes page stays reachable).
   "https://keploy.io/docs/",
@@ -104,6 +104,7 @@ const README_LINKS = [
   "https://keploy.io/docs/ui-capture/capture-sdk-3-3-0-release-notes/",
   "https://keploy.io/docs/ui-capture/capture-sdk-3-3-1-release-notes/",
   "https://keploy.io/docs/ui-capture/capture-sdk-3-3-2-release-notes/",
+  "https://keploy.io/docs/ui-capture/capture-sdk-3-3-3-release-notes/",
   // The README of 3.0.1, on npm: the overview, since moved (a redirect),
   // and the install page.
   "https://keploy.io/docs/ui-capture/overview/",

@@ -21,8 +21,9 @@ toc_max_heading_level: 3
 ---
 
 3.3.0 is a minor release of `@keploy/capture-sdk` (superseded by
-[3.3.1](./capture-sdk-3-3-1-release-notes.md) and
-[3.3.2](./capture-sdk-3-3-2-release-notes.md)). A project that depends on
+[3.3.1](./capture-sdk-3-3-1-release-notes.md),
+[3.3.2](./capture-sdk-3-3-2-release-notes.md), and
+[3.3.3](./capture-sdk-3-3-3-release-notes.md)). A project that depends on
 `^3.1.0` or `^3.2.0` (or `^3`) picks up the 3.3.x series when its lockfile is
 updated. To stay on 3.2.0, pin `3.2.0` exactly (or pin `3.2.1` for the 15-second
 ingest timeout; `~3.2.0` resolves to `3.2.1`).

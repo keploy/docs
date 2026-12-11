@@ -26,7 +26,7 @@ import TabItem from '@theme/TabItem';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-The Keploy capture SDK, `@keploy/capture-sdk`, records what people do in your web app and the requests the page makes, masks personal data in the browser, and posts the recording to Keploy in batches. This page adds it to your own app: install the package, call `init` once and early, keep the ingest key in your configuration, and check that recordings arrive. It describes SDK 3.3.2.
+The Keploy capture SDK, `@keploy/capture-sdk`, records what people do in your web app and the requests the page makes, masks personal data in the browser, and posts the recording to Keploy in batches. This page adds it to your own app: install the package, call `init` once and early, keep the ingest key in your configuration, and check that recordings arrive. It describes SDK 3.3.3.
 
 The code on this page comes from the three [UI capture sample shops](https://github.com/keploy/samples-typescript): one small shop built with React and Vite (`ui-capture-react-shop`), with the Next.js App Router (`ui-capture-next-shop`), and as plain HTML pages with no bundler (`ui-capture-html-shop`). Each sample's CI visits it in Chromium and checks what its SDK sent.
 
@@ -63,7 +63,7 @@ The endpoint is `https://api.keploy.io/ui/v1/ingest` on Keploy Cloud. When you s
 npm install @keploy/capture-sdk
 ```
 
-Install it as a runtime dependency, not a dev one: it runs in production, in your visitors' browsers. Its only dependency is `rrweb`, the library it records the page with, which your bundler resolves, and it has no peer dependencies. The package ships ES module and CommonJS builds with TypeScript types. Pin the exact version you test with (for example, `"@keploy/capture-sdk": "3.3.2"`), as the sample shops do once updated for each release.
+Install it as a runtime dependency, not a dev one: it runs in production, in your visitors' browsers. Its only dependency is `rrweb`, the library it records the page with, which your bundler resolves, and it has no peer dependencies. The package ships ES module and CommonJS builds with TypeScript types. Pin the exact version you test with (for example, `"@keploy/capture-sdk": "3.3.3"`), as the sample shops do once updated for each release.
 
 There is no script-tag build: the only way in is an `import`. A page with no bundler imports it from the package's `dist/` directory, as the **Plain HTML** tab below shows.
 

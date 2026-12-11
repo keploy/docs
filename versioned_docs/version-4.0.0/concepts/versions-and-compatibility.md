@@ -59,7 +59,8 @@ k8s-proxy is installed with its Helm chart, `k8s-proxy-chart`. The pages give th
 | UI capture SDK (`@keploy/capture-sdk`) | `fetch` and `XMLHttpRequest` patched as soon as `init()` is called, so early requests are recorded              | 3.2.0           | [Install the SDK](/docs/ui-capture/install-sdk/)                                           |
 | UI capture SDK (`@keploy/capture-sdk`) | `data-keploy-mask` stamping, continuous boot-read retention, and `rrweb` `^2.2.2` iframe fixes                  | 3.3.0           | [SDK 3.3.0 release notes](/docs/ui-capture/capture-sdk-3-3-0-release-notes/)               |
 | UI capture SDK (`@keploy/capture-sdk`) | Linear-time URL redaction (no Firefox recursion error on large bodies) and anchored async refusal backoff       | 3.3.1           | [SDK 3.3.1 release notes](/docs/ui-capture/capture-sdk-3-3-1-release-notes/)               |
-| UI capture SDK (`@keploy/capture-sdk`) | Ignored requests, such as the SDK's own uploads, no longer start the body worker (the current release is 3.3.2) | 3.3.2           | [SDK 3.3.2 release notes](/docs/ui-capture/capture-sdk-3-3-2-release-notes/)               |
+| UI capture SDK (`@keploy/capture-sdk`) | Ignored requests, such as the SDK's own uploads, no longer start the body worker                                | 3.3.2           | [SDK 3.3.2 release notes](/docs/ui-capture/capture-sdk-3-3-2-release-notes/)               |
+| UI capture SDK (`@keploy/capture-sdk`) | Fast-skip absent credential forms during redaction (the current release is 3.3.3)                               | 3.3.3           | [SDK 3.3.3 release notes](/docs/ui-capture/capture-sdk-3-3-3-release-notes/)               |
 
 ## What the docs version labels mean
 
