@@ -1,7 +1,7 @@
 ---
 id: install-sdk
 title: Install the Keploy capture SDK in your web app
-sidebar_label: Install the SDK
+sidebar_label: Install the capture SDK
 description: Add @keploy/capture-sdk to a React and Vite app, a Next.js App Router app or plain HTML pages, start it early, and check that recordings arrive.
 tags:
   - UI testing

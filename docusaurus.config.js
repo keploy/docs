@@ -292,6 +292,10 @@ module.exports = {
         generateLLMsTxt: true,
         generateLLMsFullTxt: true,
         generateMarkdownFiles: true,
+        // Keploy's patch: left out of llms.txt and llms-full.txt, but each
+        // keeps its Markdown copy. The 38 glossary pages (concepts/reference/
+        // glossary) are long-tail SEO content that outranked real guides.
+        indexIgnoreFiles: ["**/concepts/reference/glossary/**"],
         preserveDirectoryStructure: false,
         excludeImports: true,
         // Keploy's patch to the plugin: links in the .md twins and
@@ -651,6 +655,8 @@ module.exports = {
           // Console otherwise). Drop a path from here if its page ever stops
           // pointing its canonical elsewhere.
           ignorePatterns: [
+            // The search results page, which has nothing to index.
+            "/docs/search/**",
             "/docs/tags/**",
             "/docs/1.0.0/**",
             "/docs/2.0.0/**",

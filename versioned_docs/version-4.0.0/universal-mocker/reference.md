@@ -1,7 +1,7 @@
 ---
 id: reference
 title: Universal Mocker reference
-sidebar_label: Reference
+sidebar_label: Commands and keploy.yml
 description: Every keploy mock command and flag of Keploy 3.9.13, as the CLI's own help prints it, the keploy.yml keys and environment variables that set the same values, the exit codes, and the replay results keploy mock status reports.
 tags:
   - mocks

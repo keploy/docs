@@ -34,6 +34,17 @@ The Keploy docs use one name for each thing. This page lists those names, what e
 | **test set**              | A group of tests, kept per recording and per release.                                                                                    |
 | **mock**                  | One call the app made to a dependency (a database, a queue, another API) and the answer it got. A replay answers the call from the mock. |
 
+## UI Testing
+
+| Term                   | What it is                                                                                                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **UI Testing**         | The product that builds UI tests from what real users do in your web app. See [How UI Testing works](/docs/ui-testing/how-it-works/).                                                      |
+| **UI capture**         | The recording step of UI Testing: the capture SDK records visits in the browser. It is part of UI Testing, not a separate product, and some page and sidebar names still say "UI capture". |
+| **capture SDK**        | `@keploy/capture-sdk`, the package you add to your web app to record visits. See [Install the capture SDK](/docs/ui-capture/install-sdk/).                                                 |
+| **visit**, **session** | One page load of your app and the in-app navigation that follows it. A visit ends after 30 minutes without activity.                                                                       |
+| **flow**               | What a user did on one page: the steps they took and the network calls those steps made. Each page of a visit is its own flow.                                                             |
+| **journey**            | The path a visit took through your pages: its flows, in order. Each journey comes with the share of sessions that took it. See [Journeys and replay](/docs/ui-capture/journeys/).          |
+
 ## What happens after recording
 
 | Term                                        | What it is                                                                                                                                                                                                                 |

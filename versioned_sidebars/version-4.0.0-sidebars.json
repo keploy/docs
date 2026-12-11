@@ -324,7 +324,7 @@
         {
           "type": "doc",
           "id": "keploy-explained/integration-testing-faq",
-          "label": "FAQs"
+          "label": "Integration testing FAQ"
         }
       ],
       "className": "sidebar-group"
@@ -599,6 +599,7 @@
               "collapsed": false,
               "items": [
                 "quickstart/code-coverage",
+                "server/sdk-installation/index",
                 "server/sdk-installation/go",
                 "server/sdk-installation/java",
                 "server/sdk-installation/javascript",
@@ -638,7 +639,7 @@
         {
           "type": "doc",
           "id": "keploy-explained/common-errors",
-          "label": "Troubleshooting guide"
+          "label": "Other Keploy errors"
         }
       ],
       "className": "sidebar-group"

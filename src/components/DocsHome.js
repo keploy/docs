@@ -11,70 +11,29 @@ import {
   LuRepeat,
 } from "react-icons/lu";
 import AgentLogos from "@site/src/components/AgentLogos";
+import homeData from "./docsHomeData.json";
 
 // The docs home (/docs/): a hero with a prompt to paste into a coding agent,
 // then the three products, each opening its quickstart. Each card says who the
 // product is for ("Pick this if"), then what Keploy does for them.
 
-export const HOME_PRODUCTS = [
-  {
-    key: "traffic-replay",
-    Icon: LuRepeat,
-    name: "Traffic Replay",
-    description:
-      "Pick this if you want a complete regression suite built from real traffic, without writing tests. Keploy records your Kubernetes cluster and replays that traffic on every pull request.",
-    action: "Kubernetes quickstart",
-    href: "/docs/traffic-replay/quickstart/kubernetes/",
-  },
-  {
-    key: "universal-mocker",
-    Icon: LuLayers,
-    name: "Universal Mocker",
-    description:
-      "Pick this if you already have tests and want them to run without their databases and APIs. Keploy records those calls once and answers them from mocks after that.",
-    action: "CLI quickstart",
-    href: "/docs/server/install/",
-  },
-  {
-    key: "ui-testing",
-    Icon: LuMousePointerClick,
-    name: "UI Testing",
-    description:
-      "Pick this if you want UI tests built from what real users do in your web app. Keploy records their visits in the browser and replays the most common journeys as Playwright tests.",
-    action: "Console quickstart",
-    href: "/docs/ui-capture/quickstart-dashboard/",
-  },
-];
+const HOME_ICONS = {
+  "traffic-replay": LuRepeat,
+  "universal-mocker": LuLayers,
+  "ui-testing": LuMousePointerClick,
+};
+
+// The words of each card live in docsHomeData.json, so the page and its
+// Markdown copy (/docs/overview.md, written by the llms plugin) say the same.
+export const HOME_PRODUCTS = homeData.products.map((product) => ({
+  ...product,
+  Icon: HOME_ICONS[product.key],
+}));
 
 // "What do you want to test?": one card per job, below the product cards.
 // Each names the reader's situation, what it takes (from each quickstart's
 // own summary) and the product that fits it.
-const HOME_JOBS = [
-  {
-    job: "My tests call a database or an API",
-    product: "Universal Mocker",
-    meta: ["No account"],
-    href: "/docs/server/install/",
-  },
-  {
-    job: "My API runs locally and has no tests",
-    product: "Record a running app",
-    meta: ["Free account"],
-    href: "/docs/server/install/?interface=app",
-  },
-  {
-    job: "My services run on Kubernetes",
-    product: "Traffic Replay",
-    meta: ["15 min", "kubectl, helm 3.8+"],
-    href: "/docs/traffic-replay/quickstart/kubernetes/",
-  },
-  {
-    job: "My web app has real users",
-    product: "UI Testing",
-    meta: ["10 min", "Node.js 22.22+"],
-    href: "/docs/ui-capture/quickstart-dashboard/",
-  },
-];
+const HOME_JOBS = homeData.jobs;
 
 function JobRows() {
   return (

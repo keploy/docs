@@ -1,6 +1,11 @@
-For comprehensive details, see: https://keploy.io/docs/llms-full.txt
+Start with the index of the product you need. Each lists that product's pages in sidebar order, and each page has a Markdown copy:
+- Traffic Replay: https://keploy.io/docs/traffic-replay/llms.txt
+- Universal Mocker: https://keploy.io/docs/universal-mocker/llms.txt
+- UI Testing: https://keploy.io/docs/ui-testing/llms.txt
 
-Keploy has four products. Pick the one that fits the job, start with its quickstart, then follow its pages below. Traffic Replay, Universal Mocker and UI Testing also have their own llms.txt and llms-full.txt, linked under Products. Every docs page has a Markdown copy: replace the final / of its address with .md (https://keploy.io/docs/traffic-replay/overview/ becomes https://keploy.io/docs/traffic-replay/overview.md). The links in this file already point at those copies.
+Each product also has a llms-full.txt with all its pages in one file: about 0.5 MB for Traffic Replay, 1 MB for Universal Mocker and 0.6 MB for UI Testing, under the same address as its index. https://keploy.io/docs/llms-full.txt holds every page in one file, about 3 MB or 390,000 words. That is too large to read in one pass, so open a page instead of reading it whole.
+
+Keploy has three products. Pick the one that fits the job, start with its quickstart, then follow its pages below. Every docs page has a Markdown copy: replace the final / of its address with .md (https://keploy.io/docs/traffic-replay/overview/ becomes https://keploy.io/docs/traffic-replay/overview.md). The links in this file already point at those copies.
 
 ## Start here
 - [Traffic Replay quickstart](https://keploy.io/docs/traffic-replay/quickstart/kubernetes.md): Connect a Kubernetes cluster to Keploy, record a service's live traffic as tests with mocks, and replay them against a build, in about 15 minutes
@@ -9,7 +14,6 @@ Keploy has four products. Pick the one that fits the job, start with its quickst
 - [Universal Mocker in VS Code](https://keploy.io/docs/universal-mocker/vscode.md): Install the VS Code extension, sign in, then mock your test suite's dependencies or record your running app, and replay with the dependencies off
 - [UI Testing quickstart for coding agents](https://keploy.io/docs/ui-capture/quickstart-agent.md): Connect your coding agent to the Keploy MCP server and have it set up UI capture in your web app and read the first flows
 - [UI Testing Console quickstart](https://keploy.io/docs/ui-capture/quickstart-dashboard.md): Record visits to a sample React shop with the Keploy capture SDK and read them as UI flows in the Keploy Console, in about 10 minutes
-- [API Testing: generate API tests using AI](https://keploy.io/docs/running-keploy/generate-api-tests-using-ai.md): Generate API test suites with AI from OpenAPI, curl, Postman or traffic
 
 ## Products
 
@@ -57,7 +61,7 @@ Records the database, queue and API calls your own test suite makes, then replay
 - [Start-up calls and background work](https://keploy.io/docs/universal-mocker/guides/background-workers.md): Where Keploy records the calls your app makes outside a test, which test a replay answers each one in, and how sessionCalls serves a call to every test
 - [Declare in keploy.yml what your app does on its own](https://keploy.io/docs/universal-mocker/guides/declared-rules.md): The mock.rules that name the calls your app makes after a test or on its own timer, the times it reads from its clock and the ids it mints, and what keploy mock does with each with KEPLOY_PROVEN=1
 - [Notes for each dependency](https://keploy.io/docs/universal-mocker/guides/dependencies.md): How Keploy tells dependencies apart and reads TLS, and what a replay does with PostgreSQL and MySQL logins, Redis blocking pops and Amazon SQS polls
-- [Coding agents](https://keploy.io/docs/universal-mocker/guides/coding-agents.md): Install the mocking skill for Claude Code, Cursor, Codex, GitHub Copilot or Antigravity with keploy skill install mock, and let the agent record and replay by following the NEXT block each keploy mock command prints
+- [Mock with a coding agent](https://keploy.io/docs/universal-mocker/guides/coding-agents.md): Install the mocking skill for Claude Code, Cursor, Codex, GitHub Copilot or Antigravity with keploy skill install mock, and let the agent record and replay by following the NEXT block each keploy mock command prints
 - [Features](https://keploy.io/docs/universal-mocker/features.md): Every Universal Mocker capability, each with a link to its guide
 - [Troubleshooting](https://keploy.io/docs/universal-mocker/troubleshooting.md): What record and replay print when something goes wrong, its cause and the fix, including calls with no recording and replays that fail only in CI
 - [Reference](https://keploy.io/docs/universal-mocker/reference.md): Every keploy mock command and flag, the keploy.yml keys, environment variables, exit codes and replay results
@@ -89,16 +93,6 @@ Records real user sessions in your web app, turns each visit into UI flows and j
 - [Capture SDK 3.3.0 release notes](https://keploy.io/docs/ui-capture/capture-sdk-3-3-0-release-notes.md): What changed in @keploy/capture-sdk 3.3.0
 - [Capture SDK 3.2.0 release notes](https://keploy.io/docs/ui-capture/capture-sdk-3-2-0-release-notes.md): What changed in @keploy/capture-sdk 3.2.0
 - [Capture SDK 3.1.0 release notes](https://keploy.io/docs/ui-capture/capture-sdk-3-1-0-release-notes.md): What changed in @keploy/capture-sdk 3.1.0
-
-### API Testing
-Generates API test suites with AI, from an OpenAPI schema, curl commands, a Postman collection or recorded traffic, with no manual scripting.
-- [API Test Generator](https://keploy.io/docs/running-keploy/api-test-generator.md): What the API Test Generator does
-- [Generate API tests using AI](https://keploy.io/docs/running-keploy/generate-api-tests-using-ai.md): Generate API test suites from OpenAPI, curl, Postman or traffic
-- [API Test Recorder (Chrome extension)](https://keploy.io/docs/running-keploy/api-testing-chrome-extension.md): Record API flows by using your web app in the browser
-- [Agent test generation](https://keploy.io/docs/running-keploy/agent-test-generation.md): Generate API tests from coding agents such as Claude Code, Cursor and Antigravity
-- [Run AI-generated API tests](https://keploy.io/docs/running-keploy/run-ai-generated-api-tests.md): Run a generated suite and read its results
-- [API tests in GitHub CI/CD](https://keploy.io/docs/running-keploy/api-testing-cicd.md): Run the generated tests in GitHub Actions
-- [API Testing FAQ](https://keploy.io/docs/keploy-explained/api-testing-faq.md): Traffic-based API test generation, regression detection
 
 ## About Keploy
 Keploy (founded 2021) is a CNCF Landscape project and API testing platform with a growing open-source community and widely used VS Code extension. It captures real API traffic at the network layer (with eBPF on Linux, in user space on macOS and Windows) and replays it as auto-generated tests with dependency mocks and stubs, with no code instrumentation required. Keploy handles non-deterministic data (timestamps, IDs) via time-freezing and AI noise detection, eliminating flaky tests. There is one product to install, `keploy`; recording and replaying need a free Keploy account, and your plan (Playground, Pro, Scale or Enterprise) decides which additional features are available.
@@ -155,6 +149,16 @@ Keploy (founded 2021) is a CNCF Landscape project and API testing platform with 
 - [Google Summer of Code](https://keploy.io/docs/gsoc/contribution-guide.md): GSoC mentoring organization
 
 ## Optional
+
+### API Testing (not one of the three products yet)
+Generates API test suites with AI, from an OpenAPI schema, curl commands, a Postman collection or recorded traffic, with no manual scripting.
+- [API Test Generator](https://keploy.io/docs/running-keploy/api-test-generator.md): What the API Test Generator does
+- [Generate API tests using AI](https://keploy.io/docs/running-keploy/generate-api-tests-using-ai.md): Generate API test suites from OpenAPI, curl, Postman or traffic
+- [API Test Recorder (Chrome extension)](https://keploy.io/docs/running-keploy/api-testing-chrome-extension.md): Record API flows by using your web app in the browser
+- [Agent test generation](https://keploy.io/docs/running-keploy/agent-test-generation.md): Generate API tests from coding agents such as Claude Code, Cursor and Antigravity
+- [Run AI-generated API tests](https://keploy.io/docs/running-keploy/run-ai-generated-api-tests.md): Run a generated suite and read its results
+- [API tests in GitHub CI/CD](https://keploy.io/docs/running-keploy/api-testing-cicd.md): Run the generated tests in GitHub Actions
+- [API Testing FAQ](https://keploy.io/docs/keploy-explained/api-testing-faq.md): Traffic-based API test generation, regression detection
 
 ### Recognition & Awards
 - API World 2023 Award: Best in API Infrastructure
