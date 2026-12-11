@@ -11,10 +11,10 @@ keywords:
   - regression testing with keploy
   - keploy
 head:
-  - tag: link
+  - tag: meta
     attrs:
-      rel: canonical
-      href: https://keploy.io/blog/community/regression-testing-an-introductory-guide
+      name: robots
+      content: noindex, follow
 ---
 
 ## What is regression testing?

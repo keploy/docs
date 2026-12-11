@@ -73,12 +73,12 @@ Each flow is the sequence of steps a user took on one page, with the network cal
 
 | What                                               | Status | Where                                                                                              |
 | -------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------- |
-| Recording visits, masking in the browser           | Beta   | `@keploy/capture-sdk` 3.2.0                                                                        |
+| Recording visits, masking in the browser           | Beta   | `@keploy/capture-sdk` 3.3.3                                                                        |
 | Flows: each page's steps and network calls         | Beta   | Console **Flows** tab; REST and MCP (`listUIFlows`, `getUIFlow`)                                   |
 | Journeys, and the share of sessions that took each | Beta   | Console **Journeys** tab; REST and MCP (`uiJourneys`, `uiJourneyImpact`)                           |
 | Replaying journeys as Playwright tests, with mocks | Beta   | `keploy` CLI `v3.9.24+` on Linux and macOS ([`keploy ui run`](../ui-capture/cli.md#keploy-ui-run)) |
 
-[Features and availability](../ui-capture/features.md) lists every feature, where you use it and its status. The SDK only records: generating and running tests is handled by the `keploy` CLI (`keploy ui run`), locally or in CI, with recorded network calls mocked so no live backend is required. (Clicking **Generate Test** on a flow's page in the Console only creates a `PENDING` test run record; use `keploy ui run` to execute and upload journey runs.)
+[Features and availability](../ui-capture/features.md) lists every feature, where you use it and its status. The SDK only records: generating and running tests is handled by the `keploy` CLI (`keploy ui run`), locally or in CI, with recorded network calls mocked so no live backend is required.
 
 ## Set up UI capture
 
@@ -191,6 +191,10 @@ This page used to be the whole UI capture guide. Each of the old guide's section
 - [Console quickstart](../ui-capture/quickstart-dashboard.md)
 - [From first visit to journeys](../ui-capture/walkthrough-dashboard.md)
 - [UI Capture errors and warnings](../ui-capture/errors.md)
+- [@keploy/capture-sdk 3.3.3 release notes](../ui-capture/capture-sdk-3-3-3-release-notes.md)
+- [@keploy/capture-sdk 3.3.2 release notes](../ui-capture/capture-sdk-3-3-2-release-notes.md)
+- [@keploy/capture-sdk 3.3.1 release notes](../ui-capture/capture-sdk-3-3-1-release-notes.md)
+- [@keploy/capture-sdk 3.3.0 release notes](../ui-capture/capture-sdk-3-3-0-release-notes.md)
 - [@keploy/capture-sdk 3.2.0 release notes](../ui-capture/capture-sdk-3-2-0-release-notes.md)
 - [@keploy/capture-sdk 3.1.0 release notes](../ui-capture/capture-sdk-3-1-0-release-notes.md)
 - [AI agent quickstart](../ui-capture/quickstart-agent.md)
