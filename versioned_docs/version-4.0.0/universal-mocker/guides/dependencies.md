@@ -38,14 +38,19 @@ Keploy 3.9.25 for Redis and Amazon SQS on macOS and Windows.
 
 ## Encrypted connections
 
-When a connection starts a TLS handshake, Keploy answers it with a certificate
-from its own certificate authority (CA), then reads the protocol inside. This
-is how Keploy reads HTTPS calls, and any other connection that starts with
-TLS.
+On Linux and macOS, when a connection starts a TLS handshake, Keploy answers it
+with a certificate from its own certificate authority (CA), then reads the
+protocol inside. This is how Keploy reads HTTPS calls and other TLS connections
+on those platforms.
 
-You don't install or trust that CA yourself. Each run sets it up, as
+On Windows (from Keploy 3.13.0), Keploy adds no certificate to Windows or to
+your JDK: Java (Java 8 or later) and .NET record HTTPS in-process with no CA,
+and Node.js, Python, and Go (1.27 or later) record and replay outgoing HTTPS
+using a per-run CA passed only to the launched process.
+
+You don't install or trust a CA yourself. Each run sets it up, as
 [HTTPS: do I need to trust Keploy's certificate?](/docs/keploy-explained/common-errors/#https-ca)
-explains for Linux, macOS and Java.
+explains.
 
 ## PostgreSQL
 

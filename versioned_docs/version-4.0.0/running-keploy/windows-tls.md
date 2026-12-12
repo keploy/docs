@@ -165,7 +165,7 @@ spec:
 keploy test -c "java -jar target\orders.jar" --delay 10
 ```
 
-Keploy starts the app again, sends it the recorded requests over HTTPS, and compares each answer with the recorded one. Because Keploy verifies through Windows that the connection belongs to the app it launched, you don't need `--app-ca` for apps Keploy starts (pass `--app-ca <cert.pem>` only when replaying against an already-running HTTPS app Keploy didn't start). When the app asks for an exchange rate, Keploy answers from the recording, so the real API takes no part.
+Keploy starts the app again, sends it the recorded requests over HTTPS, and compares each answer with the recorded one. Keploy verifies through Windows that the HTTPS connection belongs to the app it launched and trusts its certificate automatically. When the app asks for an exchange rate, Keploy answers from the recording, so the real API takes no part.
 
 All three tests pass:
 
@@ -302,7 +302,7 @@ spec:
 keploy test -c "dotnet bin\Release\net8.0\Orders.dll" --delay 10
 ```
 
-Keploy starts the app again, sends it the recorded requests over HTTPS, and compares each answer with the recorded one. Keploy trusts the HTTPS server it started automatically after verifying through Windows that the connection belongs to the app it launched (pass `--app-ca <cert.pem>` only for an HTTPS app Keploy didn't start). When the app asks for an exchange rate, Keploy answers from the recording, so the real API takes no part.
+Keploy starts the app again, sends it the recorded requests over HTTPS, and compares each answer with the recorded one. Keploy verifies through Windows that the HTTPS connection belongs to the app it launched and trusts its certificate automatically. When the app asks for an exchange rate, Keploy answers from the recording, so the real API takes no part.
 
 All three tests pass:
 
@@ -330,7 +330,7 @@ Keploy adds nothing to the Windows certificate store or to your JDK, in either s
 From Keploy 3.13.0, Keploy launches your application inside its own Windows pseudo console (ConPTY), which requires Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later:
 
 - **Live output with colors.** Your app's logs stream live with line buffering and terminal colors preserved in PowerShell, Command Prompt, and the VS Code terminal.
-- **Clean shutdown on Ctrl+C.** Stopping a recording or test run with Ctrl+C delivers the signal to the app inside its own pseudo console, so Java, .NET, Node.js, Python, and Go apps run their shutdown hooks cleanly.
+- **Clean shutdown on Ctrl+C.** Stopping a recording or test run with Ctrl+C (or from VS Code extension 3.5.1 or later) delivers Ctrl+C to the app inside its own pseudo console, so Java, .NET, Node.js, Python, and Go apps run their shutdown hooks cleanly.
 
 ## Next steps
 

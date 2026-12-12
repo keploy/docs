@@ -272,20 +272,21 @@ Keploy records and replays HTTPS calls with a certificate authority (CA) of its 
 
 **What you see**
 
-Keploy reads and answers your app's HTTPS calls by acting as the server, with certificates from a certificate authority (CA) of its own. You don't install or trust that CA yourself, and on macOS Keploy needs no `sudo` or keychain change for it.
+Keploy handles your app's HTTPS calls without asking you to install or trust a certificate yourself: on Linux and macOS it uses a per-run certificate authority (CA) with no keychain change on macOS, and on Windows (from Keploy 3.13.0) it adds nothing to the Windows certificate store or to your JDK.
 
 **Cause**
 
-Not an error. For each run, Keploy makes your app trust its CA:
+Not an error. For each run:
 
 - **Linux:** Keploy adds this run's CA to the system trust store, and to the NSS database Chromium-based browsers read when `certutil` is installed (see [entry 17](#certutil-warning)), and removes it when the run ends. Its agent runs as root, so it can.
 - **macOS:** Keploy adds its CA inside each process it starts, in memory, so Go programs, which ask macOS to check certificates, trust it too. Your keychain isn't changed.
-- **On both,** the app gets environment variables that point it at Keploy's CA: `NODE_EXTRA_CA_CERTS` at the CA, and `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE` and `CARGO_HTTP_CAINFO` at a bundle of your system's roots plus Keploy's CA. Java gets a truststore of both through `JAVA_TOOL_OPTIONS`.
+- **On Linux and macOS,** the app gets environment variables that point it at Keploy's CA: `NODE_EXTRA_CA_CERTS` at the CA, and `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE` and `CARGO_HTTP_CAINFO` at a bundle of your system's roots plus Keploy's CA. Java gets a truststore of both through `JAVA_TOOL_OPTIONS`.
+- **Windows:** From Keploy 3.13.0, Keploy adds no certificate to Windows or to your JDK. Java (Java 8 or later) and .NET apps record incoming and outgoing HTTPS in-process with no CA; Node.js, Python, and Go (1.27 or later) record and replay outgoing HTTPS using a per-run CA passed only to the launched process. See [Record and replay an HTTPS app on Windows](/docs/running-keploy/windows-tls/).
 
 **Fix**
 
 - Nothing to do. Each JVM your app starts prints `Picked up JAVA_TOOL_OPTIONS: ...` during a run: the JVM prints that line whenever `JAVA_TOOL_OPTIONS` is set, and it's expected.
-- Older Keploy versions put one fixed CA into the system trust store and left it there. To remove it from a machine that ran one, run `sudo keploy ca clean` (on Debian or Ubuntu, `sudo keploy ca clean --fresh` also rebuilds the system bundle).
+- Older Keploy versions put one fixed CA into the system trust store and left it there. To remove it from a machine that ran one, run `sudo keploy ca clean` on Linux (on Debian or Ubuntu, `sudo keploy ca clean --fresh` also rebuilds the system bundle), or `keploy ca clean` on Windows.
 
 ### Telemetry: what Keploy sends, and how to turn it off {#telemetry}
 

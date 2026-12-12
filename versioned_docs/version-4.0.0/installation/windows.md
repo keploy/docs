@@ -45,7 +45,7 @@ A free account is enough to record and replay. Free-tier runs are subject to a u
 
 :::note The VS Code extension
 
-From version 3.1.9, the [Keploy VS Code extension](/docs/universal-mocker/vscode/windows/) sets Keploy up on Windows. It installs the CLI by itself into `%LOCALAPPDATA%\.keploy\bin`, the folder the steps below use, and keeps it at Keploy CLI 3.13.0 or later, so in VS Code's terminals you don't need step 1. To run `keploy` in other terminals, still add the folder to your user `Path`: run step 1's script, or only its `$dir = ...` line and the last four lines. If you installed Keploy before, the cleanup under step 1 still applies: an older `keploy.exe` earlier on your `Path` wins over the extension's in VS Code's terminals too. If you used version 3.0 of the extension, 3.1 removes the CLI copy 3.0 put in `%APPDATA%\.keploy\bin`; a `keploy.exe` you put there yourself stays.
+From version 3.1.9, the [Keploy VS Code extension](/docs/universal-mocker/vscode/windows/) sets Keploy up on Windows (extension 3.5.1 or later keeps Windows at Keploy CLI 3.13.0 or later). It installs the CLI by itself into `%LOCALAPPDATA%\.keploy\bin`, the folder the steps below use, so in VS Code's terminals you don't need step 1. To run `keploy` in other terminals, still add the folder to your user `Path`: run step 1's script, or only its `$dir = ...` line and the last four lines. If you installed Keploy before, the cleanup under step 1 still applies: an older `keploy.exe` earlier on your `Path` wins over the extension's in VS Code's terminals too. If you used version 3.0 of the extension, 3.1 removes the CLI copy 3.0 put in `%APPDATA%\.keploy\bin`; a `keploy.exe` you put there yourself stays.
 
 :::
 
@@ -139,7 +139,7 @@ From version 3.1.9, the [Keploy VS Code extension](/docs/universal-mocker/vscode
    keploy test -c "<your app command>" --delay 10
    ```
 
-   For a Java or .NET HTTPS app that Keploy launches, no `--app-ca` flag is needed: Keploy verifies through Windows that the connection belongs to the app it launched (pass `--app-ca <cert.pem>` only when replaying against an HTTPS app Keploy didn't start).
+   For a Java or .NET HTTPS app that Keploy launches, Keploy verifies through Windows that the connection belongs to the app it launched and trusts its certificate automatically.
 
 For a complete Java and .NET HTTPS walkthrough with sample apps, see [Record and replay an HTTPS app on Windows](/docs/running-keploy/windows-tls/).
 
@@ -179,11 +179,11 @@ See [Mock your tests on Windows](/docs/universal-mocker/mock-your-tests/#windows
 
 ### Live output and clean stop
 
-From Keploy 3.13.0, Keploy starts your app or test command inside its own Windows pseudo console (ConPTY). Your application and test runner keep live line-buffered output and terminal colors in PowerShell, Command Prompt, and the VS Code terminal, and pressing **Ctrl+C** (or stopping a run from VS Code) sends Ctrl+C directly to the launched process so it shuts down cleanly.
+From Keploy 3.13.0, Keploy starts your app or test command inside its own Windows pseudo console (ConPTY). Your application and test runner keep live line-buffered output and terminal colors in PowerShell, Command Prompt, and the VS Code terminal, and pressing **Ctrl+C** (or stopping a run from VS Code extension 3.5.1 or later, which sends Ctrl+C first, shows **Stopping…**, and offers **Force stop** if a run is still stopping after 10 seconds) sends Ctrl+C directly to the launched process so it shuts down cleanly.
 
 ### HTTPS needs no certificate
 
-From Keploy 3.13.0, Keploy adds nothing to the Windows certificate store or to your JDK. For Java (Java 8 or later) and .NET apps, Keploy records both incoming and outgoing HTTPS in-process with no certificate to install or trust; for Node.js, Python, and Go (Go 1.27 or later; Keploy sets `GODEBUG=x509sslcertoverrideplatform=1` automatically so `go.mod` can stay on an earlier Go version), Keploy records and replays outgoing HTTPS using an ephemeral per-run CA passed only to the launched process. During replay, Keploy automatically trusts the HTTPS server of a Java or .NET app it launched (pass `--app-ca <cert.pem>` only for an HTTPS app Keploy didn't start).
+From Keploy 3.13.0, Keploy adds nothing to the Windows certificate store or to your JDK. For Java (Java 8 or later) and .NET apps, Keploy records both incoming and outgoing HTTPS in-process with no certificate to install or trust; for Node.js, Python, and Go (Go 1.27 or later; Keploy sets `GODEBUG=x509sslcertoverrideplatform=1` automatically so `go.mod` can stay on an earlier Go version), Keploy records and replays outgoing HTTPS using an ephemeral per-run CA passed only to the launched process. During replay, Keploy automatically trusts the HTTPS server of the app it launched after verifying through Windows that the connection belongs to that process.
 
 If you used an earlier version of Keploy, remove the `Keploy MITM CA` certificate it added to Windows. Update Keploy first, then run:
 
