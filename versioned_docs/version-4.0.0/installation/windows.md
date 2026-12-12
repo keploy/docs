@@ -128,9 +128,11 @@ From version 3.1.9, the [Keploy VS Code extension](/docs/universal-mocker/vscode
    For example:
 
    ```powershell
-   keploy record -c ".\myapp.exe"        # Go
-   keploy record -c "node server.js"     # Node.js
-   keploy record -c "python app.py"      # Python
+   keploy record -c "java -jar target\orders.jar"           # Java
+   keploy record -c "dotnet bin\Release\net8.0\Orders.dll"  # .NET
+   keploy record -c ".\myapp.exe"                           # Go
+   keploy record -c "node server.js"                        # Node.js
+   keploy record -c "python app.py"                         # Python
    ```
 
 4. **Replay the recorded tests**:
@@ -173,7 +175,7 @@ See [Mock your tests on Windows](/docs/universal-mocker/mock-your-tests/#windows
 - **Start your app through Keploy:** Keploy instruments the application or test runner it starts, so launch your command through `keploy record -c`, `keploy test -c`, or `keploy mock record/replay -c`.
 - **Incoming requests:** Keploy records plain HTTP (REST and GraphQL), incoming HTTPS to Java (Java 8 or later) and .NET apps, gRPC without TLS (`h2c`), and server-sent events.
 - **Universal Mocker (`KEPLOY_PROVEN=1`):** From Keploy 3.13.0, Go test binaries run on the frozen replay clock while non-Go test runners (`pytest`, `jest`, `playwright`, `mvn test`, `.NET`) run on the real clock by default (pass `keploy mock replay --freeze-time` explicitly to require strict clock freezing).
-- **DNS:** During replay, Keploy intercepts your app's TCP connections and DNS lookups so a dependency that no longer exists is still answered from its mock; during Java and .NET recording (from Keploy 3.13.1), connections and DNS lookups go straight to your real dependencies while Keploy observes them passively. Names in your Windows `hosts` file are answered by Windows itself.
+- **DNS:** During replay, Keploy intercepts your app's TCP connections and DNS lookups so a dependency that no longer exists is still answered from its mock; during Java and .NET recording (from Keploy 3.13.1), your app's connections and DNS lookups (including `SRV` lookups such as `mongodb+srv://`) go straight to your real dependencies while Keploy observes them passively. Names in your Windows `hosts` file are answered by Windows itself.
 
 :::
 
@@ -183,7 +185,7 @@ From Keploy 3.13.0, Keploy starts your app or test command inside its own Window
 
 ### HTTPS needs no certificate
 
-From Keploy 3.13.0, Keploy adds nothing to the Windows certificate store or to your JDK. For Java (Java 8 or later) and .NET apps, Keploy records both incoming and outgoing HTTPS in-process with no certificate to install or trust — and passively from Keploy 3.13.1 with no proxy, no connection redirection, and no CA environment variables. For Node.js, Python, and Go (Go 1.27 or later; Keploy sets `GODEBUG=x509sslcertoverrideplatform=1` automatically so `go.mod` can stay on an earlier Go version), Keploy records and replays outgoing HTTPS using an ephemeral per-run CA passed only to the launched process. During replay, Keploy automatically trusts the HTTPS server of the app it launched after verifying through Windows that the connection belongs to that process.
+From Keploy 3.13.0, Keploy adds nothing to the Windows certificate store or to your JDK. For Java (Java 8 or later) and .NET apps, Keploy records incoming and outgoing HTTPS — and from Keploy 3.13.1, TLS connections to PostgreSQL, MySQL, and MongoDB as well — passively in-process with no certificate to install or trust, without routing the app's connections through a proxy, redirecting its sockets, or setting CA environment variables. For Node.js, Python, and Go (Go 1.27 or later; Keploy sets `GODEBUG=x509sslcertoverrideplatform=1` automatically so `go.mod` can stay on an earlier Go version), Keploy records and replays outgoing HTTPS using an ephemeral per-run CA passed only to the launched process. During replay, Keploy automatically trusts the HTTPS server of the app it launched after verifying through Windows that the connection belongs to that process.
 
 If you used an earlier version of Keploy, remove the `Keploy MITM CA` certificate it added to Windows. Update Keploy first, then run:
 
@@ -201,7 +203,7 @@ Windows asks to confirm the removal: select **Yes**. If you ever ran Keploy as A
 - **SmartScreen blocks `keploy.exe`.** Select **More info** and check that the publisher is **Keploy Inc**. If it is, select **Run anyway**. If it says **Unknown publisher**, the file isn't Keploy's signed build: delete it and install again with [step 1](#option-1-run-keploy-natively).
 - **Windows asks whether to install a certificate from "Keploy MITM CA".** That prompt comes from a version of Keploy older than 3.13.0. Select **No**, then update Keploy with [step 1](#option-1-run-keploy-natively).
 - **Updating `keploy.exe` fails.** Windows doesn't let a running `keploy.exe` be replaced. End every Keploy run, then update again. In VS Code, the extension says _keploy.exe is running_ or _keploy.exe is held open by another program_ (such as an antivirus scan or a backup): select **Retry** once it has ended.
-- **An Arm PC.** Keploy's Windows capture runs only on x64, so on Windows on Arm use [WSL](#option-2-install-keploy-with-wsl).
+- **An Arm PC.** Keploy's native Windows capture runs only on x64 and refuses native runs on Windows on Arm, directing you to [WSL](#option-2-install-keploy-with-wsl).
 
 ## Option 2: Install Keploy with WSL
 

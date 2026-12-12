@@ -2,7 +2,7 @@
 id: windows-tls
 title: Record and replay an HTTPS app on Windows
 sidebar_label: HTTPS on Windows
-description: "Record a Java or .NET app's HTTPS traffic passively on Windows with no proxy, certificate, or CA environment variables, then replay it automatically."
+description: "Record a Java or .NET app's HTTPS and dependency traffic passively on Windows without routing the app through a proxy or installing a certificate, then replay it offline."
 tags:
   - windows
   - java
@@ -25,7 +25,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
-Record a Java or .NET app's HTTPS traffic passively on your Windows PC, then replay it as tests, without the API it calls. Recording needs no proxy, no certificate, and no CA environment variables.
+Record a Java or .NET app's local traffic passively on your Windows PC, then replay it as tests with its external APIs and databases switched off. Recording routes none of the app's connections through a proxy, installs no certificate, and sets no CA environment variables.
 
 Pick your runtime:
 
@@ -49,7 +49,7 @@ The Java app is [Orders](https://github.com/keploy/samples-java/tree/main/spring
 
 ### What you need
 
-- Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on an x64 PC
+- Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on an x64 PC, running 64-bit apps (on Windows on Arm, use [WSL](/docs/installation/windows-installation/#option-2-install-keploy-with-wsl))
 - Keploy 3.13.1 or later, [installed natively](/docs/installation/windows-installation/#option-1-run-keploy-natively)
 - Java 8 or later for your own apps (JDK 21 to build this Spring Boot 4 sample), with `java` and `keytool` on your `Path`
 - Git
@@ -186,9 +186,9 @@ The .NET app is [Orders](https://github.com/keploy/samples-csharp/tree/main/aspn
 
 ### What you need {#net-what-you-need}
 
-- Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on an x64 PC
+- Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on an x64 PC, running 64-bit apps (on Windows on Arm, use [WSL](/docs/installation/windows-installation/#option-2-install-keploy-with-wsl))
 - Keploy 3.13.1 or later, [installed natively](/docs/installation/windows-installation/#option-1-run-keploy-natively)
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), with `dotnet` on your `Path`
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) to build this ASP.NET Core 8 sample (.NET 6 or later for your own apps), with `dotnet` on your `Path`
 - Git
 
 Run every command in an ordinary PowerShell window. You don't need Administrator.
@@ -317,9 +317,18 @@ Testrun passed for testcase with id: "get-orders-by-id-1"
         Total test failed:  0
 ```
 
+## What's captured
+
+When you record a Java (Java 8 or later) or .NET (.NET 6 or later) app natively on Windows with Keploy 3.13.1 or later, Keploy captures both incoming requests and outgoing dependencies into YAML test cases and mocks:
+
+- **Incoming traffic:** Plain HTTP (REST and GraphQL), HTTP/1.1 and HTTP/2 over HTTPS (Spring Boot/Tomcat, Netty, and ASP.NET Core/Kestrel), gRPC without TLS (`h2c`), and Server-Sent Events (SSE).
+- **Outgoing HTTP and DNS:** HTTP/1.1 and HTTP/2 over plain TCP and HTTPS (JDK `HttpClient`, `HttpsURLConnection`, Netty, and .NET `HttpClient`), plus DNS lookups (including `SRV` lookups such as `mongodb+srv://`).
+- **Databases, caches, and queues:** PostgreSQL (plain and TLS), MySQL (plain and TLS), MongoDB (plain, `mongodb+srv://`, and TLS), Redis, Kafka, GraphQL, gRPC, Amazon DynamoDB, Amazon SQS, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, and Apache ZooKeeper — see the [dependency table](/docs/universal-mocker/overview/#check-what-it-supports).
+- **Launchers and child processes:** Apps started directly or through `.bat`, `cmd /c`, `mvnw.cmd` / `mvn`, or PowerShell (`pwsh`) scripts are captured cleanly. If your Java or .NET command spawns Node.js, Python, Go (1.27 or later), or `curl.exe` helper processes, Keploy captures their outgoing calls too.
+
 ## Recording needs no certificate
 
-While you record a Java or .NET app (from Keploy 3.13.1), Keploy captures traffic passively inside the app's own process with no proxy, no connection redirection, no Keploy certificate, and no CA environment variables. Your clients talk directly to your app with its own certificate, and your app talks directly to the real API.
+While you record a Java or .NET app (from Keploy 3.13.1), Keploy captures traffic passively inside the app's own process: none of the app's connections are routed through a proxy or redirected, no Keploy certificate is installed, and no CA environment variables are set. Your clients talk directly to your app with its own certificate, and your app talks directly to its real APIs and databases.
 
 While you replay (`keploy test`), Keploy starts the app, verifies through Windows that the HTTPS connection belongs to the app it launched and trusts its certificate automatically, and answers outgoing calls from the recording. Only the app that Keploy started trusts the replay certificate, and Keploy makes a new one for every run.
 

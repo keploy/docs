@@ -115,10 +115,10 @@ mocks into `YAML` format.
 Run this command on your terminal to run the testcases and generate the test coverage report:-
 
 ```powershell
-keploy test -c "path\to\the\application\binary" --delay 10
+keploy test -c "path\to\the\application\binary"
 ```
 
-Voilà! 🧑🏻‍💻 We have the server running! See [Installing Keploy on Windows](/docs/installation/windows-installation/) for more.
+Voilà! 🧑🏻‍💻 We have the server running! See [Installing Keploy on Windows](/docs/installation/windows-installation/) and [Record and replay an HTTPS app on Windows](/docs/running-keploy/windows-tls/) for complete Java and .NET walkthroughs.
 
 ## Inside WSL
 

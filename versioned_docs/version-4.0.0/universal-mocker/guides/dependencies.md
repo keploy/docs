@@ -43,11 +43,12 @@ with a certificate from its own certificate authority (CA), then reads the
 protocol inside. This is how Keploy reads HTTPS calls and other TLS connections
 on those platforms.
 
-On Windows (from Keploy 3.13.0, and passively with no proxy or CA environment
-variables from 3.13.1), Keploy adds no certificate to Windows or to your JDK:
-Java (Java 8 or later) and .NET record HTTPS in-process with no CA, and Node.js,
-Python, and Go (1.27 or later) record and replay outgoing HTTPS using a per-run
-CA passed only to the launched process.
+On Windows (from Keploy 3.13.0, and passively without routing Java or .NET
+connections through a proxy or setting CA environment variables from 3.13.1),
+Keploy adds no certificate to Windows or to your JDK: Java (Java 8 or later) and
+.NET record HTTPS and TLS connections to PostgreSQL, MySQL, and MongoDB
+in-process with no CA, and Node.js, Python, and Go (1.27 or later) record and
+replay outgoing HTTPS using a per-run CA passed only to the launched process.
 
 You don't install or trust a CA yourself. Keploy handles it for each run, as
 [HTTPS: do I need to trust Keploy's certificate?](/docs/keploy-explained/common-errors/#https-ca)
