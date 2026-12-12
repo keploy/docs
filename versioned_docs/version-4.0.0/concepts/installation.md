@@ -82,7 +82,7 @@ docker network create keploy-network
 **Record:**
 
 ```bash
-keploy record -c "docker run -p <hostPort>:<appPort> --name <containerName> --network keploy-network <applicationImage>" --container-name "<containerName>" --buildDelay 60
+keploy record -c "docker run -p <hostPort>:<appPort> --name <containerName> --network keploy-network <applicationImage>" --container-name "<containerName>" --build-delay 60
 ```
 
 **Test:**

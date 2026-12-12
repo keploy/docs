@@ -93,7 +93,7 @@ keytool -exportcert -rfc -alias orders -keystore orders-dev.p12 -storepass chang
 
    `--disableAutoReplay` skips the replay that runs when you stop recording: you run it yourself [below](#replay).
 
-   The first time, Keploy opens your browser to sign in. Wait for the app to log `Started OrdersApplication`.
+   The first time, Keploy opens your browser to sign in (in a headless, SSH, or CI shell, use `--manual-login` or `KEPLOY_API_KEY` — see [Windows installation](/docs/installation/windows-installation/)). Wait for the app to log `Started OrdersApplication`.
 
 2. Open a second PowerShell window in the same folder. Place two orders, and read one back:
 
@@ -208,10 +208,11 @@ The app needs a certificate to serve HTTPS. Export a development certificate for
 dotnet dev-certs https -ep orders-dev.pfx -p changeit
 ```
 
-Then export its public certificate in PEM format (`orders-dev.pem`, gitignored). `curl.exe` uses `orders-dev.pem` in the steps below to check that you're talking to your app:
+Then export its public certificate from `orders-dev.pfx` in PEM format (`orders-dev.pem`, gitignored). `curl.exe` uses `orders-dev.pem` in the steps below to check that you're talking to your app:
 
 ```powershell
-dotnet dev-certs https -ep orders-dev.pem --format Pem
+$cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2("$PWD\orders-dev.pfx", "changeit")
+"-----BEGIN CERTIFICATE-----`r`n$([Convert]::ToBase64String($cert.RawData, 'InsertLineBreaks'))`r`n-----END CERTIFICATE-----" | Set-Content -Encoding Ascii orders-dev.pem
 ```
 
 ### Build the app {#net-build-the-app}
@@ -230,7 +231,7 @@ dotnet build -c Release --nologo
 
    `--disableAutoReplay` skips the replay that runs when you stop recording: you run it yourself [below](#net-replay).
 
-   The first time, Keploy opens your browser to sign in. Wait for the app to log `Now listening on: https://localhost:8443` and `Application started`.
+   The first time, Keploy opens your browser to sign in (in a headless, SSH, or CI shell, use `--manual-login` or `KEPLOY_API_KEY` — see [Windows installation](/docs/installation/windows-installation/)). Wait for the app to log `Now listening on: https://localhost:8443` and `Application started`.
 
 2. Open a second PowerShell window in the same folder. Place two orders, and read one back:
 

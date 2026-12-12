@@ -57,7 +57,7 @@ I want my existing test suite to run with its databases, queues and APIs switche
 3. With my dependencies up, record with `keploy mock record -c "TEST_COMMAND"` (plus `--local` if I chose it) and check that the mocks were written (`keploy/default/mocks.yaml` with `--local`).
 4. With the dependencies off (ask me before you stop any), replay with `keploy mock replay -c "TEST_COMMAND"` with the same flags, and show me what passed and failed. With the open-source `keploy`, Redis must stay up.
 5. If a call missed its mock, name it. If the new call is expected, start that dependency and replay with `--on-miss record` to append it, then replay again with it off.
-6. If I chose `KEPLOY_PROVEN=1`: add my framework's integration (`github.com/keploy/go-sdk/v3` with `defer keploytest.T(t)()` for Go, `@keploy/playwright` for Playwright), set `mock.command` in `keploy.yml`, run `keploy app create` unless I keep recordings local, record with `KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock`, and follow the `NEXT` block `keploy mock status` prints until the replay is green.
+6. If I chose `KEPLOY_PROVEN=1`: add my framework's integration (`github.com/keploy/go-sdk/v3` with `defer keploytest.T(t)()` for Go, `@keploy/playwright` for Playwright), set `mock.command` in `keploy.yml`, run `keploy app create` unless I keep recordings local, set `KEPLOY_PROVEN=1` in the environment, record with `keploy mock record --lock keploy.lock`, and follow the `NEXT` block `keploy mock status` prints until the replay is green.
 7. Check it worked: with the dependencies off, the replay's `mock replay summary` shows no missed call and my tests pass, or with `KEPLOY_PROVEN=1` it ends with `VERDICT  passed`.
 8. Tell me what you did and what changed, and what to commit (`keploy/` for local recordings, or `keploy.yml` and `keploy.lock`), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
 
@@ -210,12 +210,14 @@ An admin of your Keploy organization adds each teammate in
 [app.keploy.io](https://app.keploy.io/settings/users/add-user) under
 **Account → Users → Add User**, with
 the email they sign in with. A teammate then needs only Keploy, the test
-toolchain and a sign-in:
+toolchain, a sign-in, and `KEPLOY_PROVEN=1` set in their shell (`export
+KEPLOY_PROVEN=1` on Linux and macOS, or `$env:KEPLOY_PROVEN = "1"` in
+PowerShell):
 
 ```bash
 keploy login
 git clone REPOSITORY_URL && cd REPOSITORY_FOLDER
-KEPLOY_PROVEN=1 keploy mock replay
+keploy mock replay
 ```
 
 Replace `REPOSITORY_URL` with your repository's clone URL and `REPOSITORY_FOLDER` with the folder it clones into.
