@@ -15,20 +15,20 @@ Each table lists a feature, the minimum version that has it, and the page that s
 
 ## Keploy CLI
 
-| Feature                                                                                                                                          | Minimum version | Source                                                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | ---------------------------------------------------------------- |
-| Running an app in rootful Podman on Linux                                                                                                        | 3.8.60          | [CLI commands](/docs/running-keploy/cli-commands/)               |
-| `keploy.exe` signed by Keploy Inc (3.8.127 was unsigned and flagged by Microsoft Defender)                                                       | 3.8.128         | [Windows](/docs/installation/windows-installation/)              |
-| Answering a call with a new id from a similar recorded call, in a replay of the whole run (`keploy mock replay`)                                 | 3.9.4           | [Universal Mocker overview](/docs/universal-mocker/overview/)    |
-| CI recipe, `keploy mock ci` (and the VS Code extension's **Wire CI** recipe)                                                                     | 3.9.13          | [Universal Mocker overview](/docs/universal-mocker/overview/)    |
-| Skipped test names from `keploy.lock` in the VS Code Testing view                                                                                | 3.9.17          | [VS Code: replay results](/docs/universal-mocker/vscode/replay/) |
-| Native Windows (Windows 10 version 1809+, Windows 11, or Windows Server 2019+ on x64)                                                            | 3.9.19          | [Universal Mocker overview](/docs/universal-mocker/overview/)    |
-| Native macOS on Intel Macs (with `keploy.io/install.sh`; Homebrew is Apple silicon only)                                                         | 3.9.23          | [Install](/docs/server/install/)                                 |
-| UI journey replay as Playwright tests, `keploy ui run` (Linux and macOS)                                                                         | 3.9.24          | [UI Testing CLI reference](/docs/ui-capture/cli/)                |
-| Redis, Kafka, Apache Pulsar and Amazon SQS, natively on macOS and Windows                                                                        | 3.9.25          | [Install](/docs/server/install/)                                 |
-| VS Code sign-in through the browser with no code to copy                                                                                         | 3.9.26          | [VS Code](/docs/universal-mocker/vscode/)                        |
-| Native Windows Java 8+ and .NET HTTPS capture with no certificate installed, automatic app trust, ConPTY, and VS Code extension 3.5.1 on Windows | 3.13.0          | [HTTPS on Windows](/docs/running-keploy/windows-tls/)            |
-| Passive Windows recording for Java 8+ and .NET apps (direct connections with no proxy redirection and no certificate or JDK truststore)          | 3.13.1          | [HTTPS on Windows](/docs/running-keploy/windows-tls/)            |
+| Feature                                                                                                                                             | Minimum version | Source                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------- |
+| Running an app in rootful Podman on Linux                                                                                                           | 3.8.60          | [CLI commands](/docs/running-keploy/cli-commands/)               |
+| `keploy.exe` signed by Keploy Inc (3.8.127 was unsigned and flagged by Microsoft Defender)                                                          | 3.8.128         | [Windows](/docs/installation/windows-installation/)              |
+| Answering a call with a new id from a similar recorded call, in a replay of the whole run (`keploy mock replay`)                                    | 3.9.4           | [Universal Mocker overview](/docs/universal-mocker/overview/)    |
+| CI recipe, `keploy mock ci` (and the VS Code extension's **Wire CI** recipe)                                                                        | 3.9.13          | [Universal Mocker overview](/docs/universal-mocker/overview/)    |
+| Skipped test names from `keploy.lock` in the VS Code Testing view                                                                                   | 3.9.17          | [VS Code: replay results](/docs/universal-mocker/vscode/replay/) |
+| Native Windows (Windows 10 version 1809+, Windows 11, or Windows Server 2019+ on x64)                                                               | 3.9.19          | [Universal Mocker overview](/docs/universal-mocker/overview/)    |
+| Native macOS on Intel Macs (with `keploy.io/install.sh`; Homebrew is Apple silicon only)                                                            | 3.9.23          | [Install](/docs/server/install/)                                 |
+| UI journey replay as Playwright tests, `keploy ui run` (Linux and macOS)                                                                            | 3.9.24          | [UI Testing CLI reference](/docs/ui-capture/cli/)                |
+| Redis, Kafka, Apache Pulsar and Amazon SQS, natively on macOS and Windows                                                                           | 3.9.25          | [Install](/docs/server/install/)                                 |
+| VS Code sign-in through the browser with no code to copy                                                                                            | 3.9.26          | [VS Code](/docs/universal-mocker/vscode/)                        |
+| Native Windows Java 8+ and .NET HTTPS capture with no certificate installed, automatic app trust, ConPTY, and VS Code extension 3.5.1 on Windows    | 3.13.0          | [HTTPS on Windows](/docs/running-keploy/windows-tls/)            |
+| Passive Windows recording for Java 8+ and .NET apps (direct connections with no proxy redirection, no certificate installed, and no JDK truststore) | 3.13.1          | [HTTPS on Windows](/docs/running-keploy/windows-tls/)            |
 
 ## k8s-proxy
 

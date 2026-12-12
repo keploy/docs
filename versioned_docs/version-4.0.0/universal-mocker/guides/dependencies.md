@@ -47,8 +47,8 @@ On Windows (from Keploy 3.13.0, and passively without routing Java or .NET
 connections through a proxy or adding a JDK truststore from 3.13.1), Keploy
 adds no certificate to Windows or to your JDK: Java (Java 8 or later) and .NET
 record HTTPS and TLS connections to PostgreSQL, MySQL, and MongoDB in-process
-with no CA, and Node.js, Python, and Go (1.27 or later) record and replay
-outgoing HTTPS using a per-run CA passed only to the launched process.
+and trust no Keploy certificate, while Node.js, Python, and Go (1.27 or later)
+record and replay outgoing HTTPS using Keploy's per-run CA.
 
 You don't install or trust a CA yourself. Keploy handles it for each run, as
 [HTTPS: do I need to trust Keploy's certificate?](/docs/keploy-explained/common-errors/#https-ca)
