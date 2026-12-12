@@ -2,7 +2,7 @@
 id: windows-tls
 title: Record and replay an HTTPS app on Windows
 sidebar_label: HTTPS on Windows
-description: "Record and replay a Java or .NET app that serves HTTPS and calls an HTTPS API, on your own Windows PC, with no certificate to install or trust."
+description: "Record a Java or .NET app's HTTPS traffic passively on Windows with no proxy, certificate, or CA environment variables, then replay it automatically."
 tags:
   - windows
   - java
@@ -25,12 +25,12 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
-Record a Java or .NET app's HTTPS traffic on your Windows PC, then replay it as tests, without the API it calls. You don't install or trust any certificate for Keploy.
+Record a Java or .NET app's HTTPS traffic passively on your Windows PC, then replay it as tests, without the API it calls. Recording needs no proxy, no certificate, and no CA environment variables.
 
 Pick your runtime:
 
-- **[Java (Spring Boot)](#java-spring-boot):** Keploy 3.13.0 or later
-- **[.NET (ASP.NET Core)](#net-aspnet-core):** Keploy 3.13.0 or later
+- **[Java (Spring Boot)](#java-spring-boot):** Keploy 3.13.1 or later
+- **[.NET (ASP.NET Core)](#net-aspnet-core):** Keploy 3.13.1 or later
 
 Both walkthroughs use the same Orders app, which uses HTTPS both ways:
 
@@ -50,7 +50,7 @@ The Java app is [Orders](https://github.com/keploy/samples-java/tree/main/spring
 ### What you need
 
 - Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on an x64 PC
-- Keploy 3.13.0 or later, [installed natively](/docs/installation/windows-installation/#option-1-run-keploy-natively)
+- Keploy 3.13.1 or later, [installed natively](/docs/installation/windows-installation/#option-1-run-keploy-natively)
 - Java 8 or later for your own apps (JDK 21 to build this Spring Boot 4 sample), with `java` and `keytool` on your `Path`
 - Git
 
@@ -162,7 +162,7 @@ spec:
 ### Replay {#replay}
 
 ```powershell
-keploy test -c "java -jar target\orders.jar" --delay 10
+keploy test -c "java -jar target\orders.jar"
 ```
 
 Keploy starts the app again, sends it the recorded requests over HTTPS, and compares each answer with the recorded one. Keploy verifies through Windows that the HTTPS connection belongs to the app it launched and trusts its certificate automatically. When the app asks for an exchange rate, Keploy answers from the recording, so the real API takes no part.
@@ -187,7 +187,7 @@ The .NET app is [Orders](https://github.com/keploy/samples-csharp/tree/main/aspn
 ### What you need {#net-what-you-need}
 
 - Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on an x64 PC
-- Keploy 3.13.0 or later, [installed natively](/docs/installation/windows-installation/#option-1-run-keploy-natively)
+- Keploy 3.13.1 or later, [installed natively](/docs/installation/windows-installation/#option-1-run-keploy-natively)
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), with `dotnet` on your `Path`
 - Git
 
@@ -299,7 +299,7 @@ spec:
 ### Replay {#net-replay}
 
 ```powershell
-keploy test -c "dotnet bin\Release\net8.0\Orders.dll" --delay 10
+keploy test -c "dotnet bin\Release\net8.0\Orders.dll"
 ```
 
 Keploy starts the app again, sends it the recorded requests over HTTPS, and compares each answer with the recorded one. Keploy verifies through Windows that the HTTPS connection belongs to the app it launched and trusts its certificate automatically. When the app asks for an exchange rate, Keploy answers from the recording, so the real API takes no part.
@@ -319,9 +319,9 @@ Testrun passed for testcase with id: "get-orders-by-id-1"
 
 ## Recording needs no certificate
 
-While you record, Keploy reads each request and response inside the app's own process. The HTTPS connections themselves pass through unopened: your clients see your app's certificate, and your app sees the real API's. So there's no Keploy certificate to install or trust.
+While you record a Java or .NET app (from Keploy 3.13.1), Keploy captures traffic passively inside the app's own process with no proxy, no connection redirection, no Keploy certificate, and no CA environment variables. Your clients talk directly to your app with its own certificate, and your app talks directly to the real API.
 
-While you replay, the app talks to Keploy instead of the real API. Only the app that Keploy started trusts the certificate it sees there, and Keploy makes a new one for every run.
+While you replay (`keploy test`), Keploy starts the app, verifies through Windows that the HTTPS connection belongs to the app it launched and trusts its certificate automatically, and answers outgoing calls from the recording. Only the app that Keploy started trusts the replay certificate, and Keploy makes a new one for every run.
 
 Keploy adds nothing to the Windows certificate store or to your JDK, in either step. The certificate you made above is the app's own.
 

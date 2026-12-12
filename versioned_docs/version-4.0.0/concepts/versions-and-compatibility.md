@@ -28,6 +28,7 @@ Each table lists a feature, the minimum version that has it, and the page that s
 | Redis, Kafka, Apache Pulsar and Amazon SQS, natively on macOS and Windows                                                                        | 3.9.25          | [Install](/docs/server/install/)                                 |
 | VS Code sign-in through the browser with no code to copy                                                                                         | 3.9.26          | [VS Code](/docs/universal-mocker/vscode/)                        |
 | Native Windows Java 8+ and .NET HTTPS capture with no certificate installed, automatic app trust, ConPTY, and VS Code extension 3.5.1 on Windows | 3.13.0          | [HTTPS on Windows](/docs/running-keploy/windows-tls/)            |
+| Passive (proxyless) Windows recording for Java 8+ and .NET apps (no proxy, no CA, no CA environment variables)                                   | 3.13.1          | [HTTPS on Windows](/docs/running-keploy/windows-tls/)            |
 
 ## k8s-proxy
 

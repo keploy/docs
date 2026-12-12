@@ -281,7 +281,7 @@ Not an error. For each run:
 - **Linux:** Keploy adds this run's CA to the system trust store, and to the NSS database Chromium-based browsers read when `certutil` is installed (see [entry 17](#certutil-warning)), and removes it when the run ends. Its agent runs as root, so it can.
 - **macOS:** Keploy adds its CA inside each process it starts, in memory, so Go programs, which ask macOS to check certificates, trust it too. Your keychain isn't changed.
 - **On Linux and macOS,** the app gets environment variables that point it at Keploy's CA: `NODE_EXTRA_CA_CERTS` at the CA, and `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE` and `CARGO_HTTP_CAINFO` at a bundle of your system's roots plus Keploy's CA. Java gets a truststore of both through `JAVA_TOOL_OPTIONS`.
-- **Windows:** From Keploy 3.13.0, Keploy adds no certificate to Windows or to your JDK. Java (Java 8 or later) and .NET apps record incoming and outgoing HTTPS in-process with no CA; Node.js, Python, and Go (1.27 or later) record and replay outgoing HTTPS using a per-run CA passed only to the launched process. See [Record and replay an HTTPS app on Windows](/docs/running-keploy/windows-tls/).
+- **Windows:** From Keploy 3.13.0, Keploy adds no certificate to Windows or to your JDK. Java (Java 8 or later) and .NET apps record incoming and outgoing HTTPS in-process with no CA (passively with no proxy or CA environment variables from 3.13.1); Node.js, Python, and Go (1.27 or later) record and replay outgoing HTTPS using a per-run CA passed only to the launched process. See [Record and replay an HTTPS app on Windows](/docs/running-keploy/windows-tls/).
 
 **Fix**
 

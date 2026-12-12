@@ -472,7 +472,7 @@ From Keploy 3.13.0 on Windows, Go test binaries run on the frozen replay clock w
 - Using VS Code? See [Run the extension on Windows](/docs/universal-mocker/vscode/windows/).
 - Recording a running HTTPS app on Windows? See [Record and replay an HTTPS app on Windows](/docs/running-keploy/windows-tls/).
 
-Natively on Windows, Keploy understands the same outgoing dependencies as Linux and macOS; the [dependency table](./overview.md#check-what-it-supports) lists each one.
+Natively on Windows, Keploy understands the same outgoing dependency protocols as Linux and macOS (outgoing HTTPS from Go needs Go 1.27 or later); the [dependency table](./overview.md#check-what-it-supports) lists each one.
 
 ## Refresh in CI
 
