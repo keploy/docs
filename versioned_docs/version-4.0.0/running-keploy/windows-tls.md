@@ -321,10 +321,10 @@ Testrun passed for testcase with id: "get-orders-by-id-1"
 
 When you record a Java (Java 8 or later) or .NET (.NET 6 or later) app natively on Windows with Keploy 3.13.1 or later, Keploy captures both incoming requests and outgoing dependencies into YAML test cases and mocks:
 
-- **Incoming traffic:** Plain HTTP (REST and GraphQL), HTTP/1.1 and HTTP/2 over HTTPS (Spring Boot/Tomcat, Netty, and ASP.NET Core/Kestrel), gRPC without TLS (`h2c`), and Server-Sent Events (SSE).
-- **Outgoing HTTP and DNS:** HTTP/1.1 and HTTP/2 over plain TCP and HTTPS (JDK `HttpClient`, `HttpsURLConnection`, Netty, and .NET `HttpClient`), plus DNS lookups (including `SRV` lookups such as `mongodb+srv://`).
+- **Incoming traffic:** Plain HTTP (REST and GraphQL), HTTP/1.1 and HTTP/2 over HTTPS (Spring Boot/Tomcat and ASP.NET Core/Kestrel), and Server-Sent Events (SSE).
+- **Outgoing HTTP and DNS:** HTTP/1.1 over plain TCP and HTTP/1.1 or HTTP/2 over HTTPS (JDK `HttpClient`, `HttpsURLConnection`, Netty, and .NET `HttpClient`), plus DNS lookups (including `SRV` lookups such as `mongodb+srv://`).
 - **Databases, caches, and queues:** PostgreSQL (plain and TLS), MySQL (plain and TLS), MongoDB (plain, `mongodb+srv://`, and TLS), Redis, Kafka, GraphQL, gRPC, Amazon DynamoDB, Amazon SQS, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, and Apache ZooKeeper — see the [dependency table](/docs/universal-mocker/overview/#check-what-it-supports).
-- **Launchers and child processes:** Apps started directly or through `.bat`, `cmd /c`, `mvnw.cmd` / `mvn`, or PowerShell (`pwsh`) scripts are captured cleanly. If your Java or .NET command spawns Node.js, Python, Go (1.27 or later), or `curl.exe` helper processes, Keploy captures their outgoing calls too.
+- **Launchers and child processes:** Apps started directly or through `.bat`, `cmd /c`, `mvnw.cmd` / `mvn`, or PowerShell (`pwsh`) scripts are captured cleanly. If your Java or .NET command spawns Node.js, Python, Go (1.27 or later), or `curl.exe` helper processes, Keploy captures their outgoing calls too — helper processes are recorded through Keploy's per-run proxy and CA environment variables, the way Keploy records Node.js, Python, and Go apps.
 
 ## Recording needs no certificate
 
