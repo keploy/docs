@@ -135,16 +135,17 @@ and ends:
 | Windows (x64) | Yes               | Yes                                 | Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later, with Keploy 3.13.0 or later. No administrator needed (use WSL on Arm). |
 
 **Dependencies** in Keploy 3.9.25 and later, the same protocol set on all three
-platforms (for outgoing HTTPS from Go on Windows, use Go 1.27 or later). Before
-3.9.25, Redis, Kafka, Apache Pulsar and Amazon SQS need Linux: on macOS and
-Windows, those versions save Redis, Kafka and Pulsar calls as raw bytes, and SQS
-calls as plain HTTPS calls.
+platforms (on native Windows, gRPC over plain TCP (`h2c`) only; for outgoing
+HTTPS from Go on Windows, use Go 1.27 or later). Before 3.9.25, Redis, Kafka,
+Apache Pulsar and Amazon SQS need Linux: on macOS and Windows, those versions
+save Redis, Kafka and Pulsar calls as raw bytes, and SQS calls as plain HTTPS
+calls.
 
 | Dependency             | Linux | macOS | Windows                         |
 | ---------------------- | ----- | ----- | ------------------------------- |
 | HTTP and HTTPS, HTTP/2 | Yes   | Yes   | Yes (Go apps: Go 1.27 or later) |
 | GraphQL                | Yes   | Yes   | Yes                             |
-| gRPC                   | Yes   | Yes   | Yes                             |
+| gRPC                   | Yes   | Yes   | Plain-TCP (h2c)                 |
 | PostgreSQL             | Yes   | Yes   | Yes                             |
 | MySQL                  | Yes   | Yes   | Yes                             |
 | MongoDB                | Yes   | Yes   | Yes                             |
