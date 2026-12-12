@@ -25,7 +25,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
-Record a Java or .NET app's local traffic passively on your Windows PC, then replay it as tests with its external APIs and databases switched off. Recording routes none of the app's connections through a proxy, installs no certificate, and sets no CA environment variables.
+Record a Java or .NET app's local traffic passively on your Windows PC, then replay it as tests with its external APIs and databases switched off. Recording routes none of the app's connections through a proxy and adds no certificate to Windows or your JDK.
 
 Pick your runtime:
 
@@ -208,10 +208,10 @@ The app needs a certificate to serve HTTPS. Export a development certificate for
 dotnet dev-certs https -ep orders-dev.pfx -p changeit
 ```
 
-Then export its certificate and key in PEM format (`orders-dev.pem` and the unencrypted private key `orders-dev.key`, both gitignored). `curl.exe` uses `orders-dev.pem` in the steps below to check that you're talking to your app:
+Then export its public certificate in PEM format (`orders-dev.pem`, gitignored). `curl.exe` uses `orders-dev.pem` in the steps below to check that you're talking to your app:
 
 ```powershell
-dotnet dev-certs https -ep orders-dev.pem --format Pem --no-password
+dotnet dev-certs https -ep orders-dev.pem --format Pem
 ```
 
 ### Build the app {#net-build-the-app}
@@ -321,14 +321,14 @@ Testrun passed for testcase with id: "get-orders-by-id-1"
 
 When you record a Java (Java 8 or later) or .NET (.NET 6 or later) app natively on Windows with Keploy 3.13.1 or later, Keploy captures both incoming requests and outgoing dependencies into YAML test cases and mocks:
 
-- **Incoming traffic:** Plain HTTP (REST and GraphQL), HTTP/1.1 and HTTP/2 over HTTPS (Spring Boot/Tomcat and ASP.NET Core/Kestrel), and Server-Sent Events (SSE).
+- **Incoming traffic:** Plain HTTP, HTTP/1.1 and HTTP/2 over HTTPS (Spring Boot/Tomcat and ASP.NET Core/Kestrel), and Server-Sent Events (SSE).
 - **Outgoing HTTP and DNS:** HTTP/1.1 over plain TCP and HTTP/1.1 or HTTP/2 over HTTPS (JDK `HttpClient`, `HttpsURLConnection`, Netty, and .NET `HttpClient`), plus DNS lookups (including `SRV` lookups such as `mongodb+srv://`).
-- **Databases, caches, and queues:** PostgreSQL (plain and TLS), MySQL (plain and TLS), MongoDB (plain, `mongodb+srv://`, and TLS), Redis, Kafka, GraphQL, gRPC, Amazon DynamoDB, Amazon SQS, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, and Apache ZooKeeper — see the [dependency table](/docs/universal-mocker/overview/#check-what-it-supports).
-- **Launchers and child processes:** Apps started directly or through `.bat`, `cmd /c`, `mvnw.cmd` / `mvn`, or PowerShell (`pwsh`) scripts are captured cleanly. If your Java or .NET command spawns Node.js, Python, Go (1.27 or later), or `curl.exe` helper processes, Keploy captures their outgoing calls too — helper processes are recorded through Keploy's per-run proxy and CA environment variables, the way Keploy records Node.js, Python, and Go apps.
+- **Databases, caches, and queues:** PostgreSQL (plain and TLS), MySQL (plain and TLS), MongoDB (plain, `mongodb+srv://`, and TLS), Redis, and Kafka.
+- **Launchers and child processes:** Apps started directly or through `.bat`, `cmd /c`, `mvnw.cmd` / `mvn`, or PowerShell (`pwsh`) scripts are captured cleanly. If your Java or .NET command spawns Node.js, Python, Go (1.27 or later), or `curl.exe` helper processes, Keploy captures their outgoing calls too — helper processes are recorded through Keploy's per-run proxy, the way Keploy 3.13.0 records them.
 
 ## Recording needs no certificate
 
-While you record a Java or .NET app (from Keploy 3.13.1), Keploy captures traffic passively inside the app's own process: none of the app's connections are routed through a proxy or redirected, no Keploy certificate is installed, and no CA environment variables are set. Your clients talk directly to your app with its own certificate, and your app talks directly to its real APIs and databases.
+While you record a Java or .NET app (from Keploy 3.13.1), Keploy captures traffic passively inside the app's own process: none of the app's connections are routed through a proxy or redirected, and Keploy adds no certificate to Windows or your JDK and no truststore to `JAVA_TOOL_OPTIONS`. Your clients talk directly to your app with its own certificate, and your app talks directly to its real APIs and databases.
 
 While you replay (`keploy test`), Keploy starts the app, verifies through Windows that the HTTPS connection belongs to the app it launched and trusts its certificate automatically, and answers outgoing calls from the recording. Only the app that Keploy started trusts the replay certificate, and Keploy makes a new one for every run.
 
@@ -348,3 +348,5 @@ From Keploy 3.13.0, Keploy launches your application inside its own Windows pseu
 - [Keploy CLI commands](/docs/running-keploy/cli-commands/)
 - [Where your tests and mocks are stored](/docs/keploy-explained/integration-testing-faq/#where-are-my-tests-and-mocks-stored)
 - [Record production traffic with the live recording agents](/docs/traffic-replay/quickstart/kubernetes/)
+
+Exchange rates in both walkthroughs are served by [Exchange Rate API](https://www.exchangerate-api.com) (Rates By Exchange Rate API).
