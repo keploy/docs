@@ -50,6 +50,12 @@ done={<><strong>Keploy: Replay my app's recording as tests</strong> replays ever
 
 ## Requirements {#requirements}
 
+:::tip Windows is supported: update the Keploy extension to 3.5 or later
+
+Windows 10 (version 1809 or later) and Windows 11 on x64 PCs are supported natively, and the extension installs the Keploy CLI they need. If you see **"Windows support is coming soon"**, **"comes in the next release"**, **"Keploy runs on Windows from Keploy CLI 3.9.19 … keploy.io could not be reached"**, or **Extensions** shows Keploy at version 2.x, update the Keploy extension to **3.5 or later**: open **Extensions** (`Ctrl+Shift+X`), select **Keploy**, select **Update** (or **Restart Extensions**), then run **Developer: Reload Window** from the Command Palette. Version 3.5 needs VS Code 1.125 or later, so if **Update** isn't offered, update VS Code first (**Help > Check for Updates**; in Cursor or Windsurf, update to its latest release). More in [Run it on Windows](/universal-mocker/vscode/windows/#troubleshooting).
+
+:::
+
 | Requirement    | Details                                                                                                                                                                                                                    |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Editor         | VS Code 1.125 or later.                                                                                                                                                                                                    |
@@ -60,12 +66,6 @@ done={<><strong>Keploy: Replay my app's recording as tests</strong> replays ever
 | Windows        | Windows 10 or 11 on an x64 PC, with extension 3.1.9 or later and Keploy CLI 3.9.26 or later, which the extension installs. Windows on Arm isn't supported yet. See [Run it on Windows](/universal-mocker/vscode/windows/). |
 | Project        | A Git repository with tests that call a database or an API.                                                                                                                                                                |
 | Disk           | 300 to 400 MB in your home folder for the CLI, depending on your platform.                                                                                                                                                 |
-
-:::tip On Windows with an extension older than 3.1.9?
-
-If you see **"Windows support is coming soon"**, **"comes in the next release"**, or **"Keploy runs on Windows from Keploy CLI 3.9.19 … keploy.io could not be reached"**, your extension is older than 3.1.9. Open **Extensions** (`Ctrl+Shift+X`), select **Keploy**, select **Update** (or **Restart Extensions**), then run **Developer: Reload Window** from the Command Palette. More in [Run it on Windows](/universal-mocker/vscode/windows/#troubleshooting).
-
-:::
 
 ## Set it up
 
