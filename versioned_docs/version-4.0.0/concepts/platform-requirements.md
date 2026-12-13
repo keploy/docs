@@ -37,6 +37,10 @@ Keploy runs natively on macOS (Apple Silicon, and Intel Macs from Keploy 3.9.23)
 
 Low-latency recording (`keploy record --low-latency`, or a Kubernetes Sidecar with `low_latency_mode`) and the Kubernetes DaemonSet agent capture with eBPF hooks that arm64 kernels support only from 6.4 (x86-64 kernels from 5.10). On an older arm64 kernel, record without low latency, and use Sidecar mode without `low_latency_mode` in Kubernetes.
 
+### Recording in a container with its own Docker daemon
+
+If you record inside a container that also starts its own Docker daemon, start the daemon with Docker's dind entrypoint (`dockerd-entrypoint.sh`), or first move every process into `/sys/fs/cgroup/init` and enable the controllers listed in `/sys/fs/cgroup/cgroup.controllers` in `/sys/fs/cgroup/cgroup.subtree_control`, before `dockerd` starts. Keploy agents on the same machine can then share one set of kernel hooks.
+
 ## Podman
 
 On Linux, Keploy records and tests applications that run in Podman as well as in Docker. In a `keploy record` or `keploy test` command, use `podman run` (or `podman compose`) where these docs use `docker run` (or `docker compose`). Run every other container command they give, such as creating the network, building the image or starting a database with `docker run -d`, as `sudo podman ...`, so that it is in the rootful Podman Keploy uses. See the **Podman** tab under Linux in [Installing Keploy](/docs/server/install/) for the commands.
