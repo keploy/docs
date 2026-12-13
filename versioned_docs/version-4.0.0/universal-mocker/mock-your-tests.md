@@ -52,12 +52,12 @@ explains the messages it shows.
 
 I want my existing test suite to run with its databases, queues and APIs switched off, using Keploy's `keploy mock`. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
 
-1. Check my setup before you change anything: run `keploy --version`, check my OS (Linux needs `sudo` for Keploy's agent; macOS 13 or later; Windows 10 or 11 on x64 with Keploy 3.9.19 or later), find my test command (TEST_COMMAND) and the dependencies my tests call, and whether they run in Docker. On macOS, use the test runner itself, not a launcher such as `npm test`, and not Apple's `/usr/bin/python3`. If Keploy is missing, install it as the page's Installation link shows and tell me what you installed.
+1. Check my setup before you change anything: run `keploy --version`, check my OS (Linux needs `sudo` for Keploy's agent; macOS 13 or later; Windows 10 version 1809 or later, Windows 11, or Windows Server 2019 or later on x64 with Keploy 3.13.0 or later), find my test command (TEST_COMMAND) and the dependencies my tests call, and whether they run in Docker. On macOS, use the test runner itself, not a launcher such as `npm test`, and not Apple's `/usr/bin/python3`. If Keploy is missing, install it as the page's Installation link shows and tell me what you installed.
 2. Ask me only what you can't find out yourself, and explain each choice in one line: keep recordings in my repo with `--local` (no sign-in), or in Keploy Cloud (the default, after `keploy login`); a named set with `--name SET_NAME`; and whether I want each test proven offline with `KEPLOY_PROVEN=1`.
 3. With my dependencies up, record with `keploy mock record -c "TEST_COMMAND"` (plus `--local` if I chose it) and check that the mocks were written (`keploy/default/mocks.yaml` with `--local`).
 4. With the dependencies off (ask me before you stop any), replay with `keploy mock replay -c "TEST_COMMAND"` with the same flags, and show me what passed and failed. With the open-source `keploy`, Redis must stay up.
 5. If a call missed its mock, name it. If the new call is expected, start that dependency and replay with `--on-miss record` to append it, then replay again with it off.
-6. If I chose `KEPLOY_PROVEN=1`: add my framework's integration (`github.com/keploy/go-sdk/v3` with `defer keploytest.T(t)()` for Go, `@keploy/playwright` for Playwright), set `mock.command` in `keploy.yml`, run `keploy app create` unless I keep recordings local, record with `KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock`, and follow the `NEXT` block `keploy mock status` prints until the replay is green.
+6. If I chose `KEPLOY_PROVEN=1`: add my framework's integration (`github.com/keploy/go-sdk/v3` with `defer keploytest.T(t)()` for Go, `@keploy/playwright` for Playwright), set `mock.command` in `keploy.yml`, run `keploy app create` unless I keep recordings local, set `KEPLOY_PROVEN=1` in the environment, record with `keploy mock record --lock keploy.lock`, and follow the `NEXT` block `keploy mock status` prints until the replay is green.
 7. Check it worked: with the dependencies off, the replay's `mock replay summary` shows no missed call and my tests pass, or with `KEPLOY_PROVEN=1` it ends with `VERDICT  passed`.
 8. Tell me what you did and what changed, and what to commit (`keploy/` for local recordings, or `keploy.yml` and `keploy.lock`), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
 
@@ -123,12 +123,13 @@ with no real dependency behind it.
 
 ### Requirements {#proven-requirements}
 
-- **Linux, macOS (Apple Silicon, and Intel from Keploy 3.9.23), or Windows 10 or 11 on x64.** On Linux,
+- **Linux, macOS (Apple Silicon, and Intel from Keploy 3.9.23), or Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on x64.** On Linux,
   Keploy's agent runs as root, so Keploy starts it with `sudo` unless you run
   Keploy as root. Where nobody can type a password, such as a CI runner, that
   `sudo` must work without one, as it does on GitHub-hosted runners. macOS needs
-  no `sudo`, and Windows needs no administrator. On Windows, use Keploy 3.9.19
-  or later.
+  no `sudo`, and Windows needs no administrator. On Windows, use Keploy 3.13.0
+  or later for full live output, clean Ctrl+C shutdown, and multi-runtime test
+  suites.
 - **A test command Keploy runs directly.** In this release, Keploy refuses a
   Docker command or `--from-container` under the switch, and says so.
 - **The integration for your test framework.** Each test tells Keploy where it
@@ -209,12 +210,16 @@ An admin of your Keploy organization adds each teammate in
 [app.keploy.io](https://app.keploy.io/settings/users/add-user) under
 **Account → Users → Add User**, with
 the email they sign in with. A teammate then needs only Keploy, the test
-toolchain and a sign-in:
+toolchain, a sign-in, and `KEPLOY_PROVEN=1` set in their shell (`export
+KEPLOY_PROVEN=1` on Linux and macOS, or `$env:KEPLOY_PROVEN = "1"` in
+PowerShell):
 
 ```bash
 keploy login
-git clone REPOSITORY_URL && cd REPOSITORY_FOLDER
-KEPLOY_PROVEN=1 keploy mock replay
+git clone REPOSITORY_URL
+cd REPOSITORY_FOLDER
+export KEPLOY_PROVEN=1        # PowerShell: $env:KEPLOY_PROVEN = "1"
+keploy mock replay
 ```
 
 Replace `REPOSITORY_URL` with your repository's clone URL and `REPOSITORY_FOLDER` with the folder it clones into.
@@ -401,11 +406,11 @@ test.afterEach(({}, testInfo) => post("/agent/scope/end", testInfo.title));
 
 ## Platforms
 
-| Platform          | How to run                                                                                                                                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Linux**         | Native — `keploy mock record -c "pytest"` (uses eBPF; needs root).                                                                                                                                            |
-| **Windows** (x64) | Native, Windows 10 or 11, Keploy 3.9.19 or later — the same command, in PowerShell or Command Prompt. Userspace interception, so no administrator. Windows on Arm isn't supported yet.                        |
-| **macOS**         | Native — same command (Apple Silicon, and Intel Macs from Keploy 3.9.23 via the install script). Userspace interception, so no `sudo`. Without `KEPLOY_PROVEN=1`, `-c "docker compose run tests"` also works. |
+| Platform          | How to run                                                                                                                                                                                                                                                                                                            |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Linux**         | Native — `keploy mock record -c "pytest"` (uses eBPF; needs root).                                                                                                                                                                                                                                                    |
+| **Windows** (x64) | Native: Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later, with Keploy 3.13.0 or later. Run the same command in PowerShell, Command Prompt, or the VS Code terminal with no administrator. Use [WSL](/docs/installation/windows-installation/#option-2-install-keploy-with-wsl) on Arm. |
+| **macOS**         | Native — same command (Apple Silicon, and Intel Macs from Keploy 3.9.23 via the install script). Userspace interception, so no `sudo`. Without `KEPLOY_PROVEN=1`, `-c "docker compose run tests"` also works.                                                                                                         |
 
 Natively on macOS (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon
 SQS), Keploy understands the same services as Linux: HTTP/HTTPS (HTTP/2
@@ -422,19 +427,56 @@ Keploy needs macOS 13 (Ventura) or later. On Intel Macs, install with
 `keploy.io/install.sh` (CLI 3.9.23 or later): the Homebrew formula is Apple
 silicon (arm64) only.
 
-Natively on Windows (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and
-Amazon SQS), Keploy understands the same services as Linux and macOS; the
-[dependency table](./overview.md#check-what-it-supports) lists each one. For
-containerized test suites, run them with Docker or in
-[WSL](/docs/installation/windows-installation/#option-2-install-keploy-with-wsl).
-The commands on this page set `KEPLOY_PROVEN=1` the way bash does; in
-PowerShell, set it with `$env:KEPLOY_PROVEN = "1"`, and in Command Prompt with
-`set KEPLOY_PROVEN=1`, before the `keploy` command. On the
-first record or replay, Windows asks you to trust Keploy's certificate for your
-user: select **Yes**. No administrator is needed, and later runs reuse it. A
-session with no desktop, such as a CI runner's service, can't show that prompt:
-[Troubleshoot Keploy on Windows](/docs/installation/windows-installation/#troubleshoot-keploy-on-windows)
-says what to do there.
+### Running on Windows {#windows}
+
+`keploy mock` runs natively on **Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on an x64 PC** with Keploy 3.13.0 or later: no Administrator rights, no Docker, no WSL, and no certificate to install or trust. For containerized test suites or Windows on Arm, use Docker or [WSL](/docs/installation/windows-installation/#option-2-install-keploy-with-wsl).
+
+Run your test suite from PowerShell, Command Prompt, or the VS Code terminal:
+
+```powershell
+# Go
+keploy mock record -c "go test ./..."
+keploy mock replay -c "go test ./..."
+
+# Python (pytest)
+keploy mock record -c "pytest"
+keploy mock replay -c "pytest"
+
+# JavaScript / TypeScript (Jest)
+keploy mock record -c "npx jest"
+keploy mock replay -c "npx jest"
+
+# Java (Maven, JDK 8 or later)
+keploy mock record -c "mvn test"
+keploy mock replay -c "mvn test"
+```
+
+Add `--local` to keep the recording on disk in `keploy/` without signing in.
+
+**Prove each test offline (`KEPLOY_PROVEN=1`).** Set the environment variable in your shell before running `keploy mock`:
+
+```powershell
+# PowerShell
+$env:KEPLOY_PROVEN = "1"
+keploy mock record --lock keploy.lock
+keploy mock replay
+```
+
+```cmd
+:: Command Prompt
+set KEPLOY_PROVEN=1
+keploy mock record --lock keploy.lock
+keploy mock replay
+```
+
+From Keploy 3.13.0 on Windows, Go test binaries run on the frozen replay clock while non-Go test runners (`pytest`, `jest`, `playwright`, `mvn test`, `.NET`) run on the real clock by default (pass `keploy mock replay --freeze-time` explicitly when you want strict frozen-clock enforcement).
+
+**Live output and clean stop.** Keploy runs your test command inside its own Windows pseudo console (ConPTY), so test output keeps line buffering and colors as tests run. Pressing **Ctrl+C** stops the test runner cleanly.
+
+- Using VS Code? See [Run the extension on Windows](/docs/universal-mocker/vscode/windows/).
+- Recording a running HTTPS app on Windows? See [Record and replay an HTTPS app on Windows](/docs/running-keploy/windows-tls/).
+
+Natively on Windows, Keploy understands the same outgoing dependency protocols as Linux and macOS (outgoing HTTPS from Go needs Go 1.27 or later); the [dependency table](./overview.md#check-what-it-supports) lists each one.
 
 ## Refresh in CI
 

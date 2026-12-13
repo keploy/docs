@@ -3,38 +3,36 @@ id: windows
 title: Run the extension on Windows
 sidebar_label: Windows
 pagination_label: Run the extension on Windows
-description: "Use the Keploy VS Code extension on Windows 10 and 11: the certificate prompt on the first run, Windows on Arm, sessions with no desktop, and what else differs."
+description: "Use the Keploy VS Code extension on Windows 10 (1809+), Windows 11, and Windows Server 2019+: set it up with no administrator and no certificate, and what differs on Windows."
 keywords:
   - keploy windows
   - keploy mitm ca
   - vs code windows
 ---
 
-From extension 3.1.9, the extension sets Keploy up natively on Windows 10 and 11 on x64 PCs, with Keploy CLI 3.9.26 or later (3.4.0 and later add the guided onboarding sidebar, Safety-Net Home, Replay on Save, Failure view, and Dashboard). No step needs an administrator: installing and updating the CLI, recording, replaying and trusting Keploy's certificate all run as you.
+From extension 3.1.9, the extension sets Keploy up natively on **Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on x64 PCs** (3.4.0 and later add the guided onboarding sidebar, Safety-Net Home, Replay on Save, Failure view, and Dashboard; 3.5.1 and later pair with Keploy CLI 3.13.0 or later for Java 8+ and .NET HTTPS capture, live terminal output, graceful stop with **Force stop**, and multi-runtime test suites). No step needs an administrator: installing and updating the CLI, recording and replaying all run as you.
 
 ## Set it up
 
-1. **Install the extension**, as [the overview](/universal-mocker/vscode/#install-the-extension) shows. It downloads `keploy.exe` into `%LOCALAPPDATA%\.keploy\bin`, checks it against the checksum Keploy publishes, and keeps it at Keploy CLI 3.9.26 or later. `keploy.exe` is signed by **Keploy Inc**.
+1. **Install the extension**, as [the overview](/universal-mocker/vscode/#install-the-extension) shows. It downloads `keploy.exe` into `%LOCALAPPDATA%\.keploy\bin`, checks it against the checksum Keploy publishes, and (from extension 3.5.1) keeps Windows at Keploy CLI 3.13.0 or later. `keploy.exe` is signed by **Keploy Inc**.
 2. **Sign in and set up with your agent**, as on any platform.
-3. **Trust Keploy's certificate, once.** See below.
-4. **Record and replay** with **Keploy: Record** and **Keploy: Replay**, or let your agent run them.
+3. **Record and replay** with **Keploy: Record** and **Keploy: Replay**, or let your agent run them.
 
-## Trust Keploy's certificate
+## No certificate to trust
 
-To record and replay your tests' HTTPS calls, Keploy adds its own certificate authority to your Windows user's **Trusted Root** store.
+From Keploy CLI 3.13.0, Keploy adds no certificate to Windows or to your JDK, so there's nothing to trust. If Windows shows a **Security Warning** about **Keploy MITM CA**, an older CLI is running: select **No**, then run **Keploy: Install or update the CLI**.
 
-- On the first record or replay, Keploy saves its certificate authority in `%LOCALAPPDATA%\Keploy\ca`, and Windows shows a **Security Warning** asking whether to install a certificate from a certification authority claiming to represent **Keploy MITM CA**. Select **Yes**. The run waits for your answer, and later runs reuse that trusted CA with no prompt.
-- If you select **No**, Keploy skips adding the CA to the Windows store (and remembers your answer in `%LOCALAPPDATA%\Keploy\ca\trust-declined`, so a later elevated run with no desktop as the same Windows user never falls back to the machine store either) and continues by passing the CA file through environment variables for Node.js, Python, OpenSSL, Cargo, Go (`go.mod` 1.27+), and Java. Runtimes that read only the Windows store (`.NET`, PowerShell, and older Go) fail outgoing HTTPS calls until you run the printed `certutil` command or select **Yes** on a later desktop run (desktop runs ask again until the CA is trusted).
+To remove a certificate an older CLI added, run `keploy ca clean` in a terminal. Windows asks to confirm the removal: select **Yes**.
 
-## What differs on Windows
+## What to know on Windows
 
-- **Windows on Arm.** Keploy doesn't support it yet: its Windows capture runs only on x64. On an Arm PC, the extension says so, downloads no CLI and starts no command. To use Keploy there, run it in WSL, as the [Windows guide](/docs/installation/windows-installation/#option-2-install-keploy-with-wsl) shows.
-- **Non-Go test suites in proven mode.** Universal Mocker proven runs (`KEPLOY_PROVEN=1 keploy mock`, which the VS Code extension runs) refuse non-Go test processes on Windows with `clock_not_frozen`. API-mode `keploy record -c` and `keploy test -c` are unaffected.
-- **`.NET` status.** `.NET` is not a supported native runtime on Windows: outgoing HTTPS calls work once you trust Keploy's CA in the Windows store, while incoming HTTPS and SQL Server are not supported.
-- **No desktop.** A session with no desktop, such as a CI runner's service, an OpenSSH session or a scheduled task, can't show the certificate prompt. Keploy then gives its certificate to Node.js, Python, OpenSSL, curl, Cargo, Go (`go.mod` 1.27+), and Java apps through the variables each one reads. `.NET`, PowerShell, and Go apps built with `go.mod` below 1.27 read only the Windows store: trust the certificate once from a desktop session as the same Windows user, or run the `certutil -user -addstore ROOT` command Keploy prints. For machine-store, Administrator, LocalSystem and NETWORK SERVICE runners, see [Troubleshoot Keploy on Windows](/docs/installation/windows-installation/#troubleshoot-keploy-on-windows).
-- **DNS.** A name in your Windows `hosts` file is answered by Windows itself. Every other lookup goes through Keploy, as on Linux.
+- **Setup requirements.** Native capture requires **Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on an x64 PC**. On Windows on Arm, run Keploy in [WSL](/docs/installation/windows-installation/#option-2-install-keploy-with-wsl).
+- **Live output and clean stop.** With Keploy CLI 3.13.0 or later and extension 3.5.1 or later, recordings and test runs stream live output with colors in VS Code's integrated terminal. Stopping a recording or replay from VS Code sends **Ctrl+C** to the task terminal first and shows **Stopping…** in the status bar and sidebar so Keploy stops your app or test process gracefully and finishes saving recorded tests, mocks, and reports before exiting (falling back to force-termination after 60 seconds); if a run is still stopping after 10 seconds, VS Code offers **Force stop** to terminate it immediately.
+- **Universal Mocker (`KEPLOY_PROVEN=1`) across runtimes.** From Keploy CLI 3.13.0, proven mock runs (running `keploy mock` with `$env:KEPLOY_PROVEN = "1"`, which the VS Code extension sets automatically) work with Go (`go test`), Python (`pytest`), JavaScript/TypeScript (`jest`), Java (`mvn test`), and `.NET` suites on Windows: Go test binaries run on the frozen replay clock while non-Go test runners run on the real clock by default (pass `keploy mock replay --freeze-time` explicitly when you want strict frozen-clock enforcement).
+- **HTTPS apps.** From Keploy CLI 3.13.0, Java (Java 8 or later) and `.NET` apps record and replay HTTPS without installing any certificate (passively without routing the app's connections through a proxy or adding a JDK truststore from CLI 3.13.1): during replay, Keploy verifies through Windows that the connection belongs to the app it launched and trusts its HTTPS server automatically (see [Record and replay an HTTPS app on Windows](/docs/running-keploy/windows-tls/)).
+- **DNS.** During replay, a name in your Windows `hosts` file is answered by Windows itself and every other lookup goes through Keploy, as on Linux; during Java and `.NET` recording (from CLI 3.13.1), DNS lookups go straight to your network while Keploy observes traffic passively.
 - **Updating the CLI.** Windows doesn't let a running `keploy.exe` be replaced. While a record or replay runs, the extension stages the new CLI beside `keploy.exe` and activates it automatically once `keploy.exe` is free, or on the next start.
-- **From a terminal.** The same `keploy mock record` and `keploy mock replay` commands run in PowerShell or Command Prompt, with no administrator. See [Mock your tests](/docs/universal-mocker/mock-your-tests/) and [Windows installation](/docs/installation/windows-installation/).
+- **From a terminal.** The same `keploy mock record` and `keploy mock replay` commands run in PowerShell or Command Prompt, with no administrator. See [Mock your tests on Windows](/docs/universal-mocker/mock-your-tests/#windows) and [Windows installation](/docs/installation/windows-installation/).
 
 ## Troubleshooting
 

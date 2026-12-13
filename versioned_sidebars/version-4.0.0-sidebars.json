@@ -571,6 +571,11 @@
               ]
             },
             {
+              "type": "doc",
+              "id": "running-keploy/windows-tls",
+              "label": "HTTPS on Windows"
+            },
+            {
               "type": "category",
               "label": "CI providers",
               "collapsible": true,
