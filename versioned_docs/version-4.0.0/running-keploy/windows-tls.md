@@ -93,7 +93,7 @@ keytool -exportcert -rfc -alias orders -keystore orders-dev.p12 -storepass chang
 
    `--disableAutoReplay` skips the replay that runs when you stop recording: you run it yourself [below](#replay).
 
-   The first time, Keploy opens your browser to sign in (in a headless, SSH, or CI shell, use `--manual-login` or `KEPLOY_API_KEY` — see [Windows installation](/docs/installation/windows-installation/)). Wait for the app to log `Started OrdersApplication`.
+   The first time, Keploy opens your browser to sign in (in a headless or SSH shell, use `--manual-login` or `KEPLOY_API_KEY`; in CI, set `KEPLOY_API_KEY` — see [Windows installation](/docs/installation/windows-installation/)). Wait for the app to log `Started OrdersApplication`.
 
 2. Open a second PowerShell window in the same folder. Place two orders, and read one back:
 
@@ -231,7 +231,7 @@ dotnet build -c Release --nologo
 
    `--disableAutoReplay` skips the replay that runs when you stop recording: you run it yourself [below](#net-replay).
 
-   The first time, Keploy opens your browser to sign in (in a headless, SSH, or CI shell, use `--manual-login` or `KEPLOY_API_KEY` — see [Windows installation](/docs/installation/windows-installation/)). Wait for the app to log `Now listening on: https://localhost:8443` and `Application started`.
+   The first time, Keploy opens your browser to sign in (in a headless or SSH shell, use `--manual-login` or `KEPLOY_API_KEY`; in CI, set `KEPLOY_API_KEY` — see [Windows installation](/docs/installation/windows-installation/)). Wait for the app to log `Now listening on: https://localhost:8443` and `Application started`.
 
 2. Open a second PowerShell window in the same folder. Place two orders, and read one back:
 

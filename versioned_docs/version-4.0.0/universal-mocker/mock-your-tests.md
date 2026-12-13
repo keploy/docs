@@ -216,7 +216,9 @@ PowerShell):
 
 ```bash
 keploy login
-git clone REPOSITORY_URL && cd REPOSITORY_FOLDER
+git clone REPOSITORY_URL
+cd REPOSITORY_FOLDER
+export KEPLOY_PROVEN=1        # PowerShell: $env:KEPLOY_PROVEN = "1"
 keploy mock replay
 ```
 
