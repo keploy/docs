@@ -22,8 +22,8 @@ const COOKIE_CATEGORIES = [
     description:
       "Helps us understand how visitors use keploy.io/docs and improve documentation.",
     tools: [
-      "Google Analytics (G-LLS95VWZPC and G-TLL6DW2H6N) — documentation traffic and event measurement with IP anonymization",
-      "Keploy Session Telemetry (telemetry.keploy.io) — first-party session analytics (daily localStorage dedup flag)",
+      "Google Analytics — documentation traffic and event measurement with IP anonymization",
+      "Keploy session & journey analytics (first-party cookies and usage events)",
       "Microsoft Clarity — session heatmaps and interaction analytics (loads after engagement)",
     ],
   },
