@@ -76,7 +76,7 @@ url: "#replay",
 
 <TestSuite>
 
-Universal Mocker runs the tests you already have with their databases, queues and APIs switched off. You run your test command under `keploy mock record` once, with the real dependencies up, and Keploy saves every call your tests make with its answer. After that, `keploy mock replay` runs the same command and answers each call from the recording. You write no mock code and change no test.
+Universal Mocker runs the tests you already have with their databases, queues and APIs switched off. You run your test command under `keploy mock record` once, with the real dependencies up, and Keploy saves every call your tests make with its answer. After that, `keploy mock replay` runs the same command and answers each call from the recording. You write no mock code and change no test. It takes about 5 minutes, plus two runs of your tests.
 
 </TestSuite>
 
@@ -98,7 +98,7 @@ I want my existing test suite to run with its databases, queues and APIs switche
 
 1. Check my setup before you change anything: run `keploy --version`, check my OS (Linux needs `sudo` for Keploy's agent; macOS 13 or later; Windows 10 version 1809+, Windows 11, or Windows Server 2019+ on x64), find my test command (TEST_COMMAND) and the dependencies my tests call. On macOS, use the test runner itself, not a launcher such as `npm test`. If Keploy is missing, install it the way the page's tab for my OS shows and tell me what you installed.
 2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repository with `--local` (no sign-in), or in Keploy Cloud (the default, after `keploy login`).
-3. With my dependencies up, record with `keploy mock record -c "TEST_COMMAND"` (plus `--local` if I chose it), and check that the recording was written (`keploy/default/mocks.yaml` with `--local`).
+3. With my dependencies up, record with `keploy mock record -c "TEST_COMMAND"` (plus `--local` if I chose it; for Go, put `-count=1` in the command so the tests run instead of reusing a cached result), and check that the recording was written (`keploy/default/mocks.yaml` with `--local`).
 4. Ask me before you stop any dependency. With them off, replay with `keploy mock replay -c "TEST_COMMAND"` and the same flags, and show me what passed and failed. With the open-source `keploy`, Redis must stay up.
 5. If a call missed its recording and the new call is expected, start that dependency and replay with `--on-miss record` to add it, then replay again with it off.
 6. Check it worked: with the dependencies off, my tests pass as they did with them up.
@@ -143,7 +143,7 @@ On Windows on ARM, run Keploy in WSL.
 
 - **Docker route:** Docker Desktop 4.25.2 or later (macOS, Windows) or Docker Engine (Linux).
 - **Disk space:** about 400 MB free for the CLI (the binary is about 285 MB on macOS and 380 MB on Linux).
-- **Account:** a free [Keploy account](https://app.keploy.io) to record and replay.
+- **Account:** a free [Keploy account](https://app.keploy.io) to record and replay, except for `keploy mock` with `--local`, which needs none.
 
 </details>
 
@@ -637,7 +637,7 @@ To keep the recording in your repository with `--local`, you need no Keploy acco
 
 </TestSuite>
 
-You need a free Keploy account to record and replay.
+Signing in needs a free Keploy account.
 
 ```bash
 keploy login
@@ -818,7 +818,7 @@ With your dependencies running, run your test command under `keploy mock record`
 keploy mock record --local -c "TEST_COMMAND"
 ```
 
-Replace `TEST_COMMAND` with the command that runs your tests, such as `pytest` or `go test ./...`. On macOS, start the test runner itself rather than through a launcher such as `npm test`. Your tests run against the real dependencies, and Keploy saves each call they make and its answer.
+Replace `TEST_COMMAND` with the command that runs your tests, such as `pytest` or `go test -count=1 ./...`. For Go, keep `-count=1`: without it, `go test` can reuse a cached result, so the tests don't run and there are no calls to record. On macOS, start the test runner itself rather than through a launcher such as `npm test`. Your tests run against the real dependencies, and Keploy saves each call they make and its answer.
 
 `--local` keeps the recording in your repository, in `keploy/default/mocks.yaml`, and needs no Keploy account. Without it, Keploy keeps the recording in Keploy Cloud and asks you to sign in with `keploy login`. [How it works](/docs/universal-mocker/how-it-works/) explains the two paths.
 
