@@ -50,12 +50,12 @@ All MCP-aware editors accept the exact same JSON config; only the config file pa
 
 ### MCP config path per editor
 
-| Editor                      | Config file path                                                                                                                        |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **Claude Code**             | `~/.claude.json` (global)                                                                                                               |
-| **Cursor IDE**              | `.cursor/mcp.json` in the repo (per-repo, committed) **or** `~/.cursor/mcp.json` (global)                                               |
-| **cursor-agent CLI**        | `~/.cursor/mcp.json` (CLI reads the global path)                                                                                        |
-| **Windsurf / Antigravity**  | `~/.codeium/windsurf/mcp_config.json` or the editor's documented equivalent                                                             |
+| Editor                      | Config file path                                                                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **Claude Code**             | `~/.claude.json` (global)                                                                                                                |
+| **Cursor IDE**              | `.cursor/mcp.json` in the repo (per-repo, committed) **or** `~/.cursor/mcp.json` (global)                                                |
+| **cursor-agent CLI**        | `~/.cursor/mcp.json` (CLI reads the global path)                                                                                         |
+| **Windsurf / Antigravity**  | `~/.codeium/windsurf/mcp_config.json` or the editor's documented equivalent                                                              |
 | **Other MCP-aware editors** | See [MCP Client Configuration](/docs/running-keploy/agent-test-generation/#mcp-client-configuration) — same JSON shape works everywhere. |
 
 ### The JSON config (same for every editor)
