@@ -81,9 +81,9 @@ cassette. Re-recording overwrites the set **in place**, so a "re-record on merge
 to main" job produces a clean, reviewable diff.
 
 ```bash
-# go test
-keploy mock record -c "go test ./..."
-keploy mock replay -c "go test ./..."
+# go test (-count=1 runs the tests instead of reusing a cached result)
+keploy mock record -c "go test -count=1 ./..."
+keploy mock replay -c "go test -count=1 ./..."
 
 # a named set (e.g. per service)
 keploy mock record -c "npm test" --name orders

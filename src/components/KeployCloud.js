@@ -1,34 +1,28 @@
 import React from "react";
 
+// The "Need help?" line at the end of every docs page, above the footer.
 export const KeployCloud = () => {
   return (
-    <section
-      id="support"
-      className="my-10 w-full border-y border-black/10 py-4 dark:border-white/10"
-    >
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-3 text-sm text-gray-400">
-        <span className="opacity-70">Need help?</span>
-
+    <section id="support" className="kd-support" aria-label="Get help">
+      <p className="kd-support__text">
+        Need help?{" "}
         <a
           href="https://keploy.io/slack"
           target="_blank"
           rel="noopener noreferrer"
-          className="font-semibold text-orange-500 hover:text-orange-400"
         >
-          Join Slack
-        </a>
-
-        <span className="opacity-30">|</span>
-
+          Join the Slack community
+        </a>{" "}
+        or{" "}
         <a
           href="https://calendar.app.google/cXVaj6hbMUjvmrnt9"
           target="_blank"
           rel="noopener noreferrer"
-          className="font-semibold text-orange-500 hover:text-orange-400"
         >
-          Book a Demo
+          book a demo
         </a>
-      </div>
+        .
+      </p>
     </section>
   );
 };
