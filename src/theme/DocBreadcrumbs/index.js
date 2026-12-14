@@ -58,6 +58,20 @@ export default function DocBreadcrumbs() {
   // anyway" so AI crawlers always get a hierarchy signal.
   const sidebarTrail = Array.isArray(breadcrumbs) ? breadcrumbs : [];
 
+  // Sidebar hrefs come without the trailing slash, and those URLs 302 on S3.
+  const withTrailingSlash = (path) => {
+    if (siteConfig?.trailingSlash !== true) {
+      return path;
+    }
+    const cut = path.search(/[?#]/);
+    const pathname = cut === -1 ? path : path.slice(0, cut);
+    const rest = cut === -1 ? "" : path.slice(cut);
+    if (pathname.endsWith("/") || pathname.split("/").pop().includes(".")) {
+      return path;
+    }
+    return `${pathname}/${rest}`;
+  };
+
   const toAbsoluteUrl = (baseUrl, url) => {
     if (!url) {
       return null;
@@ -67,7 +81,7 @@ export default function DocBreadcrumbs() {
     }
     const trimmedBase = baseUrl?.replace(/\/$/, "") ?? "";
     const normalizedPath = url.startsWith("/") ? url : `/${url}`;
-    return `${trimmedBase}${normalizedPath}`;
+    return `${trimmedBase}${withTrailingSlash(normalizedPath)}`;
   };
 
   const breadcrumbItems = [];
