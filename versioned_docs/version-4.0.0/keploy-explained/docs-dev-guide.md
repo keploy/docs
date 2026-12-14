@@ -112,7 +112,7 @@ yarn start
 yarn prettier --write '**/*.{js,md}'
 ```
 
-When we merge your PR, a new build automatically occurs and your changes publish to [https://docs.keploy.io](https://docs.keploy.io).
+When we merge your PR, a new build automatically occurs and your changes publish to [https://keploy.io/docs/](https://keploy.io/docs/).
 
 ## How to Contribute Code?
 
