@@ -35,11 +35,11 @@ steps={[
 visible={false}
 />
 
-Keploy runs **natively on Windows (x86-64)** — no WSL, no Docker and no Administrator. You can also run it inside WSL or with Docker:
+Keploy runs **natively on Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later (x86-64)**: no WSL, no Docker and no Administrator. You can also run it inside WSL or with Docker:
 
 1. [Natively on Windows](#windows-native) (recommended).
 2. [Inside WSL](#inside-wsl) — also the route on Windows on ARM.
-3. By [Using Docker](#using-docker) — for apps that run in containers. Natively on Windows (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS), Keploy understands the same services as Linux and macOS: HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper; calls to any other service are captured only as raw bytes and usually don't replay.
+3. By [Using Docker](#using-docker), for apps that run in containers. Natively on Windows (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS), Keploy understands the same outgoing dependency services as Linux and macOS: HTTP/HTTPS (HTTP/2 included; outgoing HTTPS from Go needs Go 1.27 or later), GraphQL, gRPC (plain-TCP `h2c` on native Windows), PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper. For incoming traffic on native Windows, Keploy records plain HTTP, HTTPS to Java (Java 8 or later) and .NET apps ([try it](/docs/running-keploy/windows-tls/)), and server-sent events. You can also run your existing test suite offline with `keploy mock` ([see Windows guide](/docs/universal-mocker/mock-your-tests/#windows)).
 
 ## Windows Native
 
@@ -47,7 +47,7 @@ Keploy runs **natively on Windows (x86-64)** — no WSL, no Docker and no Admini
 
 Run this in **PowerShell** — a normal one, not as Administrator:
 
-**Prerequisites:** Windows PowerShell 5.1 or PowerShell 7+ (`pwsh`) on Windows 10/11 or Windows Server 2019/2022. The snippet uses only built-in .NET APIs (`GZipStream` and `Get-FileHash`) with no external tools, and `keploy update` uses Go's built-in `compress/gzip` and `crypto/sha256`.
+**Prerequisites:** Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on an x64 PC, with Windows PowerShell 5.1 or PowerShell 7+ (`pwsh`). The snippet uses only built-in .NET APIs (`GZipStream` and `Get-FileHash`) with no external tools, and `keploy update` uses Go's built-in `compress/gzip` and `crypto/sha256`.
 
 ```powershell
 & {
@@ -115,10 +115,10 @@ mocks into `YAML` format.
 Run this command on your terminal to run the testcases and generate the test coverage report:-
 
 ```powershell
-keploy test -c "path\to\the\application\binary" --delay 10
+keploy test -c "path\to\the\application\binary"
 ```
 
-Voilà! 🧑🏻‍💻 We have the server running! See [Installing Keploy on Windows](/docs/installation/windows-installation/) for more.
+Voilà! 🧑🏻‍💻 We have the server running! See [Installing Keploy on Windows](/docs/installation/windows-installation/) and [Record and replay an HTTPS app on Windows](/docs/running-keploy/windows-tls/) for complete Java and .NET walkthroughs.
 
 ## Inside WSL
 

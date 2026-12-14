@@ -81,7 +81,7 @@ Each problem below has its own entry, so you can link straight to it.
 ## Find out why a test failed
 
 - **Auto-Replay History**, on the deployment, lists each recording's auto-replays with how many tests passed and failed. Expand a recording to see its runs.
-- The app's **Recordings** page shows three counts per release. **Replayable** counts the tests that replay, the Noisy ones included. **Bugs** counts the tests where Keploy answered every outgoing call from the mocks but your app's response changed, so review them for a bug. **Unreplayable** counts the tests Keploy couldn't replay. Open a test to see its request, the recorded and replayed responses, and its mocks: every database and service call the request made.
+- The app's **Recordings** page shows three counts per release. **Replayable** counts the tests that replay, including those with changing fields that Keploy now ignores. **Bugs** counts the tests where Keploy answered every outgoing call from the mocks but your app's response changed, so review them for a bug. **Unreplayable** counts the tests Keploy couldn't replay. Open a test to see its request, the recorded and replayed responses, and its mocks: every database and service call the request made.
 - A failed test explains itself under **Why did this test fail?**, or **Why is this test unreplayable?**: which response fields differed, or why Keploy couldn't replay it.
 - The cluster's **Logs** tab shows recording, replay and k8s-proxy logs, for problems with a recording or the cluster rather than one test.
 

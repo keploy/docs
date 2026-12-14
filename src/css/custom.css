@@ -2471,7 +2471,9 @@ article.markdown td {
 /* Hide the global Docusaurus footer on docs pages; footer is rendered inline in DocItem */
 .docs-doc-page .theme-layout-footer.footer,
 .docs-doc-page footer.footer,
-.plugin-docs footer.footer {
+.docs-doc-page .kcc-global-footer,
+.plugin-docs footer.footer,
+.plugin-docs .kcc-global-footer {
   display: none !important;
 }
 
@@ -2544,12 +2546,30 @@ article.markdown td {
 
 .docs-inline-footer__links {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 0.45rem;
 }
 
-.docs-inline-footer__links a {
+.docs-inline-footer__links a,
+.docs-inline-footer__links .docs-inline-footer__link-btn {
   color: #6b7280;
+}
+
+.docs-inline-footer__link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+
+.docs-inline-footer__link-btn:hover {
+  color: #374151;
 }
 
 .docs-inline-footer__sep {
@@ -2563,12 +2583,14 @@ html[data-theme="dark"] .docs-inline-footer__meta {
 
 html[data-theme="dark"] .docs-inline-footer__social a:hover,
 html[data-theme="dark"] .docs-inline-footer__meta a:hover,
+html[data-theme="dark"] .docs-inline-footer__link-btn:hover,
 html[data-theme="dark"] .docs-inline-footer__usecase a:hover {
   color: #f3f4f6;
 }
 
 html[data-theme="dark"] .docs-inline-footer__usecase a,
 html[data-theme="dark"] .docs-inline-footer__links a,
+html[data-theme="dark"] .docs-inline-footer__link-btn,
 html[data-theme="dark"] .docs-inline-footer__sep {
   color: #d1d5db;
 }

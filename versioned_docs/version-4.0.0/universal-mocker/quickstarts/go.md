@@ -490,7 +490,7 @@ reports a result per test.
 
    After the record, Keploy replayed the tests twice with the dependencies off
    (the judging rounds). All 3 replayed, so it kept all 3. A test that doesn't
-   replay is set aside in `keploy/default/verdicts.yaml`, with the reason and
+   replay is filtered in `keploy/default/verdicts.yaml`, with the reason and
    the fix.
 
 5. Ask Keploy what to do next:

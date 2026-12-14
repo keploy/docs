@@ -35,6 +35,8 @@ For clusters that refuse write access to a third-party workload, install the cha
 
 Auto-replay runs your app in replay pods in the `keploy` namespace, not in your app's namespace, so a replay never inherits that namespace's quotas, NetworkPolicies or PodSecurity level. See [Where it runs](/traffic-replay/auto-replay/#where-it-runs).
 
+Each replay pod gets its own NetworkPolicy, created before the pod, that blocks all outgoing traffic except DNS. Use a network plugin that enforces NetworkPolicy, such as Calico or Cilium, so a replay can't reach your real services. See how to [confirm it's enforced](/traffic-replay/auto-replay/how-it-works/#confirm-networkpolicy-is-enforced).
+
 To keep replay pods out of the source cluster entirely, run them in a second cluster. The kubeconfig's account needs, in the replay namespace only: `create`, `get`, `list`, `update`, `patch` and `delete` on pods, services, networkpolicies, configmaps and secrets, plus `pods/portforward` and `pods/log`. See [Replay environments](/running-keploy/k8s-proxy-daemonset-architecture/).
 
 ## What leaves your network

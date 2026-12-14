@@ -26,6 +26,7 @@ import {
   useDocsVersion,
 } from "@docusaurus/plugin-content-docs/client";
 import {KeployCloud} from "@site/src/components/KeployCloud";
+import {openCookiePreferences} from "@site/src/cookieConsent/cookieConsent";
 import MarkdownPageActions from "@site/src/components/MarkdownPageActions";
 import {PageActionsProvider} from "@site/src/components/PageActionsAfterTitle";
 import {
@@ -569,6 +570,15 @@ export default function DocItem(props) {
                   <a href="https://keploy.io/legal/privacy-policy">
                     Privacy Policy
                   </a>
+                  <span className="docs-inline-footer__sep">|</span>
+                  <button
+                    type="button"
+                    data-testid="footer-cookie-settings"
+                    className="docs-inline-footer__link-btn"
+                    onClick={openCookiePreferences}
+                  >
+                    Cookie settings
+                  </button>
                 </div>
               </div>
             </footer>

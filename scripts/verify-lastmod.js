@@ -11,7 +11,10 @@ const path = require("path");
 // (#918, a real sitewide rewrite) covers about a third of pages.
 const MIN_COVERAGE = 0.9; // share of URLs that must carry <lastmod>
 const MIN_DISTINCT_DATES = 10;
-const MAX_SHARE_OF_ONE_DATE = 0.5;
+// 0.6: #1009 (2026-12-07) restructured the docs into product sections, a real
+// sitewide rewrite, so over half the URLs now share that date (171 of 324).
+// The share falls as pages are edited on later dates.
+const MAX_SHARE_OF_ONE_DATE = 0.6;
 
 const buildDir = process.argv[2] || "build";
 const sitemapPath = path.join(buildDir, "sitemap.xml");

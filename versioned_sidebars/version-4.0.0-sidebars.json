@@ -118,6 +118,11 @@
         },
         {
           "type": "doc",
+          "id": "traffic-replay/auto-replay/how-it-works",
+          "label": "How auto-replay works"
+        },
+        {
+          "type": "doc",
           "id": "traffic-replay/auto-replay/results",
           "label": "Read results"
         },
@@ -566,6 +571,11 @@
               ]
             },
             {
+              "type": "doc",
+              "id": "running-keploy/windows-tls",
+              "label": "HTTPS on Windows"
+            },
+            {
               "type": "category",
               "label": "CI providers",
               "collapsible": true,
@@ -776,6 +786,26 @@
           "collapsible": true,
           "collapsed": false,
           "items": [
+            {
+              "type": "doc",
+              "id": "ui-capture/capture-sdk-3-3-3-release-notes",
+              "label": "SDK 3.3.3"
+            },
+            {
+              "type": "doc",
+              "id": "ui-capture/capture-sdk-3-3-2-release-notes",
+              "label": "SDK 3.3.2"
+            },
+            {
+              "type": "doc",
+              "id": "ui-capture/capture-sdk-3-3-1-release-notes",
+              "label": "SDK 3.3.1"
+            },
+            {
+              "type": "doc",
+              "id": "ui-capture/capture-sdk-3-3-0-release-notes",
+              "label": "SDK 3.3.0"
+            },
             {
               "type": "doc",
               "id": "ui-capture/capture-sdk-3-2-0-release-notes",

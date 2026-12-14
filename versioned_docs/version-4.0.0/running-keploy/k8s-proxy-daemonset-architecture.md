@@ -29,7 +29,7 @@ This page explains where auto-replay runs after a recording ends, and how to set
 
 ## Auto-replay environments
 
-When a recording ends (its cooldown window expires or `/record/stop` is called), the proxy auto-replays the new test sets. `autoReplay.mode` sets where that replay runs:
+While a recording runs, and once more when it ends, the proxy auto-replays the new tests. `autoReplay.mode` sets where that replay runs:
 
 | `autoReplay.mode` | Replay runs on                          | Pick it when                                                        |
 | ----------------- | --------------------------------------- | ------------------------------------------------------------------- |
@@ -82,7 +82,7 @@ The source cluster gets no replay pods. Every replay runs in a second cluster th
 
 1. The proxy reads the source Deployment's pod template (read-only).
 2. It copies the ConfigMaps and Secrets the pod references (`envFrom`, `valueFrom`, volumes) into the replay namespace. ServiceAccount token Secrets are skipped because they only work in their own cluster.
-3. It creates a standalone pod (`<app>-rpl-<random>`) running the application image with the Keploy agent, plus a Service and a deny-all-egress NetworkPolicy.
+3. It creates a standalone pod (`<app>-rpl-<random>`) running the application image with the Keploy agent, plus a Service and a NetworkPolicy that blocks all outgoing traffic except DNS. See [Network isolation](/docs/traffic-replay/auto-replay/how-it-works/#network-isolation).
 4. It port-forwards through the replay cluster's API server to the agent and app ports, so the proxy needs no network route into the replay cluster.
 5. When the replay ends, the proxy deletes the replay resources.
 

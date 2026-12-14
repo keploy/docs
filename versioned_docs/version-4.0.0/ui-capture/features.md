@@ -20,7 +20,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-What Keploy UI Testing does today, where you use each feature, and the page that explains it. The surfaces are the capture SDK (`@keploy/capture-sdk` 3.2.0, in your web app), the Keploy Console (**UI Testing → UI Flows**), the [REST API](./rest-api.md), the Keploy [MCP server](./mcp-tools.md), and the [`keploy` CLI](./cli.md).
+What Keploy UI Testing does today, where you use each feature, and the page that explains it. The surfaces are the capture SDK (`@keploy/capture-sdk` 3.3.3, in your web app), the Keploy Console (**UI Testing → UI Flows**), the [REST API](./rest-api.md), the Keploy [MCP server](./mcp-tools.md), and the [`keploy` CLI](./cli.md).
 
 The status of each feature is one of these:
 
@@ -80,19 +80,24 @@ The status of each feature is one of these:
 
 ## Not available yet
 
-| Feature                                                                                                   | Notes                                                                               |
-| --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Pin a journey into the test plan                                                                          | No surface pins one. See [Pinning](./journeys.md#pinning).                          |
-| Recompute the journey plan from the Console                                                               | Use `refresh=true` over the REST API or MCP.                                        |
-| Accept an intended change                                                                                 | On no surface.                                                                      |
-| Run reports by email, and share links                                                                     | On no surface.                                                                      |
-| The Console's **Flow Graph** panel, **Coverage** tab, **Impact Analysis** panel and generated test source | Each says the server does not expose it. The flow graph is on the REST API and MCP. |
-| A retention setting for recordings                                                                        | Recordings have no retention setting. A journey plan is kept 14 days.               |
+| Feature                                                                             | Notes                                                                               |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Pin a journey into the test plan                                                    | No surface pins one. See [Pinning](./journeys.md#pinning).                          |
+| Recompute the journey plan from the Console                                         | Use `refresh=true` over the REST API or MCP.                                        |
+| Accept an intended change                                                           | On no surface.                                                                      |
+| Run reports by email, and share links                                               | On no surface.                                                                      |
+| The Console's **Flow Graph** panel, **Coverage** tab, and **Impact Analysis** panel | Each says the server does not expose it. The flow graph is on the REST API and MCP. |
+| Single-flow test generation from the Console                                        | Removed from the Console; use `keploy ui run` to generate and replay journey tests. |
+| A retention setting for recordings                                                  | Recordings have no retention setting. A journey plan is kept 14 days.               |
 
 ## Related
 
 - [UI Testing overview](../running-keploy/ui-capture.md)
 - [Limits and sizes](./limits.md)
 - [Troubleshooting](./troubleshooting.md)
+- [@keploy/capture-sdk 3.3.3 release notes](./capture-sdk-3-3-3-release-notes.md)
+- [@keploy/capture-sdk 3.3.2 release notes](./capture-sdk-3-3-2-release-notes.md)
+- [@keploy/capture-sdk 3.3.1 release notes](./capture-sdk-3-3-1-release-notes.md)
+- [@keploy/capture-sdk 3.3.0 release notes](./capture-sdk-3-3-0-release-notes.md)
 - [@keploy/capture-sdk 3.2.0 release notes](./capture-sdk-3-2-0-release-notes.md)
 - [@keploy/capture-sdk 3.1.0 release notes](./capture-sdk-3-1-0-release-notes.md)

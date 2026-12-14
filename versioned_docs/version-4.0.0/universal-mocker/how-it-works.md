@@ -59,7 +59,7 @@ Run `keploy mock replay --local -c "<your test command>"` (or omit `--local` to 
 
 ### The Proven path: check every test, then share
 
-With `KEPLOY_PROVEN=1`, `keploy mock record` also replays each test with the dependencies off before it keeps the recording. A test that doesn't replay is set aside, with the reason and the next step. See [Prove each test offline](./mock-your-tests.md#proven).
+With `KEPLOY_PROVEN=1`, `keploy mock record` also replays each test with the dependencies off before it keeps the recording. A test that doesn't replay is filtered, with the reason and the next step. See [Prove each test offline](./mock-your-tests.md#proven).
 
 When you are signed in, the recordings then go to Keploy Cloud, on the Keploy branch named after your git branch. `keploy.yml` must name a Keploy app (`mock.appId`), and you record on a git branch other than main: Keploy never publishes to main. CI replays what `keploy.lock` pins. [keploy.yml and keploy.lock](./guides/keploy-yml-and-lock.md) explains both files.
 

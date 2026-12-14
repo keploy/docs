@@ -202,10 +202,10 @@ Click **Stop recording** on the live recording.
 
 </Console>
 
-Keploy **auto-replays** the captured tests in the cluster, against the same build. The first round starts 5 minutes after the first tests are captured, and each later round starts 5 minutes after the previous one ends. When the recording stops, one more round replays the tests no round has reached yet. Every round first waits 10 seconds for your app to start. Auto-replay marks fields that change on every call as noise, and marks a test it can't replay as **Unreplayable**, which leaves it out of pull-request runs. The result shows up in the Console, under the deployment's **Auto-Replay History**, and on the CLI:
+Keploy **auto-replays** the captured tests in the cluster, against the same build. The first round starts 5 minutes after the recording starts, once it has captured tests, and each later round starts 5 minutes after the previous one ends. When the recording stops, one more round replays the tests no round has reached yet. Every round first waits 10 seconds for your app to start. Auto-replay works in two passes: the first learns the fields that change on every call as noise, and the second checks each test again with that noise ignored. It marks a test it can't verify as **Unreplayable**, which leaves it out of pull-request runs. The result shows up in the Console, under the deployment's **Auto-Replay History**, and on the CLI:
 
 ```output
-summary:  shop/orders has 1 recorded test set(s). 10 replayable, 0 unreplayable. Latest auto-replay: 10 passed, 0 failed, 0 noisy of 10.
+summary:  shop/orders has 1 recorded test set(s). 10 replayable, 0 unreplayable. Latest auto-replay: 10 of 10 passed, 0 failed.
 run:      keploy cloud replay --app shop.orders --cluster kind-keploy
 ```
 
