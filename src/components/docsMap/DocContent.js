@@ -120,7 +120,10 @@ export default function DocContent({permalink, title}) {
   const fallback = (
     <p className={styles.docFallback}>
       This page can't be shown inside the map.{" "}
-      <a href={permalink}>Open {title || "the page"}</a>.
+      <a href={permalink} target="_self" data-map-skip="">
+        Open {title || "the page"}
+      </a>
+      .
     </p>
   );
 

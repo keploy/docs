@@ -904,6 +904,9 @@ export default class MapEngine {
 
   key(e) {
     const step = 60 / this.cam.k;
+    // Any key stops a camera tween in flight; "0" then starts its own.
+    const tween = this.tween;
+    this.tween = null;
     let used = true;
     if (e.key === "+" || e.key === "=") this.zoomBy(1.3);
     else if (e.key === "-" || e.key === "_") this.zoomBy(1 / 1.3);
@@ -913,8 +916,8 @@ export default class MapEngine {
     else if (e.key === "ArrowDown") this.cam.y += step;
     else if (e.key === "0") this.resetView();
     else used = false;
-    if (used) {
-      this.tween = null;
+    if (!used) this.tween = tween;
+    else {
       e.preventDefault();
       this.markInteracted();
     }

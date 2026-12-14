@@ -153,6 +153,13 @@
   animation: panelIn 0.45s var(--kd-ease) both;
 }
 
+/* Focus lands here, or on the heading, after a selection (see DocsMap). It
+   is a reading position, not a control, so it draws no ring. */
+.panelBody:focus,
+.panelBody [tabindex="-1"]:focus {
+  outline: none;
+}
+
 @keyframes panelIn {
   from {
     opacity: 0;

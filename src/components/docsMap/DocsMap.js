@@ -431,6 +431,7 @@ export default function DocsMap({graph}) {
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
   const panelRef = useRef(null);
+  const panelBodyRef = useRef(null);
   const [hoveredId, setHoveredId] = useState(null);
   const [hint, setHint] = useState(true);
   // On narrow screens the panel is a bottom sheet: open, or folded to a strip.
@@ -539,6 +540,26 @@ export default function DocsMap({graph}) {
     if (panelRef.current) panelRef.current.scrollTop = 0;
   }, [selectedId]);
 
+  // The panel body is keyed by the selection, so choosing something from the
+  // panel unmounts the control that had focus. Hand focus to the new panel's
+  // heading, so a keyboard or screen-reader user carries on from there.
+  // Focus that is somewhere else (the canvas, say) is left alone.
+  const firstFocus = useRef(true);
+  useLayoutEffect(() => {
+    if (firstFocus.current) {
+      firstFocus.current = false;
+      return;
+    }
+    const panel = panelRef.current;
+    const body = panelBodyRef.current;
+    if (!panel || !body) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && !panel.contains(active)) return;
+    const target = body.querySelector("h1") || body;
+    if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+    target.focus({preventScroll: true});
+  }, [selectedId]);
+
   // Escape walks back up: page -> section -> product -> the whole map.
   useEffect(() => {
     const onKey = (e) => {
@@ -554,6 +575,9 @@ export default function DocsMap({graph}) {
 
   // Links inside a page that point at another page on the map move the map
   // there instead of leaving it. Modified clicks still open the real page.
+  // This runs in the capture phase: the page's own links are
+  // @docusaurus/Link, which would otherwise navigate before a bubbling
+  // handler got the click. Links marked data-map-skip always open the page.
   const onPanelClick = (e) => {
     if (
       e.defaultPrevented ||
@@ -565,7 +589,7 @@ export default function DocsMap({graph}) {
     )
       return;
     const a = e.target.closest && e.target.closest("a[href]");
-    if (!a || a.target === "_blank") return;
+    if (!a || a.target === "_blank" || a.hasAttribute("data-map-skip")) return;
     let url;
     try {
       url = new URL(a.href, window.location.href);
@@ -599,7 +623,7 @@ export default function DocsMap({graph}) {
       <aside
         className={styles.panel}
         ref={panelRef}
-        onClick={onPanelClick}
+        onClickCapture={onPanelClick}
         aria-label="Map details"
       >
         <button
@@ -653,7 +677,12 @@ export default function DocsMap({graph}) {
             </button>
           </div>
         )}
-        <div key={selectedId || "intro"} className={styles.panelBody}>
+        <div
+          key={selectedId || "intro"}
+          ref={panelBodyRef}
+          className={styles.panelBody}
+          tabIndex={-1}
+        >
           {!selected && <Intro {...panelProps} />}
           {selected && (selected.kind === "hub" || selected.kind === "cat") && (
             <Branch node={selected} {...panelProps} />
