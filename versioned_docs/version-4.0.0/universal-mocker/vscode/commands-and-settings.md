@@ -44,7 +44,7 @@ Run them from the Command Palette. Each starts with **Keploy:**.
 
 | Setting                    | Default | What it does                                                                                                                                    |
 | -------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `keploy.cli.version`       | empty   | Pins the CLI to an exact version, such as `3.9.26`. Empty follows the current release, never below the oldest version the extension works with. |
+| `keploy.cli.version`       | empty   | Pins the CLI to an exact version, such as `3.13.0`. Empty follows the current release, never below the oldest version the extension works with. |
 | `keploy.telemetry.enabled` | `true`  | Sends the extension's product-analytics events. A workspace's settings can turn this off, never on.                                             |
 
 ## The Keploy CLI
@@ -56,8 +56,8 @@ The extension downloads the CLI by itself and keeps it up to date.
 - **Checked:** the extension checks the file against the SHA-256 checksum Keploy publishes before it installs it.
 - **No admin rights:** installing needs no root, `sudo` or administrator, and changes nothing else on your machine.
 - **Your terminals:** the extension adds that folder to the end of `PATH` in VS Code's terminals, so your agent finds `keploy` there. A `keploy` earlier on your `PATH`, such as one in `/usr/local/bin`, still wins in a terminal; the extension's own runs always use the one in your home folder.
-- **Updates:** the extension keeps a CLI it installed at the current release. A CLI you installed yourself is left alone, unless it's older than the oldest version the extension works with (3.8.129; on Windows, 3.9.26; on Intel Macs, 3.9.23).
-- **Pin a version:** set `keploy.cli.version` to an exact release, such as `3.9.26`. A version below the oldest one the extension works with is refused. Leave it empty to follow the current release.
+- **Updates:** the extension keeps a CLI it installed at the current release. A CLI you installed yourself is left alone, unless it's older than the oldest version the extension works with (3.8.129; on Windows, 3.13.0 from extension 3.5.1; on Intel Macs, 3.9.23).
+- **Pin a version:** set `keploy.cli.version` to an exact release, such as `3.13.0`. A version below the oldest one the extension works with is refused. Leave it empty to follow the current release.
 - **Slow or blocked network:** a dropped connection is retried, continuing where it stopped. A cancelled or dropped download keeps its bytes for 24 hours, so trying again resumes it. If `keploy.io` is blocked by a proxy or firewall, the extension falls back to Keploy's release mirror by itself.
 
 ## The folder Keploy works in

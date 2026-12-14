@@ -24,7 +24,7 @@ I want to record one Kubernetes service's live traffic with Keploy as tests and 
 4. Ask me whether real traffic is already flowing. If not, ask which endpoints to call, then run `kubectl port-forward -n NAMESPACE svc/SERVICE LOCAL_PORT:SERVICE_PORT` and send requests with `curl http://localhost:LOCAL_PORT/ENDPOINT`.
 5. Run `keploy k8s record status --app APP` and show me how many test cases and mocks it has captured. If the counters stay at 0, use the page's Troubleshooting table.
 6. When I say so, run `keploy k8s record stop --app APP`. If it fails with `tunnel_not_connected`, wait a few seconds and stop again.
-7. Check it worked: the stop summary shows the test cases captured and how many are replayable and unreplayable, and prints a `keploy cloud replay` command on its `run:` line. Explain what replayable, noisy and unreplayable mean, one line each.
+7. Check it worked: the stop summary shows the test cases captured and how many are replayable and unreplayable, and prints a `keploy cloud replay` command on its `run:` line. Explain what replayable and unreplayable mean, one line each.
 8. Tell me what you did and what changed, then offer the next step: run the tests on every pull request (https://keploy.io/docs/traffic-replay/run-in-ci.md), or replay them now with the `keploy cloud replay` command the summary printed.
 
 Stop and ask me before you start or stop a recording (starting restarts every pod of the deployment once, and in sidecar mode stopping restarts them again) and before you send any request to my app. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
@@ -186,7 +186,7 @@ keploy k8s record stop --app shop.orders
 ```
 
 ```output
-summary:  Recording stopped: 10 test case(s) captured for shop/orders. ... 10 replayable, 0 unreplayable. Latest auto-replay: 10 passed, 0 failed, 0 noisy of 10.
+summary:  Recording stopped: 10 test case(s) captured for shop/orders. ... 10 replayable, 0 unreplayable. Latest auto-replay: 10 of 10 passed, 0 failed.
 run:      keploy cloud replay --app shop.orders --cluster kind-keploy
 ```
 
@@ -194,7 +194,7 @@ run:      keploy cloud replay --app shop.orders --cluster kind-keploy
 
 <Console>
 
-Click **Stop recording** on the **Active recording** page. There's no confirmation. The Console then shows the last auto-replay live, and **Replay Complete** sums up the replayable, noisy and unreplayable tests. If nothing was captured, it opens **Recordings** instead.
+Click **Stop recording** on the **Active recording** page. There's no confirmation. The Console then shows the last auto-replay live, and **Replay Complete** sums up the replayable and unreplayable tests. If nothing was captured, it opens **Recordings** instead.
 
 </Console>
 
