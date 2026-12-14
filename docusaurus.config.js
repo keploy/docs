@@ -257,6 +257,8 @@ module.exports = {
             const target = toPath.replace(/^\/|\/$/g, "");
             const md = `${site}${target}.md`;
             const page = `${site}${target}/${fragment ? `#${fragment}` : ""}`;
+            // Versioned pages (1.0.0, 2.0.0) have no .md copy to point at.
+            const hasMd = fs.existsSync(path.join(outDir, `${target}.md`));
             for (const f of Array.isArray(from) ? from : [from]) {
               // Tag pages never had a Markdown copy.
               if (f.startsWith("/tags/")) continue;
@@ -266,8 +268,9 @@ module.exports = {
               fs.writeFileSync(
                 file,
                 `# This page moved\n\n` +
-                  `Its content is now at [${md}](${md}) ` +
-                  `(web page: ${page}).\n\n` +
+                  (hasMd
+                    ? `Its content is now at [${md}](${md}) (web page: ${page}).\n\n`
+                    : `Its content is now at ${page}\n\n`) +
                   `Docs index: ${site}llms.txt\n`
               );
             }
