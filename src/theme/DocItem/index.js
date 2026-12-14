@@ -551,26 +551,23 @@ export default function DocItem(props) {
                   />
                 </a>
               </div>
-              <div className="docs-inline-footer__usecase">
-                <a
-                  href="https://calendar.app.google/cXVaj6hbMUjvmrnt9"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Have a Keploy use-case? Let&apos;s Talk!
-                </a>
-              </div>
               <div className="docs-inline-footer__meta">
                 <span>Copyright © {currentYear} Keploy Inc.</span>
                 <div className="docs-inline-footer__links">
                   <a href="https://keploy.io/about">About</a>
-                  <span className="docs-inline-footer__sep">|</span>
+                  <span className="docs-inline-footer__sep" aria-hidden="true">
+                    ·
+                  </span>
                   <Link to="/security">Security</Link>
-                  <span className="docs-inline-footer__sep">|</span>
+                  <span className="docs-inline-footer__sep" aria-hidden="true">
+                    ·
+                  </span>
                   <a href="https://keploy.io/legal/privacy-policy">
                     Privacy Policy
                   </a>
-                  <span className="docs-inline-footer__sep">|</span>
+                  <span className="docs-inline-footer__sep" aria-hidden="true">
+                    ·
+                  </span>
                   <button
                     type="button"
                     data-testid="footer-cookie-settings"
