@@ -64,12 +64,12 @@ export default function DocBreadcrumbs() {
       return path;
     }
     const cut = path.search(/[?#]/);
-    const pathname = cut === -1 ? path : path.slice(0, cut);
+    const cleanPath = cut === -1 ? path : path.slice(0, cut);
     const rest = cut === -1 ? "" : path.slice(cut);
-    if (pathname.endsWith("/") || pathname.split("/").pop().includes(".")) {
+    if (cleanPath.endsWith("/") || cleanPath.split("/").pop().includes(".")) {
       return path;
     }
-    return `${pathname}/${rest}`;
+    return `${cleanPath}/${rest}`;
   };
 
   const toAbsoluteUrl = (baseUrl, url) => {
