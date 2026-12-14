@@ -257,8 +257,8 @@ module.exports = {
             const target = toPath.replace(/^\/|\/$/g, "");
             const md = `${site}${target}.md`;
             const page = `${site}${target}/${fragment ? `#${fragment}` : ""}`;
-            // Versioned pages (1.0.0, 2.0.0) have no .md copy to point at.
-            const hasMd = fs.existsSync(path.join(outDir, `${target}.md`));
+            // Old versioned pages (1.0.0, 2.0.0) get no .md copy to point at.
+            const hasMd = !/^\d+\.\d+\.\d+\//.test(target);
             for (const f of Array.isArray(from) ? from : [from]) {
               // Tag pages never had a Markdown copy.
               if (f.startsWith("/tags/")) continue;
