@@ -27,34 +27,34 @@ Keploy UI Capture names every error and warning it reports with a `KUI_E_` code,
 
 To set up UI Capture, see [Capture real user flows from your web app](../running-keploy/ui-capture.md).
 
-| Code                                                                          | Kind    | Raised when                                                                                              |
-| ----------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
-| [`KUI_E_INGEST_KEY_REJECTED`](#kui-e-ingest-key-rejected)                     | Error   | The ingest server answers `401` or `403`.                                                                |
-| [`KUI_E_INGEST_ENDPOINT_NOT_FOUND`](#kui-e-ingest-endpoint-not-found)         | Error   | The ingest server answers `404` or `405`.                                                                |
-| [`KUI_E_SESSION_CONFLICT`](#kui-e-session-conflict)                           | Error   | The ingest server answers `409`.                                                                         |
-| [`KUI_E_INGEST_REJECTED`](#kui-e-ingest-rejected)                             | Error   | The ingest server, or for a `413` a proxy in front of it, answers any other `4xx` except `429`.          |
-| [`KUI_E_SESSION_ID_INVALID`](#kui-e-session-id-invalid)                       | Error   | `sessionIdGenerator` does not produce an id the server would accept.                                     |
-| [`KUI_E_DOM_RECORDER_UNAVAILABLE`](#kui-e-dom-recorder-unavailable)           | Error   | The SDK cannot load rrweb in the browser.                                                                |
-| [`KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE`](#kui-e-strict-attributes-unavailable) | Error   | Under `privacyMode: "strict"`, the SDK cannot load its attribute allow-list in the browser.              |
-| [`KUI_E_PRIVACY_ROUTE_INVALID`](#kui-e-privacy-route-invalid)                 | Error   | A `privacy.secretRoutes` or `privacy.keepRoutes` entry is not a valid route.                             |
-| [`KUI_E_CAPTURE_DECLINED`](#kui-e-capture-declined)                           | Error   | The browser sends Do Not Track or Global Privacy Control, and `honorPrivacySignals` is on (the default). |
-| [`KUI_E_PRIVACY_CONFLICT`](#kui-e-privacy-conflict)                           | Error   | `privacyMode: "strict"` is set together with `privacy.maskNetworkBodies: false`.                         |
-| [`KUI_E_EVENT_UNSERIALISABLE`](#kui-e-event-unserialisable)                   | Warning | An event cannot be serialised to JSON.                                                                   |
-| [`KUI_E_EVENT_OVERSIZED`](#kui-e-event-oversized)                             | Warning | An event alone is over the ingest server's body cap.                                                     |
-| [`KUI_E_EVENT_OVERSIZED_SCRUBBING`](#kui-e-event-oversized-scrubbing)         | Warning | Scrubbing credentials out of an event takes it over that cap.                                            |
-| [`KUI_E_NAVIGATION_UNWRAPPED`](#kui-e-navigation-unwrapped)                   | Warning | The page made a History or Navigation API method the SDK wraps impossible to replace.                    |
-| [`KUI_E_REQUEST_TERM_FAILED`](#kui-e-request-term-failed)                     | Warning | The SDK could not compute a request's GraphQL term, or could not load the code that computes it.         |
-| [`KUI_E_BODY_WORKER_UNAVAILABLE`](#kui-e-body-worker-unavailable)             | Warning | The page cannot run the SDK's body worker, or load the code that redacts bodies.                         |
-| [`KUI_E_FALLBACKS_UNAVAILABLE`](#kui-e-fallbacks-unavailable)                 | Warning | The page cannot load the SDK's fallback-selector chunk (`dist/fallbacks.mjs`).                           |
-| [`KUI_E_INPUT_LINK_UNAVAILABLE`](#kui-e-input-link-unavailable)               | Warning | The SDK's input-provenance tracker threw while enabling or disabling.                                    |
+| Code                                                                          | Kind    | Raised when                                                                                                                                                |
+| ----------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`KUI_E_INGEST_KEY_REJECTED`](#kui-e-ingest-key-rejected)                     | Error   | The ingest server answers `401` or `403`.                                                                                                                  |
+| [`KUI_E_INGEST_ENDPOINT_NOT_FOUND`](#kui-e-ingest-endpoint-not-found)         | Error   | The ingest server answers `404` or `405`.                                                                                                                  |
+| [`KUI_E_SESSION_CONFLICT`](#kui-e-session-conflict)                           | Error   | The ingest server answers `409`.                                                                                                                           |
+| [`KUI_E_INGEST_REJECTED`](#kui-e-ingest-rejected)                             | Error   | The ingest server, or for a `413` a proxy in front of it, answers any other `4xx` except `429`.                                                            |
+| [`KUI_E_SESSION_ID_INVALID`](#kui-e-session-id-invalid)                       | Error   | `sessionIdGenerator` does not produce an id the server would accept.                                                                                       |
+| [`KUI_E_DOM_RECORDER_UNAVAILABLE`](#kui-e-dom-recorder-unavailable)           | Error   | The SDK cannot load rrweb in the browser.                                                                                                                  |
+| [`KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE`](#kui-e-strict-attributes-unavailable) | Error   | Under `privacyMode: "strict"`, the SDK cannot load its attribute allow-list in the browser.                                                                |
+| [`KUI_E_PRIVACY_ROUTE_INVALID`](#kui-e-privacy-route-invalid)                 | Error   | A `privacy.secretRoutes` or `privacy.keepRoutes` entry is not a valid route.                                                                               |
+| [`KUI_E_CAPTURE_DECLINED`](#kui-e-capture-declined)                           | Error   | `globalThis.__KEPLOY_UI_REPLAY__ === true` is set, or the browser sends Do Not Track / Global Privacy Control with `honorPrivacySignals` on (the default). |
+| [`KUI_E_PRIVACY_CONFLICT`](#kui-e-privacy-conflict)                           | Error   | `privacyMode: "strict"` is set together with `privacy.maskNetworkBodies: false`.                                                                           |
+| [`KUI_E_EVENT_UNSERIALISABLE`](#kui-e-event-unserialisable)                   | Warning | An event cannot be serialised to JSON.                                                                                                                     |
+| [`KUI_E_EVENT_OVERSIZED`](#kui-e-event-oversized)                             | Warning | An event alone is over the ingest server's body cap.                                                                                                       |
+| [`KUI_E_EVENT_OVERSIZED_SCRUBBING`](#kui-e-event-oversized-scrubbing)         | Warning | Scrubbing credentials out of an event takes it over that cap.                                                                                              |
+| [`KUI_E_NAVIGATION_UNWRAPPED`](#kui-e-navigation-unwrapped)                   | Warning | The page made a History or Navigation API method the SDK wraps impossible to replace.                                                                      |
+| [`KUI_E_REQUEST_TERM_FAILED`](#kui-e-request-term-failed)                     | Warning | The SDK could not compute a request's GraphQL term, or could not load the code that computes it.                                                           |
+| [`KUI_E_BODY_WORKER_UNAVAILABLE`](#kui-e-body-worker-unavailable)             | Warning | The page cannot run the SDK's body worker, or load the code that redacts bodies.                                                                           |
+| [`KUI_E_FALLBACKS_UNAVAILABLE`](#kui-e-fallbacks-unavailable)                 | Warning | The page cannot load the SDK's fallback-selector chunk (`dist/fallbacks.mjs`).                                                                             |
+| [`KUI_E_INPUT_LINK_UNAVAILABLE`](#kui-e-input-link-unavailable)               | Warning | The SDK's input-provenance tracker threw while enabling or disabling.                                                                                      |
 
 :::note SDK versions
-This page describes the SDK releases whose codes link here, all of them after 3.0.1. `@keploy/capture-sdk` 3.0.1 does not link here and differs in places, among them: its `CaptureError.remedy` is `{command, manual}`, with no `docs` and the full remedy in `manual`; it has no `continuous` option and no `privacy.secretRoutes` or `privacy.keepRoutes`; it has no `honorPrivacySignals` and records regardless of Do Not Track or Global Privacy Control; its `privacyMode: "strict"` does not mask request or response bodies; and it does not raise `KUI_E_DOM_RECORDER_UNAVAILABLE`, `KUI_E_PRIVACY_ROUTE_INVALID`, `KUI_E_CAPTURE_DECLINED`, `KUI_E_PRIVACY_CONFLICT`, `KUI_E_EVENT_OVERSIZED_SCRUBBING`, `KUI_E_NAVIGATION_UNWRAPPED`, `KUI_E_REQUEST_TERM_FAILED`, `KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE`, `KUI_E_BODY_WORKER_UNAVAILABLE`, `KUI_E_FALLBACKS_UNAVAILABLE` or `KUI_E_INPUT_LINK_UNAVAILABLE`. `KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE` and `KUI_E_BODY_WORKER_UNAVAILABLE` are new in 3.1.0-rc.2: 3.1.0-rc.1 does not raise them either, and it writes its warnings with `console.error`, not `console.warn`. 3.0.1 and both 3.1.0 release candidates call `onError` inside the `init()` call that raised the refusal, or in its microtasks, with no pacing and no bound, and write the `console.error` line of a refused `init()` every time. For everything 3.1.0 changes since 3.0.1 and since its release candidates, see the [3.1.0 release notes](capture-sdk-3-1-0-release-notes.md).
+This page describes the SDK releases whose codes link here, all of them after 3.0.1. `@keploy/capture-sdk` 3.0.1 does not link here and differs in places, among them: its `CaptureError.remedy` is `{command, manual}`, with no `docs` and the full remedy in `manual`; it has no `continuous` option and no `privacy.secretRoutes` or `privacy.keepRoutes`; it has no `honorPrivacySignals` and records regardless of Do Not Track or Global Privacy Control; its `privacyMode: "strict"` does not mask request or response bodies; and it does not raise `KUI_E_DOM_RECORDER_UNAVAILABLE`, `KUI_E_PRIVACY_ROUTE_INVALID`, `KUI_E_CAPTURE_DECLINED`, `KUI_E_PRIVACY_CONFLICT`, `KUI_E_EVENT_OVERSIZED_SCRUBBING`, `KUI_E_NAVIGATION_UNWRAPPED`, `KUI_E_REQUEST_TERM_FAILED`, `KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE`, `KUI_E_BODY_WORKER_UNAVAILABLE`, `KUI_E_FALLBACKS_UNAVAILABLE` or `KUI_E_INPUT_LINK_UNAVAILABLE`. `KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE` and `KUI_E_BODY_WORKER_UNAVAILABLE` are new in 3.1.0-rc.2: 3.1.0-rc.1 does not raise them either, and it writes its warnings with `console.error`, not `console.warn`. `KUI_E_FALLBACKS_UNAVAILABLE` is new in 3.4.0, and `KUI_E_INPUT_LINK_UNAVAILABLE` is new in 3.5.2. 3.0.1 and both 3.1.0 release candidates call `onError` inside the `init()` call that raised the refusal, or in its microtasks, with no pacing and no bound, and write the `console.error` line of a refused `init()` every time. For everything 3.1.0 changes since 3.0.1 and since its release candidates, see the [3.1.0 release notes](capture-sdk-3-1-0-release-notes.md).
 :::
 
 ## Handle SDK errors and warnings
 
-**An error ends the capture.** The SDK logs it with `console.error` (a refused `init()` only once per page for each code, as below), stops recording, releases its singleton, and then calls your `onError` once with a `CaptureError`. When the ingest server refused a batch, the logged line carries the server's own explanation, and the SDK also unpatches `fetch` and `XMLHttpRequest` and drops every event it had not yet sent. A page started offline — and, in SDK 3.2.0 and later, any capture holding early network events while rrweb or strict's attribute allow-list loads — loses what it held the same way when either fails to load: see [`KUI_E_DOM_RECORDER_UNAVAILABLE`](#kui-e-dom-recorder-unavailable) and [`KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE`](#kui-e-strict-attributes-unavailable). Because the singleton is released before `onError` runs, your handler can call `KeployCapture.init()` again, and that starts a fresh capture once the cause is fixed. With the same options it does not: [`KUI_E_SESSION_ID_INVALID`](#kui-e-session-id-invalid), [`KUI_E_PRIVACY_ROUTE_INVALID`](#kui-e-privacy-route-invalid) and [`KUI_E_PRIVACY_CONFLICT`](#kui-e-privacy-conflict) are raised again; [`KUI_E_DOM_RECORDER_UNAVAILABLE`](#kui-e-dom-recorder-unavailable) and [`KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE`](#kui-e-strict-attributes-unavailable) are raised again on the same page until you fix the cause and reload; and while the browser sends a privacy signal and `honorPrivacySignals` is on, every `init()` is declined with [`KUI_E_CAPTURE_DECLINED`](#kui-e-capture-declined). Never call `init()` again from `onError` on these six codes with the same options: each such call raises the same error and calls your handler again, which calls `init()` again, and so on. The SDK paces that loop (below), so it never recurses or freezes the page, but it does not stop: it goes round 11 times in its first minute, then twice a minute. An error the SDK raises before sending anything does not reject `init()`: `init()` resolves, and the error reaches you only through `onError`.
+**An error ends the capture.** The SDK logs it with `console.error` (a refused `init()` only once per page for each code, as below), stops recording, releases its singleton, and then calls your `onError` once with a `CaptureError`. When the ingest server refused a batch, the logged line carries the server's own explanation, and the SDK also unpatches `fetch` and `XMLHttpRequest` and drops every event it had not yet sent. A page started offline — and, in SDK 3.2.0 and later, any capture holding early network events while rrweb or strict's attribute allow-list loads — loses what it held the same way when either fails to load: see [`KUI_E_DOM_RECORDER_UNAVAILABLE`](#kui-e-dom-recorder-unavailable) and [`KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE`](#kui-e-strict-attributes-unavailable). Because the singleton is released before `onError` runs, your handler can call `KeployCapture.init()` again, and that starts a fresh capture once the cause is fixed. With the same options it does not: [`KUI_E_SESSION_ID_INVALID`](#kui-e-session-id-invalid), [`KUI_E_PRIVACY_ROUTE_INVALID`](#kui-e-privacy-route-invalid) and [`KUI_E_PRIVACY_CONFLICT`](#kui-e-privacy-conflict) are raised again; [`KUI_E_DOM_RECORDER_UNAVAILABLE`](#kui-e-dom-recorder-unavailable) and [`KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE`](#kui-e-strict-attributes-unavailable) are raised again on the same page until you fix the cause and reload; and while `globalThis.__KEPLOY_UI_REPLAY__ === true` is set, or the browser sends a privacy signal and `honorPrivacySignals` is on, every `init()` is declined with [`KUI_E_CAPTURE_DECLINED`](#kui-e-capture-declined). Never call `init()` again from `onError` on these six codes with the same options: each such call raises the same error and calls your handler again, which calls `init()` again, and so on. The SDK paces that loop (below), so it never recurses or freezes the page, but it does not stop: it goes round 11 times in its first minute, then twice a minute. An error the SDK raises before sending anything does not reject `init()`: `init()` resolves, and the error reaches you only through `onError`.
 
 [`KUI_E_CAPTURE_DECLINED`](#kui-e-capture-declined) is not a failure, so it is logged differently: with `console.info`, and only for the first declined `init()` on a page. `onError` still hears every declined `init()`, except any made while 16 already wait for their hand-over (below): each of those resolves at once, untold.
 
@@ -293,11 +293,12 @@ A page started offline does not ask for the chunk until it is back online, and s
 
 **Exit code:** `12` (nothing-matched), as UI Capture's error list gives it. The SDK runs in the page, so it never exits a process itself.
 
-**What happened:** The visitor's browser sent a privacy signal, Do Not Track or Global Privacy Control, and `honorPrivacySignals` is on, as it is by default. The SDK honoured the signal: it recorded nothing, patched nothing and sent nothing, and the capture never started.
+**What happened:** Either `globalThis.__KEPLOY_UI_REPLAY__ === true` is set (Keploy UI replay mode) or the visitor's browser sent a privacy signal, Do Not Track or Global Privacy Control, while `honorPrivacySignals` is on, as it is by default. The SDK declined capture: it recorded nothing, patched nothing and sent nothing, and the capture never started.
 
-**Cause:** The visitor's browser settings, not your code. `evidence.signal` names the signal:
+**Cause:** `evidence.signal` names why capture did not start:
 
-- `globalPrivacyControl`: `navigator.globalPrivacyControl` is `true`. When the browser sends both signals, this is the one named.
+- `keploy-ui-replay`: `globalThis.__KEPLOY_UI_REPLAY__` is strictly `true`. Keploy's replay runtime (`@keploy/replay-runtime`) defines this marker automatically during test replay so the capture SDK does not record or upload batches during replay. This check applies regardless of `honorPrivacySignals`.
+- `globalPrivacyControl`: `navigator.globalPrivacyControl` is `true`. When the browser sends both privacy signals, this is the one named.
 - `doNotTrack`: `navigator.doNotTrack` is `"1"` or `"yes"`, `window.doNotTrack` is `"1"`, or `navigator.msDoNotTrack` is `"1"`.
 
 Some browsers send Global Privacy Control by default, Brave and DuckDuckGo among them, so expect this code from a share of your real visitors. The SDK checks the signal on every `init()` made while no capture is running, before `sampleRate` applies, so a visitor that `sampleRate` would have left out is declined, and reported, all the same. `onError` is called once for every declined `init()`, in a task of its own after the call, except for one made while 16 declined calls wait for their hand-over: that `init()` resolves at once, without calling `onError`. See [Handle SDK errors and warnings](#handle-sdk-errors-and-warnings). The `console.info` line is written only for the first one on a page:
@@ -306,11 +307,20 @@ Some browsers send Global Privacy Control by default, Brave and DuckDuckGo among
 [keploy] capture did not start: Global Privacy Control enabled (KUI_E_CAPTURE_DECLINED).
 ```
 
-`@keploy/capture-sdk` 3.0.1 records regardless of these signals, so once you upgrade from it, visitors who send either signal are no longer recorded.
+Or, when the replay marker is set:
 
-The decline also comes before every other check except [`KUI_E_PRIVACY_CONFLICT`](#kui-e-privacy-conflict): in a browser that sends either signal, with `honorPrivacySignals` on, the SDK never checks `sessionIdGenerator` or your privacy routes, and never loads rrweb or strict's attribute allow-list, so [`KUI_E_SESSION_ID_INVALID`](#kui-e-session-id-invalid), [`KUI_E_PRIVACY_ROUTE_INVALID`](#kui-e-privacy-route-invalid), [`KUI_E_DOM_RECORDER_UNAVAILABLE`](#kui-e-dom-recorder-unavailable) and [`KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE`](#kui-e-strict-attributes-unavailable) cannot appear there.
+```output
+[keploy] capture did not start: globalThis.__KEPLOY_UI_REPLAY__ is set (KUI_E_CAPTURE_DECLINED).
+```
 
-**Fix:** Nothing needs fixing: the person using the page said no. In `onError`, return early on this code and keep it out of your error tracker. Calling `init()` again does not help: while the browser sends the signal and `honorPrivacySignals` is on, every `init()` is declined. To test your integration, use a browser with both signals off, or set `honorPrivacySignals: false` in development only. Set `honorPrivacySignals: false` only where your site has its own lawful basis to record regardless of these signals, and says so in its privacy policy. The SDK then records as it would with no signal.
+`@keploy/capture-sdk` 3.0.1 records regardless of privacy signals, and releases before 3.5.2 do not read `globalThis.__KEPLOY_UI_REPLAY__` (Keploy's replay runtime still ignores their `/ui/v1/ingest` uploads).
+
+The decline also comes before every other check except [`KUI_E_PRIVACY_CONFLICT`](#kui-e-privacy-conflict): when `globalThis.__KEPLOY_UI_REPLAY__ === true` or a privacy signal is honoured, the SDK never checks `sessionIdGenerator` or your privacy routes, and never loads rrweb or strict's attribute allow-list, so [`KUI_E_SESSION_ID_INVALID`](#kui-e-session-id-invalid), [`KUI_E_PRIVACY_ROUTE_INVALID`](#kui-e-privacy-route-invalid), [`KUI_E_DOM_RECORDER_UNAVAILABLE`](#kui-e-dom-recorder-unavailable) and [`KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE`](#kui-e-strict-attributes-unavailable) cannot appear there.
+
+**Fix:** Branch on `evidence.signal`:
+
+- When `evidence.signal` is `keploy-ui-replay`: expected during Keploy UI replay — nothing needs fixing there (and setting `honorPrivacySignals: false` does not override it). If you see `keploy-ui-replay` in production or staging outside replay, remove the stray `globalThis.__KEPLOY_UI_REPLAY__ = true` assignment from your app bootstrap, test harness, or page script.
+- When `evidence.signal` is `doNotTrack` or `globalPrivacyControl`: nothing needs fixing — the person using the page said no. In `onError`, return early on this code and keep it out of your error tracker. Calling `init()` again does not help: while the browser sends the signal and `honorPrivacySignals` is on, every `init()` is declined. To test your integration, use a browser with both signals off, or set `honorPrivacySignals: false` in development only. Set `honorPrivacySignals: false` only where your site has its own lawful basis to record regardless of these signals, and says so in its privacy policy. The SDK then records as it would with no signal.
 
 **Evidence:** `signal`.
 
@@ -511,22 +521,29 @@ Then reload the page. The SDK does not retry a load that failed while the page w
 
 ## `KUI_E_FALLBACKS_UNAVAILABLE` {#kui-e-fallbacks-unavailable}
 
-**Warning.** One `console.warn` line per page, at the first failure. The capture continues without fallback selectors.
+**Warning.** One `console.warn` line per page, at the first failure. The capture continues without fallback selector hints and without the `keploy:external-handoff` marker.
 
 **Exit code:** `12` (nothing-matched), as UI Capture's error list gives it. The SDK runs in the page, so it never exits a process itself.
 
-**What happened:** The SDK loads its fallback-selector chunk, `dist/fallbacks.mjs`, in parallel with `rrweb` so clicks and inputs on ambiguous elements carry privacy-safe disambiguators. On this page that chunk could not be loaded:
+**What happened:** The SDK loads its fallback-selector chunk, `dist/fallbacks.mjs`, in parallel with `rrweb` so clicks and inputs carry privacy-safe hints that replay uses when a selector is ambiguous, and so top-level cross-origin `GET` navigations (such as signing in through an external identity provider) record the `keploy:external-handoff` marker. On this page that chunk could not be loaded:
 
 ```output
 [keploy] KUI_E_FALLBACKS_UNAVAILABLE: no fallbacks evidence={"reason":"TypeError: Failed to fetch dynamically imported module"}
 ```
 
-**Cause:** `evidence.reason` is what the browser said when importing `@keploy/capture-sdk/fallbacks` (or `./fallbacks.mjs` beside `dist/index.mjs`): a Content-Security-Policy blocked it, a deployment omitted the chunk, or an unbundled page served `dist/index.mjs` without `dist/fallbacks.mjs` beside it or an import-map entry.
+Clicks and inputs are still recorded, without those fallback hints, and top-level cross-origin `GET` navigations are recorded without the `keploy:external-handoff` marker.
+
+**Cause:** `evidence.reason` is what the browser said when importing `@keploy/capture-sdk/fallbacks` (or `./fallbacks.mjs` beside `dist/index.mjs`):
+
+- A Content-Security-Policy blocked the chunk, or a deployment omitted it.
+- An unbundled page served `dist/index.mjs` without `dist/fallbacks.mjs` beside it or an import-map entry.
+- The chunk is another SDK version's: the SDK refuses a chunk built as any version but its own (`Error: a chunk of version X, not the SDK's Y`), such as a stale `fallbacks.mjs` left by an earlier deploy or a page loading the SDK from unpkg's package root with `?module` (which rewrites the SDK's import of its own chunks to `@latest`).
 
 **Fix:**
 
 - Allow the chunk in your Content-Security-Policy and deploy it with the rest of your build.
 - Without a bundler, serve the package's `dist/` as it is so `dist/fallbacks.mjs` sits beside `dist/index.mjs`, or map `@keploy/capture-sdk/fallbacks` in your import map.
+- From a CDN, import `dist/index.mjs` by its path (for example `https://unpkg.com/@keploy/capture-sdk@<version>/dist/index.mjs` or `https://cdn.jsdelivr.net/npm/@keploy/capture-sdk@<version>/dist/index.mjs`), as [`KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE`](#kui-e-strict-attributes-unavailable) describes.
 
 Then reload the page.
 
@@ -534,22 +551,21 @@ Then reload the page.
 
 ## `KUI_E_INPUT_LINK_UNAVAILABLE` {#kui-e-input-link-unavailable}
 
-**Warning.** One `console.warn` line per page, at the first failure. The capture continues without structural input provenance links.
+**Warning.** One `console.warn` line per page, at the first failure. The capture continues, but masked typed values that appear in a request URL cannot be replayed from the recording.
 
 **Exit code:** `12` (nothing-matched), as UI Capture's error list gives it. The SDK runs in the page, so it never exits a process itself.
 
-**What happened:** Under `balanced` mode with unmasked network bodies, the SDK enables its input-provenance tracker from `@keploy/capture-sdk/body-redact` so masked typed inputs can be linked structurally to recorded request URL parameters. Enabling or disabling that tracker threw:
+**What happened:** Under `privacyMode: "balanced"` with `privacy.maskNetworkBodies: false` (the default), the SDK enables its input-provenance tracker from `@keploy/capture-sdk/body-redact` so masked typed inputs can be linked structurally to recorded request URL parameters. Enabling or disabling that tracker threw:
 
 ```output
-[keploy] KUI_E_INPUT_LINK_UNAVAILABLE: no input links evidence={"reason":"ReferenceError: _defineProperty is not defined"}
+[keploy] KUI_E_INPUT_LINK_UNAVAILABLE: no input links evidence={"reason":"TypeError: window.addEventListener is not a function"}
 ```
 
-**Cause:** `evidence.reason` is what threw when enabling or disabling the input-provenance tracker in `@keploy/capture-sdk/body-redact` (for example, a bundler optimization pass that rewrote the lazy chunk with a missing runtime helper).
+Capture continues without these links: when text typed into a masked field flows into a request URL (for example, a search box whose query parameter is `?q=...`), replay cannot reproduce that request from the recording, so steps that depend on it may not replay.
 
-**Fix:**
+**Cause:** `evidence.reason` is what threw when enabling or disabling the input-provenance tracker in `@keploy/capture-sdk/body-redact` (for example, a bundler optimization pass that rewrote the lazy chunk, or page code that replaced `window.addEventListener` or `removeEventListener`).
 
-- Check `evidence.reason` and your bundler's transpilation or optimization of `@keploy/capture-sdk/body-redact`.
-- Upgrade `@keploy/capture-sdk` to a release compatible with your bundler target, rebuild, and reload the page.
+**Fix:** Check `evidence.reason` and how your bundler transpiles or optimizes `@keploy/capture-sdk/body-redact` (or any page script that overrides `window.addEventListener` / `removeEventListener`), then rebuild and reload the page.
 
 **Evidence:** `reason`.
 
