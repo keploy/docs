@@ -23,7 +23,7 @@ There is one product to install: `keploy`. Recording and replaying tests need a 
 - Website: https://keploy.io
 - GitHub: https://github.com/keploy/keploy
 - Cloud Platform: https://app.keploy.io
-- Documentation: https://keploy.io/docs
+- Documentation: https://keploy.io/docs/
 - Blog: https://keploy.io/blog
 - Discord: https://discord.gg/keploy
 - Twitter/X: https://twitter.com/Keployio
@@ -419,7 +419,7 @@ Gemini 2.5 Pro (Google), GPT-4 family (OpenAI), and other specialized models. Ta
 ### Pricing and Getting Started
 
 **How do I get started with Keploy?**
-Install Keploy with a one-line command, run your application in Record mode to capture real traffic, then switch to Test mode to replay generated tests with automatic dependency mocking. Visit https://keploy.io/docs for language-specific quickstart guides.
+Install Keploy with a one-line command, run your application in Record mode to capture real traffic, then switch to Test mode to replay generated tests with automatic dependency mocking. Visit https://keploy.io/docs/ for language-specific quickstart guides.
 
 **Is Keploy free to use?**
 Yes. Recording and replaying tests needs only a free Keploy account. Keploy's plans are Free, Teams, Scale and Enterprise, and your plan decides which additional features are available. For current pricing and plan details, see https://keploy.io/pricing.
