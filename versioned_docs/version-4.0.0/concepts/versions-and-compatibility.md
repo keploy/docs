@@ -27,8 +27,8 @@ Each table lists a feature, the minimum version that has it, and the page that s
 | UI journey replay as Playwright tests, `keploy ui run` (Linux and macOS)                                                                            | 3.9.24          | [UI Testing CLI reference](/docs/ui-capture/cli/)                |
 | Redis, Kafka, Apache Pulsar and Amazon SQS, natively on macOS and Windows                                                                           | 3.9.25          | [Install](/docs/server/install/)                                 |
 | VS Code sign-in through the browser with no code to copy                                                                                            | 3.9.26          | [VS Code](/docs/universal-mocker/vscode/)                        |
-| Native Windows Java 8+ and .NET HTTPS capture with no certificate installed, automatic app trust, ConPTY, and VS Code extension 3.5.1 on Windows    | 3.13.0          | [HTTPS on Windows](/docs/running-keploy/windows-tls/)            |
-| Passive Windows recording for Java 8+ and .NET apps (direct connections with no proxy redirection, no certificate installed, and no JDK truststore) | 3.13.1          | [HTTPS on Windows](/docs/running-keploy/windows-tls/)            |
+| Native Windows Java 8+ and .NET HTTPS capture with no certificate installed, automatic app trust, ConPTY, and VS Code extension 3.5.1 on Windows    | 3.13.0          | [Windows](/docs/traffic-replay/run-locally/windows/)             |
+| Passive Windows recording for Java 8+ and .NET apps (direct connections with no proxy redirection, no certificate installed, and no JDK truststore) | 3.13.1          | [Windows](/docs/traffic-replay/run-locally/windows/)             |
 
 ## k8s-proxy
 

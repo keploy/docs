@@ -35,6 +35,11 @@
               "label": "Kubernetes"
             },
             {
+              "type": "doc",
+              "id": "traffic-replay/quickstart/local",
+              "label": "Local"
+            },
+            {
               "type": "html",
               "value": "<span class=\"sidebar-locked\" title=\"Coming soon\"><svg aria-hidden=\"true\" viewBox=\"0 0 16 16\" width=\"13\" height=\"13\"><rect x=\"3\" y=\"7\" width=\"10\" height=\"7\" rx=\"1.5\"/><path d=\"M5.5 7V5a2.5 2.5 0 0 1 5 0v2\"/></svg><span class=\"sidebar-locked__label\">Docker</span><span class=\"sidebar-locked__tag\">Soon</span></span>",
               "defaultStyle": true
@@ -167,6 +172,170 @@
           "type": "doc",
           "id": "traffic-replay/coding-agents",
           "label": "Use with coding agents"
+        }
+      ],
+      "className": "sidebar-group"
+    },
+    {
+      "type": "category",
+      "label": "Run locally",
+      "collapsible": false,
+      "items": [
+        {
+          "type": "doc",
+          "id": "installation/linux-installation",
+          "label": "Linux"
+        },
+        {
+          "type": "doc",
+          "id": "installation/macos-installation",
+          "label": "macOS"
+        },
+        {
+          "type": "category",
+          "label": "Windows",
+          "collapsible": true,
+          "collapsed": false,
+          "link": {
+            "type": "doc",
+            "id": "traffic-replay/run-locally/windows"
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "installation/windows-installation",
+              "label": "Install on Windows"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "label": "Sample apps",
+          "collapsible": true,
+          "collapsed": false,
+          "items": [
+            {
+              "type": "doc",
+              "id": "quickstart/quickstart-filter"
+            },
+            {
+              "type": "category",
+              "label": "Java",
+              "collapsible": true,
+              "collapsed": false,
+              "items": [
+                {
+                  "type": "doc",
+                  "id": "quickstart/java-springboot-filter",
+                  "label": "Overview"
+                },
+                "quickstart/openhospital",
+                "quickstart/pet-clinic",
+                "quickstart/samples-java",
+                "quickstart/java-spring-boot-xml"
+              ]
+            },
+            {
+              "type": "category",
+              "label": "Golang",
+              "collapsible": true,
+              "collapsed": false,
+              "items": [
+                {
+                  "type": "doc",
+                  "id": "quickstart/golang-filter",
+                  "label": "Overview"
+                },
+                "quickstart/samples-echo",
+                "quickstart/samples-redis",
+                "quickstart/samples-mux",
+                "quickstart/samples-mysql",
+                "quickstart/samples-fasthttp"
+              ]
+            },
+            {
+              "type": "category",
+              "label": "Python",
+              "collapsible": true,
+              "collapsed": false,
+              "items": [
+                {
+                  "type": "doc",
+                  "id": "quickstart/python-filter",
+                  "label": "Overview"
+                },
+                "quickstart/samples-django",
+                "quickstart/flask-redis",
+                "quickstart/samples-microservices",
+                "quickstart/samples-fastapi",
+                "quickstart/samples-fastapi-twilio"
+              ]
+            },
+            {
+              "type": "category",
+              "label": "Javascript",
+              "collapsible": true,
+              "collapsed": false,
+              "items": [
+                {
+                  "type": "doc",
+                  "id": "quickstart/javascript-filter",
+                  "label": "Overview"
+                },
+                "quickstart/samples-nextjs",
+                "quickstart/samples-node-jwt",
+                "quickstart/express-postgresql-prisma",
+                "quickstart/samples-typescript"
+              ]
+            },
+            {
+              "type": "category",
+              "label": "C# (.NET Core)",
+              "collapsible": true,
+              "collapsed": false,
+              "items": ["quickstart/samples-csharp"]
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "label": "CI providers",
+          "collapsible": true,
+          "collapsed": false,
+          "items": [
+            "ci-cd/overview",
+            "ci-cd/github",
+            "ci-cd/gitlab",
+            "ci-cd/jenkins"
+          ]
+        },
+        {
+          "type": "category",
+          "label": "Tests and mocks",
+          "collapsible": true,
+          "collapsed": false,
+          "items": [
+            "running-keploy/rename-testcases",
+            "running-keploy/keploy-templatize",
+            "running-keploy/custom-mocks",
+            "keploy-cloud/time-freezing",
+            "running-keploy/docker-tls",
+            "keploy-cloud/deduplication",
+            "keploy-cloud/mock-registry"
+          ]
+        },
+        {
+          "type": "category",
+          "label": "Test coverage",
+          "collapsible": true,
+          "collapsed": false,
+          "items": [
+            "quickstart/code-coverage",
+            "server/sdk-installation/go",
+            "server/sdk-installation/java",
+            "server/sdk-installation/javascript",
+            "server/sdk-installation/python"
+          ]
         }
       ],
       "className": "sidebar-group"
@@ -474,147 +643,6 @@
             "universal-mocker/walkthroughs/dashboard",
             "keploy-cloud/keploy-console",
             "keploy-cloud/auto-test-generation"
-          ]
-        },
-        {
-          "type": "category",
-          "label": "Record your running app",
-          "collapsed": false,
-          "items": [
-            {
-              "type": "category",
-              "label": "Sample apps",
-              "collapsible": true,
-              "collapsed": false,
-              "items": [
-                {
-                  "type": "doc",
-                  "id": "quickstart/quickstart-filter"
-                },
-                {
-                  "type": "category",
-                  "label": "Java",
-                  "collapsible": true,
-                  "collapsed": false,
-                  "items": [
-                    {
-                      "type": "doc",
-                      "id": "quickstart/java-springboot-filter",
-                      "label": "Overview"
-                    },
-                    "quickstart/openhospital",
-                    "quickstart/pet-clinic",
-                    "quickstart/samples-java",
-                    "quickstart/java-spring-boot-xml"
-                  ]
-                },
-                {
-                  "type": "category",
-                  "label": "Golang",
-                  "collapsible": true,
-                  "collapsed": false,
-                  "items": [
-                    {
-                      "type": "doc",
-                      "id": "quickstart/golang-filter",
-                      "label": "Overview"
-                    },
-                    "quickstart/samples-echo",
-                    "quickstart/samples-redis",
-                    "quickstart/samples-mux",
-                    "quickstart/samples-mysql",
-                    "quickstart/samples-fasthttp"
-                  ]
-                },
-                {
-                  "type": "category",
-                  "label": "Python",
-                  "collapsible": true,
-                  "collapsed": false,
-                  "items": [
-                    {
-                      "type": "doc",
-                      "id": "quickstart/python-filter",
-                      "label": "Overview"
-                    },
-                    "quickstart/samples-django",
-                    "quickstart/flask-redis",
-                    "quickstart/samples-microservices",
-                    "quickstart/samples-fastapi",
-                    "quickstart/samples-fastapi-twilio"
-                  ]
-                },
-                {
-                  "type": "category",
-                  "label": "Javascript",
-                  "collapsible": true,
-                  "collapsed": false,
-                  "items": [
-                    {
-                      "type": "doc",
-                      "id": "quickstart/javascript-filter",
-                      "label": "Overview"
-                    },
-                    "quickstart/samples-nextjs",
-                    "quickstart/samples-node-jwt",
-                    "quickstart/express-postgresql-prisma",
-                    "quickstart/samples-typescript"
-                  ]
-                },
-                {
-                  "type": "category",
-                  "label": "C# (.NET Core)",
-                  "collapsible": true,
-                  "collapsed": false,
-                  "items": ["quickstart/samples-csharp"]
-                }
-              ]
-            },
-            {
-              "type": "doc",
-              "id": "running-keploy/windows-tls",
-              "label": "HTTPS on Windows"
-            },
-            {
-              "type": "category",
-              "label": "CI providers",
-              "collapsible": true,
-              "collapsed": false,
-              "items": [
-                "ci-cd/overview",
-                "ci-cd/github",
-                "ci-cd/gitlab",
-                "ci-cd/jenkins"
-              ]
-            },
-            {
-              "type": "category",
-              "label": "Tests and mocks",
-              "collapsible": true,
-              "collapsed": false,
-              "items": [
-                "running-keploy/rename-testcases",
-                "running-keploy/keploy-templatize",
-                "running-keploy/custom-mocks",
-                "keploy-cloud/time-freezing",
-                "running-keploy/docker-tls",
-                "keploy-cloud/deduplication",
-                "keploy-cloud/mock-registry"
-              ]
-            },
-            {
-              "type": "category",
-              "label": "Test coverage",
-              "collapsible": true,
-              "collapsed": false,
-              "items": [
-                "quickstart/code-coverage",
-                "server/sdk-installation/go",
-                "server/sdk-installation/java",
-                "server/sdk-installation/javascript",
-                "server/sdk-installation/python"
-              ]
-            }
           ]
         }
       ],

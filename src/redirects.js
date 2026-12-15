@@ -85,4 +85,9 @@ module.exports = [
     to: "/server/sdk-installation/javascript/",
   },
   {from: "/ci-cd/", to: "/ci-cd/overview/"},
+  // Windows local HTTPS guide moved into Traffic Replay -> Run locally.
+  {
+    from: "/running-keploy/windows-tls/",
+    to: "/traffic-replay/run-locally/windows/",
+  },
 ];

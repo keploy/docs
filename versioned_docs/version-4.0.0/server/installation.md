@@ -4,7 +4,7 @@ title: "Universal Mocker quickstart"
 sidebar_label: Universal Mocker (CLI)
 pagination_label: "Universal Mocker quickstart"
 interface_switch: paths
-pagination_next: ci-cd/overview
+pagination_next: universal-mocker/guides/ci
 description: "Install the Keploy CLI on Linux, macOS or Windows, natively or with Docker, Podman, Lima or WSL. Then mock your test suite's databases, queues and APIs with keploy mock, or record the API calls your running app serves as tests and mocks, and replay them with every dependency off."
 tags:
   - hello-world
@@ -435,7 +435,7 @@ If your shell says `keploy: command not found`, open a new terminal so it picks 
 <details>
 <summary>What Keploy supports natively on Windows</summary>
 
-Keploy runs **natively** on Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later (x86-64): no WSL, no Docker and no Administrator. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, natively it understands the same outgoing dependency services as Linux and macOS, **HTTP/HTTPS (HTTP/2 included; outgoing HTTPS from Go needs Go 1.27 or later), GraphQL, gRPC (plain-TCP `h2c` on native Windows), PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper**. For incoming requests on native Windows, Keploy records plain HTTP, HTTPS to Java (Java 8 or later) and .NET apps ([try it](/docs/running-keploy/windows-tls/)), and server-sent events. You can also run your existing test suite offline with `keploy mock` ([see Windows guide](/docs/universal-mocker/mock-your-tests/#windows)).
+Keploy runs **natively** on Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later (x86-64): no WSL, no Docker and no Administrator. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, natively it understands the same outgoing dependency services as Linux and macOS, **HTTP/HTTPS (HTTP/2 included; outgoing HTTPS from Go needs Go 1.27 or later), GraphQL, gRPC (plain-TCP `h2c` on native Windows), PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper**. For incoming requests on native Windows, Keploy records plain HTTP, HTTPS to Java (Java 8 or later) and .NET apps ([try it](/docs/traffic-replay/run-locally/windows/)), and server-sent events. You can also run your existing test suite offline with `keploy mock` ([see Windows guide](/docs/universal-mocker/mock-your-tests/#windows)).
 
 - Your app runs in containers? Use the **Docker** tab.
 - On Windows on ARM, use the **WSL** tab.

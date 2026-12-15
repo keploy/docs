@@ -1,7 +1,8 @@
 ---
-id: windows-tls
+id: windows
 title: Record and replay an HTTPS app on Windows
-sidebar_label: HTTPS on Windows
+sidebar_label: Windows
+pagination_label: Windows
 description: "Record a Java or .NET app's HTTPS and dependency traffic passively on Windows without routing the app through a proxy or installing a certificate, then replay it offline."
 tags:
   - windows
@@ -344,6 +345,8 @@ From Keploy 3.13.0, Keploy launches your application inside its own Windows pseu
 
 ## Next steps
 
+- [Local quickstart (Linux, macOS, Windows)](/docs/traffic-replay/quickstart/local/)
+- [Installing Keploy on Windows (native, WSL, Docker)](/docs/installation/windows-installation/)
 - [Mock your existing test suite on Windows](/docs/universal-mocker/mock-your-tests/#windows)
 - [Run the Keploy VS Code extension on Windows](/docs/universal-mocker/vscode/windows/)
 - [Keploy CLI commands](/docs/running-keploy/cli-commands/)
