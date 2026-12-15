@@ -472,7 +472,7 @@ module.exports = {
     <a class="footer__link-item" href="https://calendar.app.google/cXVaj6hbMUjvmrnt9" target="_blank" rel="noopener noreferrer"> Have a Keploy use-case? Let's Talk!</a> 
     </div> 
       <div class="footer__copyright"><span class="footer__block">© ${new Date().getFullYear()} Keploy Inc. All rights reserved.</span></div>
-      <p class="footer__legal">This documentation is publicly accessible for learning, integration and legitimate search indexing. Unauthorized reproduction, redistribution, automated extraction, reverse engineering or use in developing competing products, including through AI agents and large language models, is prohibited under the Keploy Documentation License. Keploy reserves the right to pursue legal remedies against responsible individuals and organizations.</p>
+      <p class="footer__legal">${usageNotice.NOTICE}</p>
       <div class="footer__legal-links">
         <a class="footer__link-item" href="/docs/documentation-license/">Documentation License</a>
         <span class="footer__separators"> · </span>

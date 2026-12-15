@@ -18,31 +18,24 @@ This repository holds two kinds of material, under two different licenses.
 
    (a) read and use the Documentation Content to learn, evaluate, install,
        integrate with and operate Keploy products;
-   (b) link to, and quote short excerpts of, the Documentation Content with
-       attribution to Keploy and a link to the source page;
-   (c) index the Documentation Content for search, as permitted by the
+   (b) reproduce, share, republish and redistribute the Documentation
+       Content, and translate or adapt it, in any medium, provided that you
+       credit Keploy, link to the source page where practical, and keep this
+       license's notice with any substantial copy;
+   (c) access the Documentation Content by automated means, including for
+       search indexing, AI answer engines and AI model training, as the
        Keploy AI & Automated Access Policy
-       (https://keploy.io/docs/ai-access-policy/); and
+       (https://keploy.io/docs/ai-access-policy/) describes; and
    (d) submit contributions to this repository under the Keploy Contributor
        License Agreement (.github/CLA.md).
 
    Unless Keploy has agreed otherwise in writing, you may not:
 
-   (e) reproduce, mirror, republish or redistribute the Documentation
-       Content, in whole or in substantial part, in any medium;
-   (f) modify, translate or create derivative works of the Documentation
-       Content for publication or distribution;
-   (g) use automated means to extract, copy or collect the Documentation
-       Content, except as the Keploy AI & Automated Access Policy permits
-       (that policy permits search indexing, AI answer engines, training of
-       general-purpose AI models by the providers whose crawlers Keploy's
-       robots.txt allows, and developers' own AI tools reading the
-       documentation to use Keploy);
-   (h) use the Documentation Content, directly or through AI agents, large
+   (e) use the Documentation Content, directly or through AI agents, large
        language models or other automated tools, to reverse engineer Keploy
        products, or to design, develop, train or improve a product or
        service that competes with Keploy; or
-   (i) remove or alter any copyright, license or attribution notice.
+   (f) remove or alter any copyright, license or attribution notice.
 
    All rights not expressly granted are reserved by Keploy. This license
    ends automatically if you breach it, and Keploy reserves the right to

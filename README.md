@@ -197,6 +197,6 @@ Whether you're a newbie coder or a wizard 🧙‍♀️, your perspective is gol
 
 ## License
 
-The documentation content in this repository (under `docs/`, `versioned_docs/`, `content/` and `static/`) is licensed under the [Keploy Documentation License](./LICENSE) ([web version](https://keploy.io/docs/documentation-license/)). You may read and use it to learn, integrate with and operate Keploy, but you may not copy, redistribute or use it to build competing products. Automated access is governed by the [AI & Automated Access Policy](https://keploy.io/docs/ai-access-policy/).
+The documentation content in this repository (under `docs/`, `versioned_docs/`, `content/` and `static/`) is licensed under the [Keploy Documentation License](./LICENSE) ([web version](https://keploy.io/docs/documentation-license/)). You may read, use, share and republish it with attribution, but you may not use it to reverse engineer Keploy or to build competing products. Automated access is governed by the [AI & Automated Access Policy](https://keploy.io/docs/ai-access-policy/).
 
 Code samples inside the documentation, and the source code of this website, are licensed under the [Apache License 2.0](./LICENSE-APACHE-2.0).

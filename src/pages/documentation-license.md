@@ -9,7 +9,7 @@ description: The terms under which you may use Keploy's documentation, and the A
 
 © 2026 Keploy Inc. All rights reserved.
 
-Keploy's documentation is public so that you can learn Keploy, integrate with it and run it. This license explains what you may do with it. The code samples inside the documentation are covered separately, under the Apache License 2.0 (see [Code samples](#code-samples)).
+Keploy's documentation is public so that you can learn Keploy, integrate with it, run it and share it. This license explains what you may do with it: almost anything, except reverse engineer Keploy or use the documentation to build competing products. The code samples inside the documentation are covered separately, under the Apache License 2.0 (see [Code samples](#code-samples)).
 
 ## What this license covers
 
@@ -20,17 +20,14 @@ Keploy's documentation is public so that you can learn Keploy, integrate with it
 Keploy Inc. ("Keploy") grants you a worldwide, non-exclusive, non-transferable, revocable, royalty-free license to:
 
 - read and use the Documentation Content to learn, evaluate, install, integrate with and operate Keploy products;
-- link to it, and quote short excerpts from it with attribution to Keploy and a link to the source page;
-- index it for search, as the [AI & Automated Access Policy](/docs/ai-access-policy/) permits; and
+- reproduce, share, republish and redistribute it, and translate or adapt it, in any medium, as long as you credit Keploy, link to the source page where practical, and keep this license's notice with any substantial copy;
+- access it by automated means, including for search indexing, AI answer engines and AI model training, as the [AI & Automated Access Policy](/docs/ai-access-policy/) describes; and
 - contribute to it through the [keploy/docs](https://github.com/keploy/docs) repository under the Keploy Contributor License Agreement.
 
 ## What you may not do
 
 Unless Keploy has agreed otherwise in writing, you may not:
 
-- reproduce, mirror, republish or redistribute the Documentation Content, in whole or in substantial part, in any medium;
-- modify, translate or create derivative works of it for publication or distribution;
-- use automated means to extract, copy or collect it, except as the [AI & Automated Access Policy](/docs/ai-access-policy/) permits (it permits search indexing, AI answer engines, training of general-purpose AI models by the providers whose crawlers our robots.txt allows, and developers' own AI tools reading the docs to use Keploy);
 - use it, directly or through AI agents, large language models or other automated tools, to reverse engineer Keploy products, or to design, develop, train or improve a product or service that competes with Keploy; or
 - remove or alter any copyright, license or attribution notice.
 
