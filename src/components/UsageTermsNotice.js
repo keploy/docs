@@ -10,10 +10,10 @@ import "./CookieConsent.css";
  * documentation-use notice and links to the Keploy Documentation License and
  * the AI & Automated Access Policy. The same notice is in the footer.
  *
- * The notice text is also rendered, visually hidden, right after the button
- * in the server-rendered HTML, so tools that read the page's HTML (search
- * engines, AI crawlers and agents) meet the usage terms right under the
- * title, before the article body. Text lives in content/usage-notice.js.
+ * A short license line (SHORT_NOTICE) is also rendered, visually hidden,
+ * right after the button in the server-rendered HTML, so tools that read the
+ * page's HTML meet the license right under the title. It is deliberately the
+ * plain line, not the warning: see content/usage-notice.js.
  *
  * The modal reuses the cookie-preferences modal's styles (CookieConsent.css)
  * and is portalled to <body> so no transformed ancestor can trap it.
@@ -113,12 +113,7 @@ export default function UsageTermsNotice({className = ""}) {
         Usage terms
       </button>
       <p className="kd-usage-terms__sr" data-testid="usage-terms-text">
-        Usage terms: {usageNotice.COPYRIGHT} {usageNotice.NOTICE} Keploy
-        Documentation License:{" "}
-        <a href={usageNotice.LICENSE_URL}>{usageNotice.LICENSE_URL}</a>. AI
-        &amp; Automated Access Policy:{" "}
-        <a href={usageNotice.AI_POLICY_URL}>{usageNotice.AI_POLICY_URL}</a>.{" "}
-        {usageNotice.WARNING_TITLE}: {usageNotice.WARNING}
+        {usageNotice.SHORT_NOTICE}
       </p>
       {open && typeof document !== "undefined"
         ? createPortal(modal, document.body)

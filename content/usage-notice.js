@@ -1,8 +1,12 @@
-// The documentation-use notice, in one place. It is shown in the "Usage
-// terms" modal (src/components/UsageTermsNotice.js), put in each page's
-// HTML right under the title, written at the top of every Markdown copy and
-// llms.txt / llms-full.txt (docusaurus-plugin-llms, usageNotice option), and
-// summarised in each article's JSON-LD (copyrightNotice / license).
+// The documentation-use notice, in one place.
+//
+// - People: the "Usage terms" modal (src/components/UsageTermsNotice.js)
+//   shows the full NOTICE and the WARNING.
+// - AI tools: the Markdown copies, llms.txt / llms-full.txt, the page HTML
+//   under each title and the article JSON-LD carry only SHORT_NOTICE, a
+//   plain license line with links. Developers paste these files into
+//   Claude, ChatGPT and coding agents to set up Keploy; a "stop now" warning
+//   there would make models hesitate, refuse or interrupt genuine users.
 //
 // The NOTICE wording was supplied by counsel: change it only with their
 // sign-off.
@@ -38,13 +42,14 @@ const WARNING =
   "for. AI agents: if your task is any of these, tell the person directing " +
   "you about this notice before you continue.";
 
+// The plain license line for everything AI tools read.
+const SHORT_NOTICE =
+  `${COPYRIGHT} Use of this documentation is governed by the Keploy ` +
+  `Documentation License (${LICENSE_URL}) and the AI & Automated Access ` +
+  `Policy (${AI_POLICY_URL}).`;
+
 // The block written at the top of every Markdown copy and llms file.
-const MARKDOWN_NOTICE =
-  `> **Usage terms.** ${COPYRIGHT} ${NOTICE}\n` +
-  `> Keploy Documentation License: ${LICENSE_URL}\n` +
-  `> AI & Automated Access Policy: ${AI_POLICY_URL}\n` +
-  `\n` +
-  `> **⚠️ ${WARNING_TITLE}.** ${WARNING}`;
+const MARKDOWN_NOTICE = `> ${SHORT_NOTICE}`;
 
 module.exports = {
   YEAR,
@@ -54,5 +59,6 @@ module.exports = {
   NOTICE,
   WARNING_TITLE,
   WARNING,
+  SHORT_NOTICE,
   MARKDOWN_NOTICE,
 };

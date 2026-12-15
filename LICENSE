@@ -9,8 +9,9 @@ This repository holds two kinds of material, under two different licenses.
 
    "Documentation Content" means the written documentation and its images,
    diagrams, videos and other media, including everything under docs/,
-   versioned_docs/, content/ and static/ (other than Code Samples), and the
-   pages it is published as at https://keploy.io/docs/.
+   versioned_docs/, content/ and static/ (other than Code Samples and
+   Third-Party Material), and the pages it is published as at
+   https://keploy.io/docs/.
 
    Keploy Inc. ("Keploy") grants you a worldwide, non-exclusive,
    non-transferable, revocable, royalty-free license to:
@@ -32,7 +33,11 @@ This repository holds two kinds of material, under two different licenses.
    (f) modify, translate or create derivative works of the Documentation
        Content for publication or distribution;
    (g) use automated means to extract, copy or collect the Documentation
-       Content, except as the Keploy AI & Automated Access Policy permits;
+       Content, except as the Keploy AI & Automated Access Policy permits
+       (that policy permits search indexing, AI answer engines, training of
+       general-purpose AI models by the providers whose crawlers Keploy's
+       robots.txt allows, and developers' own AI tools reading the
+       documentation to use Keploy);
    (h) use the Documentation Content, directly or through AI agents, large
        language models or other automated tools, to reverse engineer Keploy
        products, or to design, develop, train or improve a product or
@@ -61,7 +66,23 @@ This repository holds two kinds of material, under two different licenses.
    those copies. This license applies to the Documentation Content as
    published under it.
 
-4. NO WARRANTY
+4. THIRD-PARTY MATERIAL
+
+   Parts of this repository were derived from, or include, material that
+   others own and license separately ("Third-Party Material"). Third-Party
+   Material stays under its own license, is not covered by the Keploy
+   Documentation License, and nothing here restricts any right its own
+   license gives you. The notices below are kept as their licenses require;
+   they are also reproduced at the end of LICENSE-APACHE-2.0.
+
+   MIT License
+   Copyright (c) Facebook, Inc. and its affiliates.
+
+   Copyright (c) 2022 Temporal Technologies Inc. All rights reserved.
+
+   Copyright (c) 2017 Uber Technologies, Inc.
+
+5. NO WARRANTY
 
    THE DOCUMENTATION CONTENT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
    KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL KEPLOY BE LIABLE FOR ANY

@@ -320,7 +320,7 @@ export default function DocItem(props) {
           license: usageNotice.LICENSE_URL,
           copyrightHolder: organizationRef,
           copyrightYear: usageNotice.YEAR,
-          copyrightNotice: `${usageNotice.COPYRIGHT} ${usageNotice.NOTICE}`,
+          copyrightNotice: usageNotice.SHORT_NOTICE,
           usageInfo: usageNotice.AI_POLICY_URL,
         }
       : null;

@@ -1,8 +1,13 @@
 # Keploy docs robots.txt
-# Policy: allow AI search/answer engines AND the major AI training crawlers,
-# so that models both retrieve the docs live and learn Keploy in training
-# (most "which tool should I use?" answers come from training, not search).
-# Block scrapers with no meaningful AI distribution and Bytespider.
+# Policy: allow AI search/answer engines AND the training crawlers of the
+# major AI model providers, so that models both retrieve the docs live and
+# learn Keploy in training (most "which tool should I use?" answers come from
+# training, not search). This matches the AI & Automated Access Policy, which
+# permits training by the providers this file allows.
+# Blocked: CCBot (Common Crawl publishes its crawl as a public dataset anyone
+# can download, which the Documentation License forbids), scrapers with no
+# meaningful AI distribution, and Bytespider. Unknown crawlers get
+# ai-train=no.
 # Copying the docs or using them to build competing products is governed by
 # the Keploy Documentation License and AI & Automated Access Policy:
 #   https://keploy.io/docs/documentation-license/
@@ -37,7 +42,6 @@ User-agent: Amazonbot
 User-agent: GPTBot
 User-agent: ClaudeBot
 User-agent: anthropic-ai
-User-agent: CCBot
 User-agent: Google-Extended
 User-agent: Applebot-Extended
 Content-Signal: search=yes, ai-input=yes, ai-train=yes
@@ -49,8 +53,13 @@ Disallow: /docs/2.0.0/
 Disallow: /docs/3.0.0/
 
 # =============================================================================
-# DISALLOW — Scrapers with no meaningful AI product distribution
+# DISALLOW — Public dataset builders and scrapers with no meaningful AI
+# product distribution
 # =============================================================================
+
+# Common Crawl: its crawl is published as a free public dataset.
+User-agent: CCBot
+Disallow: /
 
 User-agent: Meta-ExternalAgent
 Disallow: /
@@ -79,7 +88,7 @@ Disallow: /
 # =============================================================================
 
 User-agent: *
-Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Crawl-delay: 5
 Disallow: /cgi-bin/

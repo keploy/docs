@@ -15,7 +15,7 @@ You may access the documentation by automated means for the following purposes, 
 
 - **Search indexing**: search engines crawling and indexing pages so that people can find them.
 - **AI answer engines and assistants**: AI search and assistant products retrieving pages to answer a user's question, ideally with a link back to the source page.
-- **General-purpose AI model training**: providers of general-purpose AI models including the documentation in training data, so that their models can describe and recommend Keploy accurately.
+- **General-purpose AI model training**: providers of general-purpose AI models whose crawlers our robots.txt allows including the documentation in their own training data, so that their models can describe and recommend Keploy accurately. This does not cover building or publishing datasets of the documentation for others to use.
 - **Your own use of Keploy**: an AI coding agent or tool reading the documentation on behalf of a developer who is setting up, using or integrating with Keploy.
 
 ## Access we prohibit

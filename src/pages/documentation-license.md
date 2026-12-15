@@ -13,7 +13,7 @@ Keploy's documentation is public so that you can learn Keploy, integrate with it
 
 ## What this license covers
 
-"Documentation Content" means the written documentation at [keploy.io/docs](https://keploy.io/docs/) and in the [keploy/docs](https://github.com/keploy/docs) repository, with its images, diagrams, videos and other media, other than code samples.
+"Documentation Content" means the written documentation at [keploy.io/docs](https://keploy.io/docs/) and in the [keploy/docs](https://github.com/keploy/docs) repository, with its images, diagrams, videos and other media, other than code samples and third-party material (see [Third-party material](#third-party-material)).
 
 ## What you may do
 
@@ -30,7 +30,7 @@ Unless Keploy has agreed otherwise in writing, you may not:
 
 - reproduce, mirror, republish or redistribute the Documentation Content, in whole or in substantial part, in any medium;
 - modify, translate or create derivative works of it for publication or distribution;
-- use automated means to extract, copy or collect it, except as the [AI & Automated Access Policy](/docs/ai-access-policy/) permits;
+- use automated means to extract, copy or collect it, except as the [AI & Automated Access Policy](/docs/ai-access-policy/) permits (it permits search indexing, AI answer engines, training of general-purpose AI models by the providers whose crawlers our robots.txt allows, and developers' own AI tools reading the docs to use Keploy);
 - use it, directly or through AI agents, large language models or other automated tools, to reverse engineer Keploy products, or to design, develop, train or improve a product or service that competes with Keploy; or
 - remove or alter any copyright, license or attribution notice.
 
@@ -39,6 +39,10 @@ All rights not expressly granted are reserved by Keploy. This license ends autom
 ## Code samples
 
 Code snippets, commands, configuration files and other code examples in the documentation are licensed under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0), so you can copy them into your own projects. The source code of the documentation website is also licensed under Apache 2.0.
+
+## Third-party material
+
+Parts of the keploy/docs repository were derived from, or include, material that others own and license separately, including material under the MIT License from Facebook, Inc. and its affiliates, Temporal Technologies Inc. and Uber Technologies, Inc. That material stays under its own license and is not covered by this license. The full notices are in the repository's [LICENSE](https://github.com/keploy/docs/blob/main/LICENSE) file.
 
 ## Earlier versions
 
