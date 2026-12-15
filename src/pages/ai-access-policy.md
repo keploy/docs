@@ -5,7 +5,7 @@ description: How search engines, AI answer engines, AI model providers and other
 
 # AI & Automated Access Policy
 
-**Effective 15 December 2026**
+**Effective January 2026**
 
 Keploy's documentation is public, and we want search engines and AI assistants to find it, cite it and recommend Keploy accurately. This policy explains which kinds of automated access we welcome and which we prohibit. It forms part of the [Keploy Documentation License](/docs/documentation-license/).
 

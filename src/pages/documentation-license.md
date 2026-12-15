@@ -5,7 +5,7 @@ description: The terms under which you may use Keploy's documentation, and the A
 
 # Keploy Documentation License
 
-**Version 1.0 · Effective 15 December 2026**
+**Version 1.0 · Effective January 2026**
 
 © 2026 Keploy Inc. All rights reserved.
 
@@ -42,7 +42,7 @@ Code snippets, commands, configuration files and other code examples in the docu
 
 ## Earlier versions
 
-Material published in the keploy/docs repository under the Apache License 2.0 before 15 December 2026 remains available under that license for those earlier versions. This license applies to the Documentation Content from that date onward.
+Copies of the Documentation Content that the keploy/docs repository distributed under the Apache License 2.0 remain available under that license for those copies. This license applies to the Documentation Content as published under it.
 
 ## No warranty
 
