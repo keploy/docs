@@ -3276,3 +3276,16 @@ html[data-theme="dark"] .run-where {
     transform: none !important;
   }
 }
+
+/* Documentation license notice in the footer */
+.footer__legal {
+  max-width: 56rem;
+  margin: 0.5rem auto 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+.footer__legal-links {
+  margin-bottom: 0.75rem;
+  font-size: 0.8rem;
+}

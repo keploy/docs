@@ -105,6 +105,10 @@ Once ready:
 4. Open a Pull Request with a short description of what you’ve added
 
 
+## License of your contributions
+
+Before your first pull request is merged, the CLA Assistant bot will ask you to sign the [Keploy Contributor License Agreement](./.github/CLA.md). Documentation content you contribute is published under the [Keploy Documentation License](./LICENSE); code samples and website source code are published under the [Apache License 2.0](./LICENSE-APACHE-2.0).
+
 ## How to Report Bugs, Provide Feedback or Request Features?
 
 We welcome all kinds of bug reports, user feedback and feature requests! We've created some issue templates to assist you in this. Please use them to create a new issue in the relevant project's repository. If you are not sure how to create an issue, here are the steps:
