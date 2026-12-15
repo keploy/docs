@@ -11,7 +11,7 @@ Keploy's documentation is public, and we want search engines and AI assistants t
 
 ## Access we welcome
 
-You may access the documentation by automated means for the following purposes, provided you follow our [robots.txt](/docs/robots.txt) and do not overload the site:
+You may access the documentation by automated means for the following purposes, provided you follow our [robots.txt](https://keploy.io/robots.txt) and do not overload the site:
 
 - **Search indexing**: search engines crawling and indexing pages so that people can find them.
 - **AI answer engines and assistants**: AI search and assistant products retrieving pages to answer a user's question, ideally with a link back to the source page.

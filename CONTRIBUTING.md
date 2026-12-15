@@ -91,6 +91,7 @@ To increase the chances of your code getting merged, please ensure that:
 We welcome documentation contributions, including new Quickstarts and improvements to existing docs.
 
 Before opening a PR:
+
 - Make sure your changes are added to the **latest docs version**
 - Follow the existing docs structure and design
 - Ensure the docs build passes locally
@@ -99,11 +100,11 @@ Before opening a PR:
 [Adding a New Quickstart Guide](./ADDING_A_QUICKSTART.md)
 
 Once ready:
+
 1. Fork the repository
 2. Create a new branch from `main`
 3. Commit your changes with a clear message
 4. Open a Pull Request with a short description of what you’ve added
-
 
 ## License of your contributions
 
