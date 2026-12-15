@@ -166,13 +166,13 @@ A `secretRoutes` or `keepRoutes` entry that is not a valid route refuses the cap
 | `DomRecorderRefusal`      | `KUI_E_DOM_RECORDER_UNAVAILABLE`                                                                                  | `reason`                                                                               |
 | `StrictAttributesRefusal` | `KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE`                                                                             | `reason`                                                                               |
 | `PrivacyRouteRefusal`     | `KUI_E_PRIVACY_ROUTE_INVALID`                                                                                     | `option`, `received`, `rule`                                                           |
-| `CaptureDeclined`         | `KUI_E_CAPTURE_DECLINED`                                                                                          | `signal`: `"doNotTrack"` or `"globalPrivacyControl"`                                   |
+| `CaptureDeclined`         | `KUI_E_CAPTURE_DECLINED`                                                                                          | `signal`: `"doNotTrack"`, `"globalPrivacyControl"` or `"keploy-ui-replay"`             |
 | `PrivacyConflict`         | `KUI_E_PRIVACY_CONFLICT`                                                                                          | `privacyMode`, `option`                                                                |
 
 Warnings are not errors: the capture goes on, `onError` is not called, and the SDK writes one `console.warn` line with the code. Two tables list every code with its summary, its `remedy` and its evidence fields:
 
 - `SDK_ERRORS`: the ten error codes above.
-- `SDK_WARNINGS`: the six warning codes, `KUI_E_EVENT_UNSERIALISABLE`, `KUI_E_EVENT_OVERSIZED`, `KUI_E_EVENT_OVERSIZED_SCRUBBING`, `KUI_E_NAVIGATION_UNWRAPPED`, `KUI_E_REQUEST_TERM_FAILED` and `KUI_E_BODY_WORKER_UNAVAILABLE`.
+- `SDK_WARNINGS`: the eight warning codes, `KUI_E_EVENT_UNSERIALISABLE`, `KUI_E_EVENT_OVERSIZED`, `KUI_E_EVENT_OVERSIZED_SCRUBBING`, `KUI_E_NAVIGATION_UNWRAPPED`, `KUI_E_REQUEST_TERM_FAILED`, `KUI_E_BODY_WORKER_UNAVAILABLE`, `KUI_E_FALLBACKS_UNAVAILABLE` and `KUI_E_INPUT_LINK_UNAVAILABLE`.
 
 Two helpers read an ingest server's answer as the SDK does: `codeForStatus(status)` returns the code a status ends the capture with, or `null` for a `2xx`, a `429` or a `5xx`, which are not errors; `parseServerError(body)` returns the server's sentence and its `issues`.
 
@@ -185,7 +185,7 @@ The package also exports these, by name:
 - **Capture identity:** `CaptureIdentityBuilder`, `mintSessionNonce` and `currentOrigin`.
 - **The parts `KeployCapture` is built from:** `KeployCaptureRecorder`, `NetworkInterceptor` and `Transport`.
 - **A helper:** `describeValue`.
-- **Types:** `CaptureConfig`, `PrivacyConfig`, `PiiPattern`, `SessionEvent`, `SessionEventType`, `NetworkEvent`, `NetworkRequestType`, `SessionMetadata`, `CaptureSession`, `TransportPayload`, `TransportConfig`, `EventCallback`, `NetworkEventCallback`, `RecorderState`, `OnEventCallback`, `OnSessionEndCallback`, `CaptureIdentity`, `IdentityRefusal`, and the error types `AnyCaptureError`, `CaptureErrorCode`, `CaptureWarningCode`, `CaptureRemedy`, `CaptureEvidence`, `CaptureWarningEvidence`, `IngestEvidence`, `SessionIdEvidence`, `DomRecorderEvidence`, `PrivacyRouteEvidence`, `CaptureDeclinedEvidence`, `PrivacyConflictEvidence`, `PrivacySignal`, `ServerAnsweredCode`, `ServerError` and `ServerIssue`.
+- **Types:** `CaptureConfig`, `PrivacyConfig`, `PiiPattern`, `SessionEvent`, `SessionEventType`, `NetworkEvent`, `NetworkRequestType`, `SessionMetadata`, `CaptureSession`, `TransportPayload`, `TransportConfig`, `EventCallback`, `NetworkEventCallback`, `RecorderState`, `OnEventCallback`, `OnSessionEndCallback`, `CaptureIdentity`, `IdentityRefusal`, and the error types `AnyCaptureError`, `CaptureErrorCode`, `CaptureWarningCode`, `CaptureRemedy`, `CaptureEvidence`, `CaptureWarningEvidence`, `IngestEvidence`, `SessionIdEvidence`, `DomRecorderEvidence`, `PrivacyRouteEvidence`, `CaptureDeclinedEvidence`, `CaptureDeclineSignal`, `PrivacyConflictEvidence`, `PrivacySignal`, `ServerAnsweredCode`, `ServerError` and `ServerIssue`.
 
 ## What a batch carries {#what-a-batch-carries}
 
