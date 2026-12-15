@@ -95,6 +95,10 @@ module.exports = [
     to: "/1.0.0/server/server-installation/",
   },
   {from: "/keploy-explained/faq/", to: "/1.0.0/keploy-explained/faq/"},
+  {
+    from: "/java/run-your-first-app-tutorial/",
+    to: "/1.0.0/java/quickstart/",
+  },
   {from: "/keploy-explained/coverage/", to: "/developer/coverage/"},
   {
     from: "/hacktoberfest/non-code/",
