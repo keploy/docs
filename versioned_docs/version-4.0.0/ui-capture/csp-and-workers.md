@@ -40,16 +40,25 @@ Besides the SDK's main bundle, which is part of your app's bundle, a capture loa
 
 A capture that masks every body, under `privacyMode: "strict"` or with `privacy.maskNetworkBodies: true`, loads neither the body code nor the worker.
 
+Starting in `@keploy/capture-sdk` `3.5.3`, ESM bundled apps also include a lazy inline worker chunk (`dist/body-worker-inline.mjs`, loaded under `script-src` and started as a `blob:` worker under `worker-src`). It is never fetched when the primary same-origin worker (`dist/body-worker.js`) boots.
+
 ## The directives it needs {#the-directives-it-needs}
 
 - **`script-src`** must allow the SDK's chunks wherever your build serves them, as it allows the rest of your build's scripts. When they are served from your own origin, `'self'` does.
-- **`worker-src 'self'`** lets the body worker run, or the `child-src` or `script-src` that a policy with no `worker-src` falls back to. A browser runs a worker only from the page's own origin, so the worker must be served from it.
+- **`worker-src 'self'`** (or the `child-src` or `script-src` that a policy with no `worker-src` falls back to) lets the body worker run for standard same-origin bundled and unbundled setups, which load `dist/body-worker.js` directly from the page's own origin.
+- **`worker-src 'self' blob:`** is required when an ESM bundled app relies on the lazy inline `blob:` worker fallback introduced in `@keploy/capture-sdk` `3.5.3` (`dist/body-worker-inline.mjs`). When a bundler bakes a `file://` worker URL (such as Angular 16 production builds without `webWorkerTsConfig`) or serves static assets from another origin or CDN, the ESM starter falls back automatically to an inline `blob:` worker and revokes the `blob:` URL once the worker starts. Pages that load the same-origin worker asset directly still need only `worker-src 'self'`. Unbundled CDN or `<script>` setups and CommonJS builds do not bundle the inline fallback and still require serving `dist/` from the page's own origin.
 - **`connect-src`** must allow the ingest endpoint's origin: `https://api.keploy.io` on Keploy Cloud, or your own API server's origin when you self-host.
 
 For example, under this policy the [React sample shop](https://github.com/keploy/samples-typescript/tree/main/ui-capture-react-shop)'s production build records its visits in Chromium with no violation: its body worker runs, and a GraphQL request sent from the page loads the GraphQL code. That check posted to a local test ingest, whose origin took the place of `https://api.keploy.io`.
 
 ```text
 Content-Security-Policy: default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self' https://api.keploy.io
+```
+
+If your ESM bundled app uses the inline `blob:` worker fallback (for example, an Angular 16 production build without `webWorkerTsConfig`, or static assets served from another origin or CDN), allow `blob:` in `worker-src` as well (and allow your asset origin in `script-src` when assets are served cross-origin):
+
+```text
+Content-Security-Policy: default-src 'self'; script-src 'self'; worker-src 'self' blob:; connect-src 'self' https://api.keploy.io
 ```
 
 A policy for your own app also needs whatever the rest of your app loads.
