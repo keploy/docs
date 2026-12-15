@@ -84,5 +84,4 @@ module.exports = [
     from: "/server/sdk-installation/typescript/",
     to: "/server/sdk-installation/javascript/",
   },
-  {from: "/ci-cd/", to: "/ci-cd/overview/"},
 ];

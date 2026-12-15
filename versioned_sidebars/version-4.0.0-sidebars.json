@@ -581,6 +581,12 @@
               "collapsible": true,
               "collapsed": false,
               "items": [
+                "ci-cd/index",
+                "ci-cd/agent-setup",
+                "ci-cd/integration-tests",
+                "ci-cd/universal-mocker",
+                "ci-cd/ui-testing",
+                "ci-cd/api-testing",
                 "ci-cd/overview",
                 "ci-cd/github",
                 "ci-cd/gitlab",
