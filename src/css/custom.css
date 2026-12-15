@@ -3330,3 +3330,18 @@ html.mdx-page article a {
   color: var(--ifm-color-primary);
   text-decoration: underline;
 }
+
+/* The usage notice in the page HTML right under each doc title
+   (UsageTermsNotice.js): there for crawlers, AI tools and screen readers,
+   visually hidden because the "Usage terms" button shows it on demand. */
+.kd-usage-terms__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

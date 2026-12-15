@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import {Info} from "lucide-react";
+import usageNotice from "@site/content/usage-notice";
 import "./CookieConsent.css";
 
 /**
@@ -8,6 +9,11 @@ import "./CookieConsent.css";
  * every doc page's title (MarkdownPageActions.js). It opens a modal with the
  * documentation-use notice and links to the Keploy Documentation License and
  * the AI & Automated Access Policy. The same notice is in the footer.
+ *
+ * The notice text is also rendered, visually hidden, right after the button
+ * in the server-rendered HTML, so tools that read the page's HTML (search
+ * engines, AI crawlers and agents) meet the usage terms right under the
+ * title, before the article body. Text lives in content/usage-notice.js.
  *
  * The modal reuses the cookie-preferences modal's styles (CookieConsent.css)
  * and is portalled to <body> so no transformed ancestor can trap it.
@@ -60,21 +66,9 @@ export default function UsageTermsNotice({className = ""}) {
 
         <div className="kcc-modal__body">
           <div className="kcc-modal__intro">
-            <p>© {new Date().getFullYear()} Keploy Inc. All rights reserved.</p>
-            <p>
-              This documentation is publicly accessible for learning,
-              integration and legitimate search indexing. Unauthorized
-              reproduction, redistribution, automated extraction, reverse
-              engineering or use in developing competing products, including
-              through AI agents and large language models, is prohibited under
-              the Keploy Documentation License. Keploy reserves the right to
-              pursue legal remedies against responsible individuals and
-              organizations.
-            </p>
-            <p>
-              Code samples in the documentation are licensed under the Apache
-              License 2.0, so you can copy them into your own projects.
-            </p>
+            <p>{usageNotice.COPYRIGHT}</p>
+            <p>{usageNotice.NOTICE}</p>
+            <p>{usageNotice.CODE_SAMPLES}</p>
             <p>
               <a href="/docs/documentation-license/" className="kcc-link">
                 Documentation License
@@ -115,6 +109,13 @@ export default function UsageTermsNotice({className = ""}) {
         <Info size={12} strokeWidth={2} aria-hidden="true" />
         Usage terms
       </button>
+      <p className="kd-usage-terms__sr" data-testid="usage-terms-text">
+        Usage terms: {usageNotice.COPYRIGHT} {usageNotice.NOTICE}{" "}
+        {usageNotice.CODE_SAMPLES} Keploy Documentation License:{" "}
+        <a href={usageNotice.LICENSE_URL}>{usageNotice.LICENSE_URL}</a>. AI
+        &amp; Automated Access Policy:{" "}
+        <a href={usageNotice.AI_POLICY_URL}>{usageNotice.AI_POLICY_URL}</a>.
+      </p>
       {open && typeof document !== "undefined"
         ? createPortal(modal, document.body)
         : null}
