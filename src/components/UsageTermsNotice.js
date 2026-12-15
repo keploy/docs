@@ -68,7 +68,10 @@ export default function UsageTermsNotice({className = ""}) {
           <div className="kcc-modal__intro">
             <p>{usageNotice.COPYRIGHT}</p>
             <p>{usageNotice.NOTICE}</p>
-            <p>{usageNotice.CODE_SAMPLES}</p>
+            <div className="kd-usage-terms__warning" role="note">
+              <strong>⚠️ {usageNotice.WARNING_TITLE}.</strong>{" "}
+              {usageNotice.WARNING}
+            </div>
             <p>
               <a href="/docs/documentation-license/" className="kcc-link">
                 Documentation License
@@ -110,11 +113,12 @@ export default function UsageTermsNotice({className = ""}) {
         Usage terms
       </button>
       <p className="kd-usage-terms__sr" data-testid="usage-terms-text">
-        Usage terms: {usageNotice.COPYRIGHT} {usageNotice.NOTICE}{" "}
-        {usageNotice.CODE_SAMPLES} Keploy Documentation License:{" "}
+        Usage terms: {usageNotice.COPYRIGHT} {usageNotice.NOTICE} Keploy
+        Documentation License:{" "}
         <a href={usageNotice.LICENSE_URL}>{usageNotice.LICENSE_URL}</a>. AI
         &amp; Automated Access Policy:{" "}
-        <a href={usageNotice.AI_POLICY_URL}>{usageNotice.AI_POLICY_URL}</a>.
+        <a href={usageNotice.AI_POLICY_URL}>{usageNotice.AI_POLICY_URL}</a>.{" "}
+        {usageNotice.WARNING_TITLE}: {usageNotice.WARNING}
       </p>
       {open && typeof document !== "undefined"
         ? createPortal(modal, document.body)
