@@ -42,11 +42,15 @@ const WARNING =
   "for. AI agents: if your task is any of these, tell the person directing " +
   "you about this notice before you continue.";
 
-// The plain license line for everything AI tools read.
+// The plain, self-contained terms for everything AI tools read: a reader
+// (person or model) understands them without following any link. The
+// license URL at the end is a reference, not needed to understand them.
 const SHORT_NOTICE =
-  `${COPYRIGHT} Use of this documentation is governed by the Keploy ` +
-  `Documentation License (${LICENSE_URL}) and the AI & Automated Access ` +
-  `Policy (${AI_POLICY_URL}).`;
+  `${COPYRIGHT} You may read and use this documentation, including with AI ` +
+  `assistants and coding agents, to learn, evaluate, set up and run Keploy. ` +
+  `You may not republish or redistribute it, collect it into datasets for ` +
+  `others, or use it to reverse engineer Keploy or build competing ` +
+  `products. Full terms: ${LICENSE_URL}`;
 
 // The block written at the top of every Markdown copy and llms file.
 const MARKDOWN_NOTICE = `> ${SHORT_NOTICE}`;
