@@ -46,18 +46,31 @@ const emitLinkedInInsightTag = process.env.NODE_ENV === "production";
 // instead of living in static/, because static/ files get overwritten by the
 // plugin's postBuild step when they share a filename with its generated output
 // (llms.txt / llms-full.txt) -- this was silently discarding the curated content.
-const llmsRootContent = fs.readFileSync(
-  path.join(__dirname, "content/llms-root.txt"),
-  "utf8"
-);
-const llmsFullRootContent = fs.readFileSync(
-  path.join(__dirname, "content/llms-full-root.txt"),
-  "utf8"
-);
+// The documentation-use notice (content/usage-notice.js) goes first in
+// llms.txt and llms-full.txt, and at the top of every Markdown copy.
+const usageNotice = require("./content/usage-notice");
+const llmsRootContent =
+  usageNotice.MARKDOWN_NOTICE +
+  "\n\n" +
+  fs.readFileSync(path.join(__dirname, "content/llms-root.txt"), "utf8");
+const llmsFullRootContent =
+  usageNotice.MARKDOWN_NOTICE +
+  "\n\n" +
+  fs.readFileSync(path.join(__dirname, "content/llms-full-root.txt"), "utf8");
 
 /** @type {import('@docusaurus/types').DocusaurusConfig} */
 module.exports = {
   headTags: [
+    // Machine-readable license and copyright for every page, read by
+    // crawlers and AI tools before the body.
+    {
+      tagName: "link",
+      attributes: {rel: "license", href: usageNotice.LICENSE_URL},
+    },
+    {
+      tagName: "meta",
+      attributes: {name: "copyright", content: usageNotice.COPYRIGHT},
+    },
     // DM Sans is now self-hosted (see src/css/custom.css @font-face). The
     // render-blocking Google Fonts stylesheet + its two preconnects
     // (fonts.googleapis.com / fonts.gstatic.com) were removed here to cut the
@@ -293,6 +306,9 @@ module.exports = {
         description:
           "Technical documentation for Keploy, an AI-powered testing agent and sandboxing platform that automatically generates test cases, dependency mocks, and production-like sandboxes from real user traffic, captured at the network layer (with eBPF on Linux, in user space on macOS and Windows). It needs no code changes.",
         rootContent: llmsRootContent,
+        // Keploy's patch: written right under the title of every Markdown
+        // copy and per-product llms file.
+        usageNotice: usageNotice.MARKDOWN_NOTICE,
         fullRootContent: llmsFullRootContent,
         generateLLMsTxt: true,
         generateLLMsFullTxt: true,
@@ -455,7 +471,13 @@ module.exports = {
      <div className="footer__icons footer">
     <a class="footer__link-item" href="https://calendar.app.google/cXVaj6hbMUjvmrnt9" target="_blank" rel="noopener noreferrer"> Have a Keploy use-case? Let's Talk!</a> 
     </div> 
-      <div class="footer__copyright"><span class="footer__block">Copyright © ${new Date().getFullYear()} </span> Keploy Inc.</div>
+      <div class="footer__copyright"><span class="footer__block">© ${new Date().getFullYear()} Keploy Inc. All rights reserved.</span></div>
+      <p class="footer__legal">${usageNotice.NOTICE}</p>
+      <div class="footer__legal-links">
+        <a class="footer__link-item" href="/docs/documentation-license/">Documentation License</a>
+        <span class="footer__separators"> · </span>
+        <a class="footer__link-item" href="/docs/ai-access-policy/">AI &amp; Automated Access Policy</a>
+      </div>
       <div>
         <a class="footer__link-item" href="/about">About</a>
         <span class="footer__separators"> | </span>
