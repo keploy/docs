@@ -45,9 +45,11 @@ To set up UI Capture, see [Capture real user flows from your web app](../running
 | [`KUI_E_NAVIGATION_UNWRAPPED`](#kui-e-navigation-unwrapped)                   | Warning | The page made a History or Navigation API method the SDK wraps impossible to replace.                    |
 | [`KUI_E_REQUEST_TERM_FAILED`](#kui-e-request-term-failed)                     | Warning | The SDK could not compute a request's GraphQL term, or could not load the code that computes it.         |
 | [`KUI_E_BODY_WORKER_UNAVAILABLE`](#kui-e-body-worker-unavailable)             | Warning | The page cannot run the SDK's body worker, or load the code that redacts bodies.                         |
+| [`KUI_E_FALLBACKS_UNAVAILABLE`](#kui-e-fallbacks-unavailable)                 | Warning | The page cannot load the SDK's fallback-selector chunk (`dist/fallbacks.mjs`).                           |
+| [`KUI_E_INPUT_LINK_UNAVAILABLE`](#kui-e-input-link-unavailable)               | Warning | The SDK's input-provenance tracker threw while enabling or disabling.                                    |
 
 :::note SDK versions
-This page describes the SDK releases whose codes link here, all of them after 3.0.1. `@keploy/capture-sdk` 3.0.1 does not link here and differs in places, among them: its `CaptureError.remedy` is `{command, manual}`, with no `docs` and the full remedy in `manual`; it has no `continuous` option and no `privacy.secretRoutes` or `privacy.keepRoutes`; it has no `honorPrivacySignals` and records regardless of Do Not Track or Global Privacy Control; its `privacyMode: "strict"` does not mask request or response bodies; and it does not raise `KUI_E_DOM_RECORDER_UNAVAILABLE`, `KUI_E_PRIVACY_ROUTE_INVALID`, `KUI_E_CAPTURE_DECLINED`, `KUI_E_PRIVACY_CONFLICT`, `KUI_E_EVENT_OVERSIZED_SCRUBBING`, `KUI_E_NAVIGATION_UNWRAPPED`, `KUI_E_REQUEST_TERM_FAILED`, `KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE` or `KUI_E_BODY_WORKER_UNAVAILABLE`. `KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE` and `KUI_E_BODY_WORKER_UNAVAILABLE` are new in 3.1.0-rc.2: 3.1.0-rc.1 does not raise them either, and it writes its warnings with `console.error`, not `console.warn`. 3.0.1 and both 3.1.0 release candidates call `onError` inside the `init()` call that raised the refusal, or in its microtasks, with no pacing and no bound, and write the `console.error` line of a refused `init()` every time. For everything 3.1.0 changes since 3.0.1 and since its release candidates, see the [3.1.0 release notes](capture-sdk-3-1-0-release-notes.md).
+This page describes the SDK releases whose codes link here, all of them after 3.0.1. `@keploy/capture-sdk` 3.0.1 does not link here and differs in places, among them: its `CaptureError.remedy` is `{command, manual}`, with no `docs` and the full remedy in `manual`; it has no `continuous` option and no `privacy.secretRoutes` or `privacy.keepRoutes`; it has no `honorPrivacySignals` and records regardless of Do Not Track or Global Privacy Control; its `privacyMode: "strict"` does not mask request or response bodies; and it does not raise `KUI_E_DOM_RECORDER_UNAVAILABLE`, `KUI_E_PRIVACY_ROUTE_INVALID`, `KUI_E_CAPTURE_DECLINED`, `KUI_E_PRIVACY_CONFLICT`, `KUI_E_EVENT_OVERSIZED_SCRUBBING`, `KUI_E_NAVIGATION_UNWRAPPED`, `KUI_E_REQUEST_TERM_FAILED`, `KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE`, `KUI_E_BODY_WORKER_UNAVAILABLE`, `KUI_E_FALLBACKS_UNAVAILABLE` or `KUI_E_INPUT_LINK_UNAVAILABLE`. `KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE` and `KUI_E_BODY_WORKER_UNAVAILABLE` are new in 3.1.0-rc.2: 3.1.0-rc.1 does not raise them either, and it writes its warnings with `console.error`, not `console.warn`. 3.0.1 and both 3.1.0 release candidates call `onError` inside the `init()` call that raised the refusal, or in its microtasks, with no pacing and no bound, and write the `console.error` line of a refused `init()` every time. For everything 3.1.0 changes since 3.0.1 and since its release candidates, see the [3.1.0 release notes](capture-sdk-3-1-0-release-notes.md).
 :::
 
 ## Handle SDK errors and warnings
@@ -103,7 +105,7 @@ The server's status decides the code:
 | `429`, a `5xx`, or a network failure  | None: the SDK retries with backoff and never calls `onError`.         |
 | `2xx`                                 | None: the batch was accepted.                                         |
 
-**A warning does not end the capture.** The SDK does not call `onError`. Three warnings each mean one event was dropped; [`KUI_E_NAVIGATION_UNWRAPPED`](#kui-e-navigation-unwrapped), [`KUI_E_REQUEST_TERM_FAILED`](#kui-e-request-term-failed) and [`KUI_E_BODY_WORKER_UNAVAILABLE`](#kui-e-body-worker-unavailable) drop no event. The SDK writes one `console.warn` line for the first occurrence of each code in a capture, and says nothing about later ones in that capture: a later dropped event is dropped silently. A new `init()`, or with `continuous: true` each new session, starts a new count. The exception is [`KUI_E_BODY_WORKER_UNAVAILABLE`](#kui-e-body-worker-unavailable), which the SDK writes once per page for each part. The SDK never uses `console.error` for a warning, so a page whose tests or error tracker fail on console errors does not fail on one. SDK versions before 3.1.0-rc.2 wrote these lines with `console.error`. The line names the code and ends with the evidence as JSON:
+**A warning does not end the capture.** The SDK does not call `onError`. Three warnings each mean one event was dropped; [`KUI_E_NAVIGATION_UNWRAPPED`](#kui-e-navigation-unwrapped), [`KUI_E_REQUEST_TERM_FAILED`](#kui-e-request-term-failed), [`KUI_E_BODY_WORKER_UNAVAILABLE`](#kui-e-body-worker-unavailable), [`KUI_E_FALLBACKS_UNAVAILABLE`](#kui-e-fallbacks-unavailable) and [`KUI_E_INPUT_LINK_UNAVAILABLE`](#kui-e-input-link-unavailable) drop no event. The SDK writes one `console.warn` line for the first occurrence of each code in a capture, and says nothing about later ones in that capture: a later dropped event is dropped silently. A new `init()`, or with `continuous: true` each new session, starts a new count. The exceptions are [`KUI_E_BODY_WORKER_UNAVAILABLE`](#kui-e-body-worker-unavailable) (written once per page for each part), [`KUI_E_FALLBACKS_UNAVAILABLE`](#kui-e-fallbacks-unavailable) (once per page), and [`KUI_E_INPUT_LINK_UNAVAILABLE`](#kui-e-input-link-unavailable) (once per page). The SDK never uses `console.error` for a warning, so a page whose tests or error tracker fail on console errors does not fail on one. SDK versions before 3.1.0-rc.2 wrote these lines with `console.error`. The line names the code and ends with the evidence as JSON:
 
 ```output
 [keploy] KUI_E_EVENT_OVERSIZED: dropped an event: 11059200 bytes in a body, over the ingest server's 10485760-byte cap, so no batch could carry it. The capture continues; any further such events in this capture are dropped silently. evidence={"eventId":"7","eventType":"dom","bytes":11059200,"cap":10485760}
@@ -506,6 +508,50 @@ While the browser is offline, the SDK does not ask for either part, unless a ser
 Then reload the page. The SDK does not retry a load that failed while the page was online and not leaving.
 
 **Evidence:** `part`, `reason`.
+
+## `KUI_E_FALLBACKS_UNAVAILABLE` {#kui-e-fallbacks-unavailable}
+
+**Warning.** One `console.warn` line per page, at the first failure. The capture continues without fallback selectors.
+
+**Exit code:** `12` (nothing-matched), as UI Capture's error list gives it. The SDK runs in the page, so it never exits a process itself.
+
+**What happened:** The SDK loads its fallback-selector chunk, `dist/fallbacks.mjs`, in parallel with `rrweb` so clicks and inputs on ambiguous elements carry privacy-safe disambiguators. On this page that chunk could not be loaded:
+
+```output
+[keploy] KUI_E_FALLBACKS_UNAVAILABLE: no fallbacks evidence={"reason":"TypeError: Failed to fetch dynamically imported module"}
+```
+
+**Cause:** `evidence.reason` is what the browser said when importing `@keploy/capture-sdk/fallbacks` (or `./fallbacks.mjs` beside `dist/index.mjs`): a Content-Security-Policy blocked it, a deployment omitted the chunk, or an unbundled page served `dist/index.mjs` without `dist/fallbacks.mjs` beside it or an import-map entry.
+
+**Fix:**
+
+- Allow the chunk in your Content-Security-Policy and deploy it with the rest of your build.
+- Without a bundler, serve the package's `dist/` as it is so `dist/fallbacks.mjs` sits beside `dist/index.mjs`, or map `@keploy/capture-sdk/fallbacks` in your import map.
+
+Then reload the page.
+
+**Evidence:** `reason`.
+
+## `KUI_E_INPUT_LINK_UNAVAILABLE` {#kui-e-input-link-unavailable}
+
+**Warning.** One `console.warn` line per page, at the first failure. The capture continues without structural input provenance links.
+
+**Exit code:** `12` (nothing-matched), as UI Capture's error list gives it. The SDK runs in the page, so it never exits a process itself.
+
+**What happened:** Under `balanced` mode with unmasked network bodies, the SDK enables its input-provenance tracker from `@keploy/capture-sdk/body-redact` so masked typed inputs can be linked structurally to recorded request URL parameters. Enabling or disabling that tracker threw:
+
+```output
+[keploy] KUI_E_INPUT_LINK_UNAVAILABLE: no input links evidence={"reason":"ReferenceError: _defineProperty is not defined"}
+```
+
+**Cause:** `evidence.reason` is what threw when enabling or disabling the input-provenance tracker in `@keploy/capture-sdk/body-redact` (for example, a bundler optimization pass that rewrote the lazy chunk with a missing runtime helper).
+
+**Fix:**
+
+- Check `evidence.reason` and your bundler's transpilation or optimization of `@keploy/capture-sdk/body-redact`.
+- Upgrade `@keploy/capture-sdk` to a release compatible with your bundler target, rebuild, and reload the page.
+
+**Evidence:** `reason`.
 
 ## Handle errors from the Keploy UI tools
 
