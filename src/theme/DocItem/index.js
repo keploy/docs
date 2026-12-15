@@ -552,7 +552,7 @@ export default function DocItem(props) {
                 </a>
               </div>
               <div className="docs-inline-footer__meta">
-                <span>Copyright © {currentYear} Keploy Inc.</span>
+                <span>© {currentYear} Keploy Inc. All rights reserved.</span>
                 <div className="docs-inline-footer__links">
                   <a href="https://keploy.io/about">About</a>
                   <span className="docs-inline-footer__sep" aria-hidden="true">
@@ -565,6 +565,18 @@ export default function DocItem(props) {
                   <a href="https://keploy.io/legal/privacy-policy">
                     Privacy Policy
                   </a>
+                  <span className="docs-inline-footer__sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <Link to="/documentation-license/">
+                    Documentation License
+                  </Link>
+                  <span className="docs-inline-footer__sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <Link to="/ai-access-policy/">
+                    AI &amp; Automated Access Policy
+                  </Link>
                   <span className="docs-inline-footer__sep" aria-hidden="true">
                     ·
                   </span>

@@ -1522,6 +1522,11 @@ html[data-theme="dark"]
     padding-left: 0;
     border-left: 0;
   }
+  /* The "Usage terms" button follows the icons on a line of its own. */
+  .kd-page-actions .kd-page-actions__terms {
+    margin-left: 0;
+    padding-left: 0;
+  }
   /* The first icon's tooltip is centred on it: keep it inside the page. */
   .kd-ask__item:first-child .kd-ask__tip {
     left: 0;

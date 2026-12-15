@@ -3289,3 +3289,44 @@ html[data-theme="dark"] .run-where {
   margin-bottom: 0.75rem;
   font-size: 0.8rem;
 }
+
+/* Usage-terms modal (UsageTermsNotice.js): its notice is the whole body, so
+   drop the divider the cookie modal draws under its intro. */
+.kd-usage-terms__modal .kcc-modal__intro {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* Markdown pages in src/pages (documentation-license.md, ai-access-policy.md).
+   Tailwind's reset strips heading and list styles, and these pages don't get
+   the docs' .markdown styles, so give them readable defaults here. */
+html.mdx-page article {
+  max-width: 48rem;
+}
+html.mdx-page article h1 {
+  margin: 0 0 1rem;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+html.mdx-page article h2 {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+html.mdx-page article p {
+  margin: 0 0 1rem;
+}
+html.mdx-page article ul {
+  margin: 0 0 1rem;
+  padding-left: 1.5rem;
+  list-style: disc;
+}
+html.mdx-page article li {
+  margin-bottom: 0.4rem;
+}
+html.mdx-page article a {
+  color: var(--ifm-color-primary);
+  text-decoration: underline;
+}
