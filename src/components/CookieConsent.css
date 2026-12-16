@@ -402,6 +402,39 @@
   color: var(--ifm-link-hover-color, #ea580c);
 }
 
+.kcc-dnss-status {
+  margin-left: 0.375rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #15803d;
+}
+
+[data-theme="dark"] .kcc-dnss-status {
+  color: #4ade80;
+}
+
+.kcc-signal-notice {
+  margin: 0.375rem 0 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  border: 1px solid rgba(234, 88, 12, 0.3);
+  background: #fff7ed;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #9a3412;
+}
+
+[data-theme="dark"] .kcc-signal-notice {
+  border-color: rgba(251, 146, 60, 0.35);
+  background: rgba(251, 146, 60, 0.12);
+  color: #fed7aa;
+}
+
+.kcc-switch:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* Click-to-load privacy-enhanced YouTube placeholder */
 .kcc-yt-facade {
   position: relative;

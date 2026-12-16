@@ -1,30 +1,37 @@
 // Consent-gated loader for optional analytics, marketing, and functional
 // scripts on keploy.io/docs.
 //
-// Nothing in this module loads until localStorage["cookieConsent"] grants the
-// matching v1 category:
+// Categories:
 //   - analytics:  Google Analytics (G-LLS95VWZPC + G-TLL6DW2H6N),
 //                 Keploy Session Telemetry (telemetry.keploy.io/sessions/sdk.js),
 //                 and Microsoft Clarity (/docs/scripts/clarity.js)
-//   - marketing:  Meta Pixel (2006330080011702, keploy.io hostname only),
-//                 LinkedIn Insight Tag (LINKEDIN_PARTNER_ID), and
-//                 Apollo (/docs/js/apollo-init.js)
+//   - marketing:  Meta Pixel (2006330080011702, keploy.io hostname only,
+//                 always configured with LDU before init),
+//                 LinkedIn Insight Tag (LINKEDIN_PARTNER_ID),
+//                 Apollo (/docs/js/apollo-init.js), and Google Ads signals
 //   - functional: Chatwoot support chat (/docs/scripts/chatwoot.js)
 //
-// Engagement tiers are preserved once consent is granted:
+// Engagement tiers are preserved once a category is allowed:
 //   - GA, Keploy Session Telemetry, Meta Pixel, and LinkedIn load as soon as
-//     their category is consented.
-//   - Clarity and Apollo load after analytics/marketing consent + user
+//     their category is allowed.
+//   - Clarity and Apollo load after analytics/marketing permission + user
 //     engagement (pointerdown, keydown, scroll, touchstart, or SPA navigation).
-//   - Chatwoot loads after functional consent + direct engagement
+//   - Chatwoot loads after functional permission + direct engagement
 //     (pointerdown, keydown, touchstart, or SPA navigation — never scroll alone).
 
 import {
+  configureCookieConsent,
+  expireMarketingCookies,
+  isAdsAllowed,
   isCategoryAllowed,
+  marketingOptOutSignal,
+  mirrorLocalRefusalIfNeeded,
   readStoredConsent,
+  resolveConsentMode,
   subscribeConsentChange,
+  subscribeConsentModeChange,
   triggerRevocationReload,
-} from "./cookieConsent";
+} from "./cookieConsent.js";
 
 const META_PIXEL_ID = "2006330080011702";
 const DEFAULT_GA_TRACKING_IDS = ["G-LLS95VWZPC", "G-TLL6DW2H6N"];
@@ -53,6 +60,9 @@ const state = {
   chatwootLoaded: false,
 };
 
+let unsubscribeConsent = null;
+let unsubscribeMode = null;
+
 function isProductionBuild() {
   return process.env.NODE_ENV === "production";
 }
@@ -70,7 +80,15 @@ function appendScriptOnce(id, src, attrs = {}) {
   document.head.appendChild(el);
 }
 
-function loadGoogleAnalytics() {
+function syncGoogleAdsSignals(adsAllowed) {
+  if (typeof window === "undefined" || typeof window.gtag !== "function") {
+    return;
+  }
+  window.gtag("set", "allow_google_signals", Boolean(adsAllowed));
+  window.gtag("set", "allow_ad_personalization_signals", Boolean(adsAllowed));
+}
+
+function loadGoogleAnalytics(adsAllowed) {
   if (state.gaLoaded || !isProductionBuild() || typeof window === "undefined") {
     return;
   }
@@ -85,8 +103,13 @@ function loadGoogleAnalytics() {
     };
   }
   window.gtag("js", new Date());
+  syncGoogleAdsSignals(adsAllowed);
   for (const id of ids) {
-    window.gtag("config", id, {anonymize_ip: true});
+    window.gtag("config", id, {
+      anonymize_ip: true,
+      allow_google_signals: Boolean(adsAllowed),
+      allow_ad_personalization_signals: Boolean(adsAllowed),
+    });
   }
   appendScriptOnce(
     "keploy-ga-gtag",
@@ -119,12 +142,15 @@ function loadClarity() {
   appendScriptOnce("keploy-clarity-loader", "/docs/scripts/clarity.js");
 }
 
-function loadMetaPixel() {
+function loadMetaPixel(prefs) {
   if (
     state.metaPixelLoaded ||
     !isProductionBuild() ||
     typeof window === "undefined"
   ) {
+    return;
+  }
+  if (!isAdsAllowed(prefs)) {
     return;
   }
   if (!KEPLOY_HOST_RE.test(window.location.hostname)) {
@@ -151,16 +177,21 @@ function loadMetaPixel() {
     "meta-pixel-base",
     "https://connect.facebook.net/en_US/fbevents.js"
   );
+  // Enable Meta Limited Data Use (LDU) BEFORE initializing the pixel.
+  window.fbq("dataProcessingOptions", ["LDU"], 0, 0);
   window.fbq("init", META_PIXEL_ID);
   window.fbq("track", "PageView");
 }
 
-function loadLinkedInInsightTag() {
+function loadLinkedInInsightTag(prefs) {
   if (
     state.linkedinLoaded ||
     !isProductionBuild() ||
     typeof window === "undefined"
   ) {
+    return;
+  }
+  if (!isAdsAllowed(prefs)) {
     return;
   }
   const partnerId = state.linkedinPartnerId;
@@ -183,8 +214,9 @@ function loadLinkedInInsightTag() {
   );
 }
 
-function loadApollo() {
+function loadApollo(prefs) {
   if (state.apolloLoaded || typeof window === "undefined") return;
+  if (!isAdsAllowed(prefs)) return;
   state.apolloLoaded = true;
   appendScriptOnce("keploy-apollo-loader", "/docs/js/apollo-init.js");
 }
@@ -195,8 +227,40 @@ function loadChatwoot() {
   appendScriptOnce("keploy-chatwoot-loader", "/docs/scripts/chatwoot.js");
 }
 
+export function resetTrackerLoaderForTests() {
+  if (unsubscribeConsent) {
+    unsubscribeConsent();
+    unsubscribeConsent = null;
+  }
+  if (unsubscribeMode) {
+    unsubscribeMode();
+    unsubscribeMode = null;
+  }
+  if (typeof window !== "undefined") {
+    for (const eventName of SCROLL_ENGAGEMENT_EVENTS) {
+      window.removeEventListener(eventName, onScrollEngagement);
+    }
+    for (const eventName of DIRECT_ENGAGEMENT_EVENTS) {
+      window.removeEventListener(eventName, onDirectEngagement);
+    }
+  }
+  state.initialized = false;
+  state.gaTrackingIds = DEFAULT_GA_TRACKING_IDS;
+  state.linkedinPartnerId = "";
+  state.scrollEngaged = false;
+  state.directEngaged = false;
+  state.gaLoaded = false;
+  state.telemetryLoaded = false;
+  state.clarityLoaded = false;
+  state.metaPixelLoaded = false;
+  state.linkedinLoaded = false;
+  state.apolloLoaded = false;
+  state.chatwootLoaded = false;
+}
+
 export function configureTrackers(customFields) {
   if (!customFields || typeof customFields !== "object") return;
+  configureCookieConsent(customFields);
   if (
     Array.isArray(customFields.gaTrackingIds) &&
     customFields.gaTrackingIds.length > 0
@@ -214,20 +278,27 @@ export function configureTrackers(customFields) {
 export function syncTrackersWithConsent(stored) {
   if (typeof window === "undefined") return;
   const prefs = stored !== undefined ? stored : readStoredConsent();
+  const optOutSignal = marketingOptOutSignal();
+  const adsAllowed = isAdsAllowed(prefs);
+
+  if (optOutSignal !== null || (prefs && prefs.marketing === false)) {
+    expireMarketingCookies();
+  }
 
   if (isCategoryAllowed("analytics", prefs)) {
-    loadGoogleAnalytics();
+    loadGoogleAnalytics(adsAllowed);
+    syncGoogleAdsSignals(adsAllowed);
     loadKeployTelemetry();
     if (state.scrollEngaged) {
       loadClarity();
     }
   }
 
-  if (isCategoryAllowed("marketing", prefs)) {
-    loadMetaPixel();
-    loadLinkedInInsightTag();
+  if (adsAllowed) {
+    loadMetaPixel(prefs);
+    loadLinkedInInsightTag(prefs);
     if (state.scrollEngaged) {
-      loadApollo();
+      loadApollo(prefs);
     }
   }
 
@@ -258,6 +329,10 @@ export function initConsentTrackers() {
   if (state.initialized || typeof window === "undefined") return;
   state.initialized = true;
 
+  if (marketingOptOutSignal() !== null) {
+    expireMarketingCookies();
+  }
+
   for (const eventName of SCROLL_ENGAGEMENT_EVENTS) {
     window.addEventListener(eventName, onScrollEngagement, {passive: true});
   }
@@ -265,13 +340,13 @@ export function initConsentTrackers() {
     window.addEventListener(eventName, onDirectEngagement, {passive: true});
   }
 
-  subscribeConsentChange((nextPrefs, source) => {
+  unsubscribeConsent = subscribeConsentChange((nextPrefs, source) => {
     const hadAnalyticsRevoked =
       (state.gaLoaded || state.telemetryLoaded || state.clarityLoaded) &&
       !isCategoryAllowed("analytics", nextPrefs);
     const hadMarketingRevoked =
       (state.metaPixelLoaded || state.linkedinLoaded || state.apolloLoaded) &&
-      !isCategoryAllowed("marketing", nextPrefs);
+      !isAdsAllowed(nextPrefs);
     const hadFunctionalRevoked =
       state.chatwootLoaded && !isCategoryAllowed("functional", nextPrefs);
 
@@ -287,6 +362,18 @@ export function initConsentTrackers() {
     }
     syncTrackersWithConsent(nextPrefs);
   });
+
+  unsubscribeMode = subscribeConsentModeChange(() => {
+    syncTrackersWithConsent();
+  });
+
+  // Single-shot mirror of any pre-existing localStorage refusal into the
+  // cross-subdomain `keploy_consent_choice` cookie.
+  void mirrorLocalRefusalIfNeeded();
+
+  // Resolve region mode asynchronously when `keploy_consent_mode` is absent
+  // under "EEA_UK_CH" (fails closed to "opt_in" until verified with nonce echo).
+  void resolveConsentMode();
 
   syncTrackersWithConsent();
 }
@@ -309,6 +396,7 @@ export function trackRouteChange({location, previousLocation}) {
   state.scrollEngaged = true;
   state.directEngaged = true;
   const prefs = readStoredConsent();
+  const adsAllowed = isAdsAllowed(prefs);
   syncTrackersWithConsent(prefs);
 
   if (
@@ -319,21 +407,20 @@ export function trackRouteChange({location, previousLocation}) {
       location.hash || ""
     }`;
     for (const id of state.gaTrackingIds) {
-      window.gtag("config", id, {page_path: pagePath, anonymize_ip: true});
+      window.gtag("config", id, {
+        page_path: pagePath,
+        anonymize_ip: true,
+        allow_google_signals: adsAllowed,
+        allow_ad_personalization_signals: adsAllowed,
+      });
     }
   }
 
   if (location.pathname !== previousLocation.pathname) {
-    if (
-      isCategoryAllowed("marketing", prefs) &&
-      typeof window.fbq === "function"
-    ) {
+    if (adsAllowed && typeof window.fbq === "function") {
       window.fbq("track", "PageView");
     }
-    if (
-      isCategoryAllowed("marketing", prefs) &&
-      typeof window.lintrk === "function"
-    ) {
+    if (adsAllowed && typeof window.lintrk === "function") {
       window.lintrk("track");
     }
   }

@@ -1,7 +1,6 @@
 // Client module wiring Docusaurus route updates into the consent-gated
-// tracker loader. No optional tracker (GA, Clarity, Meta Pixel, LinkedIn
-// Insight Tag, Apollo, or Chatwoot) loads until localStorage["cookieConsent"]
-// holds explicit v1 consent for its category.
+// tracker loader (GA, Clarity, Meta Pixel with LDU, LinkedIn Insight Tag,
+// Apollo, and Chatwoot).
 
 import {trackRouteChange} from "./cookieConsent/trackerLoader";
 

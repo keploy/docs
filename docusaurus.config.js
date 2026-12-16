@@ -41,6 +41,26 @@ if (!/^\d+$/.test(LINKEDIN_PARTNER_ID)) {
 }
 const emitLinkedInInsightTag = process.env.NODE_ENV === "production";
 
+// Region cookie-consent mode switch (fail-closed).
+// Allowed explicit values are "EEA_UK_CH" (strict opt-in for EEA/UK/CH and
+// unknown regions) or "NONE" (global default-on opt-out). Unset or empty string
+// fails closed to "EEA_UK_CH"; any other value fails the build.
+const rawCookieOptInRegions = process.env.NEXT_PUBLIC_COOKIE_OPT_IN_REGIONS;
+if (
+  rawCookieOptInRegions !== undefined &&
+  rawCookieOptInRegions !== "" &&
+  rawCookieOptInRegions !== "EEA_UK_CH" &&
+  rawCookieOptInRegions !== "NONE"
+) {
+  throw new Error(
+    `NEXT_PUBLIC_COOKIE_OPT_IN_REGIONS must be "EEA_UK_CH" or "NONE", got ${JSON.stringify(
+      rawCookieOptInRegions
+    )}`
+  );
+}
+const COOKIE_OPT_IN_REGIONS =
+  rawCookieOptInRegions === "NONE" ? "NONE" : "EEA_UK_CH";
+
 // Curated "About Keploy" content (positioning, awards, links) maintained by
 // the content team. Fed into docusaurus-plugin-llms via rootContent/fullRootContent
 // instead of living in static/, because static/ files get overwritten by the
@@ -120,12 +140,13 @@ module.exports = {
       innerHTML: JSON.stringify(siteGraph),
     },
     // Meta Pixel and LinkedIn Insight Tag are loaded dynamically by
-    // src/cookieConsent/trackerLoader.js ONLY after explicit "marketing"
-    // consent in localStorage["cookieConsent"] (shared with keploy.io).
+    // src/cookieConsent/trackerLoader.js based on consent preferences,
+    // region mode, and browser privacy signals (GPC/DNT/DNSS).
   ],
   customFields: {
     gaTrackingIds: ["G-LLS95VWZPC", "G-TLL6DW2H6N"],
     linkedinPartnerId: emitLinkedInInsightTag ? LINKEDIN_PARTNER_ID : "",
+    cookieOptInRegions: COOKIE_OPT_IN_REGIONS,
   },
   title: "Keploy Documentation",
   // Plain "|" delimiter for React-page <title>s (about, security, …). The old
@@ -629,9 +650,9 @@ module.exports = {
           ],
         },
         // Google Analytics (G-LLS95VWZPC and G-TLL6DW2H6N) is loaded
-        // dynamically by src/cookieConsent/trackerLoader.js ONLY after
-        // explicit "analytics" consent in localStorage["cookieConsent"],
-        // rather than eagerly via the classic preset gtag plugin.
+        // dynamically by src/cookieConsent/trackerLoader.js based on consent
+        // preferences and region mode rather than eagerly via the classic
+        // preset gtag plugin.
         // Will be passed to @docusaurus/plugin-content-sitemap
         sitemap: {
           // Per v2.0.0-alpha.72 cacheTime is now deprecated
@@ -755,8 +776,7 @@ module.exports = {
   scripts: [
     // All optional analytics, marketing, and functional scripts (GA4, Keploy
     // Session Telemetry, Clarity, Meta Pixel, LinkedIn Insight Tag, Apollo,
-    // and Chatwoot) are consent-gated in src/cookieConsent/trackerLoader.js
-    // and never load before explicit consent in localStorage["cookieConsent"].
+    // and Chatwoot) are consent-gated in src/cookieConsent/trackerLoader.js.
   ],
 };
 

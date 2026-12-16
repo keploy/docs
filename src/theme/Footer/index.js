@@ -2,6 +2,7 @@ import React from "react";
 import Footer from "@theme-original/Footer";
 import useRouteContext from "@docusaurus/useRouteContext";
 import {openCookiePreferences} from "../../cookieConsent/cookieConsent";
+import DoNotSellShareButton from "../../components/DoNotSellShareButton";
 import "../../components/CookieConsent.css";
 
 export default function FooterWrapper(props) {
@@ -10,7 +11,8 @@ export default function FooterWrapper(props) {
     routeContext?.plugin?.name === "docusaurus-plugin-content-docs";
 
   // Doc pages hide the global footer via CSS and render their inline footer
-  // (including the Cookie settings button) inside src/theme/DocItem/index.js.
+  // (including the Cookie settings and Do Not Sell or Share buttons) inside
+  // src/theme/DocItem/index.js.
   if (isDocsPlugin) {
     return <Footer {...props} />;
   }
@@ -27,6 +29,10 @@ export default function FooterWrapper(props) {
         >
           Cookie settings
         </button>
+        <span className="footer__separators" aria-hidden="true">
+          {" · "}
+        </span>
+        <DoNotSellShareButton className="footer__link-item kcc-footer-btn" />
       </div>
     </div>
   );

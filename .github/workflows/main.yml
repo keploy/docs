@@ -60,6 +60,8 @@ jobs:
         with:
           cmd: install # will run `yarn install` command
       - uses: borales/actions-yarn@v4
+        env:
+          NEXT_PUBLIC_COOKIE_OPT_IN_REGIONS: ${{ vars.NEXT_PUBLIC_COOKIE_OPT_IN_REGIONS }}
         with:
           cmd: build # will run `yarn build` command
 

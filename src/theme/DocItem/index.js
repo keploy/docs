@@ -27,6 +27,7 @@ import {
 } from "@docusaurus/plugin-content-docs/client";
 import {KeployCloud} from "@site/src/components/KeployCloud";
 import {openCookiePreferences} from "@site/src/cookieConsent/cookieConsent";
+import DoNotSellShareButton from "@site/src/components/DoNotSellShareButton";
 import MarkdownPageActions from "@site/src/components/MarkdownPageActions";
 import usageNotice from "@site/content/usage-notice";
 import {PageActionsProvider} from "@site/src/components/PageActionsAfterTitle";
@@ -596,6 +597,10 @@ export default function DocItem(props) {
                   >
                     Cookie settings
                   </button>
+                  <span className="docs-inline-footer__sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <DoNotSellShareButton className="docs-inline-footer__link-btn" />
                 </div>
               </div>
             </footer>

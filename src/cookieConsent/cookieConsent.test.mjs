@@ -2,18 +2,49 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {
   CONSENT_CHANGE_EVENT,
+  CONSENT_CHOICE_COOKIE_NAME,
+  CONSENT_MODE_OPT_IN,
+  CONSENT_MODE_OPT_OUT,
   CONSENT_SCHEMA_VERSION,
   CONSENT_STORAGE_KEY,
   CONSENT_TTL_DAYS,
   CONSENT_TTL_MS,
+  DO_NOT_SELL_SHARE_COOKIE_NAME,
+  NOTICE_DISMISSED_STORAGE_KEY,
   OPEN_COOKIE_PREFERENCES_EVENT,
+  OPT_IN_REGIONS_EEA_UK_CH,
+  OPT_IN_REGIONS_NONE,
+  applyDoNotSellOrShare,
+  configureCookieConsent,
+  dismissCookieNotice,
+  expireMarketingCookies,
+  formatConsentChoiceCookie,
+  getConsentModeSync,
   getDefaultModalChoices,
   hasRevokedAnyCategory,
+  isAdsAllowed,
   isCategoryAllowed,
+  isNoticeDismissed,
+  marketingOptOutSignal,
+  mergeConsentChoiceBits,
+  mirrorLocalRefusalIfNeeded,
+  normalizeCookieOptInRegions,
+  parseConsentChoiceCookie,
+  parseConsentModeCookie,
   parseStoredConsent,
   readStoredConsent,
+  resetCookieConsentRuntimeForTests,
+  resolveConsentMode,
   saveConsentPreferences,
+  shouldShowCookieBanner,
+  syncConsentChoiceCookie,
 } from "./cookieConsent.js";
+import {
+  configureTrackers,
+  initConsentTrackers,
+  resetTrackerLoaderForTests,
+  syncTrackersWithConsent,
+} from "./trackerLoader.js";
 import {buildYouTubeNoCookieEmbedUrl, extractYouTubeVideoId} from "./youtube.js";
 
 function createMemoryStorage(initial = {}) {
@@ -24,39 +55,319 @@ function createMemoryStorage(initial = {}) {
   };
 }
 
+function createCookieDoc(initialCookie = "") {
+  const writes = [];
+  let cookieStr = initialCookie;
+  return {
+    writes,
+    get cookie() {
+      return cookieStr;
+    },
+    set cookie(line) {
+      writes.push(String(line));
+    },
+    setRawCookie(val) {
+      cookieStr = val;
+    },
+  };
+}
+
+function setupBrowserGlobals({
+  hostname = "keploy.io",
+  protocol = "https:",
+  cookie = "",
+  gpc = undefined,
+  dnt = undefined,
+  msDoNotTrack = undefined,
+  windowDoNotTrack = undefined,
+  storageInitial = {},
+} = {}) {
+  const appendedScripts = [];
+  const cookieWrites = [];
+  let cookieStr = cookie;
+  const storage = createMemoryStorage(storageInitial);
+  const listeners = new Map();
+
+  const head = {
+    appendChild(el) {
+      appendedScripts.push(el);
+    },
+  };
+  const doc = {
+    head,
+    get cookie() {
+      return cookieStr;
+    },
+    set cookie(line) {
+      cookieWrites.push(String(line));
+    },
+    getElementById(id) {
+      return appendedScripts.find((s) => s.id === id) || null;
+    },
+    createElement(tag) {
+      const attrs = {};
+      return {
+        tagName: tag.toUpperCase(),
+        id: "",
+        src: "",
+        async: false,
+        setAttribute(k, v) {
+          attrs[k] = v;
+        },
+        getAttribute(k) {
+          return attrs[k];
+        },
+      };
+    },
+  };
+  const nav = {
+    globalPrivacyControl: gpc,
+    doNotTrack: dnt,
+    msDoNotTrack,
+  };
+  const win = {
+    location: {hostname, protocol, reload() {}},
+    document: doc,
+    navigator: nav,
+    localStorage: storage,
+    doNotTrack: windowDoNotTrack,
+    addEventListener(type, fn) {
+      const list = listeners.get(type) || [];
+      list.push(fn);
+      listeners.set(type, list);
+    },
+    removeEventListener(type, fn) {
+      const list = listeners.get(type) || [];
+      listeners.set(
+        type,
+        list.filter((item) => item !== fn)
+      );
+    },
+    dispatchEvent(event) {
+      const list = listeners.get(event.type) || [];
+      for (const fn of list) {
+        fn(event);
+      }
+    },
+  };
+
+  globalThis.window = win;
+  globalThis.document = doc;
+  Object.defineProperty(globalThis, "navigator", {
+    value: nav,
+    configurable: true,
+    writable: true,
+  });
+
+  return {win, doc, nav, storage, appendedScripts, cookieWrites};
+}
+
+function cleanupBrowserGlobals() {
+  resetTrackerLoaderForTests();
+  resetCookieConsentRuntimeForTests();
+  delete globalThis.window;
+  delete globalThis.document;
+  Object.defineProperty(globalThis, "navigator", {
+    value: undefined,
+    configurable: true,
+    writable: true,
+  });
+}
+
 test("consent constants match keploy.io shared storage contract verbatim", () => {
   assert.equal(CONSENT_STORAGE_KEY, "cookieConsent");
+  assert.equal(NOTICE_DISMISSED_STORAGE_KEY, "cookie_notice_dismissed_v1");
   assert.equal(CONSENT_SCHEMA_VERSION, 1);
   assert.equal(CONSENT_TTL_DAYS, 365);
   assert.equal(CONSENT_TTL_MS, 365 * 24 * 60 * 60 * 1000);
   assert.equal(CONSENT_CHANGE_EVENT, "keploy:cookie-consent-changed");
   assert.equal(OPEN_COOKIE_PREFERENCES_EVENT, "keploy:open-cookie-preferences");
+  assert.equal(CONSENT_CHOICE_COOKIE_NAME, "keploy_consent_choice");
+  assert.equal(DO_NOT_SELL_SHARE_COOKIE_NAME, "keploy_do_not_sell_share");
 });
 
-test("parseStoredConsent enforces exact 365-day TTL boundary", () => {
-  const nowMs = Date.parse("2026-12-09T12:00:00.000Z");
+test("normalizeCookieOptInRegions fails closed to EEA_UK_CH unless exact token NONE", () => {
+  assert.equal(normalizeCookieOptInRegions(undefined), OPT_IN_REGIONS_EEA_UK_CH);
+  assert.equal(normalizeCookieOptInRegions(null), OPT_IN_REGIONS_EEA_UK_CH);
+  assert.equal(normalizeCookieOptInRegions(""), OPT_IN_REGIONS_EEA_UK_CH);
+  assert.equal(
+    normalizeCookieOptInRegions("EEA_UK_CH"),
+    OPT_IN_REGIONS_EEA_UK_CH
+  );
+  assert.equal(normalizeCookieOptInRegions("none"), OPT_IN_REGIONS_EEA_UK_CH);
+  assert.equal(normalizeCookieOptInRegions(" NONE "), OPT_IN_REGIONS_EEA_UK_CH);
+  assert.equal(
+    normalizeCookieOptInRegions("INVALID"),
+    OPT_IN_REGIONS_EEA_UK_CH
+  );
+  assert.equal(normalizeCookieOptInRegions("NONE"), OPT_IN_REGIONS_NONE);
+});
+
+test("parseConsentModeCookie merges duplicates fail-closed (opt_in and corrupt win)", () => {
+  assert.equal(parseConsentModeCookie(""), null);
+  assert.equal(parseConsentModeCookie("foo=bar"), null);
+  assert.equal(
+    parseConsentModeCookie("keploy_consent_mode=opt_out"),
+    CONSENT_MODE_OPT_OUT
+  );
+  assert.equal(
+    parseConsentModeCookie("keploy_consent_mode=opt_in"),
+    CONSENT_MODE_OPT_IN
+  );
+  assert.equal(
+    parseConsentModeCookie(
+      "keploy_consent_mode=opt_out; keploy_consent_mode=opt_in"
+    ),
+    CONSENT_MODE_OPT_IN
+  );
+  assert.equal(
+    parseConsentModeCookie(
+      "keploy_consent_mode=opt_out; keploy_consent_mode=invalid"
+    ),
+    CONSENT_MODE_OPT_IN
+  );
+});
+
+test("resolveConsentMode verifies exact nonce echo and fails closed on mismatch or error", async () => {
+  // NONE resolves immediately without fetching.
+  let fetchCalled = 0;
+  const modeNone = await resolveConsentMode({
+    cookieOptInRegions: "NONE",
+    cookieString: "",
+    fetch: async () => {
+      fetchCalled += 1;
+      return {ok: true, json: async () => ({mode: "opt_in"})};
+    },
+  });
+  assert.equal(modeNone, CONSENT_MODE_OPT_OUT);
+  assert.equal(fetchCalled, 0);
+
+  // Present cookie resolves without fetching.
+  const modeCookie = await resolveConsentMode({
+    cookieOptInRegions: "EEA_UK_CH",
+    cookieString: "keploy_consent_mode=opt_out",
+    fetch: async () => {
+      fetchCalled += 1;
+      return {ok: false};
+    },
+  });
+  assert.equal(modeCookie, CONSENT_MODE_OPT_OUT);
+  assert.equal(fetchCalled, 0);
+
+  // Absent cookie under EEA_UK_CH calls GET /consent-mode?n=<nonce> and requires exact nonce echo.
+  let requestedUrl = "";
+  const modeEchoOk = await resolveConsentMode({
+    cookieOptInRegions: "EEA_UK_CH",
+    cookieString: "",
+    fetch: async (url) => {
+      requestedUrl = url;
+      const nonce = new URL(url, "https://keploy.io").searchParams.get("n");
+      assert.match(nonce, /^[A-Za-z0-9_-]{16,64}$/);
+      return {
+        ok: true,
+        json: async () => ({mode: "opt_out", nonce}),
+      };
+    },
+  });
+  assert.equal(modeEchoOk, CONSENT_MODE_OPT_OUT);
+  assert.ok(requestedUrl.startsWith("/consent-mode?n="));
+
+  // Mismatched nonce MUST fail closed to opt_in.
+  const modeMismatch = await resolveConsentMode({
+    cookieOptInRegions: "EEA_UK_CH",
+    cookieString: "",
+    fetch: async () => ({
+      ok: true,
+      json: async () => ({mode: "opt_out", nonce: "wrong-cached-nonce-1234"}),
+    }),
+  });
+  assert.equal(modeMismatch, CONSENT_MODE_OPT_IN);
+
+  // Network error or non-200 MUST fail closed to opt_in.
+  const modeNetErr = await resolveConsentMode({
+    cookieOptInRegions: "EEA_UK_CH",
+    cookieString: "",
+    fetch: async () => {
+      throw new Error("network down");
+    },
+  });
+  assert.equal(modeNetErr, CONSENT_MODE_OPT_IN);
+
+  const mode500 = await resolveConsentMode({
+    cookieOptInRegions: "EEA_UK_CH",
+    cookieString: "",
+    fetch: async () => ({ok: false, status: 500}),
+  });
+  assert.equal(mode500, CONSENT_MODE_OPT_IN);
+});
+
+test("parseStoredConsent enforces 365-day TTL for all-true grants but NEVER expires refusals", () => {
+  const nowMs = Date.parse("2026-12-16T12:00:00.000Z");
   const dayMs = 24 * 60 * 60 * 1000;
-  const fresh364 = JSON.stringify({
+
+  const freshAllTrue = JSON.stringify({
     version: 1,
     necessary: true,
     analytics: true,
-    marketing: false,
-    functional: false,
+    marketing: true,
+    functional: true,
     updatedAt: new Date(nowMs - 364 * dayMs).toISOString(),
   });
-  const stale366 = JSON.stringify({
+  const staleAllTrue = JSON.stringify({
     version: 1,
     necessary: true,
     analytics: true,
-    marketing: false,
-    functional: false,
+    marketing: true,
+    functional: true,
     updatedAt: new Date(nowMs - 366 * dayMs).toISOString(),
   });
-  assert.ok(parseStoredConsent(fresh364, nowMs));
-  assert.equal(parseStoredConsent(stale366, nowMs), null);
+  assert.ok(parseStoredConsent(freshAllTrue, nowMs));
+  assert.equal(parseStoredConsent(staleAllTrue, nowMs), null);
+
+  // Refusals in ANY optional category must NEVER expire even after 400+ days.
+  for (const refusal of [
+    {analytics: false, marketing: true, functional: true},
+    {analytics: true, marketing: false, functional: true},
+    {analytics: true, marketing: true, functional: false},
+    {analytics: false, marketing: false, functional: false},
+  ]) {
+    const oldRefusal = JSON.stringify({
+      version: 1,
+      necessary: true,
+      ...refusal,
+      updatedAt: new Date(nowMs - 400 * dayMs).toISOString(),
+    });
+    const parsed = parseStoredConsent(oldRefusal, nowMs);
+    assert.ok(parsed, `400d refusal must not expire: ${JSON.stringify(refusal)}`);
+    assert.equal(parsed.analytics, refusal.analytics);
+    assert.equal(parsed.marketing, refusal.marketing);
+    assert.equal(parsed.functional, refusal.functional);
+  }
 });
 
-test("parseStoredConsent accepts valid v1 JSON matching keploy.io schema", () => {
+test("parseStoredConsent fails closed on legacy 'custom' string (never falls through to default-on)", () => {
+  const parsed = parseStoredConsent("custom", Date.now());
+  assert.deepEqual(parsed, {
+    version: CONSENT_SCHEMA_VERSION,
+    necessary: true,
+    analytics: false,
+    marketing: false,
+    functional: false,
+    updatedAt: "",
+    legacyFailClosed: true,
+  });
+
+  // Even under cookieOptInRegions="NONE" (opt_out mode), legacy "custom" denies all optional categories and keeps banner visible.
+  const optOutEnv = {cookieOptInRegions: "NONE", cookieString: ""};
+  assert.equal(isCategoryAllowed("necessary", parsed, optOutEnv), true);
+  assert.equal(isCategoryAllowed("analytics", parsed, optOutEnv), false);
+  assert.equal(isCategoryAllowed("marketing", parsed, optOutEnv), false);
+  assert.equal(isCategoryAllowed("functional", parsed, optOutEnv), false);
+  assert.equal(isAdsAllowed(parsed, optOutEnv), false);
+  assert.equal(shouldShowCookieBanner(parsed, optOutEnv), true);
+});
+
+test("parseStoredConsent accepts valid v1 JSON and rejects malformed entries", () => {
   const nowMs = Date.parse("2026-12-09T12:00:00.000Z");
   const raw = JSON.stringify({
     version: 1,
@@ -74,14 +385,10 @@ test("parseStoredConsent accepts valid v1 JSON matching keploy.io schema", () =>
     functional: true,
     updatedAt: "2026-12-09T10:00:00.000Z",
   });
-});
 
-test("parseStoredConsent rejects legacy strings, malformed JSON, wrong version, and expired entries", () => {
-  const nowMs = Date.parse("2026-12-09T12:00:00.000Z");
   for (const bad of [
     null,
     "",
-    "custom",
     "accepted",
     "rejected",
     "{not-json",
@@ -118,25 +425,510 @@ test("parseStoredConsent rejects legacy strings, malformed JSON, wrong version, 
       functional: false,
       updatedAt: "not-a-date",
     }),
-    JSON.stringify({
-      version: 1,
-      necessary: true,
-      analytics: true,
-      marketing: true,
-      functional: true,
-      updatedAt: new Date(nowMs - CONSENT_TTL_MS - 1000).toISOString(),
-    }),
   ]) {
     assert.equal(parseStoredConsent(bad, nowMs), null, String(bad));
   }
 });
 
-test("isCategoryAllowed fails closed before consent and honours stored categories", () => {
-  assert.equal(isCategoryAllowed("necessary", null), true);
-  assert.equal(isCategoryAllowed("analytics", null), false);
-  assert.equal(isCategoryAllowed("marketing", null), false);
-  assert.equal(isCategoryAllowed("functional", null), false);
-  assert.equal(isCategoryAllowed("unknown", null), false);
+test("marketingOptOutSignal honours GPC > DNT > DNSS precedence and fails closed on throwing getters", () => {
+  const clean = {navigator: {}, window: {}, cookieString: ""};
+  assert.equal(marketingOptOutSignal(clean), null);
+
+  assert.equal(
+    marketingOptOutSignal({
+      navigator: {globalPrivacyControl: true, doNotTrack: "1"},
+      window: {},
+      cookieString: "keploy_do_not_sell_share=1",
+    }),
+    "gpc"
+  );
+  assert.equal(
+    marketingOptOutSignal({
+      navigator: {},
+      window: {},
+      cookieString: "keploy_sec_gpc=1; keploy_dnt=1",
+    }),
+    "gpc"
+  );
+  assert.equal(
+    marketingOptOutSignal({
+      navigator: {doNotTrack: "1"},
+      window: {},
+      cookieString: "keploy_do_not_sell_share=1",
+    }),
+    "dnt"
+  );
+  assert.equal(
+    marketingOptOutSignal({
+      navigator: {doNotTrack: "yes"},
+      window: {},
+      cookieString: "",
+    }),
+    "dnt"
+  );
+  assert.equal(
+    marketingOptOutSignal({
+      navigator: {msDoNotTrack: "1"},
+      window: {},
+      cookieString: "",
+    }),
+    "dnt"
+  );
+  assert.equal(
+    marketingOptOutSignal({
+      navigator: {},
+      window: {doNotTrack: "1"},
+      cookieString: "",
+    }),
+    "dnt"
+  );
+  assert.equal(
+    marketingOptOutSignal({
+      navigator: {},
+      window: {},
+      cookieString: "keploy_dnt=1",
+    }),
+    "dnt"
+  );
+  assert.equal(
+    marketingOptOutSignal({
+      navigator: {},
+      window: {},
+      cookieString: "keploy_do_not_sell_share=1",
+    }),
+    "dnss"
+  );
+  assert.equal(
+    marketingOptOutSignal({
+      navigator: {},
+      window: {},
+      cookieString: "keploy_consent_choice=v1:a1m1f1; keploy_consent_choice=v1:a-m0f-",
+    }),
+    "dnss"
+  );
+
+  // Throwing getters fail closed.
+  const throwingNav = {};
+  Object.defineProperty(throwingNav, "globalPrivacyControl", {
+    get() {
+      throw new Error("blocked");
+    },
+  });
+  assert.equal(
+    marketingOptOutSignal({navigator: throwingNav, window: {}, cookieString: ""}),
+    "gpc"
+  );
+
+  const throwingDntNav = {globalPrivacyControl: false};
+  Object.defineProperty(throwingDntNav, "doNotTrack", {
+    get() {
+      throw new Error("blocked");
+    },
+  });
+  assert.equal(
+    marketingOptOutSignal({
+      navigator: throwingDntNav,
+      window: {},
+      cookieString: "",
+    }),
+    "dnt"
+  );
+
+  const throwingDoc = {};
+  Object.defineProperty(throwingDoc, "cookie", {
+    get() {
+      throw new Error("cookie access denied");
+    },
+  });
+  assert.notEqual(
+    marketingOptOutSignal({
+      navigator: {globalPrivacyControl: false, doNotTrack: "0"},
+      window: {},
+      document: throwingDoc,
+    }),
+    null
+  );
+});
+
+test("parseConsentChoiceCookie merges duplicates refusal-wins and beats older localStorage true", () => {
+  const merged = parseConsentChoiceCookie(
+    "keploy_consent_choice=v1:a1m1f1; keploy_consent_choice=v1:a0m-f1"
+  );
+  assert.deepEqual(merged, {
+    analytics: false,
+    marketing: true,
+    functional: true,
+    hasCookie: true,
+  });
+
+  const localAllTrue = {
+    version: 1,
+    necessary: true,
+    analytics: true,
+    marketing: true,
+    functional: true,
+    updatedAt: "2026-12-16T00:00:00.000Z",
+  };
+  const env = {
+    cookieOptInRegions: "NONE",
+    navigator: {},
+    window: {},
+    cookieString: "keploy_consent_choice=v1:a0m-f0",
+  };
+  assert.equal(isCategoryAllowed("analytics", localAllTrue, env), false);
+  assert.equal(isCategoryAllowed("marketing", localAllTrue, env), true);
+  assert.equal(isCategoryAllowed("functional", localAllTrue, env), false);
+});
+
+test("applyDoNotSellOrShare scans duplicates, preserves a0 bit, clears host-only cookies, and never fabricates true", async () => {
+  const doc = createCookieDoc(
+    "keploy_consent_choice=v1:a1m1f1; keploy_consent_choice=v1:a0m1f1; _fbp=fb.1; _gcl_aw=gcl.1; _ga=ga.1"
+  );
+  const storage = createMemoryStorage();
+  const postCalls = [];
+
+  const result = await applyDoNotSellOrShare({
+    cookieOptInRegions: "NONE",
+    document: doc,
+    storage,
+    navigator: {},
+    window: {},
+    location: {hostname: "keploy.io", protocol: "https:"},
+    fetch: async (url, init) => {
+      postCalls.push({url, init, writesBeforePost: [...doc.writes]});
+      return {ok: true, status: 200};
+    },
+  });
+
+  assert.equal(result.wasMarketingAllowed, true);
+  assert.equal(postCalls.length, 1);
+  assert.equal(postCalls[0].url, "/consent-choice");
+  assert.equal(postCalls[0].init.method, "POST");
+  assert.equal(postCalls[0].init.headers["Content-Type"], "application/json");
+  assert.deepEqual(JSON.parse(postCalls[0].init.body), {
+    marketing: false,
+    analytics: false,
+  });
+  assert.equal(result.syncResult.formatted, "v1:a0m0f1");
+
+  // Host-only clears (NO Domain) executed BEFORE POST /consent-choice.
+  assert.ok(
+    postCalls[0].writesBeforePost.some(
+      (line) =>
+        line.startsWith("keploy_consent_choice=; Path=/; Max-Age=0") &&
+        !line.includes("Domain=")
+    ),
+    `expected host-only keploy_consent_choice clear before POST, got ${JSON.stringify(
+      postCalls[0].writesBeforePost
+    )}`
+  );
+  assert.ok(
+    postCalls[0].writesBeforePost.some(
+      (line) =>
+        line.startsWith("keploy_do_not_sell_share=; Path=/; Max-Age=0") &&
+        !line.includes("Domain=")
+    )
+  );
+
+  // Marketing cookies expired on host-only + .keploy.io; _ga left untouched.
+  assert.ok(
+    doc.writes.some((w) => w.startsWith("_fbp=; Path=/; Max-Age=0")) &&
+      doc.writes.some((w) => w.includes("_fbp=; Domain=.keploy.io; Path=/; Max-Age=0"))
+  );
+  assert.ok(
+    doc.writes.some((w) => w.startsWith("_gcl_aw=; Path=/; Max-Age=0")) &&
+      doc.writes.some((w) => w.includes("_gcl_aw=; Domain=.keploy.io; Path=/; Max-Age=0"))
+  );
+  assert.equal(
+    doc.writes.some((w) => w.startsWith("_ga=")),
+    false,
+    "DNSS must NOT expire _ga cookies"
+  );
+
+  // Empty localStorage stays unset (never fabricates analytics: true).
+  assert.equal(storage.getItem(CONSENT_STORAGE_KEY), null);
+});
+
+test("applyDoNotSellOrShare on empty device writes v1:a-m0f- fallback when POST /consent-choice is unavailable", async () => {
+  const doc = createCookieDoc("");
+  const storage = createMemoryStorage();
+  const result = await applyDoNotSellOrShare({
+    cookieOptInRegions: "NONE",
+    document: doc,
+    storage,
+    navigator: {},
+    window: {},
+    location: {hostname: "keploy.io", protocol: "https:"},
+    fetch: async () => ({ok: false, status: 404}),
+  });
+
+  assert.equal(result.syncResult.syncedByServer, false);
+  assert.equal(result.syncResult.formatted, "v1:a-m0f-");
+  assert.ok(
+    doc.writes.some((w) =>
+      w.includes(
+        "keploy_consent_choice=v1:a-m0f-; Domain=.keploy.io; Path=/; Max-Age=31536000; SameSite=Lax; Secure"
+      )
+    )
+  );
+  assert.ok(
+    doc.writes.some((w) =>
+      w.includes(
+        "keploy_do_not_sell_share=1; Domain=.keploy.io; Path=/; Max-Age=31536000; SameSite=Lax; Secure"
+      )
+    )
+  );
+});
+
+test("syncConsentChoiceCookie Manage->Save all ON clears host-only variants and expires DNSS cookie on fallback", async () => {
+  const doc = createCookieDoc(
+    "keploy_consent_choice=v1:a0m0f0; keploy_do_not_sell_share=1"
+  );
+  const res = await syncConsentChoiceCookie(
+    {analytics: true, marketing: true, functional: true},
+    {
+      document: doc,
+      navigator: {},
+      window: {},
+      location: {hostname: "keploy.io", protocol: "https:"},
+      fetch: async () => {
+        throw new Error("offline");
+      },
+    }
+  );
+  assert.equal(res.formatted, "v1:a1m1f1");
+  assert.ok(
+    doc.writes.some(
+      (w) =>
+        w.startsWith("keploy_consent_choice=; Path=/; Max-Age=0") &&
+        !w.includes("Domain=")
+    )
+  );
+  assert.ok(
+    doc.writes.some((w) =>
+      w.includes("keploy_consent_choice=v1:a1m1f1; Domain=.keploy.io")
+    )
+  );
+  assert.ok(
+    doc.writes.some((w) =>
+      w.includes("keploy_do_not_sell_share=; Domain=.keploy.io; Path=/; Max-Age=0")
+    )
+  );
+});
+
+test("mirrorLocalRefusalIfNeeded fires POST /consent-choice ONCE for unreflected refusal and skips when cookie already matches", async () => {
+  const refusalJson = JSON.stringify({
+    version: 1,
+    necessary: true,
+    analytics: true,
+    marketing: false,
+    functional: true,
+    updatedAt: "2026-12-16T00:00:00.000Z",
+  });
+
+  // Unreflected local refusal -> sends refusal-only payload (never sends analytics: true).
+  const calls = [];
+  const doc1 = createCookieDoc("");
+  const res1 = await mirrorLocalRefusalIfNeeded({
+    storage: createMemoryStorage({[CONSENT_STORAGE_KEY]: refusalJson}),
+    document: doc1,
+    location: {hostname: "keploy.io", protocol: "https:"},
+    fetch: async (url, init) => {
+      calls.push({url, body: JSON.parse(init.body)});
+      return {ok: true, status: 200};
+    },
+  });
+  assert.equal(res1.mirrored, true);
+  assert.deepEqual(calls, [{url: "/consent-choice", body: {marketing: false}}]);
+
+  // Already reflected in keploy_consent_choice -> ZERO POST calls.
+  const calls2 = [];
+  const res2 = await mirrorLocalRefusalIfNeeded({
+    storage: createMemoryStorage({[CONSENT_STORAGE_KEY]: refusalJson}),
+    document: createCookieDoc("keploy_consent_choice=v1:a-m0f-"),
+    location: {hostname: "keploy.io", protocol: "https:"},
+    fetch: async () => {
+      calls2.push(1);
+      return {ok: true, status: 200};
+    },
+  });
+  assert.equal(res2.mirrored, false);
+  assert.equal(res2.reason, "already_reflected");
+  assert.equal(calls2.length, 0);
+});
+
+test("dismissCookieNotice writes ONLY cookie_notice_dismissed_v1 and hides opt-out banner without writing cookieConsent", () => {
+  const storage = createMemoryStorage();
+  const optOutEnv = {
+    cookieOptInRegions: "NONE",
+    storage,
+    cookieString: "",
+    navigator: {},
+    window: {},
+  };
+  assert.equal(shouldShowCookieBanner(undefined, optOutEnv), true);
+  assert.equal(isNoticeDismissed(storage), false);
+
+  dismissCookieNotice(storage);
+  assert.equal(storage.getItem(NOTICE_DISMISSED_STORAGE_KEY), "1");
+  assert.equal(storage.getItem(CONSENT_STORAGE_KEY), null);
+  assert.equal(isNoticeDismissed(storage), true);
+  assert.equal(shouldShowCookieBanner(undefined, optOutEnv), false);
+  assert.equal(isCategoryAllowed("analytics", undefined, optOutEnv), true);
+  assert.equal(isAdsAllowed(undefined, optOutEnv), true);
+
+  // Dismissal key must NOT hide the opt-in banner under EEA_UK_CH.
+  const optInEnv = {
+    cookieOptInRegions: "EEA_UK_CH",
+    storage,
+    cookieString: "",
+    navigator: {},
+    window: {},
+  };
+  assert.equal(shouldShowCookieBanner(undefined, optInEnv), true);
+});
+
+test("trackerLoader calls fbq('dataProcessingOptions', ['LDU'], 0, 0) BEFORE fbq('init') and gates ads on isAdsAllowed()", () => {
+  const prevNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = "production";
+  try {
+    // 1. Default-on ("NONE") loads Meta Pixel with LDU strictly BEFORE init, plus GA with signals enabled.
+    cleanupBrowserGlobals();
+    const {win, appendedScripts} = setupBrowserGlobals({
+      hostname: "keploy.io",
+      protocol: "https:",
+    });
+    configureTrackers({
+      cookieOptInRegions: "NONE",
+      linkedinPartnerId: "3176938",
+    });
+    syncTrackersWithConsent(null);
+
+    assert.ok(win.fbq && Array.isArray(win.fbq.queue), "fbq must initialize");
+    const fbqCalls = win.fbq.queue.map((args) => Array.from(args));
+    const lduIdx = fbqCalls.findIndex(
+      (c) =>
+        c[0] === "dataProcessingOptions" &&
+        Array.isArray(c[1]) &&
+        c[1][0] === "LDU" &&
+        c[2] === 0 &&
+        c[3] === 0
+    );
+    const initIdx = fbqCalls.findIndex(
+      (c) => c[0] === "init" && c[1] === "2006330080011702"
+    );
+    assert.ok(lduIdx !== -1, `LDU call missing: ${JSON.stringify(fbqCalls)}`);
+    assert.ok(initIdx !== -1 && lduIdx < initIdx, "LDU must precede init");
+    assert.ok(
+      appendedScripts.some((s) => s.src.includes("insight.min.js")),
+      "LinkedIn loads in default-on opt-out mode"
+    );
+
+    const gaSignalSets = (win.dataLayer || [])
+      .map((a) => Array.from(a))
+      .filter((a) => a[0] === "set" && a[1] === "allow_google_signals");
+    assert.equal(gaSignalSets[0][2], true);
+
+    // 2. Under GPC, DNT, DNSS, or m0: Meta/LinkedIn/Apollo stay blocked, Google Ads signals are disabled, and marketing cookies expire on mount.
+    for (const [label, cfg] of [
+      ["GPC", {gpc: true, cookie: "_fbp=1; _fbc=2; _gcl_aw=3; _ga=4"}],
+      ["DNT", {dnt: "1", cookie: "_fbp=1; _gcl_custom=9; _ga=4"}],
+      [
+        "DNSS",
+        {cookie: "keploy_do_not_sell_share=1; _fbp=1; _fbc=2; _ga=4"},
+      ],
+      [
+        "m0",
+        {cookie: "keploy_consent_choice=v1:a1m0f1; _fbp=1; _gcl_dc=5; _ga=4"},
+      ],
+    ]) {
+      cleanupBrowserGlobals();
+      const env = setupBrowserGlobals({
+        hostname: "keploy.io",
+        protocol: "https:",
+        ...cfg,
+      });
+      configureTrackers({
+        cookieOptInRegions: "NONE",
+        linkedinPartnerId: "3176938",
+      });
+      initConsentTrackers();
+
+      const marketingScripts = env.appendedScripts.filter(
+        (s) =>
+          s.src.includes("fbevents.js") ||
+          s.src.includes("insight.min.js") ||
+          s.src.includes("apollo-init.js")
+      );
+      assert.deepEqual(
+        marketingScripts.map((s) => s.src),
+        [],
+        `${label}: marketing trackers must stay blocked`
+      );
+      assert.equal(env.win.fbq, undefined, `${label}: window.fbq must stay undefined`);
+
+      // GA still runs for analytics, but Google Ads signals MUST be false.
+      const signalSets = (env.win.dataLayer || [])
+        .map((a) => Array.from(a))
+        .filter((a) => a[0] === "set" && a[1] === "allow_google_signals");
+      assert.ok(signalSets.length > 0, `${label}: GA should still run`);
+      assert.equal(
+        signalSets[0][2],
+        false,
+        `${label}: allow_google_signals must be false`
+      );
+      const adPersSets = (env.win.dataLayer || [])
+        .map((a) => Array.from(a))
+        .filter(
+          (a) => a[0] === "set" && a[1] === "allow_ad_personalization_signals"
+        );
+      assert.equal(
+        adPersSets[0][2],
+        false,
+        `${label}: allow_ad_personalization_signals must be false`
+      );
+
+      // Active expiry of _fbp, _fbc, _gcl_* on host-only + .keploy.io; _ga untouched.
+      assert.ok(
+        env.cookieWrites.some((w) => w.startsWith("_fbp=; Path=/; Max-Age=0")),
+        `${label}: _fbp host-only expiry missing`
+      );
+      assert.ok(
+        env.cookieWrites.some((w) =>
+          w.startsWith("_fbp=; Domain=.keploy.io; Path=/; Max-Age=0")
+        ),
+        `${label}: _fbp .keploy.io expiry missing`
+      );
+      assert.equal(
+        env.cookieWrites.some((w) => w.startsWith("_ga=")),
+        false,
+        `${label}: _ga must stay intact`
+      );
+    }
+  } finally {
+    cleanupBrowserGlobals();
+    process.env.NODE_ENV = prevNodeEnv;
+  }
+});
+
+test("isCategoryAllowed fails closed in EEA_UK_CH mode and defaults ON in NONE mode", () => {
+  const optInEnv = {cookieOptInRegions: "EEA_UK_CH", cookieString: ""};
+  assert.equal(isCategoryAllowed("necessary", null, optInEnv), true);
+  assert.equal(isCategoryAllowed("analytics", null, optInEnv), false);
+  assert.equal(isCategoryAllowed("marketing", null, optInEnv), false);
+  assert.equal(isCategoryAllowed("functional", null, optInEnv), false);
+  assert.equal(isCategoryAllowed("unknown", null, optInEnv), false);
+
+  const optOutEnv = {
+    cookieOptInRegions: "NONE",
+    cookieString: "",
+    navigator: {},
+    window: {},
+  };
+  assert.equal(isCategoryAllowed("analytics", null, optOutEnv), true);
+  assert.equal(isCategoryAllowed("marketing", null, optOutEnv), true);
+  assert.equal(isCategoryAllowed("functional", null, optOutEnv), true);
+  assert.equal(isAdsAllowed(null, optOutEnv), true);
 
   const partial = {
     version: 1,
@@ -146,32 +938,58 @@ test("isCategoryAllowed fails closed before consent and honours stored categorie
     functional: true,
     updatedAt: "2026-12-09T10:00:00.000Z",
   };
-  assert.equal(isCategoryAllowed("necessary", partial), true);
-  assert.equal(isCategoryAllowed("analytics", partial), true);
-  assert.equal(isCategoryAllowed("marketing", partial), false);
-  assert.equal(isCategoryAllowed("functional", partial), true);
+  assert.equal(isCategoryAllowed("necessary", partial, optInEnv), true);
+  assert.equal(isCategoryAllowed("analytics", partial, optInEnv), true);
+  assert.equal(isCategoryAllowed("marketing", partial, optInEnv), false);
+  assert.equal(isCategoryAllowed("functional", partial, optInEnv), true);
 });
 
-test("getDefaultModalChoices starts all-off when unset and reflects stored preferences", () => {
-  assert.deepEqual(getDefaultModalChoices(null), {
-    analytics: false,
-    marketing: false,
-    functional: false,
-  });
+test("getDefaultModalChoices reflects region mode, stored preferences, and privacy signals", () => {
   assert.deepEqual(
-    getDefaultModalChoices({
-      version: 1,
-      necessary: true,
-      analytics: true,
-      marketing: false,
-      functional: true,
-      updatedAt: "2026-12-09T10:00:00.000Z",
+    getDefaultModalChoices(null, {
+      cookieOptInRegions: "EEA_UK_CH",
+      cookieString: "",
+      navigator: {},
+      window: {},
     }),
-    {
-      analytics: true,
-      marketing: false,
-      functional: true,
-    }
+    {analytics: false, marketing: false, functional: false}
+  );
+  assert.deepEqual(
+    getDefaultModalChoices(null, {
+      cookieOptInRegions: "NONE",
+      cookieString: "",
+      navigator: {},
+      window: {},
+    }),
+    {analytics: true, marketing: true, functional: true}
+  );
+  assert.deepEqual(
+    getDefaultModalChoices(null, {
+      cookieOptInRegions: "NONE",
+      cookieString: "",
+      navigator: {globalPrivacyControl: true},
+      window: {},
+    }),
+    {analytics: true, marketing: false, functional: true}
+  );
+});
+
+test("formatConsentChoiceCookie and mergeConsentChoiceBits preserve unset and refused bits", () => {
+  const existing = {analytics: false, marketing: true, functional: true};
+  assert.equal(
+    formatConsentChoiceCookie(
+      mergeConsentChoiceBits(existing, {marketing: false})
+    ),
+    "v1:a0m0f1"
+  );
+  assert.equal(
+    formatConsentChoiceCookie(
+      mergeConsentChoiceBits(
+        {analytics: null, marketing: null, functional: null},
+        {marketing: false}
+      )
+    ),
+    "v1:a-m0f-"
   );
 });
 
@@ -221,6 +1039,28 @@ test("saveConsentPreferences persists v1 JSON under cookieConsent and round-trip
   assert.deepEqual(readStoredConsent(store, fixedDate.getTime()), saved);
 });
 
+test("expireMarketingCookies expires dynamic _gcl_* cookies and ignores _ga", () => {
+  const doc = createCookieDoc("_fbp=1; _gcl_dynamic123=abc; _ga=GA1.1; _ga_XYZ=2");
+  expireMarketingCookies({
+    document: doc,
+    location: {hostname: "keploy.io", protocol: "https:"},
+  });
+  assert.ok(
+    doc.writes.some((w) =>
+      w.startsWith("_gcl_dynamic123=; Path=/; Max-Age=0")
+    )
+  );
+  assert.ok(
+    doc.writes.some((w) =>
+      w.startsWith("_gcl_dynamic123=; Domain=.keploy.io; Path=/; Max-Age=0")
+    )
+  );
+  assert.equal(
+    doc.writes.some((w) => w.startsWith("_ga")),
+    false
+  );
+});
+
 test("extractYouTubeVideoId and buildYouTubeNoCookieEmbedUrl parse standard URLs safely", () => {
   assert.equal(
     extractYouTubeVideoId("https://www.youtube.com/watch?v=X9AHBCopC30"),
@@ -238,8 +1078,14 @@ test("extractYouTubeVideoId and buildYouTubeNoCookieEmbedUrl parse standard URLs
     extractYouTubeVideoId("https://youtube.com/shorts/X9AHBCopC30"),
     "X9AHBCopC30"
   );
-  assert.equal(extractYouTubeVideoId("https://example.com/watch?v=X9AHBCopC30"), null);
-  assert.equal(extractYouTubeVideoId("https://www.youtube.com/watch?v=short"), null);
+  assert.equal(
+    extractYouTubeVideoId("https://example.com/watch?v=X9AHBCopC30"),
+    null
+  );
+  assert.equal(
+    extractYouTubeVideoId("https://www.youtube.com/watch?v=short"),
+    null
+  );
   assert.equal(extractYouTubeVideoId("not-a-url"), null);
 
   assert.equal(
