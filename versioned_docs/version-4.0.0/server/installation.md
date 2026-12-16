@@ -4,7 +4,7 @@ title: "Universal Mocker quickstart"
 sidebar_label: Universal Mocker (CLI)
 pagination_label: "Universal Mocker quickstart"
 interface_switch: paths
-pagination_next: ci-cd/overview
+pagination_next: universal-mocker/guides/ci
 description: "Install the Keploy CLI on Linux, macOS or Windows, natively or with Docker, Podman, Lima or WSL. Then mock your test suite's databases, queues and APIs with keploy mock, or record the API calls your running app serves as tests and mocks, and replay them with every dependency off."
 tags:
   - hello-world
@@ -76,7 +76,7 @@ url: "#replay",
 
 <TestSuite>
 
-Universal Mocker runs the tests you already have with their databases, queues and APIs switched off. You run your test command under `keploy mock record` once, with the real dependencies up, and Keploy saves every call your tests make with its answer. After that, `keploy mock replay` runs the same command and answers each call from the recording. You write no mock code and change no test.
+Universal Mocker runs the tests you already have with their databases, queues and APIs switched off. You run your test command under `keploy mock record` once, with the real dependencies up, and Keploy saves every call your tests make with its answer. After that, `keploy mock replay` runs the same command and answers each call from the recording. You write no mock code and change no test. It takes about 5 minutes, plus two runs of your tests.
 
 </TestSuite>
 
@@ -96,9 +96,9 @@ This page is the whole path: install the CLI on your platform, sign in, record, 
 
 I want my existing test suite to run with its databases, queues and APIs switched off, using Keploy's Universal Mocker. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
 
-1. Check my setup before you change anything: run `keploy --version`, check my OS (Linux needs `sudo` for Keploy's agent; macOS 13 or later; Windows 10 or 11 on x64), find my test command (TEST_COMMAND) and the dependencies my tests call. On macOS, use the test runner itself, not a launcher such as `npm test`. If Keploy is missing, install it the way the page's tab for my OS shows and tell me what you installed.
+1. Check my setup before you change anything: run `keploy --version`, check my OS (Linux needs `sudo` for Keploy's agent; macOS 13 or later; Windows 10 version 1809+, Windows 11, or Windows Server 2019+ on x64), find my test command (TEST_COMMAND) and the dependencies my tests call. On macOS, use the test runner itself, not a launcher such as `npm test`. If Keploy is missing, install it the way the page's tab for my OS shows and tell me what you installed.
 2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repository with `--local` (no sign-in), or in Keploy Cloud (the default, after `keploy login`).
-3. With my dependencies up, record with `keploy mock record -c "TEST_COMMAND"` (plus `--local` if I chose it), and check that the recording was written (`keploy/default/mocks.yaml` with `--local`).
+3. With my dependencies up, record with `keploy mock record -c "TEST_COMMAND"` (plus `--local` if I chose it; for Go, put `-count=1` in the command so the tests run instead of reusing a cached result), and check that the recording was written (`keploy/default/mocks.yaml` with `--local`).
 4. Ask me before you stop any dependency. With them off, replay with `keploy mock replay -c "TEST_COMMAND"` and the same flags, and show me what passed and failed. With the open-source `keploy`, Redis must stay up.
 5. If a call missed its recording and the new call is expected, start that dependency and replay with `--on-miss record` to add it, then replay again with it off.
 6. Check it worked: with the dependencies off, my tests pass as they did with them up.
@@ -143,7 +143,7 @@ On Windows on ARM, run Keploy in WSL.
 
 - **Docker route:** Docker Desktop 4.25.2 or later (macOS, Windows) or Docker Engine (Linux).
 - **Disk space:** about 400 MB free for the CLI (the binary is about 285 MB on macOS and 380 MB on Linux).
-- **Account:** a free [Keploy account](https://app.keploy.io) to record and replay.
+- **Account:** a free [Keploy account](https://app.keploy.io) to record and replay, except for `keploy mock` with `--local`, which needs none.
 
 </details>
 
@@ -435,7 +435,7 @@ If your shell says `keploy: command not found`, open a new terminal so it picks 
 <details>
 <summary>What Keploy supports natively on Windows</summary>
 
-Keploy runs **natively** on Windows (x86-64): no WSL, no Docker and no Administrator. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, natively it understands the same services as Linux and macOS, **HTTP/HTTPS (HTTP/2 included), GraphQL, gRPC, PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper**, on Windows 10 or 11 on an x64 PC. Calls to any other service are captured only as raw bytes and usually don't replay.
+Keploy runs **natively** on Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later (x86-64): no WSL, no Docker and no Administrator. From Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS, natively it understands the same outgoing dependency services as Linux and macOS, **HTTP/HTTPS (HTTP/2 included; outgoing HTTPS from Go needs Go 1.27 or later), GraphQL, gRPC (plain-TCP `h2c` on native Windows), PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper**. For incoming requests on native Windows, Keploy records plain HTTP, HTTPS to Java (Java 8 or later) and .NET apps ([try it](/docs/traffic-replay/run-locally/windows/)), and server-sent events. You can also run your existing test suite offline with `keploy mock` ([see Windows guide](/docs/universal-mocker/mock-your-tests/#windows)).
 
 - Your app runs in containers? Use the **Docker** tab.
 - On Windows on ARM, use the **WSL** tab.
@@ -450,7 +450,7 @@ Keploy runs **natively** on Windows (x86-64): no WSL, no Docker and no Administr
 
 #### 1. Install Keploy
 
-**Prerequisites:** Windows PowerShell 5.1 or PowerShell 7+ (`pwsh`) on Windows 10/11 or Windows Server 2019/2022 (uses only built-in .NET `GZipStream` and `Get-FileHash`; no external tools needed, and `keploy update` requires no external tools).
+**Prerequisites:** Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on an x64 PC, with Windows PowerShell 5.1 or PowerShell 7+ (`pwsh`) (uses only built-in .NET `GZipStream` and `Get-FileHash`; no external tools needed, and `keploy update` requires no external tools).
 
 Run this in **PowerShell** — a normal one; Keploy does not need Administrator. It downloads `keploy.exe` into `%LOCALAPPDATA%\.keploy\bin`, the folder the [VS Code extension](/docs/universal-mocker/vscode/) uses from version 3.1.9, and adds that folder to your user `PATH`. If an earlier install put `keploy.exe` in `%USERPROFILE%\.keploy\bin`, remove it [as the Windows guide shows](/docs/installation/windows-installation/#option-1-run-keploy-natively):
 
@@ -637,7 +637,7 @@ To keep the recording in your repository with `--local`, you need no Keploy acco
 
 </TestSuite>
 
-You need a free Keploy account to record and replay.
+Signing in needs a free Keploy account.
 
 ```bash
 keploy login
@@ -818,7 +818,7 @@ With your dependencies running, run your test command under `keploy mock record`
 keploy mock record --local -c "TEST_COMMAND"
 ```
 
-Replace `TEST_COMMAND` with the command that runs your tests, such as `pytest` or `go test ./...`. On macOS, start the test runner itself rather than through a launcher such as `npm test`. Your tests run against the real dependencies, and Keploy saves each call they make and its answer.
+Replace `TEST_COMMAND` with the command that runs your tests, such as `pytest` or `go test -count=1 ./...`. For Go, keep `-count=1`: without it, `go test` can reuse a cached result, so the tests don't run and there are no calls to record. On macOS, start the test runner itself rather than through a launcher such as `npm test`. Your tests run against the real dependencies, and Keploy saves each call they make and its answer.
 
 `--local` keeps the recording in your repository, in `keploy/default/mocks.yaml`, and needs no Keploy account. Without it, Keploy keeps the recording in Keploy Cloud and asks you to sign in with `keploy login`. [How it works](/docs/universal-mocker/how-it-works/) explains the two paths.
 

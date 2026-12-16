@@ -109,7 +109,7 @@ export default function RunWherePicker() {
         to="/docs/running-keploy/use-with-ai-agents/"
         className="run-where__agent"
       >
-        <AgentLogos />
+        <AgentLogos expand={false} />
         <span>
           Using a coding agent?{" "}
           <strong>Let it record and replay for you</strong>

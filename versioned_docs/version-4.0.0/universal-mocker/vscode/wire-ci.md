@@ -14,7 +14,7 @@ keywords:
 
 ## Wire it
 
-In the checklist, select **CI replays keploy.lock**. Or run **Keploy: Wire CI**. What happens depends on your project.
+Select **Run these on every push** on the **First green replay** card, expand **Setup steps** and select **CI replays keploy.lock**, or run **Keploy: Wire CI** from the Command Palette. What happens depends on your project.
 
 - **Opened a subfolder?** The extension finds the repository's own CI config, such as Woodpecker, GitLab CI, CircleCI, Jenkins, Azure Pipelines or Bitbucket. So **Wire CI** doesn't add a duplicate GitHub Actions workflow.
 - **Docker or Podman test command?** Wire CI refuses it in this version of the extension. Set `mock.command` to the command that runs your tests on the host. See [Where your tests can run](/universal-mocker/vscode/set-up-with-agent/#where-your-tests-can-run).

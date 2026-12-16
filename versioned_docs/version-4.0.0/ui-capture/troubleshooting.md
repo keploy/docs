@@ -250,13 +250,13 @@ See [Map cross-origin APIs for staging and preview environments](./cli.md#cross-
 
 ### A panel says the figure "was never measured" {#never-measured}
 
-**Cause:** The **Flow Graph** panel on the **Flows** tab and the **Coverage** tab are not served yet. Each says that the server does not expose it and that the figure was never measured: it is not zero. The **Generated Test** panel on a flow's page says the server does not expose the test's source.
+**Cause:** The **Flow Graph** panel on the **Flows** tab and the **Coverage** tab are not served yet. Each says that the server does not expose it and that the figure was never measured: it is not zero.
 
 **Fix:** For the flow graph, use `GET …/ui/flow-graph` or the MCP tool `uiFlowGraph`. See [The flow graph](./journeys.md#the-flow-graph).
 
-### A test run from **Generate Test** stays pending {#generate-test-pending}
+### A legacy test run from **Generate Test** stays pending {#generate-test-pending}
 
-**Cause:** Clicking **Generate Test** on a flow's page in the Console creates a single-flow `PENDING` UI test run record on the server. That single-flow run remains pending because `keploy ui run` creates and executes a journey-plan run rather than claiming single-flow runs created in the Console.
+**Cause:** Older Console releases included a **Generate Test** button on flow pages that created a single-flow `PENDING` UI test run record on the server. Those legacy single-flow runs stay pending because `keploy ui run` creates and executes a journey-plan run rather than claiming single-flow runs. The **Generate Test** button has been removed from the Console.
 
 **Fix:** Run your app's journey plan directly with `keploy ui run --app APP_ID --base-url http://localhost:3000` using the `keploy` CLI (`v3.9.24+`, Linux and macOS), which creates, executes, and uploads a new journey-plan run. See [Replay journeys with `keploy ui run`](./cli.md#keploy-ui-run).
 

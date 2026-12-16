@@ -26,7 +26,9 @@ import {
   useDocsVersion,
 } from "@docusaurus/plugin-content-docs/client";
 import {KeployCloud} from "@site/src/components/KeployCloud";
+import {openCookiePreferences} from "@site/src/cookieConsent/cookieConsent";
 import MarkdownPageActions from "@site/src/components/MarkdownPageActions";
+import usageNotice from "@site/content/usage-notice";
 import {PageActionsProvider} from "@site/src/components/PageActionsAfterTitle";
 import {
   InterfaceSwitch,
@@ -313,6 +315,13 @@ export default function DocItem(props) {
           },
           isPartOf: websiteRef,
           publisher: organizationRef,
+          // Usage terms (content/usage-notice.js), so tools that read the
+          // structured data get them before the article body.
+          license: usageNotice.LICENSE_URL,
+          copyrightHolder: organizationRef,
+          copyrightYear: usageNotice.YEAR,
+          copyrightNotice: usageNotice.SHORT_NOTICE,
+          usageInfo: usageNotice.AI_POLICY_URL,
         }
       : null;
   // Glossary term pages also emit a DefinedTerm belonging to the glossary
@@ -550,25 +559,43 @@ export default function DocItem(props) {
                   />
                 </a>
               </div>
-              <div className="docs-inline-footer__usecase">
-                <a
-                  href="https://calendar.app.google/cXVaj6hbMUjvmrnt9"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Have a Keploy use-case? Let&apos;s Talk!
-                </a>
-              </div>
               <div className="docs-inline-footer__meta">
-                <span>Copyright © {currentYear} Keploy Inc.</span>
+                <span>© {currentYear} Keploy Inc. All rights reserved.</span>
                 <div className="docs-inline-footer__links">
                   <a href="https://keploy.io/about">About</a>
-                  <span className="docs-inline-footer__sep">|</span>
+                  <span className="docs-inline-footer__sep" aria-hidden="true">
+                    ·
+                  </span>
                   <Link to="/security">Security</Link>
-                  <span className="docs-inline-footer__sep">|</span>
+                  <span className="docs-inline-footer__sep" aria-hidden="true">
+                    ·
+                  </span>
                   <a href="https://keploy.io/legal/privacy-policy">
                     Privacy Policy
                   </a>
+                  <span className="docs-inline-footer__sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <Link to="/documentation-license/">
+                    Documentation License
+                  </Link>
+                  <span className="docs-inline-footer__sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <Link to="/ai-access-policy/">
+                    AI &amp; Automated Access Policy
+                  </Link>
+                  <span className="docs-inline-footer__sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="footer-cookie-settings"
+                    className="docs-inline-footer__link-btn"
+                    onClick={openCookiePreferences}
+                  >
+                    Cookie settings
+                  </button>
                 </div>
               </div>
             </footer>

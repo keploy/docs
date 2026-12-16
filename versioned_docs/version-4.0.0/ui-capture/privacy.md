@@ -71,7 +71,7 @@ A strict recording also replays with less of the page's look. CSS keyed on a `da
 
 ## Mask, unmask and block elements {#mask-unmask-and-block-elements}
 
-- **`maskSelectors`** masks the text of the elements its CSS selectors match, and of everything below them.
+- **`maskSelectors`** masks the text of the elements its CSS selectors match, and of everything below them. Since SDK 3.3.0, elements with `[data-keploy-mask]` (except exact `data-keploy-mask="false"`) or `[data-clarity-mask]` are masked by default, and the SDK stamps `data-keploy-mask` onto elements matched by `maskSelectors` (and onto `html` and `a` under `"strict"`).
 - **`unmaskSelectors`** keeps the text below the elements it matches in the clear, overriding `maskSelectors` and `"strict"`.
 - **`privacy.blockSelectors`** keeps the elements it matches out of the recording altogether. rrweb records an empty box of the same size in their place, so use it for a video, a chat widget or a list of customers' names. The network calls the blocked element's code makes are still recorded.
 

@@ -88,19 +88,18 @@ You don't change the service's code and you don't add an SDK. See [Record traffi
 
 <span id="test-case-and-test-set"></span><span id="mock"></span><span id="deduplication"></span>
 
-Each captured request becomes a **test case**: the request and the response the app sent. Test cases are grouped into **test sets**, per recording and per release. The dependency calls made while serving a request become **mocks**, and a mapping records which mocks each test used. With deduplication on (the default), Keploy drops requests with the same shape as one it already kept, so the suite stays small.
+Each captured request becomes a **test case**: the request and the response the app sent. Test cases are grouped into **test sets**, per recording and per release. The dependency calls made while serving a request become **mocks**, and a mapping records which mocks belong to each test. With deduplication on (the default), Keploy drops requests with the same shape as one it already kept, so the suite stays small.
 
 ### 3. Auto-replay drops noise before you see it
 
 <span id="auto-replay"></span><span id="noise"></span>
 
-While a recording runs, and once more when it stops, Keploy **auto-replays** the new tests inside the cluster against the same build. A test that fails against the very build it was recorded from isn't a regression. It's **noise**: a timestamp, a random ID or a token that changes on every call. Auto-replay sorts every test into one of three results:
+While a recording runs, and once more when it stops, Keploy **auto-replays** the new tests inside the cluster against the same build. A test that fails against the very build it was recorded from isn't a regression. It's usually **noise**: a timestamp, a random ID or a token that changes on every call. Auto-replay replays each new test in two passes: the first learns the noise and which mocks each test uses, and the second checks the test again with both, on a fresh copy of your app. Each test ends up as:
 
-- **Replayable:** it replayed and its response matched. It's part of the suite.
-- **Noisy:** some fields change on every call. Keploy marks those fields so later comparisons ignore them, and the test stays in the suite.
-- **Unreplayable:** Keploy couldn't replay it, for example because no mock matched a call. It's left out of pull-request runs.
+- **Replayable:** its response matched, apart from the noise Keploy now ignores. It's part of the suite.
+- **Unreplayable:** Keploy couldn't replay it, for example because no mock matched a call, or its response changed in a way noise doesn't explain. It's left out of pull-request runs.
 
-Keploy also removes mocks that no test uses. See [Auto-replay](/traffic-replay/auto-replay/).
+Keploy also removes mocks that no test uses. See [How auto-replay works](/traffic-replay/auto-replay/how-it-works/).
 
 ### 4. Check every pull request
 

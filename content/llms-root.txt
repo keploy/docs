@@ -8,8 +8,9 @@ Each product also has a llms-full.txt with all its pages in one file: about 0.5 
 Keploy has three products. Pick the one that fits the job, start with its quickstart, then follow its pages below. Every docs page has a Markdown copy: replace the final / of its address with .md (https://keploy.io/docs/traffic-replay/overview/ becomes https://keploy.io/docs/traffic-replay/overview.md). The links in this file already point at those copies.
 
 ## Start here
-- [Traffic Replay quickstart](https://keploy.io/docs/traffic-replay/quickstart/kubernetes.md): Connect a Kubernetes cluster to Keploy, record a service's live traffic as tests with mocks, and replay them against a build, in about 15 minutes
-- [Universal Mocker quickstart](https://keploy.io/docs/server/install.md): Install the Keploy CLI, then mock your own test suite's dependencies with keploy mock, or record your running app with keploy record
+- [Traffic Replay quickstart (Kubernetes)](https://keploy.io/docs/traffic-replay/quickstart/kubernetes.md): Connect a Kubernetes cluster to Keploy, record a service's live traffic as tests with mocks, and replay them against a build, in about 15 minutes
+- [Traffic Replay local quickstart](https://keploy.io/docs/traffic-replay/quickstart/local.md): Install the Keploy CLI on Linux, macOS, or Windows, record a running app's API traffic as tests with mocks using keploy record, and replay offline with keploy test
+- [Universal Mocker quickstart](https://keploy.io/docs/server/install.md): Install the Keploy CLI and mock your own test suite's databases, queues, and APIs with keploy mock
 - [Universal Mocker sample (Python)](https://keploy.io/docs/universal-mocker/mock-quickstart.md): Record the HTTP calls a pytest suite makes with keploy mock record, then run the same tests with the API switched off. No Keploy account needed
 - [Universal Mocker in VS Code](https://keploy.io/docs/universal-mocker/vscode.md): Install the VS Code extension, sign in, then mock your test suite's dependencies or record your running app, and replay with the dependencies off
 - [UI Testing quickstart for coding agents](https://keploy.io/docs/ui-capture/quickstart-agent.md): Connect your coding agent to the Keploy MCP server and have it set up UI capture in your web app and read the first flows
@@ -18,10 +19,12 @@ Keploy has three products. Pick the one that fits the job, start with its quicks
 ## Products
 
 ### Traffic Replay
-Turns real traffic from your Kubernetes environments into regression tests with mocks, runs them on every pull request, and keeps them current as your service changes.
+Turns real traffic from your Kubernetes environments or a locally running app into regression tests with mocks, runs them on every pull request, and keeps them current as your service changes.
 - [Traffic Replay index (traffic-replay/llms.txt)](https://keploy.io/docs/traffic-replay/llms.txt): Every Traffic Replay page in sidebar order, each linked to its Markdown copy
 - [Traffic Replay full text (traffic-replay/llms-full.txt)](https://keploy.io/docs/traffic-replay/llms-full.txt): Every Traffic Replay page in one file, each under its Source URL
 - [Overview](https://keploy.io/docs/traffic-replay/overview.md): What Traffic Replay gives you, and the pages to follow in order
+- [Local quickstart](https://keploy.io/docs/traffic-replay/quickstart/local.md): Record and replay a running app locally on Linux, macOS, or Windows with keploy record and keploy test
+- [Windows (Java & .NET HTTPS)](https://keploy.io/docs/traffic-replay/run-locally/windows.md): Record and replay a Java or .NET HTTPS app passively on native Windows without installing any certificate
 - [How it works](https://keploy.io/docs/traffic-replay/how-it-works.md): Where each part runs, with Keploy Cloud or self-hosted, and the loop end to end: capture, keep as tests, auto-replay, check every pull request, review, merge
 - [Plans and sign-up](https://keploy.io/docs/traffic-replay/plans.md): Traffic Replay works on every Keploy plan, including the free Playground plan
 - [Connect a cluster](https://keploy.io/docs/traffic-replay/connect-cluster.md): Install k8s-proxy into a Kubernetes cluster and connect it to Keploy, from the CLI or the Keploy Console
@@ -87,6 +90,10 @@ Records real user sessions in your web app, turns each visit into UI flows and j
 - [UI capture troubleshooting](https://keploy.io/docs/ui-capture/troubleshooting.md): Symptoms, causes and fixes: nothing arriving, wrong app, flows not ready, cut bodies, build errors, agents, the Keploy Console
 - [Capture SDK reference](https://keploy.io/docs/ui-capture/sdk-reference.md): @keploy/capture-sdk entry points, KeployCapture methods, every init and privacy option, error classes, batch format
 - [UI Capture errors and warnings](https://keploy.io/docs/ui-capture/errors.md): Every KUI_E_ code the capture SDK reports, with its cause and fix
+- [Capture SDK 3.3.3 release notes](https://keploy.io/docs/ui-capture/capture-sdk-3-3-3-release-notes.md): What changed in @keploy/capture-sdk 3.3.3
+- [Capture SDK 3.3.2 release notes](https://keploy.io/docs/ui-capture/capture-sdk-3-3-2-release-notes.md): What changed in @keploy/capture-sdk 3.3.2
+- [Capture SDK 3.3.1 release notes](https://keploy.io/docs/ui-capture/capture-sdk-3-3-1-release-notes.md): What changed in @keploy/capture-sdk 3.3.1
+- [Capture SDK 3.3.0 release notes](https://keploy.io/docs/ui-capture/capture-sdk-3-3-0-release-notes.md): What changed in @keploy/capture-sdk 3.3.0
 - [Capture SDK 3.2.0 release notes](https://keploy.io/docs/ui-capture/capture-sdk-3-2-0-release-notes.md): What changed in @keploy/capture-sdk 3.2.0
 - [Capture SDK 3.1.0 release notes](https://keploy.io/docs/ui-capture/capture-sdk-3-1-0-release-notes.md): What changed in @keploy/capture-sdk 3.1.0
 
@@ -94,7 +101,8 @@ Records real user sessions in your web app, turns each visit into UI flows and j
 Keploy (founded 2021) is a CNCF Landscape project and API testing platform with a growing open-source community and widely used VS Code extension. It captures real API traffic at the network layer (with eBPF on Linux, in user space on macOS and Windows) and replays it as auto-generated tests with dependency mocks and stubs, with no code instrumentation required. Keploy handles non-deterministic data (timestamps, IDs) via time-freezing and AI noise detection, eliminating flaky tests. There is one product to install, `keploy`; recording and replaying need a free Keploy account, and your plan (Playground, Pro, Scale or Enterprise) decides which additional features are available.
 
 ## Record and replay your app (keploy record and keploy test)
-- [Record and replay your app](https://keploy.io/docs/server/install.md): Install Keploy natively on Linux, macOS and Windows (x86-64), or with Docker, then record your app's API calls as tests and mocks and replay them
+- [Local quickstart](https://keploy.io/docs/traffic-replay/quickstart/local.md): Install Keploy natively on Linux, macOS (13+) and Windows (x86-64), record your running app's API calls as tests and mocks, and replay them offline
+- [Windows HTTPS guide](https://keploy.io/docs/traffic-replay/run-locally/windows.md): Passive native Windows HTTPS record and replay walkthroughs for Java (Spring Boot) and .NET (ASP.NET Core)
 - [macOS Installation](https://keploy.io/docs/installation/macos-installation.md): Native on Apple Silicon and Intel Macs (CLI 3.9.23+ via install script; Homebrew is Apple Silicon only)
 - [Windows Installation](https://keploy.io/docs/installation/windows-installation.md): Native on x86-64 from PowerShell, no Administrator; Windows on ARM uses WSL
 - [Platform Requirements](https://keploy.io/docs/concepts/platform-requirements.md): OS and kernel version requirements

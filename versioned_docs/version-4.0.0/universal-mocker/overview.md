@@ -63,7 +63,7 @@ Stop and ask me before you sign in to Keploy, stop my services, delete files, or
    [Calls the recording doesn't have](#calls-the-recording-doesnt-have).
 3. **Check every test on its own (optional).** With `KEPLOY_PROVEN=1`,
    `keploy mock record` also replays each test with the dependencies off before
-   it keeps the recording. A test that doesn't replay is set aside, with the
+   it keeps the recording. A test that doesn't replay is filtered, with the
    reason and the next step. See
    [Prove each test offline](./mock-your-tests.md#proven).
 4. **Share.** In that mode, when you are signed in, the recordings go to Keploy
@@ -107,9 +107,10 @@ Mocker, your team writes the tests, and Keploy records and mocks what they
 call. With Traffic Replay, Keploy builds the tests from an environment's
 traffic.
 
-To record a single app on your own machine with `keploy record` and
-`keploy test`, see
-[Record and replay your app](/docs/server/install/).
+To record a single running app on your own machine with `keploy record` and
+`keploy test` instead of wrapping an existing test suite, see Traffic Replay's
+[Local quickstart](/docs/traffic-replay/quickstart/local/) (Linux, macOS, and
+[Windows](/docs/traffic-replay/run-locally/windows/)).
 
 ## Check what it supports
 
@@ -127,36 +128,36 @@ and ends:
 
 **Platforms.**
 
-| Platform      | Record and replay | Per-test checks (`KEPLOY_PROVEN=1`) | Notes                                                                                                                                     |
-| ------------- | ----------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Linux         | Yes               | Yes                                 | Keploy's agent runs as root; Keploy starts it with sudo.                                                                                  |
-| macOS         | Yes               | Yes                                 | Apple silicon, and Intel Macs from Keploy 3.9.23 via the install script (Homebrew is Apple silicon only). No sudo or admin rights needed. |
-| Docker        | Yes               | Not yet                             | Pass a `docker run` or `docker compose` command.                                                                                          |
-| Windows (x64) | Yes               | Yes                                 | Windows 10 or 11, Keploy 3.9.19 or later. No administrator needed. Windows on Arm isn't supported yet.                                    |
+| Platform      | Record and replay | Per-test checks (`KEPLOY_PROVEN=1`) | Notes                                                                                                                                                   |
+| ------------- | ----------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linux         | Yes               | Yes                                 | Keploy's agent runs as root; Keploy starts it with sudo.                                                                                                |
+| macOS         | Yes               | Yes                                 | Apple silicon, and Intel Macs from Keploy 3.9.23 via the install script (Homebrew is Apple silicon only). No sudo or admin rights needed.               |
+| Docker        | Yes               | Not yet                             | Pass a `docker run` or `docker compose` command.                                                                                                        |
+| Windows (x64) | Yes               | Yes                                 | Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later, with Keploy 3.13.0 or later. No administrator needed (use WSL on Arm). |
 
-**Dependencies** in Keploy 3.9.25 and later, the same on all three platforms.
-Before 3.9.25, Redis, Kafka, Apache Pulsar and Amazon SQS need Linux: on macOS
-and Windows, those versions save Redis, Kafka and Pulsar calls as raw bytes, and
-SQS calls as plain HTTPS calls.
+**Dependencies** in Keploy 3.9.25 and later (for outgoing HTTPS from Go on
+Windows, use Go 1.27 or later). Before 3.9.25, Redis, Kafka, Apache Pulsar and
+Amazon SQS need Linux: on macOS and Windows, those versions save Redis, Kafka
+and Pulsar calls as raw bytes, and SQS calls as plain HTTPS calls.
 
-| Dependency             | Linux | macOS | Windows |
-| ---------------------- | ----- | ----- | ------- |
-| HTTP and HTTPS, HTTP/2 | Yes   | Yes   | Yes     |
-| GraphQL                | Yes   | Yes   | Yes     |
-| gRPC                   | Yes   | Yes   | Yes     |
-| PostgreSQL             | Yes   | Yes   | Yes     |
-| MySQL                  | Yes   | Yes   | Yes     |
-| MongoDB                | Yes   | Yes   | Yes     |
-| Redis                  | Yes   | Yes   | Yes     |
-| Kafka                  | Yes   | Yes   | Yes     |
-| Amazon DynamoDB        | Yes   | Yes   | Yes     |
-| Amazon SQS             | Yes   | Yes   | Yes     |
-| Aerospike              | Yes   | Yes   | Yes     |
-| Couchbase              | Yes   | Yes   | Yes     |
-| Memcached              | Yes   | Yes   | Yes     |
-| Apache HBase           | Yes   | Yes   | Yes     |
-| Apache Pulsar          | Yes   | Yes   | Yes     |
-| Apache ZooKeeper       | Yes   | Yes   | Yes     |
+| Dependency             | Linux | macOS | Windows                         |
+| ---------------------- | ----- | ----- | ------------------------------- |
+| HTTP and HTTPS, HTTP/2 | Yes   | Yes   | Yes (Go apps: Go 1.27 or later) |
+| GraphQL                | Yes   | Yes   | Yes                             |
+| gRPC                   | Yes   | Yes   | Plain-TCP (h2c)                 |
+| PostgreSQL             | Yes   | Yes   | Yes                             |
+| MySQL                  | Yes   | Yes   | Yes                             |
+| MongoDB                | Yes   | Yes   | Yes                             |
+| Redis                  | Yes   | Yes   | Yes                             |
+| Kafka                  | Yes   | Yes   | Yes                             |
+| Amazon DynamoDB        | Yes   | Yes   | Yes                             |
+| Amazon SQS             | Yes   | Yes   | Yes                             |
+| Aerospike              | Yes   | Yes   | Yes                             |
+| Couchbase              | Yes   | Yes   | Yes                             |
+| Memcached              | Yes   | Yes   | Yes                             |
+| Apache HBase           | Yes   | Yes   | Yes                             |
+| Apache Pulsar          | Yes   | Yes   | Yes                             |
+| Apache ZooKeeper       | Yes   | Yes   | Yes                             |
 
 A call to any other TCP service is saved as raw bytes. It replays only when
 your tests send exactly the same bytes again.

@@ -26,7 +26,7 @@ import TabItem from '@theme/TabItem';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-The Keploy capture SDK, `@keploy/capture-sdk`, records what people do in your web app and the requests the page makes, masks personal data in the browser, and posts the recording to Keploy in batches. This page adds it to your own app: install the package, call `init` once and early, keep the ingest key in your configuration, and check that recordings arrive. It describes SDK 3.2.0.
+The Keploy capture SDK, `@keploy/capture-sdk`, records what people do in your web app and the requests the page makes, masks personal data in the browser, and posts the recording to Keploy in batches. This page adds it to your own app: install the package, call `init` once and early, keep the ingest key in your configuration, and check that recordings arrive. It describes SDK 3.3.3.
 
 The code on this page comes from the three [UI capture sample shops](https://github.com/keploy/samples-typescript): one small shop built with React and Vite (`ui-capture-react-shop`), with the Next.js App Router (`ui-capture-next-shop`), and as plain HTML pages with no bundler (`ui-capture-html-shop`). Each sample's CI visits it in Chromium and checks what its SDK sent.
 
@@ -63,7 +63,7 @@ The endpoint is `https://api.keploy.io/ui/v1/ingest` on Keploy Cloud. When you s
 npm install @keploy/capture-sdk
 ```
 
-Install it as a runtime dependency, not a dev one: it runs in production, in your visitors' browsers. Its only dependency is `rrweb`, the library it records the page with, which your bundler resolves, and it has no peer dependencies. The package ships ES module and CommonJS builds with TypeScript types. The samples pin the exact version they are tested with, `"@keploy/capture-sdk": "3.1.0"`.
+Install it as a runtime dependency, not a dev one: it runs in production, in your visitors' browsers. Its only dependency is `rrweb`, the library it records the page with, which your bundler resolves, and it has no peer dependencies. The package ships ES module and CommonJS builds with TypeScript types. Pin the exact version you test with (for example, `"@keploy/capture-sdk": "3.3.3"`), as the sample shops do once updated for each release.
 
 There is no script-tag build: the only way in is an `import`. A page with no bundler imports it from the package's `dist/` directory, as the **Plain HTML** tab below shows.
 
@@ -127,7 +127,7 @@ export const captureStarted: Promise<void> = startCapture().catch(
 
 The Next.js and plain HTML shops make the same call; only where they read the endpoint and key differs (see the tabs below).
 
-- **As early as you can.** In SDK 3.2.0, `init()` patches `fetch` and `XMLHttpRequest` synchronously once its start checks pass, before rrweb finishes loading, and holds those events until rrweb loads. Requests your app fires right after calling `init()` are recorded; requests made _before_ `init()` is called are still missed (in SDK 3.1.0 and earlier, requests made while rrweb's chunk loaded were missed too). Starting `init()` from a module imported before your app's own code ensures early page-load requests are captured. See [Start capture before your first call](./network-and-bodies.md#start-capture-before-your-first-call).
+- **As early as you can.** In SDK 3.2.0 and later, `init()` patches `fetch` and `XMLHttpRequest` synchronously once its start checks pass, before rrweb finishes loading, and holds those events until rrweb loads. Requests your app fires right after calling `init()` are recorded; requests made _before_ `init()` is called are still missed (in SDK 3.1.0 and earlier, requests made while rrweb's chunk loaded were missed too). Starting `init()` from a module imported before your app's own code ensures early page-load requests are captured. See [Start capture before your first call](./network-and-bodies.md#start-capture-before-your-first-call).
 - **Without holding your app back.** Start `init()` and let your app go on: don't make rendering or routing wait for it. Online, an awaited `init()` resolves only once rrweb has loaded, and a refused one can resolve about 30 seconds after the call, longer in a hidden tab (see [Handle SDK errors and warnings](./errors.md#handle-sdk-errors-and-warnings)). The samples start it first and never wait for it.
 - **Once per page load, not per route.** A second `init()` returns the capture that is already running, and `KeployCapture.stop()` ends it, so that a later `init()` starts a new session. In a single-page app a session holds the page load's route changes too, up to `maxSessionDuration` (10 minutes by default): see [Single-page apps and navigation](./spa-navigation.md) and [Sessions and sampling](./sessions-and-sampling.md#what-a-session-is). On a site whose links load pages, every page load runs `init()` again and starts a session of its own.
 - **In the browser.** Call it from code that runs in the browser, not during server-side rendering. The Next.js shop's module does nothing on the server.
@@ -250,8 +250,8 @@ Without a bundler, serve the package's `dist/` directory as it is and import `di
     <script type="importmap">
       { "imports": { "rrweb": "/vendor/rrweb/rrweb.js" } }
     </script>
-    <!-- Keploy UI capture, on its own and async, so the page's script never waits for it: see app/keploy.js. -->
-    <script type="module" async src="/app/keploy.js"></script>
+    <!-- Keploy UI capture, before the page's script so fetch is patched before the first load request: see app/keploy.js. -->
+    <script type="module" src="/app/keploy.js"></script>
 ```
 
 `app/keploy.js` is the React shop's `src/keploy.ts` in plain JavaScript, with the SDK imported by its path:

@@ -46,18 +46,31 @@ const emitLinkedInInsightTag = process.env.NODE_ENV === "production";
 // instead of living in static/, because static/ files get overwritten by the
 // plugin's postBuild step when they share a filename with its generated output
 // (llms.txt / llms-full.txt) -- this was silently discarding the curated content.
-const llmsRootContent = fs.readFileSync(
-  path.join(__dirname, "content/llms-root.txt"),
-  "utf8"
-);
-const llmsFullRootContent = fs.readFileSync(
-  path.join(__dirname, "content/llms-full-root.txt"),
-  "utf8"
-);
+// The documentation-use notice (content/usage-notice.js) goes first in
+// llms.txt and llms-full.txt, and at the top of every Markdown copy.
+const usageNotice = require("./content/usage-notice");
+const llmsRootContent =
+  usageNotice.MARKDOWN_NOTICE +
+  "\n\n" +
+  fs.readFileSync(path.join(__dirname, "content/llms-root.txt"), "utf8");
+const llmsFullRootContent =
+  usageNotice.MARKDOWN_NOTICE +
+  "\n\n" +
+  fs.readFileSync(path.join(__dirname, "content/llms-full-root.txt"), "utf8");
 
 /** @type {import('@docusaurus/types').DocusaurusConfig} */
 module.exports = {
   headTags: [
+    // Machine-readable license and copyright for every page, read by
+    // crawlers and AI tools before the body.
+    {
+      tagName: "link",
+      attributes: {rel: "license", href: usageNotice.LICENSE_URL},
+    },
+    {
+      tagName: "meta",
+      attributes: {name: "copyright", content: usageNotice.COPYRIGHT},
+    },
     // DM Sans is now self-hosted (see src/css/custom.css @font-face). The
     // render-blocking Google Fonts stylesheet + its two preconnects
     // (fonts.googleapis.com / fonts.gstatic.com) were removed here to cut the
@@ -106,67 +119,14 @@ module.exports = {
       },
       innerHTML: JSON.stringify(siteGraph),
     },
-    // Meta Pixel Code — fires eagerly (init + PageView) on load so conversion
-    // tracking is accurate from the first paint. Intentionally NOT deferred.
-    // SPA route changes re-fire PageView from src/metaPixelRouteTracker.js.
-    // Only loads on keploy.io / www.keploy.io, so localhost, staging and
-    // Vercel previews never send events into the production pixel. Without
-    // fbq, the route tracker no-ops too.
-    {
-      tagName: "script",
-      attributes: {},
-      innerHTML: `if (/^(www\\.)?keploy\\.io$/.test(window.location.hostname)) {
-!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '2006330080011702');
-fbq('track', 'PageView');
-}`,
-    },
-    {
-      tagName: "noscript",
-      attributes: {},
-      innerHTML: `<img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2006330080011702&ev=PageView&noscript=1" />`,
-    },
-    // End Meta Pixel Code
-    // LinkedIn Insight Tag — LinkedIn's official snippet, unchanged apart from
-    // the Partner ID. It records the first page load itself; SPA route changes
-    // re-fire from src/metaPixelRouteTracker.js. Production builds only.
-    ...(emitLinkedInInsightTag
-      ? [
-          {
-            tagName: "script",
-            attributes: {},
-            innerHTML: `_linkedin_partner_id = ${JSON.stringify(
-              LINKEDIN_PARTNER_ID
-            )};
-window._linkedin_data_partner_ids = window._linkedin_data_partner_ids || [];
-window._linkedin_data_partner_ids.push(_linkedin_partner_id);
-(function(l) {
-if (!l){window.lintrk = function(a,b){window.lintrk.q.push([a,b])};
-window.lintrk.q=[]}
-var s = document.getElementsByTagName("script")[0];
-var b = document.createElement("script");
-b.type = "text/javascript";b.async = true;
-b.src = "https://snap.licdn.com/li.lms-analytics/insight.min.js";
-s.parentNode.insertBefore(b, s);})(window.lintrk);`,
-          },
-          {
-            tagName: "noscript",
-            attributes: {},
-            innerHTML: `<img height="1" width="1" style="display:none;" alt="" src="https://px.ads.linkedin.com/collect/?pid=${encodeURIComponent(
-              LINKEDIN_PARTNER_ID
-            )}&fmt=gif" />`,
-          },
-        ]
-      : []),
-    // End LinkedIn Insight Tag
+    // Meta Pixel and LinkedIn Insight Tag are loaded dynamically by
+    // src/cookieConsent/trackerLoader.js ONLY after explicit "marketing"
+    // consent in localStorage["cookieConsent"] (shared with keploy.io).
   ],
+  customFields: {
+    gaTrackingIds: ["G-LLS95VWZPC", "G-TLL6DW2H6N"],
+    linkedinPartnerId: emitLinkedInInsightTag ? LINKEDIN_PARTNER_ID : "",
+  },
   title: "Keploy Documentation",
   // Plain "|" delimiter for React-page <title>s (about, security, …). The old
   // "🐰" put an emoji in SERP titles; this keeps them clean and aligns with the
@@ -329,6 +289,11 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
       };
     },
     "docusaurus-tailwindcss-loader",
+    // The docs as one graph of nodes and edges, at /docs/map/.
+    [
+      path.resolve(__dirname, "plugins/docs-map"),
+      {version: CURRENT_DOCS_VERSION, path: "map"},
+    ],
     // Old URLs and the pages that replaced them: see src/redirects.js, where
     // a moved page's old URL is added. scripts/verify-moved-urls.js checks
     // each one in the built site.
@@ -341,6 +306,9 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
         description:
           "Technical documentation for Keploy, an AI-powered testing agent and sandboxing platform that automatically generates test cases, dependency mocks, and production-like sandboxes from real user traffic, captured at the network layer (with eBPF on Linux, in user space on macOS and Windows). It needs no code changes.",
         rootContent: llmsRootContent,
+        // Keploy's patch: written right under the title of every Markdown
+        // copy and per-product llms file.
+        usageNotice: usageNotice.MARKDOWN_NOTICE,
         fullRootContent: llmsFullRootContent,
         generateLLMsTxt: true,
         generateLLMsFullTxt: true,
@@ -507,7 +475,13 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
      <div className="footer__icons footer">
     <a class="footer__link-item" href="https://calendar.app.google/cXVaj6hbMUjvmrnt9" target="_blank" rel="noopener noreferrer"> Have a Keploy use-case? Let's Talk!</a> 
     </div> 
-      <div class="footer__copyright"><span class="footer__block">Copyright © ${new Date().getFullYear()} </span> Keploy Inc.</div>
+      <div class="footer__copyright"><span class="footer__block">© ${new Date().getFullYear()} Keploy Inc. All rights reserved.</span></div>
+      <p class="footer__legal">${usageNotice.NOTICE}</p>
+      <div class="footer__legal-links">
+        <a class="footer__link-item" href="/docs/documentation-license/">Documentation License</a>
+        <span class="footer__separators"> · </span>
+        <a class="footer__link-item" href="/docs/ai-access-policy/">AI &amp; Automated Access Policy</a>
+      </div>
       <div>
         <a class="footer__link-item" href="/about">About</a>
         <span class="footer__separators"> | </span>
@@ -517,13 +491,13 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
         <span class="footer__separators"> | </span>
         <a class="footer__link-item" href="/docs/concepts/versions-and-compatibility/">Versions and compatibility</a>
         <span class="footer__separators"> | </span>
-        <a class="footer__link-item" href="/privacy-policy">Privacy Policy</a>
+        <a class="footer__link-item" href="https://keploy.io/legal/privacy-policy">Privacy Policy</a>
         <span class="footer__separators"> | </span>
         <a class="footer__link-item" href="/docs/concepts/reference/glossary/">Glossary</a>
         <span class="footer__separators"> | </span>
         <a class="footer__link-item" href="/docs/llms.txt">llms.txt</a>
         <span class="footer__separators"> | </span>
-        <span class="footer__link-item footer__archived">Archived docs: <a class="footer__link-item" href="/docs/2.0.0/keploy-explained/introduction/">v2</a>, <a class="footer__link-item" href="/docs/1.0.0/keploy-explained/introduction/">v1</a></span>
+        <span class="footer__link-item footer__archived">Archived docs: <a class="footer__link-item" href="/docs/2.0.0/keploy-explained/how-keploy-works/">v2</a>, <a class="footer__link-item" href="/docs/1.0.0/keploy-explained/introduction/">v1</a></span>
       </div>
       `,
     },
@@ -658,14 +632,10 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
             require.resolve("./src/css/docs-components.css"),
           ],
         },
-        // GA fires eagerly via the standard gtag preset (loads on page load +
-        // auto-tracks SPA route changes) so analytics are accurate from the
-        // first paint. Intentionally NOT idle-deferred.
-        gtag: {
-          trackingID: "G-LLS95VWZPC",
-          // Optional fields.
-          anonymizeIP: true, // Should IPs be anonymized?
-        },
+        // Google Analytics (G-LLS95VWZPC and G-TLL6DW2H6N) is loaded
+        // dynamically by src/cookieConsent/trackerLoader.js ONLY after
+        // explicit "analytics" consent in localStorage["cookieConsent"],
+        // rather than eagerly via the classic preset gtag plugin.
         // Will be passed to @docusaurus/plugin-content-sitemap
         sitemap: {
           // Per v2.0.0-alpha.72 cacheTime is now deprecated
@@ -704,12 +674,23 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
           // emitted `/docs/tags/...` and `/docs/1.0.0/...` routes. Bare
           // patterns are kept as defence-in-depth in case `baseUrl` is ever
           // flattened to `/`.
+          //
+          // The glossary pages below set a `rel=canonical` in their front
+          // matter that points at a blog post, so they are not the canonical
+          // URL and must not be listed: a sitemap should only hold canonical
+          // URLs ("Alternative page with proper canonical tag" in Search
+          // Console otherwise). Drop a path from here if its page ever stops
+          // pointing its canonical elsewhere.
           ignorePatterns: [
             // The search results page, which has nothing to index.
             "/docs/search/**",
             "/docs/tags/**",
             "/docs/1.0.0/**",
             "/docs/2.0.0/**",
+            "/docs/concepts/reference/glossary/black-box-testing/",
+            "/docs/concepts/reference/glossary/continuous-integration/",
+            "/docs/concepts/reference/glossary/regression-testing/",
+            "/docs/concepts/reference/glossary/white-box-testing/",
             "/tags/**",
             "/1.0.0/**",
             "/2.0.0/**",
@@ -772,29 +753,16 @@ s.parentNode.insertBefore(b, s);})(window.lintrk);`,
 
   clientModules: [
     require.resolve("./src/metaPixelRouteTracker.js"),
+    require.resolve("./src/ctaClickTracker.js"),
     require.resolve("./src/clientModules/detectInstallOS.js"),
     require.resolve("./src/clientModules/sidebarActiveIntoView.js"),
     require.resolve("./src/clientModules/tocMotion.js"),
   ],
   scripts: [
-    // Analytics loading (see src/metaPixelRouteTracker.js for the full strategy):
-    //   - GA          -> eager via the gtag preset (auto SPA tracking)
-    //   - Meta Pixel  -> eager via the inline snippet in headTags; SPA re-fire
-    //                    from the client module
-    //   - LinkedIn Insight Tag -> eager via the inline snippet in headTags
-    //                    (production builds only); SPA re-fire from the client module
-    //   - Clarity + Apollo -> lazy, on first user interaction (client module)
-    //   - Chatwoot    -> lazy, on first click/key/touch (client module);
-    //                    deliberately not on scroll, see that module
-    //   - Hotjar      -> removed
-    // keploy's own first-party telemetry (~2 KiB) stays eager below.
-    {
-      src: "https://telemetry.keploy.io/sessions/sdk.js",
-      async: true,
-      defer: true,
-      "data-endpoint": "https://telemetry.keploy.io/sessions/collect",
-      "data-source": "docs",
-    },
+    // All optional analytics, marketing, and functional scripts (GA4, Keploy
+    // Session Telemetry, Clarity, Meta Pixel, LinkedIn Insight Tag, Apollo,
+    // and Chatwoot) are consent-gated in src/cookieConsent/trackerLoader.js
+    // and never load before explicit consent in localStorage["cookieConsent"].
   ],
 };
 

@@ -23,15 +23,20 @@ Run them from the Command Palette. Each starts with **Keploy:**.
 | **Hand the setup to another agent**                  | The same, letting you choose a different agent and remembering it.                                                                                                                  |
 | **Record**                                           | Runs `keploy mock record --lock keploy.lock` with `KEPLOY_PROVEN=1`, on a work branch. A project recorded only without `KEPLOY_PROVEN=1` runs `keploy mock record --local` instead. |
 | **Replay**                                           | Runs `keploy mock replay`.                                                                                                                                                          |
+| **See what broke**                                   | Opens the Failure view editor panel beside your code with dependency call changes, side-by-side diffs, and recovery actions.                                                        |
+| **Open dashboard**                                   | Opens the Keploy Dashboard editor panel with 7-day replay KPIs, a last-20 replays chart, and offline code coverage when reported.                                                   |
+| **Toggle replay automatically on save**              | Turns opt-in Replay on Save on or off for the current workspace (debounced, cancels stale runs, never interrupts recording).                                                        |
 | **See tests and failures**                           | Opens the Testing view at `Keploy (mocked)`, to look at recorded, failed and skipped tests.                                                                                         |
 | **Fix failing or skipped tests with my agent**       | Hands the failing or skipped tests, or the last replay's failure, to your coding agent to diagnose and fix.                                                                         |
 | **Refresh status**                                   | Reads the CLI's status again and shows one line on what it found, or why it couldn't.                                                                                               |
 | **Stage keploy.yml, keploy.lock and the test edits** | Stages the setup's files in Source Control for you to review and commit.                                                                                                            |
 | **Wire CI**                                          | Writes `.github/workflows/keploy.yml` for Go or Node on GitHub Actions; for every other project or CI, offers the `keploy mock ci` recipe.                                          |
 | **Invite teammates**                                 | Opens the Keploy app's Add User page.                                                                                                                                               |
+| **Skip optional setup step**                         | Hides an optional setup step (Stage, Wire CI, or Invite teammates) in this workspace; undo anytime with **Restore skipped setup step** or **Show skipped setup steps**.             |
 | **Record my running app**                            | Asks for the command that starts your app and runs `keploy record -c "<command>"`.                                                                                                  |
 | **Replay my app's recording as tests**               | Runs `keploy test -c "<command>"` on the project's `keploy/test-set-<n>` sets.                                                                                                      |
 | **Install or update the CLI**                        | Installs the CLI, or updates it when it needs updating.                                                                                                                             |
+| **Update Keploy extension**                          | Installs or reloads a newer Keploy extension version when available or staged.                                                                                                      |
 | **Choose the project folder**                        | Picks which folder the extension works in.                                                                                                                                          |
 | **Show log**                                         | Opens the extension's log.                                                                                                                                                          |
 
@@ -39,7 +44,7 @@ Run them from the Command Palette. Each starts with **Keploy:**.
 
 | Setting                    | Default | What it does                                                                                                                                    |
 | -------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `keploy.cli.version`       | empty   | Pins the CLI to an exact version, such as `3.9.26`. Empty follows the current release, never below the oldest version the extension works with. |
+| `keploy.cli.version`       | empty   | Pins the CLI to an exact version, such as `3.13.0`. Empty follows the current release, never below the oldest version the extension works with. |
 | `keploy.telemetry.enabled` | `true`  | Sends the extension's product-analytics events. A workspace's settings can turn this off, never on.                                             |
 
 ## The Keploy CLI
@@ -51,8 +56,8 @@ The extension downloads the CLI by itself and keeps it up to date.
 - **Checked:** the extension checks the file against the SHA-256 checksum Keploy publishes before it installs it.
 - **No admin rights:** installing needs no root, `sudo` or administrator, and changes nothing else on your machine.
 - **Your terminals:** the extension adds that folder to the end of `PATH` in VS Code's terminals, so your agent finds `keploy` there. A `keploy` earlier on your `PATH`, such as one in `/usr/local/bin`, still wins in a terminal; the extension's own runs always use the one in your home folder.
-- **Updates:** the extension keeps a CLI it installed at the current release. A CLI you installed yourself is left alone, unless it's older than the oldest version the extension works with (3.8.129; on Windows, 3.9.26; on Intel Macs, 3.9.23).
-- **Pin a version:** set `keploy.cli.version` to an exact release, such as `3.9.26`. A version below the oldest one the extension works with is refused. Leave it empty to follow the current release.
+- **Updates:** the extension keeps a CLI it installed at the current release. A CLI you installed yourself is left alone, unless it's older than the oldest version the extension works with (3.8.129; on Windows, 3.13.0 from extension 3.5.1; on Intel Macs, 3.9.23).
+- **Pin a version:** set `keploy.cli.version` to an exact release, such as `3.13.0`. A version below the oldest one the extension works with is refused. Leave it empty to follow the current release.
 - **Slow or blocked network:** a dropped connection is retried, continuing where it stopped. A cancelled or dropped download keeps its bytes for 24 hours, so trying again resumes it. If `keploy.io` is blocked by a proxy or firewall, the extension falls back to Keploy's release mirror by itself.
 
 ## The folder Keploy works in

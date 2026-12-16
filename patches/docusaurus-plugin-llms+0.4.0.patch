@@ -1,5 +1,5 @@
 diff --git a/node_modules/docusaurus-plugin-llms/lib/generator.js b/node_modules/docusaurus-plugin-llms/lib/generator.js
-index 2c5cbeb..edbe217 100644
+index 2c5cbeb..7e4d846 100644
 --- a/node_modules/docusaurus-plugin-llms/lib/generator.js
 +++ b/node_modules/docusaurus-plugin-llms/lib/generator.js
 @@ -45,6 +45,7 @@ const path = __importStar(require("path"));
@@ -49,7 +49,7 @@ index 2c5cbeb..edbe217 100644
      for (const doc of docs) {
          // Use the original path structure as default filename.
          let relativePath = doc.path
-@@ -303,9 +311,25 @@ async function generateIndividualMarkdownFiles(docs, outputDir, siteUrl, docsDir
+@@ -303,9 +311,28 @@ async function generateIndividualMarkdownFiles(docs, outputDir, siteUrl, docsDir
                  }
              }
          }
@@ -71,12 +71,15 @@ index 2c5cbeb..edbe217 100644
          Object.keys(preservedFrontMatter).length > 0 ? preservedFrontMatter : undefined);
 +        // Keploy: say where the page lives under its title, so an agent can
 +        // cite it and find the rest of the docs.
-+        const sourceLines = `Source: ${doc.url}\nDocs index: ${indexUrl}\n`;
++        // Keploy: the usage notice goes right under those lines, so it is the
++        // first thing an agent reads after the title.
++        const noticeLines = keploy.usageNotice ? `\n${keploy.usageNotice.trim()}\n` : '';
++        const sourceLines = `Source: ${doc.url}\nDocs index: ${indexUrl}\n${noticeLines}`;
 +        markdownContent = markdownContent.replace(/^(# [^\n]*\n)/m, `$1\n${sourceLines}`);
          // Write the markdown file
          try {
              await (0, utils_1.writeFile)(fullPath, markdownContent);
-@@ -313,20 +337,136 @@ async function generateIndividualMarkdownFiles(docs, outputDir, siteUrl, docsDir
+@@ -313,20 +340,136 @@ async function generateIndividualMarkdownFiles(docs, outputDir, siteUrl, docsDir
          catch (error) {
              throw new Error(`Failed to write file ${fullPath}: ${(0, utils_1.getErrorMessage)(error)}`);
          }
@@ -219,14 +222,14 @@ index 2c5cbeb..edbe217 100644
  /**
   * Generate standard LLM files (llms.txt and llms-full.txt)
   * @param context - Plugin context
-@@ -352,21 +492,209 @@ async function generateStandardLLMFiles(context, allDocFiles) {
+@@ -352,21 +495,213 @@ async function generateStandardLLMFiles(context, allDocFiles) {
      // Generate individual markdown files if requested
      if (generateMarkdownFiles) {
          utils_1.logger.info('Generating individual markdown files...');
 -        processedDocs = await generateIndividualMarkdownFiles(processedDocs, outDir, siteUrl, context.docsDir, context.options.keepFrontMatter || [], context.options.preserveDirectoryStructure !== false // Default to true
 -        );
 +        processedDocs = await generateIndividualMarkdownFiles(processedDocs, outDir, siteUrl, context.docsDir, context.options.keepFrontMatter || [], context.options.preserveDirectoryStructure !== false, // Default to true
-+        { redirects: context.options.redirects || [], llmsTxtUrl: `${siteUrl.replace(/\/+$/, '')}/${llmsTxtFilename}` });
++        { redirects: context.options.redirects || [], llmsTxtUrl: `${siteUrl.replace(/\/+$/, '')}/${llmsTxtFilename}`, usageNotice: context.options.usageNotice });
      }
 +    // Keploy: `indexIgnoreFiles` leaves pages out of llms.txt and llms-full.txt
 +    // only. Each keeps its Markdown copy, and the pages stay on the site. The
@@ -368,6 +371,10 @@ index 2c5cbeb..edbe217 100644
 +        if ((0, utils_1.isNonEmptyString)(summary)) {
 +            lines.push(`> ${cleanDescriptionForToc(summary) || summary}`, '');
 +        }
++        // Keploy: the usage notice before anything else in the file.
++        if ((0, utils_1.isNonEmptyString)(options.usageNotice)) {
++            lines.push(options.usageNotice.trim(), '');
++        }
 +        lines.push(`This file lists every ${title} page in the order of the docs sidebar. Each link opens the page's Markdown copy. All of these pages in one file: ${fullUrl}. The index of all Keploy docs: ${rootIndex}.`, '');
 +        // Top-level categories become ## headings; deeper categories become
 +        // list items with their pages nested under them, so each page stays
@@ -427,14 +434,14 @@ index 2c5cbeb..edbe217 100644
 +        await (0, utils_1.writeFile)(indexPath, `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`);
 +        utils_1.logger.info(`Generated: ${indexPath}`);
 +        // llms-full.txt: the same pages' Markdown, in the same order.
-+        const fullRoot = `This file holds every ${title} page in the order of the docs sidebar, each under its title and its Source URL. The list of these pages: ${indexUrl}. The index of all Keploy docs: ${rootIndex}.`;
++        const fullRoot = `${(0, utils_1.isNonEmptyString)(options.usageNotice) ? `${options.usageNotice.trim()}\n\n` : ''}This file holds every ${title} page in the order of the docs sidebar, each under its title and its Source URL. The list of these pages: ${indexUrl}. The index of all Keploy docs: ${rootIndex}.`;
 +        await generateLLMFile(found.map(f => f.doc), path.join(outDir, dir, llmsFullTxtFilename), `Keploy ${title}`, summary, true, undefined, fullRoot, processingBatchSize, addMdExtension);
 +    }
  }
  /**
   * Generate custom LLM files based on configuration
 diff --git a/node_modules/docusaurus-plugin-llms/lib/index.js b/node_modules/docusaurus-plugin-llms/lib/index.js
-index bd82f6c..cf50321 100644
+index bd82f6c..721a97f 100644
 --- a/node_modules/docusaurus-plugin-llms/lib/index.js
 +++ b/node_modules/docusaurus-plugin-llms/lib/index.js
 @@ -198,7 +198,7 @@ function docusaurusPluginLLMs(context, options = {}) {
@@ -442,11 +449,11 @@ index bd82f6c..cf50321 100644
      validatePluginOptions(options);
      // Set default options
 -    const { generateLLMsTxt = true, generateLLMsFullTxt = true, docsDir, ignoreFiles = [], title, description, llmsTxtFilename = 'llms.txt', llmsFullTxtFilename = 'llms-full.txt', includeBlog = false, pathTransformation, includeOrder = [], includeUnmatchedLast = true, customLLMFiles = [], excludeImports = false, removeDuplicateHeadings = false, generateMarkdownFiles = false, keepFrontMatter = [], rootContent, fullRootContent, addMdExtension = true, logLevel = 'normal', preserveDirectoryStructure = true, processingBatchSize = 100, warnOnIgnoredFiles = false, } = options;
-+    const { generateLLMsTxt = true, generateLLMsFullTxt = true, docsDir, ignoreFiles = [], title, description, llmsTxtFilename = 'llms.txt', llmsFullTxtFilename = 'llms-full.txt', includeBlog = false, pathTransformation, includeOrder = [], includeUnmatchedLast = true, customLLMFiles = [], excludeImports = false, removeDuplicateHeadings = false, generateMarkdownFiles = false, keepFrontMatter = [], rootContent, fullRootContent, addMdExtension = true, logLevel = 'normal', preserveDirectoryStructure = true, processingBatchSize = 100, warnOnIgnoredFiles = false, redirects = [], productFiles = [], sidebarsFile, indexIgnoreFiles = [], } = options;
++    const { generateLLMsTxt = true, generateLLMsFullTxt = true, docsDir, ignoreFiles = [], title, description, llmsTxtFilename = 'llms.txt', llmsFullTxtFilename = 'llms-full.txt', includeBlog = false, pathTransformation, includeOrder = [], includeUnmatchedLast = true, customLLMFiles = [], excludeImports = false, removeDuplicateHeadings = false, generateMarkdownFiles = false, keepFrontMatter = [], rootContent, fullRootContent, addMdExtension = true, logLevel = 'normal', preserveDirectoryStructure = true, processingBatchSize = 100, warnOnIgnoredFiles = false, redirects = [], productFiles = [], sidebarsFile, indexIgnoreFiles = [], usageNotice, } = options;
      // Normalize docsDir into docsSections array
      const docsSections = Array.isArray(docsDir) && docsDir.length > 0
          ? docsDir
-@@ -255,6 +255,12 @@ function docusaurusPluginLLMs(context, options = {}) {
+@@ -255,6 +255,15 @@ function docusaurusPluginLLMs(context, options = {}) {
              preserveDirectoryStructure,
              processingBatchSize,
              warnOnIgnoredFiles,
@@ -456,6 +463,9 @@ index bd82f6c..cf50321 100644
 +            productFiles,
 +            indexIgnoreFiles,
 +            sidebarsFile,
++            // Keploy: usage notice placed at the top of every Markdown copy
++            // and llms file.
++            usageNotice,
          }
      };
      return {
@@ -501,7 +511,7 @@ index bac8bc8..41b7915 100644
      const tails = new Set([tail]);
      const collapsed = collapseMatchingTrailingSegment(tail);
 diff --git a/node_modules/docusaurus-plugin-llms/lib/utils.js b/node_modules/docusaurus-plugin-llms/lib/utils.js
-index ed9850c..3ecd94b 100644
+index ed9850c..82b2787 100644
 --- a/node_modules/docusaurus-plugin-llms/lib/utils.js
 +++ b/node_modules/docusaurus-plugin-llms/lib/utils.js
 @@ -466,7 +466,7 @@ async function resolvePartialImports(content, filePath, importChain = new Set())
@@ -525,7 +535,7 @@ index ed9850c..3ecd94b 100644
      }
      // Resolve each partial import
      for (const [componentName, importPath] of imports) {
-@@ -542,6 +539,167 @@ async function resolvePartialImports(content, filePath, importChain = new Set())
+@@ -542,6 +539,166 @@ async function resolvePartialImports(content, filePath, importChain = new Set())
   * @param removeDuplicateHeadings - Whether to remove redundant content that duplicates heading text
   * @returns Cleaned content
   */
@@ -618,12 +628,11 @@ index ed9850c..3ecd94b 100644
 +    // No try/catch on purpose: if the home data cannot be read, fail the build.
 +    // A silent fallback would ship a near-empty /docs/overview.md.
 +    const data = JSON.parse(require('fs').readFileSync(path.join(process.cwd(), 'src/components/docsHomeData.json'), 'utf8'));
-+    if (!data.products || !data.products.length || !data.jobs || !data.jobs.length) {
-+        throw new Error('docsHomeData.json has no products or jobs; /docs/overview.md would be empty');
++    if (!data.products || !data.products.length) {
++        throw new Error('docsHomeData.json has no products; /docs/overview.md would be empty');
 +    }
-+    const products = data.products.map(p => `- [${p.name}](${p.href}): ${p.description} Start with the ${p.action}.`);
-+    const jobs = data.jobs.map(j => `- [${j.job}](${j.href}): ${j.product}${j.meta && j.meta.length ? `. ${j.meta.join(', ')}.` : '.'}`);
-+    return `\n## Pick a product\n\n${products.join('\n')}\n\n## Or start from what you want to test\n\n${jobs.join('\n')}\n`;
++    const products = data.products.map(p => `- [${p.name}](${p.href}): ${p.description} Start with the ${p.action} (${[p.time, p.needs].filter(Boolean).join(', ')}).`);
++    return `\n## Pick a product\n\n${products.join('\n')}\n`;
 +}
 +function keployComponentsToMarkdown(content) {
 +    let out = content.replace(/<DocsHome\s*\/>/g, () => keployDocsHomeMarkdown());
@@ -693,7 +702,7 @@ index ed9850c..3ecd94b 100644
  function cleanMarkdownContent(content, excludeImports = false, removeDuplicateHeadings = false) {
      let cleaned = content;
      // Remove import statements if requested
-@@ -555,10 +713,92 @@ function cleanMarkdownContent(content, excludeImports = false, removeDuplicateHe
+@@ -555,10 +712,92 @@ function cleanMarkdownContent(content, excludeImports = false, removeDuplicateHe
          // - import "..."; (side-effect imports)
          cleaned = cleaned.replace(/^\s*import\s+.*?;?\s*$/gm, '');
      }

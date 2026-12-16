@@ -5,17 +5,20 @@ import {
   LuCheck,
   LuChevronDown,
   LuChevronUp,
+  LuClock,
   LuCopy,
   LuLayers,
   LuMousePointerClick,
   LuRepeat,
+  LuWrench,
 } from "react-icons/lu";
 import AgentLogos from "@site/src/components/AgentLogos";
 import homeData from "./docsHomeData.json";
 
 // The docs home (/docs/): a hero with a prompt to paste into a coding agent,
-// then the three products, each opening its quickstart. Each card says who the
-// product is for ("Pick this if"), then what Keploy does for them.
+// then the three products, each opening its quickstart. Each card opens with
+// the reader's situation, so they can tell which product is theirs, then says
+// what Keploy does about it.
 
 const HOME_ICONS = {
   "traffic-replay": LuRepeat,
@@ -29,44 +32,6 @@ export const HOME_PRODUCTS = homeData.products.map((product) => ({
   ...product,
   Icon: HOME_ICONS[product.key],
 }));
-
-// "What do you want to test?": one card per job, below the product cards.
-// Each names the reader's situation, what it takes (from each quickstart's
-// own summary) and the product that fits it.
-const HOME_JOBS = homeData.jobs;
-
-function JobRows() {
-  return (
-    <section className="kd-home__jobs" aria-labelledby="kd-home-jobs-title">
-      <div className="kd-home__or" role="presentation">
-        <h2 id="kd-home-jobs-title" className="kd-home__jobs-title">
-          Or start from what you want to test
-        </h2>
-      </div>
-      <nav
-        className="kd-home__job-cards"
-        aria-label="Start from what you want to test"
-      >
-        {HOME_JOBS.map(({job, product, meta, href}) => (
-          <Link key={href} to={href} className="kd-home__job-card">
-            <span className="kd-home__job-text">{job}</span>
-            <span className="kd-home__job-meta-row">
-              {meta.map((m) => (
-                <span key={m} className="kd-home__job-meta">
-                  {m}
-                </span>
-              ))}
-            </span>
-            <span className="kd-home__product-action">
-              {product}
-              <LuArrowRight aria-hidden="true" />
-            </span>
-          </Link>
-        ))}
-      </nav>
-    </section>
-  );
-}
 
 const DOCS = "https://keploy.io/docs";
 
@@ -194,40 +159,52 @@ export default function DocsHome() {
         <div className="kd-home__intro">
           <h1 className="kd-home__title">Keploy Documentation</h1>
           <p className="kd-home__lead">
-            Keploy records your app&apos;s real API traffic, including every
-            database and service call, and turns it into tests with those
-            dependencies mocked. The tests run on every pull request and Keploy
-            shows what changed, so you catch a regression before it ships,
-            without writing a test.
+            <strong className="kd-home__hook">
+              Catch regressions before they ship.
+            </strong>{" "}
+            Keploy records the API traffic your app serves, the database queries
+            and downstream calls it makes, and what users do in the browser.
+            Replay those recordings on your machine, or in CI on every pull
+            request, to spot breaking changes, without needing a database or
+            downstream services, or writing any test or mock code.
           </p>
           <p className="kd-home__hint">
-            Start with your coding agent, or pick a product below.
+            Explore the docs with your coding agent, or pick a product below to
+            get started.
           </p>
         </div>
         <AgentPrompt />
       </section>
 
-      <div className="kd-home__or" role="separator">
-        <span>or choose a product</span>
-      </div>
-
       <nav className="kd-home__products" aria-label="Keploy products">
-        {HOME_PRODUCTS.map(({key, Icon, name, description, action, href}) => (
-          <Link key={key} to={href} className="kd-home__product">
-            <span className="kd-home__product-name">
-              <Icon aria-hidden="true" />
-              {name}
-            </span>
-            <span className="kd-home__product-desc">{description}</span>
-            <span className="kd-home__product-action">
-              {action}
-              <LuArrowRight aria-hidden="true" />
-            </span>
-          </Link>
-        ))}
+        {HOME_PRODUCTS.map(
+          ({key, Icon, name, description, time, needs, action, href}) => (
+            <Link key={key} to={href} className="kd-home__product">
+              <span className="kd-home__product-name">
+                <Icon aria-hidden="true" />
+                {name}
+              </span>
+              <span className="kd-home__product-desc">{description}</span>
+              <span className="kd-home__product-meta">
+                <span className="kd-home__product-tag">
+                  <LuClock aria-hidden="true" />
+                  {time}
+                </span>
+                {needs && (
+                  <span className="kd-home__product-tag">
+                    <LuWrench aria-hidden="true" />
+                    {needs}
+                  </span>
+                )}
+              </span>
+              <span className="kd-home__product-action">
+                {action}
+                <LuArrowRight aria-hidden="true" />
+              </span>
+            </Link>
+          )
+        )}
       </nav>
-
-      <JobRows />
     </div>
   );
 }

@@ -97,7 +97,7 @@ Keploy reads `keploy.yaml` or `keploy.yml` (`keploy.yaml` first) from the folder
 
 ### Is my protocol supported?
 
-Keploy records and replays HTTP and HTTPS (REST and GraphQL), gRPC and server-sent events. For gRPC, `keploy test` takes `--grpc-port`, `--proto-file` and `--proto-dir`; for server-sent events, `--sse-port`. Which database and service protocols are mocked depends on your platform; see the [installation pages](/docs/server/install/).
+Without `--low-latency` (the default on every platform, and the only mode on macOS and Windows), Keploy records and replays incoming plain HTTP (REST and GraphQL), server-sent events, and, on Linux and macOS, gRPC without TLS (`h2c`). On Linux and macOS, an HTTPS client connection passes straight to your app without being read and records no test cases: serve plain HTTP while recording and replaying. On Windows, Keploy records outgoing HTTPS across Node.js, Python, Go (1.27 or later), Java (Java 8 or later), and .NET, and also records incoming HTTPS for Java (Java 8 or later) and .NET apps without installing any certificate: see [Record and replay an HTTPS app on Windows](/docs/traffic-replay/run-locally/windows/). With `keploy record --low-latency` on Linux, and eBPF capture in Kubernetes, Keploy also records incoming HTTPS (for OpenSSL, BoringSSL, Go, and Java TLS). For outgoing dependencies, Keploy mocks HTTP/HTTPS and common databases and services. For gRPC, `keploy test` takes `--grpc-port`, `--proto-file` and `--proto-dir`; for server-sent events, `--sse-port`. Which database and service protocols are mocked depends on your platform; see the [installation pages](/docs/server/install/).
 
 ### MySQL connection hangs during the handshake
 
@@ -272,20 +272,21 @@ Keploy records and replays HTTPS calls with a certificate authority (CA) of its 
 
 **What you see**
 
-Keploy reads and answers your app's HTTPS calls by acting as the server, with certificates from a certificate authority (CA) of its own. You don't install or trust that CA yourself, and on macOS Keploy needs no `sudo` or keychain change for it.
+Keploy handles your app's HTTPS calls without asking you to install or trust a certificate yourself: on Linux and macOS it uses a per-run certificate authority (CA) with no keychain change on macOS, and on Windows (from Keploy 3.13.0) it adds nothing to the Windows certificate store or to your JDK.
 
 **Cause**
 
-Not an error. For each run, Keploy makes your app trust its CA:
+Not an error. For each run:
 
 - **Linux:** Keploy adds this run's CA to the system trust store, and to the NSS database Chromium-based browsers read when `certutil` is installed (see [entry 17](#certutil-warning)), and removes it when the run ends. Its agent runs as root, so it can.
 - **macOS:** Keploy adds its CA inside each process it starts, in memory, so Go programs, which ask macOS to check certificates, trust it too. Your keychain isn't changed.
-- **On both,** the app gets environment variables that point it at Keploy's CA: `NODE_EXTRA_CA_CERTS` at the CA, and `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE` and `CARGO_HTTP_CAINFO` at a bundle of your system's roots plus Keploy's CA. Java gets a truststore of both through `JAVA_TOOL_OPTIONS`.
+- **Environment variables:** The app inherits environment variables pointing at Keploy's per-run CA (`NODE_EXTRA_CA_CERTS` at the CA, and `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE` and `CARGO_HTTP_CAINFO` at a bundle of public root certificates plus Keploy's CA — your system's roots on Linux and macOS; on Windows, the Mozilla roots built into Keploy, or your own `SSL_CERT_FILE`). On Linux and macOS (and during Windows replay), Java also gets a truststore of that bundle through `JAVA_TOOL_OPTIONS`.
+- **Windows:** From Keploy 3.13.0, Keploy adds no certificate to Windows or to your JDK. Java (Java 8 or later) and .NET apps record incoming and outgoing HTTPS in-process and trust no Keploy certificate (passively without routing the app's connections through a proxy or adding a JDK truststore from 3.13.1, including TLS connections to PostgreSQL, MySQL, and MongoDB); Node.js, Python, and Go (1.27 or later) record and replay outgoing HTTPS using Keploy's per-run CA. See [Record and replay an HTTPS app on Windows](/docs/traffic-replay/run-locally/windows/).
 
 **Fix**
 
 - Nothing to do. Each JVM your app starts prints `Picked up JAVA_TOOL_OPTIONS: ...` during a run: the JVM prints that line whenever `JAVA_TOOL_OPTIONS` is set, and it's expected.
-- Older Keploy versions put one fixed CA into the system trust store and left it there. To remove it from a machine that ran one, run `sudo keploy ca clean` (on Debian or Ubuntu, `sudo keploy ca clean --fresh` also rebuilds the system bundle).
+- Older Keploy versions put one fixed CA into the system trust store and left it there. To remove it from a machine that ran one, run `sudo keploy ca clean` on Linux (on Debian or Ubuntu, `sudo keploy ca clean --fresh` also rebuilds the system bundle), or `keploy ca clean` on Windows.
 
 ### Telemetry: what Keploy sends, and how to turn it off {#telemetry}
 
