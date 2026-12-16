@@ -1285,4 +1285,230 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
       }
     }
   });
+
+  test("Consent Mode v2 default/update and Ads-linked CTA gating under GPC, DNT, DNSS, and default-on", async ({
+    browser,
+    baseURL,
+  }) => {
+    const clickTestLinksAndCollectEvents = async (page) =>
+      page.evaluate(() => {
+        const beforeLen = (window.dataLayer || []).length;
+        const container = document.createElement("div");
+        container.id = "e2e-cta-probe";
+        container.innerHTML = [
+          '<a id="e2e-signup" href="https://app.keploy.io/?gclid=g1&ref=docs">Get Started</a>',
+          '<a id="e2e-book" href="https://calendar.app.google/cXVaj6hbMUjvmrnt9?gclid=g2">Book a Demo</a>',
+          '<a id="e2e-signin" href="https://app.keploy.io/?gclid=g3&fbclid=f3&gbraid=gb3&wbraid=wb3&msclkid=ms3&ref=nav" data-cta="signin">Sign in</a>',
+        ].join("");
+        // Prevent browser navigation in bubble phase; ctaClickTracker runs in capture phase.
+        container.addEventListener("click", (ev) => ev.preventDefault());
+        document.body.appendChild(container);
+        document.getElementById("e2e-signup").click();
+        document.getElementById("e2e-book").click();
+        document.getElementById("e2e-signin").click();
+        container.remove();
+
+        return (window.dataLayer || [])
+          .slice(beforeLen)
+          .map((entry) => Array.from(entry))
+          .filter((args) => args[0] === "event")
+          .map((args) => ({name: args[1], params: args[2]}));
+      });
+
+    // 1. GPC, DNT, and DNSS: Consent Mode v2 default marks ad_* denied BEFORE config,
+    //    signup_click & book_call_click emit NO gtag events, and signin_click still fires
+    //    with ad click IDs stripped from link_url.
+    for (const signalKind of ["gpc", "dnt", "dnss"]) {
+      const context = await browser.newContext({baseURL});
+      try {
+        const cookies = [
+          {
+            name: "keploy_consent_mode",
+            value: "opt_out",
+            domain: "keploy.io",
+            path: "/",
+          },
+        ];
+        if (signalKind === "dnss") {
+          cookies.push({
+            name: "keploy_do_not_sell_share",
+            value: "1",
+            domain: "keploy.io",
+            path: "/",
+          });
+        }
+        await context.addCookies(cookies);
+        const page = await context.newPage();
+        if (signalKind === "gpc" || signalKind === "dnt") {
+          await page.addInitScript((kind) => {
+            if (kind === "gpc") {
+              Object.defineProperty(navigator, "globalPrivacyControl", {
+                value: true,
+                configurable: true,
+              });
+            } else {
+              Object.defineProperty(navigator, "doNotTrack", {
+                value: "1",
+                configurable: true,
+              });
+            }
+          }, signalKind);
+        }
+        const guard = await attachNetworkGuard(page, baseURL);
+        await page.goto("/docs/", {waitUntil: "load"});
+
+        await expect
+          .poll(
+            () => guard.trackers.some((t) => t.name === "google-analytics"),
+            {timeout: 15_000}
+          )
+          .toBe(true);
+
+        const dl = await page.evaluate(() =>
+          (window.dataLayer || []).map((entry) => Array.from(entry))
+        );
+        const defaultIdx = dl.findIndex(
+          (args) => args[0] === "consent" && args[1] === "default"
+        );
+        const firstConfigIdx = dl.findIndex((args) => args[0] === "config");
+        expect(
+          defaultIdx,
+          `${signalKind}: consent default must be present`
+        ).toBeGreaterThanOrEqual(0);
+        expect(
+          firstConfigIdx,
+          `${signalKind}: consent default must precede config`
+        ).toBeGreaterThan(defaultIdx);
+        expect(dl[defaultIdx][2]).toEqual({
+          analytics_storage: "granted",
+          ad_storage: "denied",
+          ad_user_data: "denied",
+          ad_personalization: "denied",
+        });
+
+        const events = await clickTestLinksAndCollectEvents(page);
+        expect(
+          events.map((e) => e.name),
+          `${signalKind}: signup_click and book_call_click must be suppressed while signin_click fires`
+        ).toEqual(["signin_click"]);
+        expect(events[0].params.link_url).toBe(
+          "https://app.keploy.io/?ref=nav"
+        );
+      } finally {
+        await context.close();
+      }
+    }
+
+    // 2. Default-on opt-out mode with NO privacy signals: Consent Mode v2 default marks ad_* granted
+    //    BEFORE config, and signup_click, book_call_click, and signin_click all fire.
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        await context.addCookies([
+          {
+            name: "keploy_consent_mode",
+            value: "opt_out",
+            domain: "keploy.io",
+            path: "/",
+          },
+        ]);
+        const page = await context.newPage();
+        const guard = await attachNetworkGuard(page, baseURL);
+        await page.goto("/docs/", {waitUntil: "load"});
+
+        await expect
+          .poll(
+            () => guard.trackers.some((t) => t.name === "google-analytics"),
+            {timeout: 15_000}
+          )
+          .toBe(true);
+
+        const dl = await page.evaluate(() =>
+          (window.dataLayer || []).map((entry) => Array.from(entry))
+        );
+        const defaultIdx = dl.findIndex(
+          (args) => args[0] === "consent" && args[1] === "default"
+        );
+        const firstConfigIdx = dl.findIndex((args) => args[0] === "config");
+        expect(defaultIdx).toBeGreaterThanOrEqual(0);
+        expect(firstConfigIdx).toBeGreaterThan(defaultIdx);
+        expect(dl[defaultIdx][2]).toEqual({
+          analytics_storage: "granted",
+          ad_storage: "granted",
+          ad_user_data: "granted",
+          ad_personalization: "granted",
+        });
+
+        const events = await clickTestLinksAndCollectEvents(page);
+        expect(events.map((e) => e.name)).toEqual([
+          "signup_click",
+          "book_call_click",
+          "signin_click",
+        ]);
+      } finally {
+        await context.close();
+      }
+    }
+
+    // 3. EEA opt-in: Analytics-only emits consent default with ad_* denied,
+    //    then enabling Marketing in Cookie settings emits consent update with ad_* granted.
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        const page = await context.newPage();
+        const guard = await attachNetworkGuard(page, baseURL);
+        await page.goto("/docs/", {waitUntil: "load"});
+        await page.getByRole("button", {name: "Customize"}).click();
+        await page.getByTestId("cookie-toggle-analytics").click();
+        await page.getByRole("button", {name: "Save My Preferences"}).click();
+
+        await expect
+          .poll(
+            () => guard.trackers.some((t) => t.name === "google-analytics"),
+            {timeout: 15_000}
+          )
+          .toBe(true);
+
+        const dlBefore = await page.evaluate(() =>
+          (window.dataLayer || []).map((entry) => Array.from(entry))
+        );
+        const defaultEntry = dlBefore.find(
+          (args) => args[0] === "consent" && args[1] === "default"
+        );
+        expect(defaultEntry?.[2]).toEqual({
+          analytics_storage: "granted",
+          ad_storage: "denied",
+          ad_user_data: "denied",
+          ad_personalization: "denied",
+        });
+
+        const footerBtn = page.getByTestId("footer-cookie-settings");
+        await footerBtn.scrollIntoViewIfNeeded();
+        await footerBtn.click();
+        await page.getByTestId("cookie-toggle-marketing").click();
+        await page.getByRole("button", {name: "Save My Preferences"}).click();
+
+        await expect
+          .poll(
+            async () => {
+              const dlAfter = await page.evaluate(() =>
+                (window.dataLayer || []).map((entry) => Array.from(entry))
+              );
+              return dlAfter.find(
+                (args) => args[0] === "consent" && args[1] === "update"
+              )?.[2];
+            },
+            {timeout: 10_000}
+          )
+          .toEqual({
+            analytics_storage: "granted",
+            ad_storage: "granted",
+            ad_user_data: "granted",
+            ad_personalization: "granted",
+          });
+      } finally {
+        await context.close();
+      }
+    }
+  });
 });

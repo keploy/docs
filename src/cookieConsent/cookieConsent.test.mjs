@@ -44,11 +44,18 @@ import {
   syncConsentChoiceCookie,
 } from "./cookieConsent.js";
 import {
+  buildGoogleConsentState,
   configureTrackers,
   initConsentTrackers,
   resetTrackerLoaderForTests,
   syncTrackersWithConsent,
 } from "./trackerLoader.js";
+import {
+  ADS_LINKED_EVENTS,
+  AD_CLICK_ID_KEYS,
+  handleCtaClick,
+  stripAdClickIdsFromUrl,
+} from "../ctaClickTracker.js";
 import {
   buildYouTubeNoCookieEmbedUrl,
   extractYouTubeVideoId,
@@ -971,18 +978,35 @@ test("F3 pending forward retry: fail-closed on forward!='ok'|'none' and non-JSON
   assert.equal(isConsentForwardPending(storageNetErr), true);
 
   const storage503 = createMemoryStorage();
-  await syncConsentChoiceCookie(
+  const doc503 = createCookieDoc("");
+  const res503 = await syncConsentChoiceCookie(
     {marketing: false},
     {
       storage: storage503,
-      document: createCookieDoc(""),
+      document: doc503,
       navigator: {},
       window: {},
       location: {hostname: "keploy.io", protocol: "https:"},
-      fetch: async () => ({ok: false, status: 503}),
+      fetch: async () =>
+        new Response(JSON.stringify({forward: "ok"}), {
+          status: 503,
+          headers: {"Content-Type": "application/json"},
+        }),
     }
   );
+  assert.equal(
+    res503.syncedByServer,
+    false,
+    "503 with {forward:'ok'} must fail closed"
+  );
+  assert.equal(res503.forwardPending, true);
   assert.equal(isConsentForwardPending(storage503), true);
+  assert.ok(
+    doc503.writes.some((w) =>
+      w.includes("keploy_consent_choice=v1:a-m0f-; Domain=.keploy.io")
+    ),
+    "503 with {forward:'ok'} must still write .keploy.io JS fallback cookie"
+  );
 
   // 4. ONLY 200 valid JSON with forward="ok" or forward="none" clears pending key without fallback cookie.
   for (const body of [{forward: "ok"}, {forward: "none"}]) {
@@ -1439,4 +1463,368 @@ test("extractYouTubeVideoId and buildYouTubeNoCookieEmbedUrl parse standard URLs
     buildYouTubeNoCookieEmbedUrl("X9AHBCopC30", {loop: true}),
     "https://www.youtube-nocookie.com/embed/X9AHBCopC30?autoplay=1&rel=0&loop=1&playlist=X9AHBCopC30"
   );
+});
+
+function makeCtaClickEvent({
+  href,
+  text = "",
+  ctaMarker = null,
+  placement = null,
+}) {
+  const link = {
+    href,
+    textContent: text,
+    getAttribute(attr) {
+      if (attr === "aria-label") return null;
+      if (attr === "data-cta") return ctaMarker;
+      if (attr === "data-cta-placement") return placement;
+      return null;
+    },
+    closest(selector) {
+      if (selector === "a[href]") return link;
+      if (selector === "[data-cta]" && ctaMarker !== null) return link;
+      if (selector === "[data-cta-placement]" && placement !== null) {
+        return link;
+      }
+      return null;
+    },
+  };
+  return {type: "click", button: 0, target: link};
+}
+
+test("ctaClickTracker gates ADS_LINKED_EVENTS on isAdsAllowed(), strips ad click IDs, and keeps signin_click under analytics", () => {
+  assert.deepEqual(Array.from(ADS_LINKED_EVENTS).sort(), [
+    "book_call_click",
+    "conversion_event_book_appointment_1",
+    "signup_click",
+    "trial_form_submitted",
+  ]);
+  for (const key of ["gclid", "fbclid", "gbraid", "wbraid", "msclkid"]) {
+    assert.equal(AD_CLICK_ID_KEYS.has(key), true);
+  }
+  assert.equal(
+    stripAdClickIdsFromUrl(
+      "https://app.keploy.io/?gclid=a&FBCLID=b&gbraid=c&wbraid=d&msclkid=e&ref=docs"
+    ),
+    "https://app.keploy.io/?ref=docs"
+  );
+
+  try {
+    // 1. Under GPC, DNT, DNSS, m0, and explicit marketing opt-out:
+    //    signup_click and book_call_click are suppressed, while signin_click
+    //    still fires with ad click IDs stripped from link_url.
+    const marketingRefusedJson = JSON.stringify({
+      version: 1,
+      necessary: true,
+      analytics: true,
+      marketing: false,
+      functional: true,
+      updatedAt: new Date().toISOString(),
+    });
+    for (const [label, cfg] of [
+      ["GPC", {gpc: true}],
+      ["DNT", {dnt: "1"}],
+      ["DNSS", {cookie: "keploy_do_not_sell_share=1"}],
+      ["m0", {cookie: "keploy_consent_choice=v1:a1m0f1"}],
+      [
+        "marketing opt-out",
+        {storageInitial: {[CONSENT_STORAGE_KEY]: marketingRefusedJson}},
+      ],
+    ]) {
+      cleanupBrowserGlobals();
+      const {win} = setupBrowserGlobals(cfg);
+      win.location.pathname = "/docs/";
+      win.location.search = "?ref=sidebar";
+      const gtagCalls = [];
+      win.gtag = (...args) => gtagCalls.push(args);
+      configureTrackers({cookieOptInRegions: "NONE"});
+
+      handleCtaClick(
+        makeCtaClickEvent({
+          href: "https://app.keploy.io/?gclid=g1&ref=docs",
+          text: "Get Started",
+        })
+      );
+      handleCtaClick(
+        makeCtaClickEvent({
+          href: "https://calendar.app.google/cXVaj6hbMUjvmrnt9?gclid=g2",
+          text: "Book a Demo",
+        })
+      );
+      assert.deepEqual(
+        gtagCalls.filter((c) => c[0] === "event").map((c) => c[1]),
+        [],
+        `${label}: ads-linked CTA events must NOT fire`
+      );
+
+      handleCtaClick(
+        makeCtaClickEvent({
+          href: "https://app.keploy.io/?gclid=g3&fbclid=f3&gbraid=gb3&wbraid=wb3&msclkid=ms3&ref=nav",
+          text: "Sign in",
+          ctaMarker: "signin",
+          placement: "header",
+        })
+      );
+      const signinEvents = gtagCalls.filter(
+        (c) => c[0] === "event" && c[1] === "signin_click"
+      );
+      assert.equal(
+        signinEvents.length,
+        1,
+        `${label}: signin_click must still fire under analytics`
+      );
+      assert.equal(
+        signinEvents[0][2].link_url,
+        "https://app.keploy.io/?ref=nav",
+        `${label}: signin_click must strip ad click IDs from link_url`
+      );
+      assert.equal(signinEvents[0][2].ref, "sidebar");
+    }
+
+    // 2. Under analytics opt-out: ALL CTA events (including signin_click) are suppressed.
+    {
+      cleanupBrowserGlobals();
+      const analyticsRefusedJson = JSON.stringify({
+        version: 1,
+        necessary: true,
+        analytics: false,
+        marketing: true,
+        functional: true,
+        updatedAt: new Date().toISOString(),
+      });
+      const {win} = setupBrowserGlobals({
+        storageInitial: {[CONSENT_STORAGE_KEY]: analyticsRefusedJson},
+      });
+      win.location.pathname = "/docs/";
+      win.location.search = "";
+      const gtagCalls = [];
+      win.gtag = (...args) => gtagCalls.push(args);
+      configureTrackers({cookieOptInRegions: "NONE"});
+
+      handleCtaClick(
+        makeCtaClickEvent({
+          href: "https://app.keploy.io/",
+          text: "Sign in",
+          ctaMarker: "signin",
+        })
+      );
+      handleCtaClick(
+        makeCtaClickEvent({
+          href: "https://app.keploy.io/",
+          text: "Get Started",
+        })
+      );
+      handleCtaClick(
+        makeCtaClickEvent({
+          href: "https://calendar.app.google/cXVaj6hbMUjvmrnt9",
+          text: "Book a Demo",
+        })
+      );
+      assert.deepEqual(gtagCalls, []);
+    }
+
+    // 3. Under default-on opt-out mode with NO privacy signals: all three CTA events fire.
+    {
+      cleanupBrowserGlobals();
+      const {win} = setupBrowserGlobals({});
+      win.location.pathname = "/docs/";
+      win.location.search = "";
+      const gtagCalls = [];
+      win.gtag = (...args) => gtagCalls.push(args);
+      configureTrackers({cookieOptInRegions: "NONE"});
+
+      handleCtaClick(
+        makeCtaClickEvent({
+          href: "https://app.keploy.io/?gclid=keep1",
+          text: "Get Started",
+        })
+      );
+      handleCtaClick(
+        makeCtaClickEvent({
+          href: "https://calendar.app.google/cXVaj6hbMUjvmrnt9",
+          text: "Book a Demo",
+        })
+      );
+      handleCtaClick(
+        makeCtaClickEvent({
+          href: "https://app.keploy.io/?gclid=keep2",
+          text: "Sign in",
+          ctaMarker: "signin",
+        })
+      );
+      assert.deepEqual(
+        gtagCalls.filter((c) => c[0] === "event").map((c) => c[1]),
+        ["signup_click", "book_call_click", "signin_click"]
+      );
+      assert.equal(
+        gtagCalls[0][2].link_url,
+        "https://app.keploy.io/?gclid=keep1"
+      );
+      assert.equal(
+        gtagCalls[2][2].link_url,
+        "https://app.keploy.io/?gclid=keep2"
+      );
+    }
+  } finally {
+    cleanupBrowserGlobals();
+  }
+});
+
+test("trackerLoader emits Google Consent Mode v2 default BEFORE config and updates dynamically on consent changes", () => {
+  assert.deepEqual(buildGoogleConsentState(true, false), {
+    analytics_storage: "granted",
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+  });
+  assert.deepEqual(buildGoogleConsentState(true, true), {
+    analytics_storage: "granted",
+    ad_storage: "granted",
+    ad_user_data: "granted",
+    ad_personalization: "granted",
+  });
+
+  const prevNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = "production";
+  try {
+    // 1. Under GPC, DNT, DNSS, m0: consent default with ad_* denied precedes js/config and gtag/js.
+    for (const [label, cfg] of [
+      ["GPC", {gpc: true}],
+      ["DNT", {dnt: "1"}],
+      ["DNSS", {cookie: "keploy_do_not_sell_share=1"}],
+      ["m0", {cookie: "keploy_consent_choice=v1:a1m0f1"}],
+    ]) {
+      cleanupBrowserGlobals();
+      const {win, appendedScripts} = setupBrowserGlobals(cfg);
+      win.location.href = "https://keploy.io/docs/?gclid=abc&ref=docs";
+      configureTrackers({cookieOptInRegions: "NONE"});
+      initConsentTrackers();
+
+      const dl = (win.dataLayer || []).map((entry) => Array.from(entry));
+      const defaultIdx = dl.findIndex(
+        (a) => a[0] === "consent" && a[1] === "default"
+      );
+      const jsIdx = dl.findIndex((a) => a[0] === "js");
+      const firstConfigIdx = dl.findIndex((a) => a[0] === "config");
+      assert.ok(defaultIdx >= 0, `${label}: consent default must be emitted`);
+      assert.ok(
+        defaultIdx < jsIdx,
+        `${label}: consent default must precede js`
+      );
+      assert.ok(
+        defaultIdx < firstConfigIdx,
+        `${label}: consent default must precede config`
+      );
+      assert.deepEqual(dl[defaultIdx][2], {
+        analytics_storage: "granted",
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+      });
+      assert.ok(
+        appendedScripts.some((s) => s.id === "keploy-ga-gtag"),
+        `${label}: GA script still loads for analytics`
+      );
+    }
+
+    // 2. Under default-on opt-out mode with NO privacy signals: consent default marks ad_* granted BEFORE config.
+    {
+      cleanupBrowserGlobals();
+      const {win} = setupBrowserGlobals({});
+      configureTrackers({cookieOptInRegions: "NONE"});
+      initConsentTrackers();
+
+      const dl = (win.dataLayer || []).map((entry) => Array.from(entry));
+      const defaultIdx = dl.findIndex(
+        (a) => a[0] === "consent" && a[1] === "default"
+      );
+      const firstConfigIdx = dl.findIndex((a) => a[0] === "config");
+      assert.ok(defaultIdx >= 0 && defaultIdx < firstConfigIdx);
+      assert.deepEqual(dl[defaultIdx][2], {
+        analytics_storage: "granted",
+        ad_storage: "granted",
+        ad_user_data: "granted",
+        ad_personalization: "granted",
+      });
+    }
+
+    // 3. Dynamic consent updates emit gtag("consent", "update", ...) + signal updates.
+    {
+      cleanupBrowserGlobals();
+      const {win} = setupBrowserGlobals({});
+      configureTrackers({cookieOptInRegions: "EEA_UK_CH"});
+
+      // Analytics only -> default ad_* denied.
+      syncTrackersWithConsent({
+        version: 1,
+        necessary: true,
+        analytics: true,
+        marketing: false,
+        functional: false,
+        updatedAt: "2026-12-16T00:00:00.000Z",
+      });
+      // Enable marketing -> consent update ad_* granted.
+      syncTrackersWithConsent({
+        version: 1,
+        necessary: true,
+        analytics: true,
+        marketing: true,
+        functional: false,
+        updatedAt: "2026-12-16T00:00:00.000Z",
+      });
+      // Revoke marketing -> consent update ad_* denied + signals false.
+      syncTrackersWithConsent({
+        version: 1,
+        necessary: true,
+        analytics: true,
+        marketing: false,
+        functional: false,
+        updatedAt: "2026-12-16T00:00:00.000Z",
+      });
+
+      const dl = (win.dataLayer || []).map((entry) => Array.from(entry));
+      const updates = dl.filter((a) => a[0] === "consent" && a[1] === "update");
+      assert.equal(updates.length, 2);
+      assert.deepEqual(updates[0][2], {
+        analytics_storage: "granted",
+        ad_storage: "granted",
+        ad_user_data: "granted",
+        ad_personalization: "granted",
+      });
+      assert.deepEqual(updates[1][2], {
+        analytics_storage: "granted",
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+      });
+      const lastGoogleSignals = dl
+        .filter((a) => a[0] === "set" && a[1] === "allow_google_signals")
+        .pop();
+      const lastAdPers = dl
+        .filter(
+          (a) => a[0] === "set" && a[1] === "allow_ad_personalization_signals"
+        )
+        .pop();
+      assert.equal(lastGoogleSignals[2], false);
+      assert.equal(lastAdPers[2], false);
+    }
+
+    // 4. Zero regression when analytics is disallowed: GA script MUST NOT load and dataLayer stays undefined.
+    {
+      cleanupBrowserGlobals();
+      const {win, appendedScripts} = setupBrowserGlobals({});
+      configureTrackers({cookieOptInRegions: "EEA_UK_CH"});
+      initConsentTrackers();
+
+      assert.equal(win.dataLayer, undefined);
+      assert.equal(win.gtag, undefined);
+      assert.equal(
+        appendedScripts.some((s) => s.id === "keploy-ga-gtag"),
+        false
+      );
+    }
+  } finally {
+    cleanupBrowserGlobals();
+    process.env.NODE_ENV = prevNodeEnv;
+  }
 });

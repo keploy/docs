@@ -44,6 +44,13 @@ const SCROLL_ENGAGEMENT_EVENTS = [
   "touchstart",
 ];
 const DIRECT_ENGAGEMENT_EVENTS = ["pointerdown", "keydown", "touchstart"];
+const AD_CLICK_ID_KEYS = new Set([
+  "gclid",
+  "fbclid",
+  "gbraid",
+  "wbraid",
+  "msclkid",
+]);
 
 const state = {
   initialized: false,
@@ -52,6 +59,8 @@ const state = {
   scrollEngaged: false,
   directEngaged: false,
   gaLoaded: false,
+  gaConsentDefaulted: false,
+  lastGaConsentKey: null,
   telemetryLoaded: false,
   clarityLoaded: false,
   metaPixelLoaded: false,
@@ -80,15 +89,80 @@ function appendScriptOnce(id, src, attrs = {}) {
   document.head.appendChild(el);
 }
 
+export function buildGoogleConsentState(analyticsAllowed, adsAllowed) {
+  const analyticsState = analyticsAllowed ? "granted" : "denied";
+  const adState = adsAllowed ? "granted" : "denied";
+  return {
+    analytics_storage: analyticsState,
+    ad_storage: adState,
+    ad_user_data: adState,
+    ad_personalization: adState,
+  };
+}
+
+function stripAdClickIdsFromSearch(search) {
+  if (!search || typeof search !== "string") return "";
+  const raw = search.startsWith("?") ? search.slice(1) : search;
+  if (!raw) return "";
+  const params = new URLSearchParams(raw);
+  for (const key of Array.from(params.keys())) {
+    if (AD_CLICK_ID_KEYS.has(key.toLowerCase())) {
+      params.delete(key);
+    }
+  }
+  const next = params.toString();
+  return next ? `?${next}` : "";
+}
+
+function stripAdClickIdsFromUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
+  try {
+    const parsed = new URL(rawUrl);
+    let removed = false;
+    for (const key of Array.from(parsed.searchParams.keys())) {
+      if (AD_CLICK_ID_KEYS.has(key.toLowerCase())) {
+        parsed.searchParams.delete(key);
+        removed = true;
+      }
+    }
+    return removed ? parsed.toString() : rawUrl;
+  } catch {
+    return rawUrl;
+  }
+}
+
 function syncGoogleAdsSignals(adsAllowed) {
   if (typeof window === "undefined" || typeof window.gtag !== "function") {
     return;
   }
+  window.gtag("set", "ads_data_redaction", true);
+  window.gtag("set", "restricted_data_processing", true);
   window.gtag("set", "allow_google_signals", Boolean(adsAllowed));
   window.gtag("set", "allow_ad_personalization_signals", Boolean(adsAllowed));
 }
 
-function loadGoogleAnalytics(adsAllowed) {
+function syncGoogleConsentUpdate(analyticsAllowed, adsAllowed) {
+  if (
+    !state.gaConsentDefaulted ||
+    typeof window === "undefined" ||
+    typeof window.gtag !== "function"
+  ) {
+    return;
+  }
+  const nextKey = `${analyticsAllowed ? 1 : 0}:${adsAllowed ? 1 : 0}`;
+  if (nextKey === state.lastGaConsentKey) {
+    return;
+  }
+  state.lastGaConsentKey = nextKey;
+  window.gtag(
+    "consent",
+    "update",
+    buildGoogleConsentState(analyticsAllowed, adsAllowed)
+  );
+  syncGoogleAdsSignals(adsAllowed);
+}
+
+function loadGoogleAnalytics(analyticsAllowed, adsAllowed) {
   if (state.gaLoaded || !isProductionBuild() || typeof window === "undefined") {
     return;
   }
@@ -96,19 +170,47 @@ function loadGoogleAnalytics(adsAllowed) {
   if (ids.length === 0) return;
 
   state.gaLoaded = true;
+  state.gaConsentDefaulted = true;
+  state.lastGaConsentKey = `${analyticsAllowed ? 1 : 0}:${adsAllowed ? 1 : 0}`;
   window.dataLayer = window.dataLayer || [];
   if (typeof window.gtag !== "function") {
     window.gtag = function gtag() {
       window.dataLayer.push(arguments);
     };
   }
-  window.gtag("js", new Date());
+  // Emit Google Consent Mode v2 default strictly BEFORE js, config, and gtag/js.
+  window.gtag(
+    "consent",
+    "default",
+    buildGoogleConsentState(analyticsAllowed, adsAllowed)
+  );
   syncGoogleAdsSignals(adsAllowed);
+  const redactionOverrides = {};
+  if (!adsAllowed) {
+    const rawHref =
+      typeof window.location?.href === "string" ? window.location.href : "";
+    const rawRef =
+      typeof document !== "undefined" && typeof document.referrer === "string"
+        ? document.referrer
+        : "";
+    if (rawHref) {
+      redactionOverrides.page_location = stripAdClickIdsFromUrl(rawHref);
+    }
+    if (rawRef) {
+      redactionOverrides.page_referrer = stripAdClickIdsFromUrl(rawRef);
+    }
+    if (Object.keys(redactionOverrides).length > 0) {
+      window.gtag("set", redactionOverrides);
+    }
+  }
+  window.gtag("js", new Date());
   for (const id of ids) {
     window.gtag("config", id, {
       anonymize_ip: true,
+      restricted_data_processing: true,
       allow_google_signals: Boolean(adsAllowed),
       allow_ad_personalization_signals: Boolean(adsAllowed),
+      ...redactionOverrides,
     });
   }
   appendScriptOnce(
@@ -250,6 +352,8 @@ export function resetTrackerLoaderForTests() {
   state.scrollEngaged = false;
   state.directEngaged = false;
   state.gaLoaded = false;
+  state.gaConsentDefaulted = false;
+  state.lastGaConsentKey = null;
   state.telemetryLoaded = false;
   state.clarityLoaded = false;
   state.metaPixelLoaded = false;
@@ -285,13 +389,19 @@ export function syncTrackersWithConsent(stored) {
     expireMarketingCookies();
   }
 
-  if (isCategoryAllowed("analytics", prefs)) {
-    loadGoogleAnalytics(adsAllowed);
-    syncGoogleAdsSignals(adsAllowed);
+  const analyticsAllowed = isCategoryAllowed("analytics", prefs);
+  if (analyticsAllowed) {
+    const wasGaLoaded = state.gaLoaded;
+    loadGoogleAnalytics(analyticsAllowed, adsAllowed);
+    if (wasGaLoaded) {
+      syncGoogleConsentUpdate(analyticsAllowed, adsAllowed);
+    }
     loadKeployTelemetry();
     if (state.scrollEngaged) {
       loadClarity();
     }
+  } else if (state.gaLoaded) {
+    syncGoogleConsentUpdate(false, adsAllowed);
   }
 
   if (adsAllowed) {
@@ -351,6 +461,12 @@ export function initConsentTrackers() {
       state.chatwootLoaded && !isCategoryAllowed("functional", nextPrefs);
 
     if (hadAnalyticsRevoked || hadMarketingRevoked || hadFunctionalRevoked) {
+      if (state.gaLoaded) {
+        syncGoogleConsentUpdate(
+          isCategoryAllowed("analytics", nextPrefs),
+          isAdsAllowed(nextPrefs)
+        );
+      }
       triggerRevocationReload();
       return;
     }
@@ -403,13 +519,15 @@ export function trackRouteChange({location, previousLocation}) {
     isCategoryAllowed("analytics", prefs) &&
     typeof window.gtag === "function"
   ) {
-    const pagePath = `${location.pathname}${location.search || ""}${
-      location.hash || ""
-    }`;
+    const safeSearch = adsAllowed
+      ? location.search || ""
+      : stripAdClickIdsFromSearch(location.search || "");
+    const pagePath = `${location.pathname}${safeSearch}${location.hash || ""}`;
     for (const id of state.gaTrackingIds) {
       window.gtag("config", id, {
         page_path: pagePath,
         anonymize_ip: true,
+        restricted_data_processing: true,
         allow_google_signals: adsAllowed,
         allow_ad_personalization_signals: adsAllowed,
       });
