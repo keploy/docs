@@ -1286,7 +1286,7 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
     }
   });
 
-  test("Consent Mode v2 default/update and Ads-linked CTA gating under GPC, DNT, DNSS, and default-on", async ({
+  test("Consent Mode v2 default/update and Ads-linked CTA gating under GPC, DNT, DNSS, merged m0, stored Marketing refusal, and default-on", async ({
     browser,
     baseURL,
   }) => {
@@ -1315,17 +1315,23 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
           .map((args) => ({name: args[1], params: args[2]}));
       });
 
-    // 1. GPC, DNT, and DNSS: Consent Mode v2 default marks ad_* denied BEFORE config,
-    //    signup_click & book_call_click emit NO gtag events, and signin_click still fires
-    //    with ad click IDs stripped from link_url.
-    for (const signalKind of ["gpc", "dnt", "dnss"]) {
+    // 1. GPC, DNT, DNSS, merged m0, and stored Marketing refusal: Consent Mode v2 default
+    //    marks ad_* denied BEFORE config, signup_click & book_call_click emit NO gtag events,
+    //    and signin_click still fires with ad click IDs stripped from link_url.
+    for (const signalKind of [
+      "gpc",
+      "dnt",
+      "dnss",
+      "m0",
+      "stored-marketing-refusal",
+    ]) {
       const context = await browser.newContext({baseURL});
       try {
         const cookies = [
           {
             name: "keploy_consent_mode",
             value: "opt_out",
-            domain: "keploy.io",
+            domain: ".keploy.io",
             path: "/",
           },
         ];
@@ -1333,9 +1339,25 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
           cookies.push({
             name: "keploy_do_not_sell_share",
             value: "1",
-            domain: "keploy.io",
+            domain: ".keploy.io",
             path: "/",
           });
+        }
+        if (signalKind === "m0") {
+          // Duplicate host-only m0 + .keploy.io m1 exercises merged refusal-wins m0.
+          cookies.push(
+            {
+              name: "keploy_consent_choice",
+              value: "v1:a1m0f1",
+              url: `${baseURL}/`,
+            },
+            {
+              name: "keploy_consent_choice",
+              value: "v1:a1m1f1",
+              domain: ".keploy.io",
+              path: "/",
+            }
+          );
         }
         await context.addCookies(cookies);
         const page = await context.newPage();
@@ -1353,8 +1375,31 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
               });
             }
           }, signalKind);
+        } else if (signalKind === "stored-marketing-refusal") {
+          await page.addInitScript(() => {
+            localStorage.setItem(
+              "cookieConsent",
+              JSON.stringify({
+                version: 1,
+                necessary: true,
+                analytics: true,
+                marketing: false,
+                functional: true,
+                updatedAt: new Date().toISOString(),
+              })
+            );
+          });
         }
         const guard = await attachNetworkGuard(page, baseURL);
+        if (signalKind === "stored-marketing-refusal") {
+          await page.route("**/consent-choice", async (route) => {
+            await route.fulfill({
+              status: 200,
+              contentType: "application/json",
+              body: JSON.stringify({forward: "none"}),
+            });
+          });
+        }
         await page.goto("/docs/", {waitUntil: "load"});
 
         await expect
@@ -1509,6 +1554,176 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
       } finally {
         await context.close();
       }
+    }
+  });
+
+  test("SPA navigation under GPC updates GA4 page_location (stripped) and page_referrer so post-nav hits carry current route URL", async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      baseURL,
+      extraHTTPHeaders: {"Sec-GPC": "1"},
+    });
+    try {
+      await context.addCookies([
+        {
+          name: "keploy_consent_mode",
+          value: "opt_out",
+          domain: ".keploy.io",
+          path: "/",
+        },
+      ]);
+      const page = await context.newPage();
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, "globalPrivacyControl", {
+          value: true,
+          configurable: true,
+        });
+      });
+      const guard = await attachNetworkGuard(page, baseURL);
+
+      await page.goto("/docs/?gclid=entry_g&fbclid=entry_f&ref=start", {
+        waitUntil: "load",
+      });
+      await expect
+        .poll(() => guard.trackers.some((t) => t.name === "google-analytics"), {
+          timeout: 15_000,
+        })
+        .toBe(true);
+
+      await page.evaluate(() => {
+        window.__spaDocMarker = "same-document";
+      });
+
+      const expectedEntrySafe = `${baseURL}/docs/?ref=start`;
+      const initialDl = await page.evaluate(() =>
+        (window.dataLayer || []).map((entry) => Array.from(entry))
+      );
+      const initialSet = initialDl.find(
+        (a) => a[0] === "set" && typeof a[1] === "object" && a[1] !== null
+      );
+      expect(initialSet?.[1]?.page_location).toBe(expectedEntrySafe);
+      for (const cfg of initialDl.filter((a) => a[0] === "config")) {
+        expect(cfg[2]?.page_location).toBeUndefined();
+      }
+
+      // Perform a real Docusaurus SPA navigation to a second docs route.
+      const beforeNavLen = initialDl.length;
+      await page.getByRole("link", {name: "Universal Mocker"}).first().click();
+      await page.waitForURL(/\/docs\/server\/install/);
+
+      expect(await page.evaluate(() => window.__spaDocMarker)).toBe(
+        "same-document"
+      );
+
+      const expectedNavUrl = await page.evaluate(() => window.location.href);
+      const expectedNavPath = await page.evaluate(
+        () => window.location.pathname
+      );
+
+      await expect
+        .poll(
+          async () => {
+            const entries = await page.evaluate(
+              (startIdx) =>
+                (window.dataLayer || [])
+                  .slice(startIdx)
+                  .map((entry) => Array.from(entry)),
+              beforeNavLen
+            );
+            const setEntry = entries.find(
+              (a) => a[0] === "set" && typeof a[1] === "object" && a[1] !== null
+            );
+            const configs = entries.filter((a) => a[0] === "config");
+            return {
+              setLoc: setEntry?.[1]?.page_location || null,
+              setRef: setEntry?.[1]?.page_referrer || null,
+              configCount: configs.length,
+              configPaths: configs.map((c) => c[2]?.page_path || null),
+              configPinnedLocs: configs.map((c) => c[2]?.page_location ?? null),
+            };
+          },
+          {timeout: 10_000}
+        )
+        .toEqual({
+          setLoc: expectedNavUrl,
+          setRef: expectedEntrySafe,
+          configCount: 2,
+          configPaths: [expectedNavPath, expectedNavPath],
+          configPinnedLocs: [null, null],
+        });
+
+      // Fire CTA clicks on the navigated route: signin_click carries the current route path
+      // and stripped link_url while signup_click and book_call_click remain suppressed.
+      const postNavEvents = await page.evaluate(() => {
+        const beforeLen = (window.dataLayer || []).length;
+        const container = document.createElement("div");
+        container.innerHTML = [
+          '<a id="e2e-nav-signup" href="https://app.keploy.io/?gclid=g1">Get Started</a>',
+          '<a id="e2e-nav-book" href="https://calendar.app.google/cXVaj6hbMUjvmrnt9?gclid=g2">Book a Demo</a>',
+          '<a id="e2e-nav-signin" href="https://app.keploy.io/?gclid=g3&fbclid=f3&ref=nav" data-cta="signin">Sign in</a>',
+        ].join("");
+        container.addEventListener("click", (ev) => ev.preventDefault());
+        document.body.appendChild(container);
+        document.getElementById("e2e-nav-signup").click();
+        document.getElementById("e2e-nav-book").click();
+        document.getElementById("e2e-nav-signin").click();
+        container.remove();
+        return (window.dataLayer || [])
+          .slice(beforeLen)
+          .map((entry) => Array.from(entry))
+          .filter((a) => a[0] === "event")
+          .map((a) => ({name: a[1], params: a[2]}));
+      });
+      expect(postNavEvents.map((e) => e.name)).toEqual(["signin_click"]);
+      expect(postNavEvents[0].params.page_path).toBe(expectedNavPath);
+      expect(postNavEvents[0].params.link_url).toBe(
+        "https://app.keploy.io/?ref=nav"
+      );
+
+      // SPA navigate back to the entry URL carrying gclid & fbclid: trackRouteChange MUST
+      // strip ad click IDs from page_location & page_path and set page_referrer to nav1.
+      const beforeBackLen = await page.evaluate(
+        () => (window.dataLayer || []).length
+      );
+      await page.goBack();
+      await page.waitForURL(/\/docs\/\?gclid=entry_g/);
+      expect(await page.evaluate(() => window.__spaDocMarker)).toBe(
+        "same-document"
+      );
+
+      await expect
+        .poll(
+          async () => {
+            const entries = await page.evaluate(
+              (startIdx) =>
+                (window.dataLayer || [])
+                  .slice(startIdx)
+                  .map((entry) => Array.from(entry)),
+              beforeBackLen
+            );
+            const setEntry = entries.find(
+              (a) => a[0] === "set" && typeof a[1] === "object" && a[1] !== null
+            );
+            const configs = entries.filter((a) => a[0] === "config");
+            return {
+              setLoc: setEntry?.[1]?.page_location || null,
+              setRef: setEntry?.[1]?.page_referrer || null,
+              configPaths: configs.map((c) => c[2]?.page_path || null),
+              configPinnedLocs: configs.map((c) => c[2]?.page_location ?? null),
+            };
+          },
+          {timeout: 10_000}
+        )
+        .toEqual({
+          setLoc: expectedEntrySafe,
+          setRef: expectedNavUrl,
+          configPaths: ["/docs/?ref=start", "/docs/?ref=start"],
+          configPinnedLocs: [null, null],
+        });
+    } finally {
+      await context.close();
     }
   });
 });

@@ -28,6 +28,8 @@ import {
   mirrorLocalRefusalIfNeeded,
   readStoredConsent,
   resolveConsentMode,
+  stripAdClickIdsFromSearch,
+  stripAdClickIdsFromUrl,
   subscribeConsentChange,
   subscribeConsentModeChange,
   triggerRevocationReload,
@@ -44,13 +46,6 @@ const SCROLL_ENGAGEMENT_EVENTS = [
   "touchstart",
 ];
 const DIRECT_ENGAGEMENT_EVENTS = ["pointerdown", "keydown", "touchstart"];
-const AD_CLICK_ID_KEYS = new Set([
-  "gclid",
-  "fbclid",
-  "gbraid",
-  "wbraid",
-  "msclkid",
-]);
 
 const state = {
   initialized: false,
@@ -61,6 +56,8 @@ const state = {
   gaLoaded: false,
   gaConsentDefaulted: false,
   lastGaConsentKey: null,
+  lastPageLocation: "",
+  lastSafePageLocation: "",
   telemetryLoaded: false,
   clarityLoaded: false,
   metaPixelLoaded: false,
@@ -100,35 +97,23 @@ export function buildGoogleConsentState(analyticsAllowed, adsAllowed) {
   };
 }
 
-function stripAdClickIdsFromSearch(search) {
-  if (!search || typeof search !== "string") return "";
-  const raw = search.startsWith("?") ? search.slice(1) : search;
-  if (!raw) return "";
-  const params = new URLSearchParams(raw);
-  for (const key of Array.from(params.keys())) {
-    if (AD_CLICK_ID_KEYS.has(key.toLowerCase())) {
-      params.delete(key);
-    }
-  }
-  const next = params.toString();
-  return next ? `?${next}` : "";
-}
-
-function stripAdClickIdsFromUrl(rawUrl) {
-  if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
-  try {
-    const parsed = new URL(rawUrl);
-    let removed = false;
-    for (const key of Array.from(parsed.searchParams.keys())) {
-      if (AD_CLICK_ID_KEYS.has(key.toLowerCase())) {
-        parsed.searchParams.delete(key);
-        removed = true;
-      }
-    }
-    return removed ? parsed.toString() : rawUrl;
-  } catch {
-    return rawUrl;
-  }
+function resolveHrefFromLocation(loc) {
+  if (!loc || typeof loc.pathname !== "string") return "";
+  const origin =
+    typeof window !== "undefined" &&
+    typeof window.location?.origin === "string" &&
+    window.location.origin !== "null"
+      ? window.location.origin
+      : typeof window !== "undefined" &&
+        window.location?.protocol &&
+        window.location?.hostname
+      ? `${window.location.protocol}//${window.location.hostname}${
+          window.location.port ? `:${window.location.port}` : ""
+        }`
+      : "";
+  return origin
+    ? `${origin}${loc.pathname}${loc.search || ""}${loc.hash || ""}`
+    : "";
 }
 
 function syncGoogleAdsSignals(adsAllowed) {
@@ -185,21 +170,31 @@ function loadGoogleAnalytics(analyticsAllowed, adsAllowed) {
     buildGoogleConsentState(analyticsAllowed, adsAllowed)
   );
   syncGoogleAdsSignals(adsAllowed);
+  const rawHref =
+    typeof window.location?.href === "string" ? window.location.href : "";
+  const safeLocation = rawHref ? stripAdClickIdsFromUrl(rawHref) : "";
+  if (rawHref) {
+    state.lastPageLocation = rawHref;
+  }
+  if (safeLocation) {
+    state.lastSafePageLocation = safeLocation;
+  }
   const redactionOverrides = {};
   if (!adsAllowed) {
-    const rawHref =
-      typeof window.location?.href === "string" ? window.location.href : "";
     const rawRef =
       typeof document !== "undefined" && typeof document.referrer === "string"
         ? document.referrer
         : "";
-    if (rawHref) {
-      redactionOverrides.page_location = stripAdClickIdsFromUrl(rawHref);
+    if (safeLocation) {
+      redactionOverrides.page_location = safeLocation;
     }
     if (rawRef) {
       redactionOverrides.page_referrer = stripAdClickIdsFromUrl(rawRef);
     }
     if (Object.keys(redactionOverrides).length > 0) {
+      // Apply page_location/page_referrer via gtag("set") rather than inside
+      // gtag("config", id, ...) so per-target config never shadows subsequent
+      // SPA navigation updates on secondary GA4 containers (e.g. G-TLL6DW2H6N).
       window.gtag("set", redactionOverrides);
     }
   }
@@ -210,7 +205,6 @@ function loadGoogleAnalytics(analyticsAllowed, adsAllowed) {
       restricted_data_processing: true,
       allow_google_signals: Boolean(adsAllowed),
       allow_ad_personalization_signals: Boolean(adsAllowed),
-      ...redactionOverrides,
     });
   }
   appendScriptOnce(
@@ -354,6 +348,8 @@ export function resetTrackerLoaderForTests() {
   state.gaLoaded = false;
   state.gaConsentDefaulted = false;
   state.lastGaConsentKey = null;
+  state.lastPageLocation = "";
+  state.lastSafePageLocation = "";
   state.telemetryLoaded = false;
   state.clarityLoaded = false;
   state.metaPixelLoaded = false;
@@ -511,9 +507,25 @@ export function trackRouteChange({location, previousLocation}) {
   // Client-side navigation is genuine user engagement.
   state.scrollEngaged = true;
   state.directEngaged = true;
+  const prevRawFallback = resolveHrefFromLocation(previousLocation);
+  const previousRawLocation = state.lastPageLocation || prevRawFallback;
+  const previousSafeLocation =
+    state.lastSafePageLocation ||
+    (prevRawFallback ? stripAdClickIdsFromUrl(prevRawFallback) : "");
   const prefs = readStoredConsent();
   const adsAllowed = isAdsAllowed(prefs);
   syncTrackersWithConsent(prefs);
+
+  const rawHref =
+    (typeof window.location?.href === "string" && window.location.href) ||
+    resolveHrefFromLocation(location);
+  const currentSafeLocation = rawHref ? stripAdClickIdsFromUrl(rawHref) : "";
+  if (rawHref) {
+    state.lastPageLocation = rawHref;
+  }
+  if (currentSafeLocation) {
+    state.lastSafePageLocation = currentSafeLocation;
+  }
 
   if (
     isCategoryAllowed("analytics", prefs) &&
@@ -523,6 +535,20 @@ export function trackRouteChange({location, previousLocation}) {
       ? location.search || ""
       : stripAdClickIdsFromSearch(location.search || "");
     const pagePath = `${location.pathname}${safeSearch}${location.hash || ""}`;
+    const routeOverrides = {};
+    const nextPageLocation = adsAllowed ? rawHref : currentSafeLocation;
+    const nextPageReferrer = adsAllowed
+      ? previousRawLocation
+      : previousSafeLocation;
+    if (nextPageLocation) {
+      routeOverrides.page_location = nextPageLocation;
+    }
+    if (nextPageReferrer) {
+      routeOverrides.page_referrer = nextPageReferrer;
+    }
+    if (Object.keys(routeOverrides).length > 0) {
+      window.gtag("set", routeOverrides);
+    }
     for (const id of state.gaTrackingIds) {
       window.gtag("config", id, {
         page_path: pagePath,

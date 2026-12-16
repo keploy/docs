@@ -7,8 +7,9 @@
 // One delegated capture-phase click listener (plus auxclick for middle-click)
 // covers every link, including ones in markdown. It only reads the click (no
 // preventDefault) and swallows its own errors, so it never blocks navigation.
-// gtag only exists on production builds (plugin-google-gtag), so this is a
-// no-op in dev.
+// gtag is loaded dynamically by src/cookieConsent/trackerLoader.js on
+// production builds when analytics consent is permitted, so this is a no-op in
+// dev or when analytics is disallowed.
 //
 // Optional markup hooks on (or around) a link:
 //   - data-cta="signin"         marks a sign-in link (existing account)
@@ -16,9 +17,20 @@
 //   - data-cta-placement="..."  stable placement ID sent as cta_placement
 import {classifyCta, ctaText, getCtaClickParams} from "./ctaClickClassify.js";
 import {
+  AD_CLICK_ID_KEYS,
   isAdsAllowed,
   isCategoryAllowed,
+  stripAdClickIdParams,
+  stripAdClickIdsFromSearch,
+  stripAdClickIdsFromUrl,
 } from "./cookieConsent/cookieConsent.js";
+
+export {
+  AD_CLICK_ID_KEYS,
+  stripAdClickIdParams,
+  stripAdClickIdsFromSearch,
+  stripAdClickIdsFromUrl,
+};
 
 /**
  * Key events linked to Google Ads conversion measurement on G-TLL6DW2H6N.
@@ -32,41 +44,6 @@ export const ADS_LINKED_EVENTS = new Set([
   "conversion_event_book_appointment_1",
   "signup_click",
 ]);
-
-/** Ad click identifier query/event parameters stripped whenever ads are disallowed. */
-export const AD_CLICK_ID_KEYS = new Set([
-  "gclid",
-  "fbclid",
-  "gbraid",
-  "wbraid",
-  "msclkid",
-]);
-
-export function stripAdClickIdsFromUrl(rawUrl) {
-  if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
-  try {
-    const parsed = new URL(rawUrl);
-    let removed = false;
-    for (const key of Array.from(parsed.searchParams.keys())) {
-      if (AD_CLICK_ID_KEYS.has(key.toLowerCase())) {
-        parsed.searchParams.delete(key);
-        removed = true;
-      }
-    }
-    return removed ? parsed.toString() : rawUrl;
-  } catch {
-    return rawUrl;
-  }
-}
-
-export function stripAdClickIdParams(params) {
-  const cleaned = {};
-  for (const [key, value] of Object.entries(params || {})) {
-    if (AD_CLICK_ID_KEYS.has(key.toLowerCase())) continue;
-    cleaned[key] = value;
-  }
-  return cleaned;
-}
 
 export function handleCtaClick(e) {
   try {

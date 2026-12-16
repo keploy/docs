@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {
+  AD_CLICK_ID_KEYS as CONSENT_AD_CLICK_ID_KEYS,
   CONSENT_CHANGE_EVENT,
   CONSENT_CHOICE_COOKIE_NAME,
   CONSENT_FORWARD_PENDING_STORAGE_KEY,
@@ -41,6 +42,7 @@ import {
   saveConsentPreferences,
   setConsentForwardPending,
   shouldShowCookieBanner,
+  stripAdClickIdsFromUrl as consentStripAdClickIdsFromUrl,
   syncConsentChoiceCookie,
 } from "./cookieConsent.js";
 import {
@@ -49,6 +51,7 @@ import {
   initConsentTrackers,
   resetTrackerLoaderForTests,
   syncTrackersWithConsent,
+  trackRouteChange,
 } from "./trackerLoader.js";
 import {
   ADS_LINKED_EVENTS,
@@ -1499,6 +1502,8 @@ test("ctaClickTracker gates ADS_LINKED_EVENTS on isAdsAllowed(), strips ad click
     "signup_click",
     "trial_form_submitted",
   ]);
+  assert.equal(AD_CLICK_ID_KEYS, CONSENT_AD_CLICK_ID_KEYS);
+  assert.equal(stripAdClickIdsFromUrl, consentStripAdClickIdsFromUrl);
   for (const key of ["gclid", "fbclid", "gbraid", "wbraid", "msclkid"]) {
     assert.equal(AD_CLICK_ID_KEYS.has(key), true);
   }
@@ -1821,6 +1826,326 @@ test("trackerLoader emits Google Consent Mode v2 default BEFORE config and updat
       assert.equal(
         appendedScripts.some((s) => s.id === "keploy-ga-gtag"),
         false
+      );
+    }
+  } finally {
+    cleanupBrowserGlobals();
+    process.env.NODE_ENV = prevNodeEnv;
+  }
+});
+
+test("trackerLoader trackRouteChange updates page_location and page_referrer on SPA navigation and strips ad click IDs when ads are disallowed", () => {
+  const prevNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = "production";
+  const applyLocation = (win, rawUrl) => {
+    const parsed = new URL(rawUrl);
+    win.location.href = parsed.href;
+    win.location.origin = parsed.origin;
+    win.location.protocol = parsed.protocol;
+    win.location.hostname = parsed.hostname;
+    win.location.port = parsed.port;
+    win.location.pathname = parsed.pathname;
+    win.location.search = parsed.search;
+    win.location.hash = parsed.hash;
+    return parsed;
+  };
+  const replayEffectiveGaPage = (dataLayer) => {
+    let globalLocation = null;
+    let globalReferrer = null;
+    const perId = new Map();
+    for (const entry of dataLayer || []) {
+      const args = Array.from(entry);
+      if (
+        args[0] === "set" &&
+        typeof args[1] === "object" &&
+        args[1] !== null
+      ) {
+        if (args[1].page_location !== undefined) {
+          globalLocation = args[1].page_location;
+        }
+        if (args[1].page_referrer !== undefined) {
+          globalReferrer = args[1].page_referrer;
+        }
+      }
+      if (
+        args[0] === "config" &&
+        typeof args[2] === "object" &&
+        args[2] !== null
+      ) {
+        perId.set(args[1], {...(perId.get(args[1]) || {}), ...args[2]});
+      }
+    }
+    return {globalLocation, globalReferrer, perId};
+  };
+
+  try {
+    const marketingRefusedJson = JSON.stringify({
+      version: 1,
+      necessary: true,
+      analytics: true,
+      marketing: false,
+      functional: true,
+      updatedAt: new Date().toISOString(),
+    });
+
+    // 1. Under GPC, DNT, DNSS, merged m0, and stored marketing refusal:
+    //    SPA navigation updates both gtag("set") and gtag("config") page_location
+    //    (with ad click IDs stripped) and page_referrer (previous sanitized URL).
+    for (const [label, cfg] of [
+      ["GPC", {gpc: true}],
+      ["DNT", {dnt: "1"}],
+      ["DNSS", {cookie: "keploy_do_not_sell_share=1"}],
+      ["m0", {cookie: "keploy_consent_choice=v1:a1m0f1"}],
+      [
+        "stored marketing refusal",
+        {storageInitial: {[CONSENT_STORAGE_KEY]: marketingRefusedJson}},
+      ],
+    ]) {
+      cleanupBrowserGlobals();
+      const {win, doc} = setupBrowserGlobals(cfg);
+      doc.referrer = "https://google.com/?gclid=ref1&q=keploy";
+      const entryUrl = applyLocation(
+        win,
+        "https://keploy.io/docs/?gclid=entry1&fbclid=entry2&ref=start"
+      );
+      configureTrackers({cookieOptInRegions: "NONE"});
+      initConsentTrackers();
+
+      const afterInit = replayEffectiveGaPage(win.dataLayer);
+      assert.equal(
+        afterInit.globalLocation,
+        "https://keploy.io/docs/?ref=start",
+        `${label}: initial page_location must strip ad click IDs`
+      );
+      assert.equal(
+        afterInit.globalReferrer,
+        "https://google.com/?q=keploy",
+        `${label}: initial page_referrer must strip ad click IDs`
+      );
+
+      const initConfigs = win.dataLayer
+        .map((entry) => Array.from(entry))
+        .filter((a) => a[0] === "config");
+      for (const configCall of initConfigs) {
+        assert.equal(
+          configCall[2].page_location,
+          undefined,
+          `${label}: initial config must not pin page_location (would shadow SPA set updates)`
+        );
+        assert.equal(
+          configCall[2].page_referrer,
+          undefined,
+          `${label}: initial config must not pin page_referrer (would shadow SPA set updates)`
+        );
+      }
+
+      // First SPA navigation with ad click IDs in destination query.
+      const beforeNav1 = win.dataLayer.length;
+      const nav1Url = applyLocation(
+        win,
+        "https://keploy.io/docs/traffic-replay/quickstart/kubernetes/?gclid=nav1&fbclid=nav2&gbraid=nav3&wbraid=nav4&msclkid=nav5&tab=helm"
+      );
+      trackRouteChange({
+        location: {
+          pathname: nav1Url.pathname,
+          search: nav1Url.search,
+          hash: nav1Url.hash,
+        },
+        previousLocation: {
+          pathname: entryUrl.pathname,
+          search: entryUrl.search,
+          hash: entryUrl.hash,
+        },
+      });
+
+      const nav1Entries = win.dataLayer
+        .slice(beforeNav1)
+        .map((entry) => Array.from(entry));
+      const setAfterNav1 = nav1Entries.find(
+        (a) => a[0] === "set" && typeof a[1] === "object" && a[1] !== null
+      );
+      assert.ok(
+        setAfterNav1,
+        `${label}: trackRouteChange must emit gtag('set')`
+      );
+      assert.equal(
+        setAfterNav1[1].page_location,
+        "https://keploy.io/docs/traffic-replay/quickstart/kubernetes/?tab=helm",
+        `${label}: post-nav set page_location must be current stripped route`
+      );
+      assert.equal(
+        setAfterNav1[1].page_referrer,
+        "https://keploy.io/docs/?ref=start",
+        `${label}: post-nav set page_referrer must be previous sanitized route`
+      );
+
+      const configsAfterNav1 = nav1Entries.filter((a) => a[0] === "config");
+      assert.equal(configsAfterNav1.length, 2);
+      for (const configCall of configsAfterNav1) {
+        assert.equal(
+          configCall[2].page_path,
+          "/docs/traffic-replay/quickstart/kubernetes/?tab=helm"
+        );
+        assert.equal(configCall[2].page_location, undefined);
+        assert.equal(configCall[2].page_referrer, undefined);
+      }
+
+      const replayedNav1 = replayEffectiveGaPage(win.dataLayer);
+      assert.equal(
+        replayedNav1.globalLocation,
+        "https://keploy.io/docs/traffic-replay/quickstart/kubernetes/?tab=helm"
+      );
+      assert.equal(
+        replayedNav1.globalReferrer,
+        "https://keploy.io/docs/?ref=start"
+      );
+
+      // Second SPA navigation advances page_referrer to nav1's sanitized URL.
+      const nav2Url = applyLocation(
+        win,
+        "https://keploy.io/docs/server/install/?gclid=nav6"
+      );
+      trackRouteChange({
+        location: {
+          pathname: nav2Url.pathname,
+          search: nav2Url.search,
+          hash: nav2Url.hash,
+        },
+        previousLocation: {
+          pathname: nav1Url.pathname,
+          search: nav1Url.search,
+          hash: nav1Url.hash,
+        },
+      });
+      const replayedNav2 = replayEffectiveGaPage(win.dataLayer);
+      assert.equal(
+        replayedNav2.globalLocation,
+        "https://keploy.io/docs/server/install/"
+      );
+      assert.equal(
+        replayedNav2.globalReferrer,
+        "https://keploy.io/docs/traffic-replay/quickstart/kubernetes/?tab=helm"
+      );
+
+      // Subsequent signin_click fires with updated route path while signup_click stays blocked.
+      const beforeClicks = win.dataLayer.length;
+      handleCtaClick(
+        makeCtaClickEvent({
+          href: "https://app.keploy.io/?gclid=dropme&ref=nav",
+          text: "Get Started",
+        })
+      );
+      handleCtaClick(
+        makeCtaClickEvent({
+          href: "https://app.keploy.io/?gclid=dropme&ref=nav",
+          text: "Sign in",
+          ctaMarker: "signin",
+        })
+      );
+      const clickEvents = win.dataLayer
+        .slice(beforeClicks)
+        .map((entry) => Array.from(entry))
+        .filter((a) => a[0] === "event");
+      assert.deepEqual(
+        clickEvents.map((a) => a[1]),
+        ["signin_click"]
+      );
+      assert.equal(clickEvents[0][2].page_path, "/docs/server/install/");
+      assert.equal(
+        clickEvents[0][2].link_url,
+        "https://app.keploy.io/?ref=nav"
+      );
+    }
+
+    // 2. Control (adsAllowed === true): SPA navigation keeps current URL & ad click IDs intact.
+    {
+      cleanupBrowserGlobals();
+      const {win} = setupBrowserGlobals({});
+      const entryUrl = applyLocation(
+        win,
+        "https://keploy.io/docs/?gclid=keep_entry&ref=start"
+      );
+      configureTrackers({cookieOptInRegions: "NONE"});
+      initConsentTrackers();
+
+      const navUrl = applyLocation(
+        win,
+        "https://keploy.io/docs/server/install/?gclid=keep_nav&tab=1"
+      );
+      trackRouteChange({
+        location: {
+          pathname: navUrl.pathname,
+          search: navUrl.search,
+          hash: navUrl.hash,
+        },
+        previousLocation: {
+          pathname: entryUrl.pathname,
+          search: entryUrl.search,
+          hash: entryUrl.hash,
+        },
+      });
+      const replayed = replayEffectiveGaPage(win.dataLayer);
+      assert.equal(
+        replayed.globalLocation,
+        "https://keploy.io/docs/server/install/?gclid=keep_nav&tab=1"
+      );
+      assert.equal(
+        replayed.globalReferrer,
+        "https://keploy.io/docs/?gclid=keep_entry&ref=start"
+      );
+    }
+
+    // 3. EEA Analytics-only -> grant Marketing -> SPA navigate: page_location updates (not stuck on entry).
+    {
+      cleanupBrowserGlobals();
+      const {win} = setupBrowserGlobals({});
+      const entryUrl = applyLocation(
+        win,
+        "https://keploy.io/docs/?gclid=eea_entry"
+      );
+      configureTrackers({cookieOptInRegions: "EEA_UK_CH"});
+      syncTrackersWithConsent({
+        version: 1,
+        necessary: true,
+        analytics: true,
+        marketing: false,
+        functional: false,
+        updatedAt: "2026-12-16T00:00:00.000Z",
+      });
+      const grantedPrefs = {
+        version: 1,
+        necessary: true,
+        analytics: true,
+        marketing: true,
+        functional: false,
+        updatedAt: "2026-12-16T00:00:00.000Z",
+      };
+      win.localStorage.setItem(
+        CONSENT_STORAGE_KEY,
+        JSON.stringify(grantedPrefs)
+      );
+      syncTrackersWithConsent(grantedPrefs);
+
+      const navUrl = applyLocation(
+        win,
+        "https://keploy.io/docs/server/install/?gclid=eea_nav"
+      );
+      trackRouteChange({
+        location: {
+          pathname: navUrl.pathname,
+          search: navUrl.search,
+          hash: navUrl.hash,
+        },
+        previousLocation: {
+          pathname: entryUrl.pathname,
+          search: entryUrl.search,
+          hash: entryUrl.hash,
+        },
+      });
+      const replayed = replayEffectiveGaPage(win.dataLayer);
+      assert.equal(
+        replayed.globalLocation,
+        "https://keploy.io/docs/server/install/?gclid=eea_nav"
       );
     }
   } finally {

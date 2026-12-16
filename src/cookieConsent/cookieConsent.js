@@ -48,6 +48,55 @@ export const OPTIONAL_CONSENT_CATEGORIES = [
   "functional",
 ];
 
+/** Ad click identifier query/event parameters stripped whenever ads are disallowed. */
+export const AD_CLICK_ID_KEYS = new Set([
+  "gclid",
+  "fbclid",
+  "gbraid",
+  "wbraid",
+  "msclkid",
+]);
+
+export function stripAdClickIdsFromSearch(search) {
+  if (!search || typeof search !== "string") return "";
+  const raw = search.startsWith("?") ? search.slice(1) : search;
+  if (!raw) return "";
+  const params = new URLSearchParams(raw);
+  for (const key of Array.from(params.keys())) {
+    if (AD_CLICK_ID_KEYS.has(key.toLowerCase())) {
+      params.delete(key);
+    }
+  }
+  const next = params.toString();
+  return next ? `?${next}` : "";
+}
+
+export function stripAdClickIdsFromUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
+  try {
+    const parsed = new URL(rawUrl);
+    let removed = false;
+    for (const key of Array.from(parsed.searchParams.keys())) {
+      if (AD_CLICK_ID_KEYS.has(key.toLowerCase())) {
+        parsed.searchParams.delete(key);
+        removed = true;
+      }
+    }
+    return removed ? parsed.toString() : rawUrl;
+  } catch {
+    return rawUrl;
+  }
+}
+
+export function stripAdClickIdParams(params) {
+  const cleaned = {};
+  for (const [key, value] of Object.entries(params || {})) {
+    if (AD_CLICK_ID_KEYS.has(key.toLowerCase())) continue;
+    cleaned[key] = value;
+  }
+  return cleaned;
+}
+
 const KEPLOY_DOMAIN_RE = /^(?:[a-z0-9-]+\.)*keploy\.io$/i;
 const FIXED_MARKETING_COOKIES = [
   "_fbp",
