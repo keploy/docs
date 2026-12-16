@@ -39,7 +39,7 @@ Keploy runs **natively on Windows 10 (version 1809 or later), Windows 11, or Win
 
 1. [Natively on Windows](#windows-native) (recommended).
 2. [Inside WSL](#inside-wsl) — also the route on Windows on ARM.
-3. By [Using Docker](#using-docker), for apps that run in containers. Natively on Windows (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS), Keploy understands the same outgoing dependency services as Linux and macOS: HTTP/HTTPS (HTTP/2 included; outgoing HTTPS from Go needs Go 1.27 or later), GraphQL, gRPC (plain-TCP `h2c` on native Windows), PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper. For incoming traffic on native Windows, Keploy records plain HTTP, HTTPS to Java (Java 8 or later) and .NET apps ([try it](/docs/running-keploy/windows-tls/)), and server-sent events. You can also run your existing test suite offline with `keploy mock` ([see Windows guide](/docs/universal-mocker/mock-your-tests/#windows)).
+3. By [Using Docker](#using-docker), for apps that run in containers. Natively on Windows (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon SQS), Keploy understands the same outgoing dependency services as Linux and macOS: HTTP/HTTPS (HTTP/2 included; outgoing HTTPS from Go needs Go 1.27 or later), GraphQL, gRPC (plain-TCP `h2c` on native Windows), PostgreSQL, MySQL, MongoDB, Redis, Kafka, Aerospike, Couchbase, Memcached, Apache HBase, Apache Pulsar, Amazon SQS, Amazon DynamoDB and Apache ZooKeeper. For incoming traffic on native Windows, Keploy records plain HTTP, HTTPS to Java (Java 8 or later) and .NET apps ([try it](/docs/traffic-replay/run-locally/windows/)), and server-sent events. You can also run your existing test suite offline with `keploy mock` ([see Windows guide](/docs/universal-mocker/mock-your-tests/#windows)).
 
 ## Windows Native
 
@@ -118,7 +118,7 @@ Run this command on your terminal to run the testcases and generate the test cov
 keploy test -c "path\to\the\application\binary"
 ```
 
-Voilà! 🧑🏻‍💻 We have the server running! See [Installing Keploy on Windows](/docs/installation/windows-installation/) and [Record and replay an HTTPS app on Windows](/docs/running-keploy/windows-tls/) for complete Java and .NET walkthroughs.
+Voilà! 🧑🏻‍💻 We have the server running! See [Installing Keploy on Windows](/docs/installation/windows-installation/) and [Record and replay an HTTPS app on Windows](/docs/traffic-replay/run-locally/windows/) for complete Java and .NET walkthroughs.
 
 ## Inside WSL
 

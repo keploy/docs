@@ -1,7 +1,8 @@
 ---
 id: macos-installation
 title: Installing Keploy on macOS
-sidebar_label: macOS Installation
+sidebar_label: macOS
+pagination_label: macOS
 description: A guide to running Keploy on macOS — natively, or with Lima or Docker.
 tags:
   - installation
@@ -139,9 +140,9 @@ Keploy runs natively on **Apple silicon** (arm64) and, from Keploy **3.9.23**, o
 
 ## What's Next?
 
-### 🎬 [Start Capturing Test Cases](/docs/server/install/)
+### 🎬 [Start Capturing Test Cases](/docs/traffic-replay/quickstart/local/)
 
-Begin recording your API calls and automatically generate test cases with Keploy.
+Follow the [Local quickstart](/docs/traffic-replay/quickstart/local/) to record your running app's API calls as tests and mocks, then replay them offline.
 
 ---
 
@@ -198,4 +199,4 @@ keploy test -c "docker run -p 8080:8080 --name <containerName> --network keploy-
 
 ## 🎉 Congratulations!
 
-You’ve successfully set up **Keploy on macOS** — natively, or with **Lima** or **Docker**.
+You’ve successfully set up **Keploy on macOS** — natively, or with **Lima** or **Docker**. Follow the [Local quickstart](/docs/traffic-replay/quickstart/local/) to record and replay your app end to end.

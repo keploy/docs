@@ -474,7 +474,7 @@ From Keploy 3.13.0 on Windows, Go test binaries run on the frozen replay clock w
 **Live output and clean stop.** Keploy runs your test command inside its own Windows pseudo console (ConPTY), so test output keeps line buffering and colors as tests run. Pressing **Ctrl+C** stops the test runner cleanly.
 
 - Using VS Code? See [Run the extension on Windows](/docs/universal-mocker/vscode/windows/).
-- Recording a running HTTPS app on Windows? See [Record and replay an HTTPS app on Windows](/docs/running-keploy/windows-tls/).
+- Recording a running app locally instead of an existing test suite? See [Traffic Replay — Local quickstart](/docs/traffic-replay/quickstart/local/) and [Record and replay an HTTPS app on Windows](/docs/traffic-replay/run-locally/windows/).
 
 Natively on Windows, Keploy understands the same outgoing dependency protocols as Linux and macOS (outgoing HTTPS from Go needs Go 1.27 or later); the [dependency table](./overview.md#check-what-it-supports) lists each one.
 

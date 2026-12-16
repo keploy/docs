@@ -107,9 +107,10 @@ Mocker, your team writes the tests, and Keploy records and mocks what they
 call. With Traffic Replay, Keploy builds the tests from an environment's
 traffic.
 
-To record a single app on your own machine with `keploy record` and
-`keploy test`, see
-[Record and replay your app](/docs/server/install/).
+To record a single running app on your own machine with `keploy record` and
+`keploy test` instead of wrapping an existing test suite, see Traffic Replay's
+[Local quickstart](/docs/traffic-replay/quickstart/local/) (Linux, macOS, and
+[Windows](/docs/traffic-replay/run-locally/windows/)).
 
 ## Check what it supports
 

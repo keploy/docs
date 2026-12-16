@@ -1,7 +1,8 @@
 ---
 id: linux-installation
 title: Installing Keploy on Linux
-sidebar_label: Linux Installation
+sidebar_label: Linux
+pagination_label: Linux
 description: A quick guide to installing Keploy on Linux.
 tags:
   - installation
@@ -58,6 +59,6 @@ You’ve successfully installed **Keploy on Linux**.
 
 ## What's Next?
 
-### 🎬 [Start Capturing Test Cases](/docs/server/install/)
+### 🎬 [Start Capturing Test Cases](/docs/traffic-replay/quickstart/local/)
 
-Begin recording your API calls and automatically generate test cases with Keploy.
+Follow the [Local quickstart](/docs/traffic-replay/quickstart/local/) to record your running app's API calls as tests and mocks, then replay them offline.

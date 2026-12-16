@@ -25,7 +25,7 @@ const PRODUCTS = [
     label: "Traffic Replay",
     overview: "traffic-replay/overview",
     blurb:
-      "Record real traffic from a Kubernetes cluster and replay it as tests, with every dependency mocked from the same recording.",
+      "Record real traffic from a Kubernetes cluster or a locally running app and replay it as tests, with every dependency mocked from the same recording.",
   },
   {
     sidebar: "universalMocker",

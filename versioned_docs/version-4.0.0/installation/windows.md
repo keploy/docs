@@ -1,7 +1,7 @@
 ---
 id: windows-installation
 title: Running Keploy on Windows
-sidebar_label: Windows Installation
+sidebar_label: Install on Windows
 description: "Install Keploy on Windows — natively with no Administrator needed, or with WSL or Docker."
 tags:
   - windows
@@ -143,7 +143,7 @@ From version 3.1.9, the [Keploy VS Code extension](/docs/universal-mocker/vscode
 
    For a Java or .NET HTTPS app that Keploy launches, Keploy verifies through Windows that the connection belongs to the app it launched and trusts its certificate automatically.
 
-For a complete Java and .NET HTTPS walkthrough with sample apps, see [Record and replay an HTTPS app on Windows](/docs/running-keploy/windows-tls/).
+For a complete Java and .NET HTTPS walkthrough with sample apps, see [Record and replay an HTTPS app on Windows](/docs/traffic-replay/run-locally/windows/).
 
 ### Mock your existing test suite on Windows
 
@@ -242,9 +242,9 @@ If you already have WSL, Go to Step 2.
 
 ## What's Next?
 
-### 🎬 [Start Capturing Test Cases](/docs/server/install/)
+### 🎬 [Start Capturing Test Cases](/docs/traffic-replay/quickstart/local/)
 
-Begin recording your API calls and automatically generate test cases with Keploy.
+Follow the [Local quickstart](/docs/traffic-replay/quickstart/local/) to record your running app's API calls as tests and mocks, then replay them offline.
 
 ---
 
@@ -287,4 +287,4 @@ keploy test -c "docker run -p 8080:8080 --name <containerName> --network keploy-
 
 ## 🎉 Congratulations!
 
-You’ve successfully set up **Keploy on Windows** — natively, or with **WSL** or **Docker**.
+You’ve successfully set up **Keploy on Windows** — natively, or with **WSL** or **Docker**. Follow the [Local quickstart](/docs/traffic-replay/quickstart/local/) to record and replay your app end to end.
