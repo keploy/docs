@@ -49,7 +49,10 @@ import {
   resetTrackerLoaderForTests,
   syncTrackersWithConsent,
 } from "./trackerLoader.js";
-import {buildYouTubeNoCookieEmbedUrl, extractYouTubeVideoId} from "./youtube.js";
+import {
+  buildYouTubeNoCookieEmbedUrl,
+  extractYouTubeVideoId,
+} from "./youtube.js";
 
 function createMemoryStorage(initial = {}) {
   const map = new Map(Object.entries(initial));
@@ -192,7 +195,10 @@ test("consent constants match keploy.io shared storage contract verbatim", () =>
 });
 
 test("normalizeCookieOptInRegions fails closed to EEA_UK_CH unless exact token NONE", () => {
-  assert.equal(normalizeCookieOptInRegions(undefined), OPT_IN_REGIONS_EEA_UK_CH);
+  assert.equal(
+    normalizeCookieOptInRegions(undefined),
+    OPT_IN_REGIONS_EEA_UK_CH
+  );
   assert.equal(normalizeCookieOptInRegions(null), OPT_IN_REGIONS_EEA_UK_CH);
   assert.equal(normalizeCookieOptInRegions(""), OPT_IN_REGIONS_EEA_UK_CH);
   assert.equal(
@@ -343,7 +349,10 @@ test("parseStoredConsent enforces 365-day TTL for all-true grants but NEVER expi
       updatedAt: new Date(nowMs - 400 * dayMs).toISOString(),
     });
     const parsed = parseStoredConsent(oldRefusal, nowMs);
-    assert.ok(parsed, `400d refusal must not expire: ${JSON.stringify(refusal)}`);
+    assert.ok(
+      parsed,
+      `400d refusal must not expire: ${JSON.stringify(refusal)}`
+    );
     assert.equal(parsed.analytics, refusal.analytics);
     assert.equal(parsed.marketing, refusal.marketing);
     assert.equal(parsed.functional, refusal.functional);
@@ -507,7 +516,8 @@ test("marketingOptOutSignal honours GPC > DNT > DNSS precedence and fails closed
     marketingOptOutSignal({
       navigator: {},
       window: {},
-      cookieString: "keploy_consent_choice=v1:a1m1f1; keploy_consent_choice=v1:a-m0f-",
+      cookieString:
+        "keploy_consent_choice=v1:a1m1f1; keploy_consent_choice=v1:a-m0f-",
     }),
     "dnss"
   );
@@ -520,7 +530,11 @@ test("marketingOptOutSignal honours GPC > DNT > DNSS precedence and fails closed
     },
   });
   assert.equal(
-    marketingOptOutSignal({navigator: throwingNav, window: {}, cookieString: ""}),
+    marketingOptOutSignal({
+      navigator: throwingNav,
+      window: {},
+      cookieString: "",
+    }),
     "gpc"
   );
 
@@ -555,13 +569,35 @@ test("marketingOptOutSignal honours GPC > DNT > DNSS precedence and fails closed
   );
 });
 
-test("parseConsentChoiceCookie merges duplicates refusal-wins and beats older localStorage true", () => {
-  const merged = parseConsentChoiceCookie(
+test("parseConsentChoiceCookie merges duplicates refusal-wins in BOTH orders and beats older localStorage true", () => {
+  // "1" before "0"
+  const merged10 = parseConsentChoiceCookie(
     "keploy_consent_choice=v1:a1m1f1; keploy_consent_choice=v1:a0m-f1"
   );
-  assert.deepEqual(merged, {
+  assert.deepEqual(merged10, {
     analytics: false,
     marketing: true,
+    functional: true,
+    hasCookie: true,
+  });
+
+  // Reverse order: "0" BEFORE "1" (stale host-only refusal listed before newer .keploy.io grant — kills MERGE1).
+  const merged01Full = parseConsentChoiceCookie(
+    "keploy_consent_choice=v1:a0m0f0; keploy_consent_choice=v1:a1m1f1"
+  );
+  assert.deepEqual(merged01Full, {
+    analytics: false,
+    marketing: false,
+    functional: false,
+    hasCookie: true,
+  });
+
+  const merged01Partial = parseConsentChoiceCookie(
+    "keploy_consent_choice=v1:a0m1f1; keploy_consent_choice=v1:a1m0f1"
+  );
+  assert.deepEqual(merged01Partial, {
+    analytics: false,
+    marketing: false,
     functional: true,
     hasCookie: true,
   });
@@ -578,80 +614,123 @@ test("parseConsentChoiceCookie merges duplicates refusal-wins and beats older lo
     cookieOptInRegions: "NONE",
     navigator: {},
     window: {},
-    cookieString: "keploy_consent_choice=v1:a0m-f0",
+    cookieString:
+      "keploy_consent_choice=v1:a0m-f0; keploy_consent_choice=v1:a1m1f1",
   };
   assert.equal(isCategoryAllowed("analytics", localAllTrue, env), false);
   assert.equal(isCategoryAllowed("marketing", localAllTrue, env), true);
   assert.equal(isCategoryAllowed("functional", localAllTrue, env), false);
-});
 
-test("applyDoNotSellOrShare scans duplicates, preserves a0 bit, clears host-only cookies, and never fabricates true", async () => {
-  const doc = createCookieDoc(
-    "keploy_consent_choice=v1:a1m1f1; keploy_consent_choice=v1:a0m1f1; _fbp=fb.1; _gcl_aw=gcl.1; _ga=ga.1"
-  );
-  const storage = createMemoryStorage();
-  const postCalls = [];
-
-  const result = await applyDoNotSellOrShare({
+  // Local storage refusal must also block optional categories in opt_out ("NONE") mode even without cookies (kills LOCALREF).
+  const localRefusal = {
+    version: 1,
+    necessary: true,
+    analytics: false,
+    marketing: false,
+    functional: false,
+    updatedAt: "2026-12-16T00:00:00.000Z",
+  };
+  const optOutNoCookieEnv = {
     cookieOptInRegions: "NONE",
-    document: doc,
-    storage,
     navigator: {},
     window: {},
-    location: {hostname: "keploy.io", protocol: "https:"},
-    fetch: async (url, init) => {
-      postCalls.push({url, init, writesBeforePost: [...doc.writes]});
-      return {ok: true, status: 200};
-    },
-  });
-
-  assert.equal(result.wasMarketingAllowed, true);
-  assert.equal(postCalls.length, 1);
-  assert.equal(postCalls[0].url, "/consent-choice");
-  assert.equal(postCalls[0].init.method, "POST");
-  assert.equal(postCalls[0].init.headers["Content-Type"], "application/json");
-  assert.deepEqual(JSON.parse(postCalls[0].init.body), {
-    marketing: false,
-    analytics: false,
-  });
-  assert.equal(result.syncResult.formatted, "v1:a0m0f1");
-
-  // Host-only clears (NO Domain) executed BEFORE POST /consent-choice.
-  assert.ok(
-    postCalls[0].writesBeforePost.some(
-      (line) =>
-        line.startsWith("keploy_consent_choice=; Path=/; Max-Age=0") &&
-        !line.includes("Domain=")
-    ),
-    `expected host-only keploy_consent_choice clear before POST, got ${JSON.stringify(
-      postCalls[0].writesBeforePost
-    )}`
-  );
-  assert.ok(
-    postCalls[0].writesBeforePost.some(
-      (line) =>
-        line.startsWith("keploy_do_not_sell_share=; Path=/; Max-Age=0") &&
-        !line.includes("Domain=")
-    )
-  );
-
-  // Marketing cookies expired on host-only + .keploy.io; _ga left untouched.
-  assert.ok(
-    doc.writes.some((w) => w.startsWith("_fbp=; Path=/; Max-Age=0")) &&
-      doc.writes.some((w) => w.includes("_fbp=; Domain=.keploy.io; Path=/; Max-Age=0"))
-  );
-  assert.ok(
-    doc.writes.some((w) => w.startsWith("_gcl_aw=; Path=/; Max-Age=0")) &&
-      doc.writes.some((w) => w.includes("_gcl_aw=; Domain=.keploy.io; Path=/; Max-Age=0"))
+    cookieString: "",
+  };
+  assert.equal(
+    isCategoryAllowed("analytics", localRefusal, optOutNoCookieEnv),
+    false
   );
   assert.equal(
-    doc.writes.some((w) => w.startsWith("_ga=")),
-    false,
-    "DNSS must NOT expire _ga cookies"
+    isCategoryAllowed("marketing", localRefusal, optOutNoCookieEnv),
+    false
   );
+  assert.equal(isAdsAllowed(localRefusal, optOutNoCookieEnv), false);
+  assert.equal(
+    isCategoryAllowed("functional", localRefusal, optOutNoCookieEnv),
+    false
+  );
+});
 
-  // Empty localStorage stays unset (never fabricates analytics: true).
-  assert.equal(storage.getItem(CONSENT_STORAGE_KEY), null);
+test("applyDoNotSellOrShare scans duplicates in both orders, preserves a0 bit, clears host-only cookies, and never fabricates true", async () => {
+  for (const cookieHeader of [
+    "keploy_consent_choice=v1:a1m1f1; keploy_consent_choice=v1:a0m1f1; _fbp=fb.1; _gcl_aw=gcl.1; _ga=ga.1",
+    "keploy_consent_choice=v1:a0m1f1; keploy_consent_choice=v1:a1m1f1; _fbp=fb.1; _gcl_aw=gcl.1; _ga=ga.1",
+  ]) {
+    const doc = createCookieDoc(cookieHeader);
+    const storage = createMemoryStorage();
+    const postCalls = [];
+
+    const result = await applyDoNotSellOrShare({
+      cookieOptInRegions: "NONE",
+      document: doc,
+      storage,
+      navigator: {},
+      window: {},
+      location: {hostname: "keploy.io", protocol: "https:"},
+      fetch: async (url, init) => {
+        postCalls.push({url, init, writesBeforePost: [...doc.writes]});
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({forward: "ok"}),
+        };
+      },
+    });
+
+    assert.equal(result.wasMarketingAllowed, true);
+    assert.equal(postCalls.length, 1);
+    assert.equal(postCalls[0].url, "/consent-choice");
+    assert.equal(postCalls[0].init.method, "POST");
+    assert.equal(postCalls[0].init.headers["Content-Type"], "application/json");
+    assert.deepEqual(JSON.parse(postCalls[0].init.body), {
+      marketing: false,
+      analytics: false,
+    });
+    assert.equal(result.syncResult.formatted, "v1:a0m0f1");
+    assert.equal(result.syncResult.syncedByServer, true);
+    assert.equal(result.syncResult.forwardPending, false);
+
+    // Host-only clears (NO Domain) executed BEFORE POST /consent-choice.
+    assert.ok(
+      postCalls[0].writesBeforePost.some(
+        (line) =>
+          line.startsWith("keploy_consent_choice=; Path=/; Max-Age=0") &&
+          !line.includes("Domain=")
+      ),
+      `expected host-only keploy_consent_choice clear before POST, got ${JSON.stringify(
+        postCalls[0].writesBeforePost
+      )}`
+    );
+    assert.ok(
+      postCalls[0].writesBeforePost.some(
+        (line) =>
+          line.startsWith("keploy_do_not_sell_share=; Path=/; Max-Age=0") &&
+          !line.includes("Domain=")
+      )
+    );
+
+    // Marketing cookies expired on host-only + .keploy.io; _ga left untouched.
+    assert.ok(
+      doc.writes.some((w) => w.startsWith("_fbp=; Path=/; Max-Age=0")) &&
+        doc.writes.some((w) =>
+          w.includes("_fbp=; Domain=.keploy.io; Path=/; Max-Age=0")
+        )
+    );
+    assert.ok(
+      doc.writes.some((w) => w.startsWith("_gcl_aw=; Path=/; Max-Age=0")) &&
+        doc.writes.some((w) =>
+          w.includes("_gcl_aw=; Domain=.keploy.io; Path=/; Max-Age=0")
+        )
+    );
+    assert.equal(
+      doc.writes.some((w) => w.startsWith("_ga=")),
+      false,
+      "DNSS must NOT expire _ga cookies"
+    );
+
+    // Empty localStorage stays unset (never fabricates analytics: true).
+    assert.equal(storage.getItem(CONSENT_STORAGE_KEY), null);
+  }
 });
 
 test("applyDoNotSellOrShare on empty device writes v1:a-m0f- fallback when POST /consent-choice is unavailable", async () => {
@@ -716,7 +795,9 @@ test("syncConsentChoiceCookie Manage->Save all ON clears host-only variants and 
   );
   assert.ok(
     doc.writes.some((w) =>
-      w.includes("keploy_do_not_sell_share=; Domain=.keploy.io; Path=/; Max-Age=0")
+      w.includes(
+        "keploy_do_not_sell_share=; Domain=.keploy.io; Path=/; Max-Age=0"
+      )
     )
   );
 });
@@ -740,7 +821,11 @@ test("mirrorLocalRefusalIfNeeded fires POST /consent-choice ONCE for unreflected
     location: {hostname: "keploy.io", protocol: "https:"},
     fetch: async (url, init) => {
       calls.push({url, body: JSON.parse(init.body)});
-      return {ok: true, status: 200};
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({forward: "none"}),
+      };
     },
   });
   assert.equal(res1.mirrored, true);
@@ -762,13 +847,13 @@ test("mirrorLocalRefusalIfNeeded fires POST /consent-choice ONCE for unreflected
   assert.equal(calls2.length, 0);
 });
 
-test("F3 pending forward retry: sets pending flag on forward='failed'/error, clears on ok/none/undefined, and retries only merged 0 bits on mount", async () => {
+test("F3 pending forward retry: fail-closed on forward!='ok'|'none' and non-JSON 200, writes JS fallback, clears strictly on ok/none, and retries only merged 0 bits on mount", async () => {
   assert.equal(
     CONSENT_FORWARD_PENDING_STORAGE_KEY,
     "keploy_consent_forward_pending_v1"
   );
 
-  // 1. 200 { forward: "failed" } sets pending key without writing fallback cookie.
+  // 1. 200 { forward: "failed" } sets pending key AND writes .keploy.io JS fallback cookie.
   const storage1 = createMemoryStorage();
   const doc1 = createCookieDoc("");
   const resFailed = await applyDoNotSellOrShare({
@@ -784,13 +869,91 @@ test("F3 pending forward retry: sets pending flag on forward='failed'/error, cle
       json: async () => ({forward: "failed"}),
     }),
   });
-  assert.equal(resFailed.syncResult.syncedByServer, true);
+  assert.equal(resFailed.syncResult.syncedByServer, false);
   assert.equal(resFailed.syncResult.forwardStatus, "failed");
   assert.equal(resFailed.syncResult.forwardPending, true);
   assert.equal(isConsentForwardPending(storage1), true);
   assert.equal(storage1.getItem(CONSENT_FORWARD_PENDING_STORAGE_KEY), "1");
+  assert.ok(
+    doc1.writes.some((w) =>
+      w.includes("keploy_consent_choice=v1:a-m0f-; Domain=.keploy.io")
+    )
+  );
+  assert.ok(
+    doc1.writes.some((w) =>
+      w.includes("keploy_do_not_sell_share=1; Domain=.keploy.io")
+    )
+  );
 
-  // 2. Network error or non-2xx HTTP status sets pending key AND writes fallback cookie.
+  // 2. HTTP 200 non-JSON (e.g. HTML error page) AND HTTP 200 {} (missing/invalid forward) count as FAILED:
+  //    keep pending flag="1" AND write .keploy.io JS fallback cookie.
+  for (const [label, mockFetch] of [
+    [
+      "non-JSON 200",
+      async () => ({
+        ok: true,
+        status: 200,
+        json: async () => {
+          throw new SyntaxError("Unexpected token < in JSON");
+        },
+      }),
+    ],
+    [
+      "200 {} missing forward",
+      async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({}),
+      }),
+    ],
+    [
+      "200 { ok: true } missing forward",
+      async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ok: true}),
+      }),
+    ],
+    [
+      "200 invalid forward value",
+      async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({forward: "unknown"}),
+      }),
+    ],
+  ]) {
+    const store = createMemoryStorage({
+      [CONSENT_FORWARD_PENDING_STORAGE_KEY]: "1",
+    });
+    const doc = createCookieDoc("");
+    const res = await syncConsentChoiceCookie(
+      {marketing: false},
+      {
+        storage: store,
+        document: doc,
+        navigator: {},
+        window: {},
+        location: {hostname: "keploy.io", protocol: "https:"},
+        fetch: mockFetch,
+      }
+    );
+    assert.equal(res.syncedByServer, false, `${label}: must fail closed`);
+    assert.equal(res.forwardPending, true, `${label}: must stay pending`);
+    assert.equal(
+      store.getItem(CONSENT_FORWARD_PENDING_STORAGE_KEY),
+      "1",
+      `${label}: pending flag must stay '1'`
+    );
+    assert.ok(
+      doc.writes.some((w) =>
+        w.includes("keploy_consent_choice=v1:a-m0f-; Domain=.keploy.io")
+      ),
+      `${label}: must write .keploy.io JS fallback cookie`
+    );
+  }
+
+  // 3. Network error or non-2xx HTTP status sets pending key AND writes fallback cookie.
   const storageNetErr = createMemoryStorage();
   await syncConsentChoiceCookie(
     {marketing: false},
@@ -821,16 +984,17 @@ test("F3 pending forward retry: sets pending flag on forward='failed'/error, cle
   );
   assert.equal(isConsentForwardPending(storage503), true);
 
-  // 3. 200 with forward="ok", forward="none", or undefined forward (rolling deploy compat) clears pending key.
-  for (const body of [{forward: "ok"}, {forward: "none"}, {ok: true}]) {
+  // 4. ONLY 200 valid JSON with forward="ok" or forward="none" clears pending key without fallback cookie.
+  for (const body of [{forward: "ok"}, {forward: "none"}]) {
     const store = createMemoryStorage({
       [CONSENT_FORWARD_PENDING_STORAGE_KEY]: "1",
     });
+    const doc = createCookieDoc("");
     const res = await syncConsentChoiceCookie(
       {marketing: false},
       {
         storage: store,
-        document: createCookieDoc(""),
+        document: doc,
         navigator: {},
         window: {},
         location: {hostname: "keploy.io", protocol: "https:"},
@@ -841,11 +1005,17 @@ test("F3 pending forward retry: sets pending flag on forward='failed'/error, cle
         }),
       }
     );
+    assert.equal(res.syncedByServer, true);
     assert.equal(res.forwardPending, false);
     assert.equal(
       store.getItem(CONSENT_FORWARD_PENDING_STORAGE_KEY),
       null,
       `expected pending key cleared for body=${JSON.stringify(body)}`
+    );
+    assert.equal(
+      doc.writes.some((w) => w.includes("Domain=.keploy.io")),
+      false,
+      "confirmed 200 ok/none should not need JS fallback write"
     );
   }
 
@@ -1005,10 +1175,7 @@ test("trackerLoader calls fbq('dataProcessingOptions', ['LDU'], 0, 0) BEFORE fbq
     for (const [label, cfg] of [
       ["GPC", {gpc: true, cookie: "_fbp=1; _fbc=2; _gcl_aw=3; _ga=4"}],
       ["DNT", {dnt: "1", cookie: "_fbp=1; _gcl_custom=9; _ga=4"}],
-      [
-        "DNSS",
-        {cookie: "keploy_do_not_sell_share=1; _fbp=1; _fbc=2; _ga=4"},
-      ],
+      ["DNSS", {cookie: "keploy_do_not_sell_share=1; _fbp=1; _fbc=2; _ga=4"}],
       [
         "m0",
         {cookie: "keploy_consent_choice=v1:a1m0f1; _fbp=1; _gcl_dc=5; _ga=4"},
@@ -1037,7 +1204,11 @@ test("trackerLoader calls fbq('dataProcessingOptions', ['LDU'], 0, 0) BEFORE fbq
         [],
         `${label}: marketing trackers must stay blocked`
       );
-      assert.equal(env.win.fbq, undefined, `${label}: window.fbq must stay undefined`);
+      assert.equal(
+        env.win.fbq,
+        undefined,
+        `${label}: window.fbq must stay undefined`
+      );
 
       // GA still runs for analytics, but Google Ads signals MUST be false.
       const signalSets = (env.win.dataLayer || [])
@@ -1212,15 +1383,15 @@ test("saveConsentPreferences persists v1 JSON under cookieConsent and round-trip
 });
 
 test("expireMarketingCookies expires dynamic _gcl_* cookies and ignores _ga", () => {
-  const doc = createCookieDoc("_fbp=1; _gcl_dynamic123=abc; _ga=GA1.1; _ga_XYZ=2");
+  const doc = createCookieDoc(
+    "_fbp=1; _gcl_dynamic123=abc; _ga=GA1.1; _ga_XYZ=2"
+  );
   expireMarketingCookies({
     document: doc,
     location: {hostname: "keploy.io", protocol: "https:"},
   });
   assert.ok(
-    doc.writes.some((w) =>
-      w.startsWith("_gcl_dynamic123=; Path=/; Max-Age=0")
-    )
+    doc.writes.some((w) => w.startsWith("_gcl_dynamic123=; Path=/; Max-Age=0"))
   );
   assert.ok(
     doc.writes.some((w) =>

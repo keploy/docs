@@ -943,7 +943,8 @@ export async function syncConsentChoiceCookie(payload, env) {
 
   clearHostOnlyConsentCookies(env);
 
-  let syncedByServer = false;
+  let resOk = false;
+  let parsedJsonOk = false;
   let forwardStatus = undefined;
   const fetchFn = hasOwn(env, "fetch")
     ? env.fetch
@@ -966,44 +967,55 @@ export async function syncConsentChoiceCookie(payload, env) {
         ...(controller ? {signal: controller.signal} : {}),
       });
       if (res && res.ok) {
-        syncedByServer = true;
+        resOk = true;
         try {
           if (typeof res.json === "function") {
             const body = await res.json();
-            if (isPlainObject(body) && hasOwn(body, "forward")) {
-              forwardStatus = body.forward;
+            if (isPlainObject(body)) {
+              parsedJsonOk = true;
+              if (hasOwn(body, "forward")) {
+                forwardStatus = body.forward;
+              }
             }
           }
         } catch {
-          // Non-JSON or empty 2xx response: treat forward as undefined.
+          parsedJsonOk = false;
         }
       }
     } catch {
-      syncedByServer = false;
+      resOk = false;
     } finally {
       if (timer) clearTimeout(timer);
     }
   }
 
-  if (!syncedByServer) {
-    writeConsentCookiesFallback(merged, requestPayload, env);
-  }
-
+  let syncedByServer = false;
   let forwardPending = false;
   if (hasRefusalInRequest) {
-    const forwardResolved =
-      syncedByServer &&
-      (forwardStatus === "ok" ||
-        forwardStatus === "none" ||
-        forwardStatus === undefined);
-    if (forwardResolved) {
+    // Fail-closed, one path: for refusal POSTs, ONLY HTTP 200 valid JSON with
+    // `forward === "ok"` or `forward === "none"` counts as confirmed. Any
+    // non-2xx, network error, non-JSON 200, missing/invalid `forward`, or
+    // `forward === "failed"` keeps `keploy_consent_forward_pending_v1 = "1"`
+    // AND writes the `.keploy.io` JS fallback cookie.
+    const refusalConfirmed =
+      resOk &&
+      parsedJsonOk &&
+      (forwardStatus === "ok" || forwardStatus === "none");
+    if (refusalConfirmed) {
+      syncedByServer = true;
       clearConsentForwardPending(env?.storage);
       forwardPending = false;
     } else {
+      syncedByServer = false;
+      writeConsentCookiesFallback(merged, requestPayload, env);
       setConsentForwardPending(env?.storage);
       forwardPending = true;
     }
   } else {
+    syncedByServer = resOk && parsedJsonOk;
+    if (!syncedByServer) {
+      writeConsentCookiesFallback(merged, requestPayload, env);
+    }
     const hasAnyRemainingRefusal = OPTIONAL_CONSENT_CATEGORIES.some(
       (cat) => merged[cat] === false
     );
@@ -1161,7 +1173,7 @@ export async function applyDoNotSellOrShare(env) {
  *     merged refusal `0` bits from cookies + localStorage. If none remain,
  *     clears the pending flag without posting; otherwise re-POSTs ONLY those
  *     refused `0` bits (never fabricating `true`), clearing the flag only on
- *     HTTP 200 with `forward` equal to `"ok"`, `"none"`, or undefined.
+ *     HTTP 200 valid JSON with `forward` equal to `"ok"` or `"none"`.
  *   - Otherwise, if `localStorage["cookieConsent"]` holds a refusal not yet
  *     reflected in `keploy_consent_choice`, fires `POST /consent-choice` ONCE
  *     (skipping completely when the cookie already matches).

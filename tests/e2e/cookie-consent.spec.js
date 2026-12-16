@@ -737,7 +737,7 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
           await route.fulfill({
             status: 200,
             contentType: "application/json",
-            body: JSON.stringify({ok: true}),
+            body: JSON.stringify({forward: "none"}),
           });
         });
 
@@ -1078,6 +1078,211 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
       expect(posts).toHaveLength(3);
     } finally {
       await context.close();
+    }
+  });
+
+  test("duplicate keploy_consent_choice cookies with refusal '0' BEFORE grant '1' keep refused categories blocked and preserve a0 on DNSS", async ({
+    browser,
+    baseURL,
+  }) => {
+    // 1. Full refusal '0' cookie precedes grant '1' cookie -> all optional trackers stay blocked.
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        await context.addCookies([
+          {
+            name: "keploy_consent_mode",
+            value: "opt_out",
+            domain: ".keploy.io",
+            path: "/",
+          },
+          {
+            name: "keploy_consent_choice",
+            value: "v1:a0m0f0",
+            url: `${baseURL}/`,
+          },
+          {
+            name: "keploy_consent_choice",
+            value: "v1:a1m1f1",
+            domain: ".keploy.io",
+            path: "/",
+          },
+        ]);
+        const page = await context.newPage();
+        const guard = await attachNetworkGuard(page, baseURL);
+        await page.goto("/docs/", {waitUntil: "load"});
+
+        const rawCookie = await page.evaluate(() => document.cookie);
+        expect(rawCookie.indexOf("v1:a0m0f0")).toBeGreaterThanOrEqual(0);
+        expect(rawCookie.indexOf("v1:a1m1f1")).toBeGreaterThan(
+          rawCookie.indexOf("v1:a0m0f0")
+        );
+
+        await triggerUserEngagement(page);
+        await page.waitForTimeout(800);
+        expect(
+          guard.trackers,
+          "0-before-1 duplicate refusal must block all optional trackers"
+        ).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+
+    // 2. Partial refusal v1:a0m1f1 (host-only) precedes v1:a1m1f1 (.keploy.io):
+    //    analytics stays blocked and Footer DNSS preserves a0 -> {marketing:false, analytics:false}.
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        await context.addCookies([
+          {
+            name: "keploy_consent_mode",
+            value: "opt_out",
+            domain: ".keploy.io",
+            path: "/",
+          },
+          {
+            name: "keploy_consent_choice",
+            value: "v1:a0m1f1",
+            url: `${baseURL}/`,
+          },
+          {
+            name: "keploy_consent_choice",
+            value: "v1:a1m1f1",
+            domain: ".keploy.io",
+            path: "/",
+          },
+        ]);
+        const page = await context.newPage();
+        const guard = await attachNetworkGuard(page, baseURL);
+        const dnssPosts = [];
+        await page.route("**/consent-choice", async (route) => {
+          dnssPosts.push(route.request().postDataJSON());
+          await route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            headers: {
+              "Set-Cookie":
+                "keploy_consent_choice=v1:a0m0f1; Domain=.keploy.io; Path=/; Max-Age=31536000; SameSite=Lax",
+            },
+            body: JSON.stringify({forward: "ok"}),
+          });
+        });
+
+        await page.goto("/docs/", {waitUntil: "load"});
+        const rawCookie = await page.evaluate(() => document.cookie);
+        expect(rawCookie.indexOf("v1:a0m1f1")).toBeGreaterThanOrEqual(0);
+        expect(rawCookie.indexOf("v1:a1m1f1")).toBeGreaterThan(
+          rawCookie.indexOf("v1:a0m1f1")
+        );
+
+        await expect
+          .poll(() => guard.trackers.some((t) => t.name === "facebook"), {
+            timeout: 15_000,
+          })
+          .toBe(true);
+        expect(
+          guard.trackers.filter((t) => t.category === "analytics"),
+          "earlier host-only a0 must beat later .keploy.io a1"
+        ).toEqual([]);
+
+        const dnssBtn = page.getByTestId("footer-do-not-sell-share");
+        await dnssBtn.scrollIntoViewIfNeeded();
+        await Promise.all([page.waitForEvent("load"), dnssBtn.click()]);
+
+        expect(dnssPosts).toEqual([{marketing: false, analytics: false}]);
+      } finally {
+        await context.close();
+      }
+    }
+  });
+
+  test("refusal POST returning HTTP 200 non-JSON or 200 {} without valid forward fails closed: keeps pending flag and writes .keploy.io fallback cookie", async ({
+    browser,
+    baseURL,
+  }) => {
+    for (const [label, fulfillSpec] of [
+      [
+        "non-JSON 200",
+        {
+          status: 200,
+          contentType: "text/html",
+          body: "<!doctype html><html><body>CDN fallback</body></html>",
+        },
+      ],
+      [
+        "200 {} missing forward",
+        {
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({}),
+        },
+      ],
+    ]) {
+      const context = await browser.newContext({baseURL});
+      try {
+        await context.addCookies([
+          {
+            name: "keploy_consent_mode",
+            value: "opt_out",
+            domain: ".keploy.io",
+            path: "/",
+          },
+        ]);
+        const page = await context.newPage();
+        await page.addInitScript(() => {
+          localStorage.setItem("cookie_notice_dismissed_v1", "1");
+        });
+        const guard = await attachNetworkGuard(page, baseURL);
+        const posts = [];
+        await page.route("**/consent-choice", async (route) => {
+          posts.push(route.request().postDataJSON());
+          await route.fulfill(fulfillSpec);
+        });
+
+        await page.goto("/docs/", {waitUntil: "load"});
+        const dnssBtn = page.getByTestId("footer-do-not-sell-share");
+        await dnssBtn.scrollIntoViewIfNeeded();
+        page.once("framenavigated", () => {
+          guard.trackers.length = 0;
+        });
+        await Promise.all([page.waitForEvent("load"), dnssBtn.click()]);
+
+        // Post-DNSS reload must see pending flag="1" and retry POST /consent-choice.
+        await expect.poll(() => posts.length, {timeout: 10_000}).toBe(2);
+        expect(posts[0]).toEqual({marketing: false});
+        expect(posts[1]).toEqual({marketing: false});
+        expect(
+          await page.evaluate(() =>
+            localStorage.getItem("keploy_consent_forward_pending_v1")
+          ),
+          `${label}: pending flag must stay '1'`
+        ).toBe("1");
+
+        const cookies = await context.cookies();
+        const choiceCookie = cookies.find(
+          (c) => c.name === "keploy_consent_choice"
+        );
+        const dnssCookie = cookies.find(
+          (c) => c.name === "keploy_do_not_sell_share"
+        );
+        expect(choiceCookie?.value, `${label}: fallback choice cookie`).toBe(
+          "v1:a-m0f-"
+        );
+        expect(choiceCookie?.domain, `${label}: fallback cookie domain`).toBe(
+          ".keploy.io"
+        );
+        expect(dnssCookie?.value, `${label}: fallback dnss cookie`).toBe("1");
+
+        await triggerUserEngagement(page);
+        await page.waitForTimeout(800);
+        expect(
+          guard.trackers.filter((t) => t.category === "marketing"),
+          `${label}: fallback cookie must keep marketing trackers blocked`
+        ).toEqual([]);
+      } finally {
+        await context.close();
+      }
     }
   });
 });
