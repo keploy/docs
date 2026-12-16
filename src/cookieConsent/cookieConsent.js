@@ -7,8 +7,10 @@
 // in the tri-state cookie `keploy_consent_choice` (`v1:a[01-]m[01-]f[01-]`) and
 // the CPRA marketing alias `keploy_do_not_sell_share=1`.
 //
-// Region mode fails closed to "EEA_UK_CH" unless explicitly built with
-// NEXT_PUBLIC_COOKIE_OPT_IN_REGIONS="NONE". Under "EEA_UK_CH", docs reads the
+// Region mode defaults to "NONE" (global default-on opt-out, zero
+// /consent-mode network round-trip on first visit). When explicitly built with
+// NEXT_PUBLIC_COOKIE_OPT_IN_REGIONS="EEA_UK_CH" (or any unexpected non-empty
+// value, which fails closed to "EEA_UK_CH"), docs reads the
 // `keploy_consent_mode` cookie (fail-closed opt_in-wins across duplicates) and,
 // when absent, queries same-origin `GET /consent-mode?n=<nonce>` requiring an
 // exact nonce echo (failing closed to "opt_in" on any error or mismatch).
@@ -34,7 +36,6 @@ export const CONSENT_CHOICE_COOKIE_NAME = "keploy_consent_choice";
 export const CONSENT_MODE_COOKIE_NAME = "keploy_consent_mode";
 export const DO_NOT_SELL_SHARE_COOKIE_NAME = "keploy_do_not_sell_share";
 export const SEC_GPC_COOKIE_NAME = "keploy_sec_gpc";
-export const DNT_COOKIE_NAME = "keploy_dnt";
 
 export const CONSENT_CHOICE_ENDPOINT = "/consent-choice";
 export const CONSENT_MODE_ENDPOINT = "/consent-mode";
@@ -110,7 +111,7 @@ const NONCE_ALPHABET =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
 const REQUEST_TIMEOUT_MS = 2000;
 
-let configuredCookieOptInRegions = OPT_IN_REGIONS_EEA_UK_CH;
+let configuredCookieOptInRegions = OPT_IN_REGIONS_NONE;
 let resolvedRemoteConsentMode = null;
 let consentModeResolvePromise = null;
 let mirrorAttempted = false;
@@ -125,14 +126,21 @@ function hasOwn(obj, key) {
 }
 
 /**
- * Normalize NEXT_PUBLIC_COOKIE_OPT_IN_REGIONS fail-closed.
- * Only the exact token "NONE" enables global default-on opt-out mode.
- * Unset, empty string, or any other value fails closed to "EEA_UK_CH".
+ * Normalize NEXT_PUBLIC_COOKIE_OPT_IN_REGIONS.
+ * Unset, null, empty string, or exact "NONE" selects global default-on
+ * opt-out mode ("NONE"). Explicit "EEA_UK_CH" or any unexpected non-empty
+ * string fails closed to "EEA_UK_CH".
  */
 export function normalizeCookieOptInRegions(value) {
-  return value === OPT_IN_REGIONS_NONE
-    ? OPT_IN_REGIONS_NONE
-    : OPT_IN_REGIONS_EEA_UK_CH;
+  if (
+    value === undefined ||
+    value === null ||
+    value === "" ||
+    value === OPT_IN_REGIONS_NONE
+  ) {
+    return OPT_IN_REGIONS_NONE;
+  }
+  return OPT_IN_REGIONS_EEA_UK_CH;
 }
 
 export function configureCookieConsent(customFields) {
@@ -152,7 +160,7 @@ export function getConfiguredCookieOptInRegions() {
 }
 
 export function resetCookieConsentRuntimeForTests() {
-  configuredCookieOptInRegions = OPT_IN_REGIONS_EEA_UK_CH;
+  configuredCookieOptInRegions = OPT_IN_REGIONS_NONE;
   resolvedRemoteConsentMode = null;
   consentModeResolvePromise = null;
   mirrorAttempted = false;
@@ -323,42 +331,6 @@ export function isGlobalPrivacyControlEnabled(env) {
 }
 
 /**
- * True when Do Not Track (DNT) is enabled via standard/legacy JS properties
- * or mirrored `keploy_dnt=1` cookie. Fails closed (returns true) if getters throw.
- */
-export function isDoNotTrackEnabled(env) {
-  try {
-    const nav = hasOwn(env, "navigator")
-      ? env.navigator
-      : typeof navigator !== "undefined"
-      ? navigator
-      : null;
-    const win = hasOwn(env, "window")
-      ? env.window
-      : typeof window !== "undefined"
-      ? window
-      : null;
-    if (
-      nav &&
-      (nav.doNotTrack === "1" ||
-        nav.doNotTrack === "yes" ||
-        nav.msDoNotTrack === "1")
-    ) {
-      return true;
-    }
-    if (win && win.doNotTrack === "1") {
-      return true;
-    }
-    const cookieStr = readCookieStringStrict(env);
-    return getAllCookieValues(DNT_COOKIE_NAME, cookieStr).some(
-      (v) => v === "1"
-    );
-  } catch {
-    return true;
-  }
-}
-
-/**
  * True when Do Not Sell or Share is enabled via `keploy_do_not_sell_share=1`
  * or any `keploy_consent_choice` duplicate carrying `m0`. Fails closed on error.
  */
@@ -380,12 +352,11 @@ export function isDoNotSellOrShareEnabled(env) {
 }
 
 /**
- * Single canonical marketing opt-out signal helper (`gpc` > `dnt` > `dnss` > null).
+ * Single canonical marketing opt-out signal helper (`gpc` > `dnss` > null).
  * Fails closed on throwing browser/cookie getters.
  */
 export function marketingOptOutSignal(env) {
   if (isGlobalPrivacyControlEnabled(env)) return "gpc";
-  if (isDoNotTrackEnabled(env)) return "dnt";
   if (isDoNotSellOrShareEnabled(env)) return "dnss";
   return null;
 }
@@ -724,7 +695,7 @@ export function clearConsentForwardPending(storage) {
  * Resolve whether a category is currently allowed on docs.
  * Precedence:
  *   1. "necessary" -> always true.
- *   2. For "marketing": marketingOptOutSignal() !== null (GPC/DNT/DNSS/m0) -> false.
+ *   2. For "marketing": marketingOptOutSignal() !== null (GPC/DNSS/m0) -> false.
  *   3. Merged `keploy_consent_choice` refusal (`0`) -> false (beats older local true).
  *   4. Legacy `"custom"` fail-closed -> false.
  *   5. Stored local `cookieConsent` refusal (`false`) -> false.
@@ -786,7 +757,7 @@ export function getEffectiveConsent(stored, env) {
 /**
  * Initial switch state when opening the Customize Consent Preferences modal.
  * Reflects effective consent (defaults ON in opt_out mode, OFF in opt_in mode,
- * OFF for marketing when GPC/DNT/DNSS is active, OFF on legacy "custom").
+ * OFF for marketing when GPC/DNSS is active, OFF on legacy "custom").
  */
 export function getDefaultModalChoices(stored, env) {
   return getEffectiveConsent(stored, env);
@@ -957,8 +928,7 @@ function writeConsentCookiesFallback(merged, requestPayload, env) {
     );
   } else if (
     requestPayload.marketing === true &&
-    !isGlobalPrivacyControlEnabled(env) &&
-    !isDoNotTrackEnabled(env)
+    !isGlobalPrivacyControlEnabled(env)
   ) {
     expireCookieEverywhere(DO_NOT_SELL_SHARE_COOKIE_NAME, env);
   }

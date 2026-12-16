@@ -1,5 +1,6 @@
-import {test} from "node:test";
+import {afterEach, beforeEach, test} from "node:test";
 import assert from "node:assert/strict";
+import * as cookieConsentModule from "./cookieConsent.js";
 import {
   AD_CLICK_ID_KEYS as CONSENT_AD_CLICK_ID_KEYS,
   CONSENT_CHANGE_EVENT,
@@ -22,6 +23,7 @@ import {
   dismissCookieNotice,
   expireMarketingCookies,
   formatConsentChoiceCookie,
+  getConfiguredCookieOptInRegions,
   getConsentModeSync,
   getDefaultModalChoices,
   hasRevokedAnyCategory,
@@ -192,6 +194,25 @@ function cleanupBrowserGlobals() {
   });
 }
 
+let savedOptInRegionsEnv;
+
+beforeEach(() => {
+  savedOptInRegionsEnv = process.env.NEXT_PUBLIC_COOKIE_OPT_IN_REGIONS;
+  delete process.env.NEXT_PUBLIC_COOKIE_OPT_IN_REGIONS;
+  resetTrackerLoaderForTests();
+  resetCookieConsentRuntimeForTests();
+});
+
+afterEach(() => {
+  resetTrackerLoaderForTests();
+  resetCookieConsentRuntimeForTests();
+  if (savedOptInRegionsEnv === undefined) {
+    delete process.env.NEXT_PUBLIC_COOKIE_OPT_IN_REGIONS;
+  } else {
+    process.env.NEXT_PUBLIC_COOKIE_OPT_IN_REGIONS = savedOptInRegionsEnv;
+  }
+});
+
 test("consent constants match keploy.io shared storage contract verbatim", () => {
   assert.equal(CONSENT_STORAGE_KEY, "cookieConsent");
   assert.equal(NOTICE_DISMISSED_STORAGE_KEY, "cookie_notice_dismissed_v1");
@@ -204,24 +225,42 @@ test("consent constants match keploy.io shared storage contract verbatim", () =>
   assert.equal(DO_NOT_SELL_SHARE_COOKIE_NAME, "keploy_do_not_sell_share");
 });
 
-test("normalizeCookieOptInRegions fails closed to EEA_UK_CH unless exact token NONE", () => {
-  assert.equal(
-    normalizeCookieOptInRegions(undefined),
-    OPT_IN_REGIONS_EEA_UK_CH
-  );
-  assert.equal(normalizeCookieOptInRegions(null), OPT_IN_REGIONS_EEA_UK_CH);
-  assert.equal(normalizeCookieOptInRegions(""), OPT_IN_REGIONS_EEA_UK_CH);
+test("normalizeCookieOptInRegions defaults to NONE and fails closed to EEA_UK_CH on explicit or invalid values", () => {
+  assert.equal(normalizeCookieOptInRegions(undefined), OPT_IN_REGIONS_NONE);
+  assert.equal(normalizeCookieOptInRegions(null), OPT_IN_REGIONS_NONE);
+  assert.equal(normalizeCookieOptInRegions(""), OPT_IN_REGIONS_NONE);
+  assert.equal(normalizeCookieOptInRegions("NONE"), OPT_IN_REGIONS_NONE);
   assert.equal(
     normalizeCookieOptInRegions("EEA_UK_CH"),
     OPT_IN_REGIONS_EEA_UK_CH
   );
   assert.equal(normalizeCookieOptInRegions("none"), OPT_IN_REGIONS_EEA_UK_CH);
   assert.equal(normalizeCookieOptInRegions(" NONE "), OPT_IN_REGIONS_EEA_UK_CH);
+  assert.equal(normalizeCookieOptInRegions("BOGUS"), OPT_IN_REGIONS_EEA_UK_CH);
   assert.equal(
     normalizeCookieOptInRegions("INVALID"),
     OPT_IN_REGIONS_EEA_UK_CH
   );
-  assert.equal(normalizeCookieOptInRegions("NONE"), OPT_IN_REGIONS_NONE);
+
+  // Runtime default is NONE -> opt_out immediately, globally (even if a stale opt_in cookie exists).
+  assert.equal(getConfiguredCookieOptInRegions(), OPT_IN_REGIONS_NONE);
+  assert.equal(getConsentModeSync({cookieString: ""}), CONSENT_MODE_OPT_OUT);
+  assert.equal(
+    getConsentModeSync({cookieString: "keploy_consent_mode=opt_in"}),
+    CONSENT_MODE_OPT_OUT
+  );
+
+  // Dormant EEA_UK_CH hook fails closed to opt_in when no cookie is present.
+  assert.equal(
+    getConsentModeSync({
+      cookieOptInRegions: "EEA_UK_CH",
+      cookieString: "",
+    }),
+    CONSENT_MODE_OPT_IN
+  );
+  configureCookieConsent({cookieOptInRegions: "BOGUS"});
+  assert.equal(getConfiguredCookieOptInRegions(), OPT_IN_REGIONS_EEA_UK_CH);
+  assert.equal(getConsentModeSync({cookieString: ""}), CONSENT_MODE_OPT_IN);
 });
 
 test("parseConsentModeCookie merges duplicates fail-closed (opt_in and corrupt win)", () => {
@@ -249,9 +288,20 @@ test("parseConsentModeCookie merges duplicates fail-closed (opt_in and corrupt w
   );
 });
 
-test("resolveConsentMode verifies exact nonce echo and fails closed on mismatch or error", async () => {
-  // NONE resolves immediately without fetching.
+test("resolveConsentMode returns opt_out with zero fetches under default NONE and verifies nonce under dormant EEA_UK_CH", async () => {
+  // Default runtime (NONE) resolves immediately with ZERO /consent-mode fetches (even with opt_in cookie).
   let fetchCalled = 0;
+  const modeDefault = await resolveConsentMode({
+    cookieString: "keploy_consent_mode=opt_in",
+    fetch: async () => {
+      fetchCalled += 1;
+      return {ok: true, json: async () => ({mode: "opt_in"})};
+    },
+  });
+  assert.equal(modeDefault, CONSENT_MODE_OPT_OUT);
+  assert.equal(fetchCalled, 0);
+
+  // Explicit NONE resolves immediately without fetching.
   const modeNone = await resolveConsentMode({
     cookieOptInRegions: "NONE",
     cookieString: "",
@@ -454,7 +504,10 @@ test("parseStoredConsent accepts valid v1 JSON and rejects malformed entries", (
   }
 });
 
-test("marketingOptOutSignal honours GPC > DNT > DNSS precedence and fails closed on throwing getters", () => {
+test("marketingOptOutSignal honours GPC > DNSS precedence, ignores DNT completely, and fails closed on throwing getters", () => {
+  assert.equal("DNT_COOKIE_NAME" in cookieConsentModule, false);
+  assert.equal("isDoNotTrackEnabled" in cookieConsentModule, false);
+
   const clean = {navigator: {}, window: {}, cookieString: ""};
   assert.equal(marketingOptOutSignal(clean), null);
 
@@ -474,13 +527,15 @@ test("marketingOptOutSignal honours GPC > DNT > DNSS precedence and fails closed
     }),
     "gpc"
   );
+
+  // DNT is completely ignored (identically to no privacy signal).
   assert.equal(
     marketingOptOutSignal({
       navigator: {doNotTrack: "1"},
       window: {},
-      cookieString: "keploy_do_not_sell_share=1",
+      cookieString: "",
     }),
-    "dnt"
+    null
   );
   assert.equal(
     marketingOptOutSignal({
@@ -488,7 +543,7 @@ test("marketingOptOutSignal honours GPC > DNT > DNSS precedence and fails closed
       window: {},
       cookieString: "",
     }),
-    "dnt"
+    null
   );
   assert.equal(
     marketingOptOutSignal({
@@ -496,7 +551,7 @@ test("marketingOptOutSignal honours GPC > DNT > DNSS precedence and fails closed
       window: {},
       cookieString: "",
     }),
-    "dnt"
+    null
   );
   assert.equal(
     marketingOptOutSignal({
@@ -504,7 +559,7 @@ test("marketingOptOutSignal honours GPC > DNT > DNSS precedence and fails closed
       window: {doNotTrack: "1"},
       cookieString: "",
     }),
-    "dnt"
+    null
   );
   assert.equal(
     marketingOptOutSignal({
@@ -512,8 +567,33 @@ test("marketingOptOutSignal honours GPC > DNT > DNSS precedence and fails closed
       window: {},
       cookieString: "keploy_dnt=1",
     }),
-    "dnt"
+    null
   );
+  assert.equal(
+    marketingOptOutSignal({
+      navigator: {doNotTrack: "1", msDoNotTrack: "1"},
+      window: {doNotTrack: "1"},
+      cookieString: "keploy_dnt=1; keploy_do_not_sell_share=1",
+    }),
+    "dnss"
+  );
+
+  // Throwing doNotTrack getter is never invoked because DNT is not read.
+  const throwingDntNav = {globalPrivacyControl: false};
+  Object.defineProperty(throwingDntNav, "doNotTrack", {
+    get() {
+      throw new Error("should never read doNotTrack");
+    },
+  });
+  assert.equal(
+    marketingOptOutSignal({
+      navigator: throwingDntNav,
+      window: {},
+      cookieString: "",
+    }),
+    null
+  );
+
   assert.equal(
     marketingOptOutSignal({
       navigator: {},
@@ -532,7 +612,7 @@ test("marketingOptOutSignal honours GPC > DNT > DNSS precedence and fails closed
     "dnss"
   );
 
-  // Throwing getters fail closed.
+  // Throwing GPC or cookie getters still fail closed.
   const throwingNav = {};
   Object.defineProperty(throwingNav, "globalPrivacyControl", {
     get() {
@@ -548,21 +628,6 @@ test("marketingOptOutSignal honours GPC > DNT > DNSS precedence and fails closed
     "gpc"
   );
 
-  const throwingDntNav = {globalPrivacyControl: false};
-  Object.defineProperty(throwingDntNav, "doNotTrack", {
-    get() {
-      throw new Error("blocked");
-    },
-  });
-  assert.equal(
-    marketingOptOutSignal({
-      navigator: throwingDntNav,
-      window: {},
-      cookieString: "",
-    }),
-    "dnt"
-  );
-
   const throwingDoc = {};
   Object.defineProperty(throwingDoc, "cookie", {
     get() {
@@ -571,7 +636,7 @@ test("marketingOptOutSignal honours GPC > DNT > DNSS precedence and fails closed
   });
   assert.notEqual(
     marketingOptOutSignal({
-      navigator: {globalPrivacyControl: false, doNotTrack: "0"},
+      navigator: {globalPrivacyControl: false},
       window: {},
       document: throwingDoc,
     }),
@@ -809,6 +874,56 @@ test("syncConsentChoiceCookie Manage->Save all ON clears host-only variants and 
         "keploy_do_not_sell_share=; Domain=.keploy.io; Path=/; Max-Age=0"
       )
     )
+  );
+
+  // DNT does NOT prevent expiring DNSS cookie on explicit marketing grant, whereas GPC still does.
+  const docWithDnt = createCookieDoc(
+    "keploy_consent_choice=v1:a0m0f0; keploy_do_not_sell_share=1; keploy_dnt=1"
+  );
+  await syncConsentChoiceCookie(
+    {analytics: true, marketing: true, functional: true},
+    {
+      document: docWithDnt,
+      navigator: {doNotTrack: "1", msDoNotTrack: "1"},
+      window: {doNotTrack: "1"},
+      location: {hostname: "keploy.io", protocol: "https:"},
+      fetch: async () => {
+        throw new Error("offline");
+      },
+    }
+  );
+  assert.ok(
+    docWithDnt.writes.some((w) =>
+      w.includes(
+        "keploy_do_not_sell_share=; Domain=.keploy.io; Path=/; Max-Age=0"
+      )
+    ),
+    "DNT must not block expiring DNSS cookie when user explicitly grants marketing"
+  );
+
+  const docWithGpc = createCookieDoc(
+    "keploy_consent_choice=v1:a0m0f0; keploy_do_not_sell_share=1"
+  );
+  await syncConsentChoiceCookie(
+    {analytics: true, marketing: true, functional: true},
+    {
+      document: docWithGpc,
+      navigator: {globalPrivacyControl: true},
+      window: {},
+      location: {hostname: "keploy.io", protocol: "https:"},
+      fetch: async () => {
+        throw new Error("offline");
+      },
+    }
+  );
+  assert.equal(
+    docWithGpc.writes.some((w) =>
+      w.includes(
+        "keploy_do_not_sell_share=; Domain=.keploy.io; Path=/; Max-Age=0"
+      )
+    ),
+    false,
+    "GPC must still prevent expiring .keploy.io DNSS cookie"
   );
 });
 
@@ -1157,51 +1272,82 @@ test("dismissCookieNotice writes ONLY cookie_notice_dismissed_v1 and hides opt-o
   assert.equal(shouldShowCookieBanner(undefined, optInEnv), true);
 });
 
-test("trackerLoader calls fbq('dataProcessingOptions', ['LDU'], 0, 0) BEFORE fbq('init') and gates ads on isAdsAllowed()", () => {
+test("trackerLoader calls fbq('dataProcessingOptions', ['LDU'], 0, 0) BEFORE fbq('init'), ignores DNT, and gates ads on isAdsAllowed()", () => {
   const prevNodeEnv = process.env.NODE_ENV;
   process.env.NODE_ENV = "production";
   try {
-    // 1. Default-on ("NONE") loads Meta Pixel with LDU strictly BEFORE init, plus GA with signals enabled.
-    cleanupBrowserGlobals();
-    const {win, appendedScripts} = setupBrowserGlobals({
-      hostname: "keploy.io",
-      protocol: "https:",
-    });
-    configureTrackers({
-      cookieOptInRegions: "NONE",
-      linkedinPartnerId: "3176938",
-    });
-    syncTrackersWithConsent(null);
+    // 1. Default runtime ("NONE") AND DNT-only browser both load Meta Pixel with LDU strictly BEFORE init,
+    //    LinkedIn, and GA with signals enabled (and do NOT expire _fbp).
+    for (const [label, cfg] of [
+      ["default-NONE", {cookie: "_fbp=1; _ga=4"}],
+      [
+        "DNT-ignored",
+        {
+          dnt: "1",
+          msDoNotTrack: "1",
+          windowDoNotTrack: "1",
+          cookie: "keploy_dnt=1; _fbp=1; _ga=4",
+        },
+      ],
+    ]) {
+      cleanupBrowserGlobals();
+      const {win, appendedScripts, cookieWrites} = setupBrowserGlobals({
+        hostname: "keploy.io",
+        protocol: "https:",
+        ...cfg,
+      });
+      configureTrackers({
+        linkedinPartnerId: "3176938",
+      });
+      syncTrackersWithConsent(null);
 
-    assert.ok(win.fbq && Array.isArray(win.fbq.queue), "fbq must initialize");
-    const fbqCalls = win.fbq.queue.map((args) => Array.from(args));
-    const lduIdx = fbqCalls.findIndex(
-      (c) =>
-        c[0] === "dataProcessingOptions" &&
-        Array.isArray(c[1]) &&
-        c[1][0] === "LDU" &&
-        c[2] === 0 &&
-        c[3] === 0
-    );
-    const initIdx = fbqCalls.findIndex(
-      (c) => c[0] === "init" && c[1] === "2006330080011702"
-    );
-    assert.ok(lduIdx !== -1, `LDU call missing: ${JSON.stringify(fbqCalls)}`);
-    assert.ok(initIdx !== -1 && lduIdx < initIdx, "LDU must precede init");
-    assert.ok(
-      appendedScripts.some((s) => s.src.includes("insight.min.js")),
-      "LinkedIn loads in default-on opt-out mode"
-    );
+      assert.ok(
+        win.fbq && Array.isArray(win.fbq.queue),
+        `${label}: fbq must initialize`
+      );
+      const fbqCalls = win.fbq.queue.map((args) => Array.from(args));
+      const lduIdx = fbqCalls.findIndex(
+        (c) =>
+          c[0] === "dataProcessingOptions" &&
+          Array.isArray(c[1]) &&
+          c[1][0] === "LDU" &&
+          c[2] === 0 &&
+          c[3] === 0
+      );
+      const initIdx = fbqCalls.findIndex(
+        (c) => c[0] === "init" && c[1] === "2006330080011702"
+      );
+      assert.ok(
+        lduIdx !== -1,
+        `${label}: LDU call missing: ${JSON.stringify(fbqCalls)}`
+      );
+      assert.ok(
+        initIdx !== -1 && lduIdx < initIdx,
+        `${label}: LDU must precede init`
+      );
+      assert.ok(
+        appendedScripts.some((s) => s.src.includes("insight.min.js")),
+        `${label}: LinkedIn loads in default-on opt-out mode`
+      );
 
-    const gaSignalSets = (win.dataLayer || [])
-      .map((a) => Array.from(a))
-      .filter((a) => a[0] === "set" && a[1] === "allow_google_signals");
-    assert.equal(gaSignalSets[0][2], true);
+      const gaSignalSets = (win.dataLayer || [])
+        .map((a) => Array.from(a))
+        .filter((a) => a[0] === "set" && a[1] === "allow_google_signals");
+      assert.equal(gaSignalSets[0][2], true, `${label}: signals must be true`);
+      assert.equal(
+        cookieWrites.some((w) => w.startsWith("_fbp=")),
+        false,
+        `${label}: _fbp must NOT be expired`
+      );
+    }
 
-    // 2. Under GPC, DNT, DNSS, or m0: Meta/LinkedIn/Apollo stay blocked, Google Ads signals are disabled, and marketing cookies expire on mount.
+    // 2. Under GPC (JS or cookie), DNSS, or m0: Meta/LinkedIn/Apollo stay blocked, Google Ads signals are disabled, and marketing cookies expire on mount.
     for (const [label, cfg] of [
       ["GPC", {gpc: true, cookie: "_fbp=1; _fbc=2; _gcl_aw=3; _ga=4"}],
-      ["DNT", {dnt: "1", cookie: "_fbp=1; _gcl_custom=9; _ga=4"}],
+      [
+        "GPC-cookie",
+        {cookie: "keploy_sec_gpc=1; _fbp=1; _gcl_custom=9; _ga=4"},
+      ],
       ["DNSS", {cookie: "keploy_do_not_sell_share=1; _fbp=1; _fbc=2; _ga=4"}],
       [
         "m0",
@@ -1281,7 +1427,17 @@ test("trackerLoader calls fbq('dataProcessingOptions', ['LDU'], 0, 0) BEFORE fbq
   }
 });
 
-test("isCategoryAllowed fails closed in EEA_UK_CH mode and defaults ON in NONE mode", () => {
+test("isCategoryAllowed defaults ON globally under NONE (ignoring DNT) and fails closed under dormant EEA_UK_CH", () => {
+  const defaultEnv = {
+    cookieString: "keploy_consent_mode=opt_in; keploy_dnt=1",
+    navigator: {doNotTrack: "1", msDoNotTrack: "1"},
+    window: {doNotTrack: "1"},
+  };
+  assert.equal(isCategoryAllowed("analytics", null, defaultEnv), true);
+  assert.equal(isCategoryAllowed("marketing", null, defaultEnv), true);
+  assert.equal(isCategoryAllowed("functional", null, defaultEnv), true);
+  assert.equal(isAdsAllowed(null, defaultEnv), true);
+
   const optInEnv = {cookieOptInRegions: "EEA_UK_CH", cookieString: ""};
   assert.equal(isCategoryAllowed("necessary", null, optInEnv), true);
   assert.equal(isCategoryAllowed("analytics", null, optInEnv), false);
@@ -1515,7 +1671,7 @@ test("ctaClickTracker gates ADS_LINKED_EVENTS on isAdsAllowed(), strips ad click
   );
 
   try {
-    // 1. Under GPC, DNT, DNSS, m0, and explicit marketing opt-out:
+    // 1. Under GPC (JS or cookie), DNSS, m0, and explicit marketing opt-out:
     //    signup_click and book_call_click are suppressed, while signin_click
     //    still fires with ad click IDs stripped from link_url.
     const marketingRefusedJson = JSON.stringify({
@@ -1528,7 +1684,7 @@ test("ctaClickTracker gates ADS_LINKED_EVENTS on isAdsAllowed(), strips ad click
     });
     for (const [label, cfg] of [
       ["GPC", {gpc: true}],
-      ["DNT", {dnt: "1"}],
+      ["GPC-cookie", {cookie: "keploy_sec_gpc=1"}],
       ["DNSS", {cookie: "keploy_do_not_sell_share=1"}],
       ["m0", {cookie: "keploy_consent_choice=v1:a1m0f1"}],
       [
@@ -1628,15 +1784,25 @@ test("ctaClickTracker gates ADS_LINKED_EVENTS on isAdsAllowed(), strips ad click
       assert.deepEqual(gtagCalls, []);
     }
 
-    // 3. Under default-on opt-out mode with NO privacy signals: all three CTA events fire.
-    {
+    // 3. Under default-on opt-out mode with NO privacy signals OR with DNT-only: all three CTA events fire.
+    for (const [label, cfg] of [
+      ["default-NONE", {}],
+      [
+        "DNT-ignored",
+        {
+          dnt: "1",
+          msDoNotTrack: "1",
+          windowDoNotTrack: "1",
+          cookie: "keploy_dnt=1",
+        },
+      ],
+    ]) {
       cleanupBrowserGlobals();
-      const {win} = setupBrowserGlobals({});
+      const {win} = setupBrowserGlobals(cfg);
       win.location.pathname = "/docs/";
       win.location.search = "";
       const gtagCalls = [];
       win.gtag = (...args) => gtagCalls.push(args);
-      configureTrackers({cookieOptInRegions: "NONE"});
 
       handleCtaClick(
         makeCtaClickEvent({
@@ -1659,7 +1825,8 @@ test("ctaClickTracker gates ADS_LINKED_EVENTS on isAdsAllowed(), strips ad click
       );
       assert.deepEqual(
         gtagCalls.filter((c) => c[0] === "event").map((c) => c[1]),
-        ["signup_click", "book_call_click", "signin_click"]
+        ["signup_click", "book_call_click", "signin_click"],
+        `${label}: all three CTA events must fire`
       );
       assert.equal(
         gtagCalls[0][2].link_url,
@@ -1692,10 +1859,10 @@ test("trackerLoader emits Google Consent Mode v2 default BEFORE config and updat
   const prevNodeEnv = process.env.NODE_ENV;
   process.env.NODE_ENV = "production";
   try {
-    // 1. Under GPC, DNT, DNSS, m0: consent default with ad_* denied precedes js/config and gtag/js.
+    // 1. Under GPC (JS or cookie), DNSS, m0: consent default with ad_* denied precedes js/config and gtag/js.
     for (const [label, cfg] of [
       ["GPC", {gpc: true}],
-      ["DNT", {dnt: "1"}],
+      ["GPC-cookie", {cookie: "keploy_sec_gpc=1"}],
       ["DNSS", {cookie: "keploy_do_not_sell_share=1"}],
       ["m0", {cookie: "keploy_consent_choice=v1:a1m0f1"}],
     ]) {
@@ -1732,11 +1899,21 @@ test("trackerLoader emits Google Consent Mode v2 default BEFORE config and updat
       );
     }
 
-    // 2. Under default-on opt-out mode with NO privacy signals: consent default marks ad_* granted BEFORE config.
-    {
+    // 2. Under default-on opt-out mode with NO privacy signals OR DNT-only: consent default marks ad_* granted BEFORE config.
+    for (const [label, cfg] of [
+      ["default-NONE", {}],
+      [
+        "DNT-ignored",
+        {
+          dnt: "1",
+          msDoNotTrack: "1",
+          windowDoNotTrack: "1",
+          cookie: "keploy_dnt=1",
+        },
+      ],
+    ]) {
       cleanupBrowserGlobals();
-      const {win} = setupBrowserGlobals({});
-      configureTrackers({cookieOptInRegions: "NONE"});
+      const {win} = setupBrowserGlobals(cfg);
       initConsentTrackers();
 
       const dl = (win.dataLayer || []).map((entry) => Array.from(entry));
@@ -1744,13 +1921,20 @@ test("trackerLoader emits Google Consent Mode v2 default BEFORE config and updat
         (a) => a[0] === "consent" && a[1] === "default"
       );
       const firstConfigIdx = dl.findIndex((a) => a[0] === "config");
-      assert.ok(defaultIdx >= 0 && defaultIdx < firstConfigIdx);
-      assert.deepEqual(dl[defaultIdx][2], {
-        analytics_storage: "granted",
-        ad_storage: "granted",
-        ad_user_data: "granted",
-        ad_personalization: "granted",
-      });
+      assert.ok(
+        defaultIdx >= 0 && defaultIdx < firstConfigIdx,
+        `${label}: consent default must precede config`
+      );
+      assert.deepEqual(
+        dl[defaultIdx][2],
+        {
+          analytics_storage: "granted",
+          ad_storage: "granted",
+          ad_user_data: "granted",
+          ad_personalization: "granted",
+        },
+        `${label}: ad_* must be granted`
+      );
     }
 
     // 3. Dynamic consent updates emit gtag("consent", "update", ...) + signal updates.
@@ -1888,12 +2072,12 @@ test("trackerLoader trackRouteChange updates page_location and page_referrer on 
       updatedAt: new Date().toISOString(),
     });
 
-    // 1. Under GPC, DNT, DNSS, merged m0, and stored marketing refusal:
+    // 1. Under GPC (JS or cookie), DNSS, merged m0, and stored marketing refusal:
     //    SPA navigation updates both gtag("set") and gtag("config") page_location
     //    (with ad click IDs stripped) and page_referrer (previous sanitized URL).
     for (const [label, cfg] of [
       ["GPC", {gpc: true}],
-      ["DNT", {dnt: "1"}],
+      ["GPC-cookie", {cookie: "keploy_sec_gpc=1"}],
       ["DNSS", {cookie: "keploy_do_not_sell_share=1"}],
       ["m0", {cookie: "keploy_consent_choice=v1:a1m0f1"}],
       [
@@ -2057,15 +2241,25 @@ test("trackerLoader trackRouteChange updates page_location and page_referrer on 
       );
     }
 
-    // 2. Control (adsAllowed === true): SPA navigation keeps current URL & ad click IDs intact.
-    {
+    // 2. Control (adsAllowed === true) AND DNT-only: SPA navigation keeps current URL & ad click IDs intact.
+    for (const [label, cfg] of [
+      ["default-NONE", {}],
+      [
+        "DNT-ignored",
+        {
+          dnt: "1",
+          msDoNotTrack: "1",
+          windowDoNotTrack: "1",
+          cookie: "keploy_dnt=1",
+        },
+      ],
+    ]) {
       cleanupBrowserGlobals();
-      const {win} = setupBrowserGlobals({});
+      const {win} = setupBrowserGlobals(cfg);
       const entryUrl = applyLocation(
         win,
         "https://keploy.io/docs/?gclid=keep_entry&ref=start"
       );
-      configureTrackers({cookieOptInRegions: "NONE"});
       initConsentTrackers();
 
       const navUrl = applyLocation(
@@ -2087,11 +2281,13 @@ test("trackerLoader trackRouteChange updates page_location and page_referrer on 
       const replayed = replayEffectiveGaPage(win.dataLayer);
       assert.equal(
         replayed.globalLocation,
-        "https://keploy.io/docs/server/install/?gclid=keep_nav&tab=1"
+        "https://keploy.io/docs/server/install/?gclid=keep_nav&tab=1",
+        `${label}: page_location keeps query params`
       );
       assert.equal(
         replayed.globalReferrer,
-        "https://keploy.io/docs/?gclid=keep_entry&ref=start"
+        "https://keploy.io/docs/?gclid=keep_entry&ref=start",
+        `${label}: page_referrer keeps query params`
       );
     }
 

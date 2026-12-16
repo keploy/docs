@@ -62,8 +62,7 @@ export default function CookiePreferencesModal({
 }) {
   const effectiveMode = mode || getConsentModeSync();
   const privacySignal = marketingOptOutSignal();
-  const isBrowserPrivacySignal =
-    privacySignal === "gpc" || privacySignal === "dnt";
+  const isBrowserPrivacySignal = privacySignal === "gpc";
 
   const [choices, setChoices] = useState(() =>
     getDefaultModalChoices(readStoredConsent())
@@ -187,9 +186,8 @@ export default function CookiePreferencesModal({
                     className="kcc-signal-notice"
                     data-testid="cookie-marketing-signal-notice"
                   >
-                    {privacySignal === "gpc"
-                      ? "Your browser's Global Privacy Control (GPC) signal is active, so Marketing & Advertising cookies are disabled."
-                      : "Your browser's Do Not Track (DNT) signal is active, so Marketing & Advertising cookies are disabled."}
+                    Your browser&apos;s Global Privacy Control (GPC) signal is
+                    active, so Marketing &amp; Advertising cookies are disabled.
                   </p>
                 )}
                 <ul className="kcc-category__tools">

@@ -41,10 +41,10 @@ if (!/^\d+$/.test(LINKEDIN_PARTNER_ID)) {
 }
 const emitLinkedInInsightTag = process.env.NODE_ENV === "production";
 
-// Region cookie-consent mode switch (fail-closed).
-// Allowed explicit values are "EEA_UK_CH" (strict opt-in for EEA/UK/CH and
-// unknown regions) or "NONE" (global default-on opt-out). Unset or empty string
-// fails closed to "EEA_UK_CH"; any other value fails the build.
+// Region cookie-consent mode switch.
+// Defaults to "NONE" (global default-on opt-out) when unset or empty.
+// Allowed explicit values are "NONE" or "EEA_UK_CH" (dormant strict opt-in
+// hook for EEA/UK/CH and unknown regions); any other value fails the build.
 const rawCookieOptInRegions = process.env.NEXT_PUBLIC_COOKIE_OPT_IN_REGIONS;
 if (
   rawCookieOptInRegions !== undefined &&
@@ -53,13 +53,13 @@ if (
   rawCookieOptInRegions !== "NONE"
 ) {
   throw new Error(
-    `NEXT_PUBLIC_COOKIE_OPT_IN_REGIONS must be "EEA_UK_CH" or "NONE", got ${JSON.stringify(
+    `NEXT_PUBLIC_COOKIE_OPT_IN_REGIONS must be "NONE" or "EEA_UK_CH", got ${JSON.stringify(
       rawCookieOptInRegions
     )}`
   );
 }
 const COOKIE_OPT_IN_REGIONS =
-  rawCookieOptInRegions === "NONE" ? "NONE" : "EEA_UK_CH";
+  rawCookieOptInRegions === "EEA_UK_CH" ? "EEA_UK_CH" : "NONE";
 
 // Curated "About Keploy" content (positioning, awards, links) maintained by
 // the content team. Fed into docusaurus-plugin-llms via rootContent/fullRootContent
@@ -141,7 +141,7 @@ module.exports = {
     },
     // Meta Pixel and LinkedIn Insight Tag are loaded dynamically by
     // src/cookieConsent/trackerLoader.js based on consent preferences,
-    // region mode, and browser privacy signals (GPC/DNT/DNSS).
+    // region mode, and browser privacy signals (GPC/DNSS).
   ],
   customFields: {
     gaTrackingIds: ["G-LLS95VWZPC", "G-TLL6DW2H6N"],
