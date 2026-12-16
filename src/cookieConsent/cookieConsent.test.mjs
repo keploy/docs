@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   CONSENT_CHANGE_EVENT,
   CONSENT_CHOICE_COOKIE_NAME,
+  CONSENT_FORWARD_PENDING_STORAGE_KEY,
   CONSENT_MODE_OPT_IN,
   CONSENT_MODE_OPT_OUT,
   CONSENT_SCHEMA_VERSION,
@@ -15,6 +16,7 @@ import {
   OPT_IN_REGIONS_EEA_UK_CH,
   OPT_IN_REGIONS_NONE,
   applyDoNotSellOrShare,
+  clearConsentForwardPending,
   configureCookieConsent,
   dismissCookieNotice,
   expireMarketingCookies,
@@ -24,6 +26,7 @@ import {
   hasRevokedAnyCategory,
   isAdsAllowed,
   isCategoryAllowed,
+  isConsentForwardPending,
   isNoticeDismissed,
   marketingOptOutSignal,
   mergeConsentChoiceBits,
@@ -36,6 +39,7 @@ import {
   resetCookieConsentRuntimeForTests,
   resolveConsentMode,
   saveConsentPreferences,
+  setConsentForwardPending,
   shouldShowCookieBanner,
   syncConsentChoiceCookie,
 } from "./cookieConsent.js";
@@ -52,6 +56,7 @@ function createMemoryStorage(initial = {}) {
   return {
     getItem: (key) => (map.has(key) ? map.get(key) : null),
     setItem: (key, value) => map.set(key, String(value)),
+    removeItem: (key) => map.delete(key),
   };
 }
 
@@ -755,6 +760,173 @@ test("mirrorLocalRefusalIfNeeded fires POST /consent-choice ONCE for unreflected
   assert.equal(res2.mirrored, false);
   assert.equal(res2.reason, "already_reflected");
   assert.equal(calls2.length, 0);
+});
+
+test("F3 pending forward retry: sets pending flag on forward='failed'/error, clears on ok/none/undefined, and retries only merged 0 bits on mount", async () => {
+  assert.equal(
+    CONSENT_FORWARD_PENDING_STORAGE_KEY,
+    "keploy_consent_forward_pending_v1"
+  );
+
+  // 1. 200 { forward: "failed" } sets pending key without writing fallback cookie.
+  const storage1 = createMemoryStorage();
+  const doc1 = createCookieDoc("");
+  const resFailed = await applyDoNotSellOrShare({
+    cookieOptInRegions: "NONE",
+    storage: storage1,
+    document: doc1,
+    navigator: {},
+    window: {},
+    location: {hostname: "keploy.io", protocol: "https:"},
+    fetch: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({forward: "failed"}),
+    }),
+  });
+  assert.equal(resFailed.syncResult.syncedByServer, true);
+  assert.equal(resFailed.syncResult.forwardStatus, "failed");
+  assert.equal(resFailed.syncResult.forwardPending, true);
+  assert.equal(isConsentForwardPending(storage1), true);
+  assert.equal(storage1.getItem(CONSENT_FORWARD_PENDING_STORAGE_KEY), "1");
+
+  // 2. Network error or non-2xx HTTP status sets pending key AND writes fallback cookie.
+  const storageNetErr = createMemoryStorage();
+  await syncConsentChoiceCookie(
+    {marketing: false},
+    {
+      storage: storageNetErr,
+      document: createCookieDoc(""),
+      navigator: {},
+      window: {},
+      location: {hostname: "keploy.io", protocol: "https:"},
+      fetch: async () => {
+        throw new Error("network down");
+      },
+    }
+  );
+  assert.equal(isConsentForwardPending(storageNetErr), true);
+
+  const storage503 = createMemoryStorage();
+  await syncConsentChoiceCookie(
+    {marketing: false},
+    {
+      storage: storage503,
+      document: createCookieDoc(""),
+      navigator: {},
+      window: {},
+      location: {hostname: "keploy.io", protocol: "https:"},
+      fetch: async () => ({ok: false, status: 503}),
+    }
+  );
+  assert.equal(isConsentForwardPending(storage503), true);
+
+  // 3. 200 with forward="ok", forward="none", or undefined forward (rolling deploy compat) clears pending key.
+  for (const body of [{forward: "ok"}, {forward: "none"}, {ok: true}]) {
+    const store = createMemoryStorage({
+      [CONSENT_FORWARD_PENDING_STORAGE_KEY]: "1",
+    });
+    const res = await syncConsentChoiceCookie(
+      {marketing: false},
+      {
+        storage: store,
+        document: createCookieDoc(""),
+        navigator: {},
+        window: {},
+        location: {hostname: "keploy.io", protocol: "https:"},
+        fetch: async () => ({
+          ok: true,
+          status: 200,
+          json: async () => body,
+        }),
+      }
+    );
+    assert.equal(res.forwardPending, false);
+    assert.equal(
+      store.getItem(CONSENT_FORWARD_PENDING_STORAGE_KEY),
+      null,
+      `expected pending key cleared for body=${JSON.stringify(body)}`
+    );
+  }
+
+  // 4. On mount with pending flag, re-POSTs ONLY merged refusal 0 bits (cookies + localStorage, never fabricating true).
+  const retryStorage = createMemoryStorage({
+    [CONSENT_FORWARD_PENDING_STORAGE_KEY]: "1",
+    [CONSENT_STORAGE_KEY]: JSON.stringify({
+      version: 1,
+      necessary: true,
+      analytics: true,
+      marketing: false,
+      functional: true,
+      updatedAt: "2026-12-16T00:00:00.000Z",
+    }),
+  });
+  const retryPosts = [];
+  const retryRes = await mirrorLocalRefusalIfNeeded({
+    storage: retryStorage,
+    document: createCookieDoc("keploy_consent_choice=v1:a0m0f1"),
+    location: {hostname: "keploy.io", protocol: "https:"},
+    fetch: async (url, init) => {
+      retryPosts.push({url, body: JSON.parse(init.body)});
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({forward: "ok"}),
+      };
+    },
+  });
+  assert.equal(retryRes.mirrored, true);
+  assert.equal(retryRes.reason, "pending_forward_retry");
+  assert.deepEqual(retryPosts, [
+    {url: "/consent-choice", body: {analytics: false, marketing: false}},
+  ]);
+  assert.equal(retryStorage.getItem(CONSENT_FORWARD_PENDING_STORAGE_KEY), null);
+
+  // 5. On mount with pending flag and NO remaining refusal 0 bits (e.g. user later granted all ON), clears flag with 0 POSTs.
+  const grantedStorage = createMemoryStorage({
+    [CONSENT_FORWARD_PENDING_STORAGE_KEY]: "1",
+    [CONSENT_STORAGE_KEY]: JSON.stringify({
+      version: 1,
+      necessary: true,
+      analytics: true,
+      marketing: true,
+      functional: true,
+      updatedAt: "2026-12-16T00:00:00.000Z",
+    }),
+  });
+  let postCount = 0;
+  const clearedRes = await mirrorLocalRefusalIfNeeded({
+    storage: grantedStorage,
+    document: createCookieDoc("keploy_consent_choice=v1:a1m1f1"),
+    location: {hostname: "keploy.io", protocol: "https:"},
+    fetch: async () => {
+      postCount += 1;
+      return {ok: true, status: 200, json: async () => ({forward: "ok"})};
+    },
+  });
+  assert.equal(clearedRes.mirrored, false);
+  assert.equal(clearedRes.reason, "pending_cleared_no_refusal");
+  assert.equal(postCount, 0);
+  assert.equal(
+    grantedStorage.getItem(CONSENT_FORWARD_PENDING_STORAGE_KEY),
+    null
+  );
+
+  // 6. Fail-safe storage errors never throw.
+  const brokenStorage = {
+    getItem() {
+      throw new Error("denied");
+    },
+    setItem() {
+      throw new Error("denied");
+    },
+    removeItem() {
+      throw new Error("denied");
+    },
+  };
+  assert.equal(isConsentForwardPending(brokenStorage), false);
+  assert.doesNotThrow(() => setConsentForwardPending(brokenStorage));
+  assert.doesNotThrow(() => clearConsentForwardPending(brokenStorage));
 });
 
 test("dismissCookieNotice writes ONLY cookie_notice_dismissed_v1 and hides opt-out banner without writing cookieConsent", () => {

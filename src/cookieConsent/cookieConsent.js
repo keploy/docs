@@ -15,6 +15,8 @@
 
 export const CONSENT_STORAGE_KEY = "cookieConsent";
 export const NOTICE_DISMISSED_STORAGE_KEY = "cookie_notice_dismissed_v1";
+export const CONSENT_FORWARD_PENDING_STORAGE_KEY =
+  "keploy_consent_forward_pending_v1";
 export const CONSENT_CHANGE_EVENT = "keploy:cookie-consent-changed";
 export const CONSENT_MODE_CHANGE_EVENT = "keploy:cookie-consent-mode-changed";
 export const OPEN_COOKIE_PREFERENCES_EVENT = "keploy:open-cookie-preferences";
@@ -619,6 +621,56 @@ export function dismissCookieNotice(storage) {
   }
 }
 
+export function isConsentForwardPending(storage) {
+  try {
+    const store =
+      storage !== undefined
+        ? storage
+        : typeof window !== "undefined"
+        ? window.localStorage
+        : null;
+    if (!store) return false;
+    return store.getItem(CONSENT_FORWARD_PENDING_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setConsentForwardPending(storage) {
+  try {
+    const store =
+      storage !== undefined
+        ? storage
+        : typeof window !== "undefined"
+        ? window.localStorage
+        : null;
+    if (store) {
+      store.setItem(CONSENT_FORWARD_PENDING_STORAGE_KEY, "1");
+    }
+  } catch {
+    // Ignore storage errors in private mode.
+  }
+}
+
+export function clearConsentForwardPending(storage) {
+  try {
+    const store =
+      storage !== undefined
+        ? storage
+        : typeof window !== "undefined"
+        ? window.localStorage
+        : null;
+    if (!store) return;
+    if (typeof store.removeItem === "function") {
+      store.removeItem(CONSENT_FORWARD_PENDING_STORAGE_KEY);
+    } else {
+      store.setItem(CONSENT_FORWARD_PENDING_STORAGE_KEY, "");
+    }
+  } catch {
+    // Ignore storage errors in private mode.
+  }
+}
+
 /**
  * Resolve whether a category is currently allowed on docs.
  * Precedence:
@@ -885,10 +937,14 @@ export async function syncConsentChoiceCookie(payload, env) {
 
   const merged = mergeConsentChoiceBits(existing, requestPayload);
   const formatted = formatConsentChoiceCookie(merged);
+  const hasRefusalInRequest = Object.values(requestPayload).some(
+    (value) => value === false
+  );
 
   clearHostOnlyConsentCookies(env);
 
   let syncedByServer = false;
+  let forwardStatus = undefined;
   const fetchFn = hasOwn(env, "fetch")
     ? env.fetch
     : typeof fetch === "function"
@@ -911,6 +967,16 @@ export async function syncConsentChoiceCookie(payload, env) {
       });
       if (res && res.ok) {
         syncedByServer = true;
+        try {
+          if (typeof res.json === "function") {
+            const body = await res.json();
+            if (isPlainObject(body) && hasOwn(body, "forward")) {
+              forwardStatus = body.forward;
+            }
+          }
+        } catch {
+          // Non-JSON or empty 2xx response: treat forward as undefined.
+        }
       }
     } catch {
       syncedByServer = false;
@@ -923,8 +989,33 @@ export async function syncConsentChoiceCookie(payload, env) {
     writeConsentCookiesFallback(merged, requestPayload, env);
   }
 
+  let forwardPending = false;
+  if (hasRefusalInRequest) {
+    const forwardResolved =
+      syncedByServer &&
+      (forwardStatus === "ok" ||
+        forwardStatus === "none" ||
+        forwardStatus === undefined);
+    if (forwardResolved) {
+      clearConsentForwardPending(env?.storage);
+      forwardPending = false;
+    } else {
+      setConsentForwardPending(env?.storage);
+      forwardPending = true;
+    }
+  } else {
+    const hasAnyRemainingRefusal = OPTIONAL_CONSENT_CATEGORIES.some(
+      (cat) => merged[cat] === false
+    );
+    if (!hasAnyRemainingRefusal) {
+      clearConsentForwardPending(env?.storage);
+    }
+  }
+
   return {
     syncedByServer,
+    forwardStatus,
+    forwardPending,
     requestPayload,
     merged,
     formatted,
@@ -1065,9 +1156,15 @@ export async function applyDoNotSellOrShare(env) {
 }
 
 /**
- * Single-shot on-mount mirror: if localStorage["cookieConsent"] holds a
- * refusal not yet reflected in `keploy_consent_choice`, fire `POST /consent-choice`
- * ONCE (skipping completely when the cookie already matches).
+ * Single-shot on-mount mirror & pending refusal-forward retry:
+ *   - If `localStorage["keploy_consent_forward_pending_v1"] === "1"`, recomputes
+ *     merged refusal `0` bits from cookies + localStorage. If none remain,
+ *     clears the pending flag without posting; otherwise re-POSTs ONLY those
+ *     refused `0` bits (never fabricating `true`), clearing the flag only on
+ *     HTTP 200 with `forward` equal to `"ok"`, `"none"`, or undefined.
+ *   - Otherwise, if `localStorage["cookieConsent"]` holds a refusal not yet
+ *     reflected in `keploy_consent_choice`, fires `POST /consent-choice` ONCE
+ *     (skipping completely when the cookie already matches).
  */
 export async function mirrorLocalRefusalIfNeeded(env) {
   if (!env && mirrorAttempted) {
@@ -1077,31 +1174,54 @@ export async function mirrorLocalRefusalIfNeeded(env) {
     mirrorAttempted = true;
   }
 
+  const forwardPending = isConsentForwardPending(env?.storage);
   const stored = readStoredConsent(env?.storage);
+  const cookieChoice = parseConsentChoiceCookie(safeReadCookieString(env));
+
+  const localRefused = {};
+  if (stored) {
+    for (const cat of OPTIONAL_CONSENT_CATEGORIES) {
+      if (stored[cat] === false) {
+        localRefused[cat] = false;
+      }
+    }
+  }
+
+  const mergedRefused = {...localRefused};
+  for (const cat of OPTIONAL_CONSENT_CATEGORIES) {
+    if (cookieChoice[cat] === false) {
+      mergedRefused[cat] = false;
+    }
+  }
+
+  const mergedRefusedCategories = Object.keys(mergedRefused);
+
+  if (forwardPending) {
+    if (mergedRefusedCategories.length === 0) {
+      clearConsentForwardPending(env?.storage);
+      return {mirrored: false, reason: "pending_cleared_no_refusal"};
+    }
+    const syncResult = await syncConsentChoiceCookie(mergedRefused, env);
+    return {mirrored: true, reason: "pending_forward_retry", syncResult};
+  }
+
   if (!stored) {
     return {mirrored: false, reason: "no_stored_consent"};
   }
 
-  const refused = {};
-  for (const cat of OPTIONAL_CONSENT_CATEGORIES) {
-    if (stored[cat] === false) {
-      refused[cat] = false;
-    }
-  }
-  const refusedCategories = Object.keys(refused);
-  if (refusedCategories.length === 0) {
+  const localRefusedCategories = Object.keys(localRefused);
+  if (localRefusedCategories.length === 0) {
     return {mirrored: false, reason: "no_refusal"};
   }
 
-  const cookieChoice = parseConsentChoiceCookie(safeReadCookieString(env));
-  const alreadyReflected = refusedCategories.every(
+  const alreadyReflected = localRefusedCategories.every(
     (cat) => cookieChoice[cat] === false
   );
   if (alreadyReflected) {
     return {mirrored: false, reason: "already_reflected"};
   }
 
-  const syncResult = await syncConsentChoiceCookie(refused, env);
+  const syncResult = await syncConsentChoiceCookie(mergedRefused, env);
   return {mirrored: true, syncResult};
 }
 

@@ -971,8 +971,15 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
       const mirrorPosts = [];
       await page.route("**/consent-choice", async (route) => {
         mirrorPosts.push(route.request().postDataJSON());
-        // Let JS fallback set keploy_consent_choice so reload skips mirroring!
-        await route.fulfill({status: 404, body: "Not found"});
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: {
+            "Set-Cookie":
+              "keploy_consent_choice=v1:a-m0f-; Path=/; Max-Age=31536000; SameSite=Lax",
+          },
+          body: JSON.stringify({forward: "none"}),
+        });
       });
 
       await page.goto("/docs/", {waitUntil: "load"});
@@ -987,11 +994,88 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
         "400d-old marketing refusal must keep marketing blocked"
       ).toEqual([]);
 
-      // Reload now that keploy_consent_choice reflects m0 -> ZERO additional POSTs.
+      // Reload now that keploy_consent_choice reflects m0 and forward succeeded -> ZERO additional POSTs.
       mirrorPosts.length = 0;
       await page.reload({waitUntil: "load"});
       await page.waitForTimeout(800);
       expect(mirrorPosts).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("F3 pending forward retry: DNSS 200 { forward: 'failed' } persists pending flag, next load retries merged refusal, 200 { forward: 'ok' } clears flag, and 3rd load does not re-POST", async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({baseURL});
+    try {
+      await context.addCookies([
+        {
+          name: "keploy_consent_mode",
+          value: "opt_out",
+          domain: "keploy.io",
+          path: "/",
+        },
+        {
+          name: "keploy_consent_choice",
+          value: "v1:a0m1f1",
+          domain: "keploy.io",
+          path: "/",
+        },
+      ]);
+      const page = await context.newPage();
+      await attachNetworkGuard(page, baseURL);
+
+      const posts = [];
+      let postStep = 0;
+      await page.route("**/consent-choice", async (route) => {
+        postStep += 1;
+        posts.push(route.request().postDataJSON());
+        const forward = postStep <= 2 ? "failed" : "ok";
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: {
+            "Set-Cookie":
+              "keploy_consent_choice=v1:a0m0f1; Path=/; Max-Age=31536000; SameSite=Lax",
+          },
+          body: JSON.stringify({forward}),
+        });
+      });
+
+      // Load 1: click Footer DNSS -> POST #1 returns 200 { forward: "failed" } -> triggers reload.
+      await page.goto("/docs/", {waitUntil: "load"});
+      const dnssBtn = page.getByTestId("footer-do-not-sell-share");
+      await dnssBtn.scrollIntoViewIfNeeded();
+      await Promise.all([page.waitForEvent("load"), dnssBtn.click()]);
+
+      // Load 2 (post-DNSS reload): retries automatically -> POST #2 returns 200 { forward: "failed" } -> pending flag stays "1".
+      await expect.poll(() => posts.length, {timeout: 10_000}).toBe(2);
+      expect(posts[0]).toEqual({marketing: false, analytics: false});
+      expect(posts[1]).toEqual({analytics: false, marketing: false});
+      expect(
+        await page.evaluate(() =>
+          localStorage.getItem("keploy_consent_forward_pending_v1")
+        )
+      ).toBe("1");
+
+      // Load 3: next /docs load retries merged refusal -> POST #3 returns 200 { forward: "ok" } -> pending flag cleared.
+      await page.reload({waitUntil: "load"});
+      await expect.poll(() => posts.length, {timeout: 10_000}).toBe(3);
+      expect(posts[2]).toEqual({analytics: false, marketing: false});
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            localStorage.getItem("keploy_consent_forward_pending_v1")
+          )
+        )
+        .toBeNull();
+
+      // Load 4: pending flag is cleared and cookie already matches -> ZERO additional POSTs.
+      await page.reload({waitUntil: "load"});
+      await page.waitForTimeout(800);
+      expect(posts).toHaveLength(3);
     } finally {
       await context.close();
     }
