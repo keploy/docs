@@ -110,4 +110,9 @@ module.exports = [
     from: "/api-testing/chrome-extension/",
     to: "/running-keploy/api-testing-chrome-extension/",
   },
+  // Windows local HTTPS guide moved into Traffic Replay -> Run locally.
+  {
+    from: "/running-keploy/windows-tls/",
+    to: "/traffic-replay/run-locally/windows/",
+  },
 ];

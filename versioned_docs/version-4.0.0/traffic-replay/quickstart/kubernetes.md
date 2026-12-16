@@ -14,7 +14,7 @@ keywords:
 interface_switch: true
 ---
 
-This guide connects a Kubernetes cluster to Keploy, records one service's live traffic, and replays the recorded tests against a build. Use a cluster that already serves traffic, such as staging. For a local trial, a [kind](https://kind.sigs.k8s.io/) cluster with a sample app works too. New to Traffic Replay? [Learn how it works](/traffic-replay/overview/) first.
+This guide connects a Kubernetes cluster to Keploy, records one service's live traffic, and replays the recorded tests against a build. Use a cluster that already serves traffic, such as staging. For a local trial, a [kind](https://kind.sigs.k8s.io/) cluster with a sample app works too — or record an app directly on Linux, macOS, or Windows without Kubernetes using the [Local quickstart](/traffic-replay/quickstart/local/). New to Traffic Replay? [Learn how it works](/traffic-replay/overview/) first.
 
 <QuickstartSummary
 time="About 15 minutes"

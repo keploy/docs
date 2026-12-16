@@ -1,7 +1,8 @@
 diff --git a/node_modules/docusaurus-plugin-llms/lib/generator.js b/node_modules/docusaurus-plugin-llms/lib/generator.js
+index 2c5cbeb..2d77831 100644
 --- a/node_modules/docusaurus-plugin-llms/lib/generator.js
 +++ b/node_modules/docusaurus-plugin-llms/lib/generator.js
-@@ -125,18 +125,22 @@
+@@ -125,18 +125,22 @@ async function generateLLMFile(docs, outputPath, fileTitle, fileDescription, inc
                      }
                      return `(${counter})`;
                  });
@@ -26,7 +27,7 @@ diff --git a/node_modules/docusaurus-plugin-llms/lib/generator.js b/node_modules
                  }
              });
              fullContentSections.push(...batchSections);
-@@ -206,9 +210,12 @@
+@@ -206,9 +210,12 @@ ${doc.content}`;
   * @param preserveDirectoryStructure - Whether to preserve the full directory structure (default: true)
   * @returns Updated docs with new URLs pointing to generated markdown files
   */
@@ -40,12 +41,10 @@ diff --git a/node_modules/docusaurus-plugin-llms/lib/generator.js b/node_modules
      for (const doc of docs) {
          // Use the original path structure as default filename.
          let relativePath = doc.path
-@@ -303,9 +310,25 @@
+@@ -303,9 +310,28 @@ async function generateIndividualMarkdownFiles(docs, outputDir, siteUrl, docsDir
                  }
              }
          }
--        // Create markdown content using the utility function
--        const markdownContent = (0, utils_1.createMarkdownContent)(doc.title, doc.description, doc.content, true, // includeMetadata
 +        // Convert file path to URL path (use forward slashes)
 +        const urlPath = (0, utils_1.normalizePath)(uniquePath);
 +        const baseUrlNormalized = siteUrl.endsWith('/') ? siteUrl.slice(0, -1) : siteUrl;
@@ -58,17 +57,21 @@ diff --git a/node_modules/docusaurus-plugin-llms/lib/generator.js b/node_modules
 +        // Every link in the twin is absolute and points at a twin, so an agent
 +        // that reads this file can follow it without a base URL.
 +        const content = rewriteLinks(doc, doc.content);
-+        // Create markdown content using the utility function
+         // Create markdown content using the utility function
+-        const markdownContent = (0, utils_1.createMarkdownContent)(doc.title, doc.description, doc.content, true, // includeMetadata
 +        let markdownContent = (0, utils_1.createMarkdownContent)(doc.title, doc.description, content, true, // includeMetadata
          Object.keys(preservedFrontMatter).length > 0 ? preservedFrontMatter : undefined);
 +        // Keploy: say where the page lives under its title, so an agent can
 +        // cite it and find the rest of the docs.
-+        const sourceLines = `Source: ${doc.url}\nDocs index: ${indexUrl}\n`;
++        // Keploy: the usage notice goes right under those lines, so it is the
++        // first thing an agent reads after the title.
++        const noticeLines = keploy.usageNotice ? `\n${keploy.usageNotice.trim()}\n` : '';
++        const sourceLines = `Source: ${doc.url}\nDocs index: ${indexUrl}\n${noticeLines}`;
 +        markdownContent = markdownContent.replace(/^(# [^\n]*\n)/m, `$1\n${sourceLines}`);
          // Write the markdown file
          try {
              await (0, utils_1.writeFile)(fullPath, markdownContent);
-@@ -313,19 +336,135 @@
+@@ -313,20 +339,136 @@ async function generateIndividualMarkdownFiles(docs, outputDir, siteUrl, docsDir
          catch (error) {
              throw new Error(`Failed to write file ${fullPath}: ${(0, utils_1.getErrorMessage)(error)}`);
          }
@@ -91,7 +94,7 @@ diff --git a/node_modules/docusaurus-plugin-llms/lib/generator.js b/node_modules
          utils_1.logger.verbose(`Generated markdown file: ${uniquePath}`);
      }
      return updatedDocs;
-+}
+ }
 +/**
 + * Keploy: rewrite the links in a page's Markdown so each one is absolute.
 + * A link to another docs page points at that page's .md twin, a link to an
@@ -207,28 +210,29 @@ diff --git a/node_modules/docusaurus-plugin-llms/lib/generator.js b/node_modules
 +            out = out.replace(/@@KEPLOY_HELD_(\d+)@@/g, (_m, i) => held[Number(i)]);
 +        return out;
 +    };
- }
++}
  /**
   * Generate standard LLM files (llms.txt and llms-full.txt)
-@@ -352,8 +491,8 @@
+  * @param context - Plugin context
+@@ -352,8 +494,8 @@ async function generateStandardLLMFiles(context, allDocFiles) {
      // Generate individual markdown files if requested
      if (generateMarkdownFiles) {
          utils_1.logger.info('Generating individual markdown files...');
 -        processedDocs = await generateIndividualMarkdownFiles(processedDocs, outDir, siteUrl, context.docsDir, context.options.keepFrontMatter || [], context.options.preserveDirectoryStructure !== false // Default to true
 -        );
 +        processedDocs = await generateIndividualMarkdownFiles(processedDocs, outDir, siteUrl, context.docsDir, context.options.keepFrontMatter || [], context.options.preserveDirectoryStructure !== false, // Default to true
-+        { redirects: context.options.redirects || [], llmsTxtUrl: `${siteUrl.replace(/\/+$/, '')}/${llmsTxtFilename}` });
++        { redirects: context.options.redirects || [], llmsTxtUrl: `${siteUrl.replace(/\/+$/, '')}/${llmsTxtFilename}`, usageNotice: context.options.usageNotice });
      }
      // Generate llms.txt
      if (generateLLMsTxt) {
-@@ -367,8 +506,186 @@
+@@ -367,6 +509,188 @@ async function generateStandardLLMFiles(context, allDocFiles) {
          await generateLLMFile(processedDocs, llmsFullTxtPath, docTitle, docDescription, true, // full content
          version, fullRootContent, processingBatchSize, addMdExtension);
      }
 +    // Keploy: one llms.txt and llms-full.txt per product, from its sidebar.
 +    await generateProductLLMFiles(context, processedDocs);
- }
- /**
++}
++/**
 + * Keploy: the doc id Docusaurus gives a file: its folder under the docs
 + * directory, then its front-matter id or file name (no extension).
 + * @param doc - A processed doc (sourcePath or path is the file, relative to the site)
@@ -341,6 +345,10 @@ diff --git a/node_modules/docusaurus-plugin-llms/lib/generator.js b/node_modules
 +        if ((0, utils_1.isNonEmptyString)(summary)) {
 +            lines.push(`> ${cleanDescriptionForToc(summary) || summary}`, '');
 +        }
++        // Keploy: the usage notice before anything else in the file.
++        if ((0, utils_1.isNonEmptyString)(options.usageNotice)) {
++            lines.push(options.usageNotice.trim(), '');
++        }
 +        lines.push(`This file lists every ${title} page in the order of the docs sidebar. Each link opens the page's Markdown copy. All of these pages in one file: ${fullUrl}. The index of all Keploy docs: ${rootIndex}.`, '');
 +        // Top-level categories become ## headings; deeper categories become
 +        // list items with their pages nested under them, so each page stays
@@ -400,27 +408,26 @@ diff --git a/node_modules/docusaurus-plugin-llms/lib/generator.js b/node_modules
 +        await (0, utils_1.writeFile)(indexPath, `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`);
 +        utils_1.logger.info(`Generated: ${indexPath}`);
 +        // llms-full.txt: the same pages' Markdown, in the same order.
-+        const fullRoot = `This file holds every ${title} page in the order of the docs sidebar, each under its title and its Source URL. The list of these pages: ${indexUrl}. The index of all Keploy docs: ${rootIndex}.`;
++        const fullRoot = `${(0, utils_1.isNonEmptyString)(options.usageNotice) ? `${options.usageNotice.trim()}\n\n` : ''}This file holds every ${title} page in the order of the docs sidebar, each under its title and its Source URL. The list of these pages: ${indexUrl}. The index of all Keploy docs: ${rootIndex}.`;
 +        await generateLLMFile(found.map(f => f.doc), path.join(outDir, dir, llmsFullTxtFilename), `Keploy ${title}`, summary, true, undefined, fullRoot, processingBatchSize, addMdExtension);
 +    }
-+}
-+/**
+ }
+ /**
   * Generate custom LLM files based on configuration
-  * @param context - Plugin context
-  * @param allDocFiles - Array of all document files
 diff --git a/node_modules/docusaurus-plugin-llms/lib/index.js b/node_modules/docusaurus-plugin-llms/lib/index.js
+index bd82f6c..a39b87d 100644
 --- a/node_modules/docusaurus-plugin-llms/lib/index.js
 +++ b/node_modules/docusaurus-plugin-llms/lib/index.js
-@@ -198,7 +198,7 @@
+@@ -198,7 +198,7 @@ function docusaurusPluginLLMs(context, options = {}) {
      // Validate options before processing
      validatePluginOptions(options);
      // Set default options
 -    const { generateLLMsTxt = true, generateLLMsFullTxt = true, docsDir, ignoreFiles = [], title, description, llmsTxtFilename = 'llms.txt', llmsFullTxtFilename = 'llms-full.txt', includeBlog = false, pathTransformation, includeOrder = [], includeUnmatchedLast = true, customLLMFiles = [], excludeImports = false, removeDuplicateHeadings = false, generateMarkdownFiles = false, keepFrontMatter = [], rootContent, fullRootContent, addMdExtension = true, logLevel = 'normal', preserveDirectoryStructure = true, processingBatchSize = 100, warnOnIgnoredFiles = false, } = options;
-+    const { generateLLMsTxt = true, generateLLMsFullTxt = true, docsDir, ignoreFiles = [], title, description, llmsTxtFilename = 'llms.txt', llmsFullTxtFilename = 'llms-full.txt', includeBlog = false, pathTransformation, includeOrder = [], includeUnmatchedLast = true, customLLMFiles = [], excludeImports = false, removeDuplicateHeadings = false, generateMarkdownFiles = false, keepFrontMatter = [], rootContent, fullRootContent, addMdExtension = true, logLevel = 'normal', preserveDirectoryStructure = true, processingBatchSize = 100, warnOnIgnoredFiles = false, redirects = [], productFiles = [], sidebarsFile, } = options;
++    const { generateLLMsTxt = true, generateLLMsFullTxt = true, docsDir, ignoreFiles = [], title, description, llmsTxtFilename = 'llms.txt', llmsFullTxtFilename = 'llms-full.txt', includeBlog = false, pathTransformation, includeOrder = [], includeUnmatchedLast = true, customLLMFiles = [], excludeImports = false, removeDuplicateHeadings = false, generateMarkdownFiles = false, keepFrontMatter = [], rootContent, fullRootContent, addMdExtension = true, logLevel = 'normal', preserveDirectoryStructure = true, processingBatchSize = 100, warnOnIgnoredFiles = false, redirects = [], productFiles = [], sidebarsFile, usageNotice, } = options;
      // Normalize docsDir into docsSections array
      const docsSections = Array.isArray(docsDir) && docsDir.length > 0
          ? docsDir
-@@ -255,6 +255,11 @@
+@@ -255,6 +255,14 @@ function docusaurusPluginLLMs(context, options = {}) {
              preserveDirectoryStructure,
              processingBatchSize,
              warnOnIgnoredFiles,
@@ -429,13 +436,17 @@ diff --git a/node_modules/docusaurus-plugin-llms/lib/index.js b/node_modules/doc
 +            // Keploy: per-product llms.txt and llms-full.txt, from these sidebars.
 +            productFiles,
 +            sidebarsFile,
++            // Keploy: usage notice placed at the top of every Markdown copy
++            // and llms file.
++            usageNotice,
          }
      };
      return {
 diff --git a/node_modules/docusaurus-plugin-llms/lib/processor.js b/node_modules/docusaurus-plugin-llms/lib/processor.js
+index bac8bc8..df36d3c 100644
 --- a/node_modules/docusaurus-plugin-llms/lib/processor.js
 +++ b/node_modules/docusaurus-plugin-llms/lib/processor.js
-@@ -291,6 +291,29 @@
+@@ -291,6 +291,29 @@ async function resolveDocumentUrl(filePath, baseDir, context) {
      if (docsDir && tail.startsWith(`${docsDir}/`)) {
          tail = tail.substring(`${docsDir}/`.length);
      }
@@ -466,9 +477,10 @@ diff --git a/node_modules/docusaurus-plugin-llms/lib/processor.js b/node_modules
      const tails = new Set([tail]);
      const collapsed = collapseMatchingTrailingSegment(tail);
 diff --git a/node_modules/docusaurus-plugin-llms/lib/utils.js b/node_modules/docusaurus-plugin-llms/lib/utils.js
+index ed9850c..497c50e 100644
 --- a/node_modules/docusaurus-plugin-llms/lib/utils.js
 +++ b/node_modules/docusaurus-plugin-llms/lib/utils.js
-@@ -466,7 +466,7 @@
+@@ -466,7 +466,7 @@ async function resolvePartialImports(content, filePath, importChain = new Set())
      // Pattern 1: import PartialName from './_partial.mdx'
      // Pattern 2: import { PartialName } from './_partial.mdx'
      // Create a fresh regex for each invocation to avoid lastIndex state leakage
@@ -477,7 +489,7 @@ diff --git a/node_modules/docusaurus-plugin-llms/lib/utils.js b/node_modules/doc
      const imports = new Map();
      // First pass: collect all imports
      let match;
-@@ -474,10 +474,7 @@
+@@ -474,10 +474,7 @@ async function resolvePartialImports(content, filePath, importChain = new Set())
      while ((match = importRegex.exec(content)) !== null) {
          const componentName = match[1] || match[2];
          const importPath = match[3];
@@ -489,7 +501,7 @@ diff --git a/node_modules/docusaurus-plugin-llms/lib/utils.js b/node_modules/doc
      }
      // Resolve each partial import
      for (const [componentName, importPath] of imports) {
-@@ -542,6 +539,151 @@
+@@ -542,6 +539,151 @@ async function resolvePartialImports(content, filePath, importChain = new Set())
   * @param removeDuplicateHeadings - Whether to remove redundant content that duplicates heading text
   * @returns Cleaned content
   */
@@ -641,7 +653,7 @@ diff --git a/node_modules/docusaurus-plugin-llms/lib/utils.js b/node_modules/doc
  function cleanMarkdownContent(content, excludeImports = false, removeDuplicateHeadings = false) {
      let cleaned = content;
      // Remove import statements if requested
-@@ -555,10 +697,92 @@
+@@ -555,10 +697,92 @@ function cleanMarkdownContent(content, excludeImports = false, removeDuplicateHe
          // - import "..."; (side-effect imports)
          cleaned = cleaned.replace(/^\s*import\s+.*?;?\s*$/gm, '');
      }
