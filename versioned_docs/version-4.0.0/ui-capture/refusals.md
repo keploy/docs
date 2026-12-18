@@ -1,7 +1,7 @@
 ---
 id: refusals
 title: Verbs UI Capture refuses
-sidebar_label: UI Capture refused verbs
+sidebar_label: Refused verbs
 description: The verbs Keploy UI Capture refuses by design with KUI_E_REFUSED_BY_DESIGN (exit code 13), why each one is refused, and what to do instead.
 tags:
   - UI capture

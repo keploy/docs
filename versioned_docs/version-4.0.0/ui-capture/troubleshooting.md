@@ -1,7 +1,7 @@
 ---
 id: troubleshooting
 title: "Troubleshooting UI capture"
-sidebar_label: Troubleshooting
+sidebar_label: Common problems
 description: What to do when Keploy UI capture records nothing, records into the wrong app, makes unexpected flows, cuts bodies, or an agent or the Keploy Console does not do what you expect.
 tags:
   - UI testing
