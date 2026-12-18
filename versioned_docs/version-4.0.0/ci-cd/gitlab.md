@@ -82,6 +82,10 @@ In your `.gitlab-ci.yml file`, in last step we have `keploy test` command to run
 
 `keploy test` needs a Keploy account (a free one is enough). In CI, Keploy signs in with the API key in the `KEPLOY_API_KEY` environment variable, so add your key as a masked variable under **Settings → CI/CD → Variables** — GitLab injects it into every job.
 
+### Gate merges on test results
+
+`keploy test` exits non-zero when a test run fails. Without `|| true` or `allow_failure: true`, the GitLab job fails and can block the merge request. If you need to upload a report before failing the job, save the exit status with `status=$?`, perform the upload, and finish with `exit "$status"`.
+
 ### 📝 Note
 
 Did you notice some weird stuff in the pipeline? Like `kmod`, `linux-headers`, `/sys/kernel/debug`
