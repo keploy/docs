@@ -61,7 +61,7 @@ Keploy can automatically fix failing test cases using its built-in AI engine. Th
 - Review the updated assertions to ensure correctness.
 - Combine healing with test deduplication to keep your suite clean.
 
-[//]: # "You can read more on [Test Reports](/docs/running-keploy/review-and-improve-ai-generated-tests) or [Running Tests](/docs/running-keploy/run-ai-generated-api-tests)."
+[//]: # "You can read more on [Test Reports](/docs/running-keploy/review-and-improve-ai-generated-tests/) or [Running Tests](/docs/running-keploy/run-ai-generated-api-tests/)."
 
 ## Related
 
