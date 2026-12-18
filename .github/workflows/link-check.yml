@@ -1,0 +1,149 @@
+name: Link check (weekly)
+
+# External-link check for the live docs (CI-04). The site build
+# already fails on broken internal links (onBrokenLinks: throw),
+# but nothing watches external URLs — expired Slack invites
+# (COM-01) are one symptom. This lane runs weekly, never on PRs:
+# lychee needs outbound network per link and external sites flake,
+# so results are reported, not gating. When broken links are found
+# the run maintains a single tracking issue ("Weekly external
+# link-check report"); when a later run is clean it closes it.
+#
+# Scope is the live surface only: README/STYLE/CONTRIBUTING, docs/,
+# and the current versioned docs (version-4.0.0). Historical
+# versions (1.0.0/2.0.0) are excluded on purpose — link rot there
+# is expected and unactionable.
+#
+# Actions pinned to commit SHAs, matching this repo's other lanes
+# where pinned; the lychee action is pinned by commit as well.
+on:
+  schedule:
+    - cron: '41 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  link-check:
+    name: Link check (weekly report)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Check links with lychee
+        id: lychee
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2
+        with:
+          fail: false
+          format: json
+          jobSummary: false
+          # --root-dir . lets lychee resolve root-relative hrefs
+          # (/STYLE.md) against the checkout instead of reporting
+          # them unresolvable. --accept 200,403: 403s are almost
+          # always bot-guards (e.g. Slack invite pages answering
+          # link checkers) rather than dead links; genuine rot
+          # shows as 404s and timeouts, which still report.
+          args: >-
+            --no-progress --timeout 20 --root-dir . --accept 200,403
+            README.md STYLE.md CONTRIBUTING.md
+            docs versioned_docs/version-4.0.0
+
+      - name: Render report and decide
+        id: render
+        run: |
+          python3 - <<'PYEOF'
+          import json, os, sys
+          path = "lychee/out.json"
+          try:
+              data = json.load(open(path, encoding="utf-8"))
+          except Exception as e:
+              print(f"could not parse {path}: {e}", file=sys.stderr)
+              data = {}
+          # lychee JSON: error_map maps each source file to its
+          # error entries ({url, status: {text, ...}}, verified
+          # against lychee 0.24.2 output).
+          error_map = data.get("error_map") or {}
+          by_url = {}
+          total = 0
+          for source, entries in error_map.items():
+              for e in entries or []:
+                  total += 1
+                  url = e.get("url", "?")
+                  status = (e.get("status") or {}).get("text", "?")
+                  slot = by_url.setdefault(url, {"status": status, "sources": []})
+                  if source not in slot["sources"]:
+                      slot["sources"].append(source)
+          run_url = os.environ.get("RUN_URL", "")
+          lines = [
+              "# Weekly external link-check report",
+              "",
+              f"Automated by the [link-check workflow](${run_url}) on "
+              f"{os.environ.get('RUN_DATE', 'unknown date')}.",
+              "",
+          ]
+          if total:
+              lines.append(f"**{total} broken link(s) found.** "
+                           "Fix or replace them; this issue updates weekly and closes itself when a run is clean.")
+              lines.append("")
+              for url in sorted(by_url):
+                  slot = by_url[url]
+                  where = ", ".join(f"`{s}`" for s in sorted(slot["sources"])[:5])
+                  extra = f" (+{len(slot['sources']) - 5} more)" if len(slot["sources"]) > 5 else ""
+                  lines.append(f"- <{url}> — {slot['status']} (from {where}{extra})")
+          else:
+              lines.append("No broken links found in this run's scope "
+                           "(README, CONTRIBUTING, STYLE, docs/, versioned_docs/version-4.0.0).")
+          open("issue-body.md", "w", encoding="utf-8").write("\n".join(lines) + "\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"has_broken={'true' if total else 'false'}\n")
+              fh.write(f"broken_count={total}\n")
+          PYEOF
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_DATE: ${{ github.event.schedule || 'manual dispatch' }} ${{ github.run_started_at }}
+
+      - name: Publish summary
+        if: always()
+        run: |
+          {
+            echo '## External link check'
+            cat issue-body.md 2>/dev/null || echo '(no report produced — see the lychee step log)'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Maintain tracking issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HAS_BROKEN: ${{ steps.render.outputs.has_broken }}
+        run: |
+          TITLE="Weekly external link-check report"
+          NUM="$(gh issue list --search "in:title \"$TITLE\"" --state open --json number --jq '.[0].number // empty')"
+          if [ "$HAS_BROKEN" = "true" ]; then
+            if [ -n "$NUM" ]; then
+              gh issue edit "$NUM" --body-file issue-body.md
+              echo "updated tracking issue #$NUM"
+            else
+              gh issue create --title "$TITLE" --body-file issue-body.md
+              echo "created tracking issue"
+            fi
+          elif [ -n "$NUM" ]; then
+            gh issue close "$NUM" --comment "Link check is clean as of this run (see the link-check workflow run). Reopening automatically if a future weekly run finds broken links."
+            echo "closed tracking issue #$NUM (clean run)"
+          else
+            echo "no broken links and no open tracking issue — nothing to do"
+          fi
+
+      - name: Upload raw report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lychee-report
+          path: lychee/out.json
+          if-no-files-found: warn
+          retention-days: 90
