@@ -24,6 +24,14 @@ on:
 permissions:
   contents: read
 
+# One run at a time across all refs: overlapping runs (cron +
+# manual dispatch) would both find no tracking issue and both
+# create one, breaking the single-issue invariant. Queued, not
+# cancelled — a cancelled run must never skip the report.
+concurrency:
+  group: link-check-report
+  cancel-in-progress: false
+
 jobs:
   link-check:
     name: Link check (weekly report)
@@ -42,6 +50,11 @@ jobs:
         with:
           fail: false
           format: json
+          # The action's default output path is lychee/out.md;
+          # format only changes the content. Name the JSON path
+          # explicitly so the renderer and artifact upload read
+          # the file the scanner actually wrote.
+          output: lychee/out.json
           jobSummary: false
           # --root-dir . lets lychee resolve root-relative hrefs
           # (/STYLE.md) against the checkout instead of reporting
@@ -59,12 +72,18 @@ jobs:
         run: |
           python3 - <<'PYEOF'
           import json, os, sys
+          from datetime import datetime, timezone
           path = "lychee/out.json"
           try:
-              data = json.load(open(path, encoding="utf-8"))
+              with open(path, encoding="utf-8") as fh:
+                  data = json.load(fh)
           except Exception as e:
+              # Unknown is not clean: fail the step (outputs stay
+              # unset) so the tracking-issue step below preserves
+              # any existing issue instead of closing it on a
+              # scanner or parser failure.
               print(f"could not parse {path}: {e}", file=sys.stderr)
-              data = {}
+              sys.exit(1)
           # lychee JSON: error_map maps each source file to its
           # error entries ({url, status: {text, ...}}, verified
           # against lychee 0.24.2 output).
@@ -80,11 +99,11 @@ jobs:
                   if source not in slot["sources"]:
                       slot["sources"].append(source)
           run_url = os.environ.get("RUN_URL", "")
+          stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
           lines = [
               "# Weekly external link-check report",
               "",
-              f"Automated by the [link-check workflow](${run_url}) on "
-              f"{os.environ.get('RUN_DATE', 'unknown date')}.",
+              f"Automated by the [link-check workflow]({run_url}) on {stamp}.",
               "",
           ]
           if total:
@@ -106,7 +125,6 @@ jobs:
           PYEOF
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          RUN_DATE: ${{ github.event.schedule || 'manual dispatch' }} ${{ github.run_started_at }}
 
       - name: Publish summary
         if: always()
@@ -132,11 +150,18 @@ jobs:
               gh issue create --title "$TITLE" --body-file issue-body.md
               echo "created tracking issue"
             fi
-          elif [ -n "$NUM" ]; then
+          elif [ "$HAS_BROKEN" = "false" ] && [ -n "$NUM" ]; then
+            # Only a validated clean scan (render succeeded and
+            # positively reported no errors) may close the issue.
             gh issue close "$NUM" --comment "Link check is clean as of this run (see the link-check workflow run). Reopening automatically if a future weekly run finds broken links."
             echo "closed tracking issue #$NUM (clean run)"
-          else
+          elif [ "$HAS_BROKEN" = "false" ]; then
             echo "no broken links and no open tracking issue — nothing to do"
+          else
+            # HAS_BROKEN empty/other: the render step failed
+            # before producing a verdict. Preserve any existing
+            # tracking issue exactly as it was.
+            echo "report unknown (render step failed) — leaving any tracking issue untouched"
           fi
 
       - name: Upload raw report
