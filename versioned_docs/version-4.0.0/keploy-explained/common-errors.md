@@ -240,6 +240,68 @@ On Linux, `keploy record`, `keploy test`, `keploy mock record` or `keploy mock r
   sudo chown -R $USER ~/.keploy
   ```
 
+### Linux: eBPF permission denied (tracepoints, BTF, capabilities) {#ebpf-permissions}
+
+**What you see**
+
+`keploy record` fails as the capture engine starts, with errors like
+`Failed to attach eBPF tracepoint: operation not permitted`,
+`Permission denied accessing /sys/kernel/debug/tracing`, or a bpf load
+refused for want of privileges (exit code `3`). No test cases are
+generated, because capture never initialized.
+
+**What to run first**
+
+On current builds, `keploy doctor` checks exactly these host
+prerequisites and names the failing one:
+
+- `privileges` — whether you are root or hold the capabilities native
+  capture needs
+- `kernel-btf` — whether `/sys/kernel/btf/vmlinux` is present
+- `cgroup` — whether cgroup v2 is in use
+
+```bash
+keploy doctor
+```
+
+**Cause and fix**
+
+Every step of an eBPF load is a privileged kernel operation — raising
+the memlock limit, calling `bpf(2)`, opening perf events, attaching to
+a cgroup, and reading tracefs — so a permission error from any of them
+means the same thing: run elevated, or grant the capabilities.
+
+- **Not root, no capabilities:** run `sudo keploy record ...` (see
+  [Linux: Keploy asks for your password](#linux-sudo) above first), or
+  grant the binary the capabilities once:
+  `sudo setcap cap_bpf,cap_perfmon+ep "$(which keploy)"`.
+- **Inside Docker without privileges:** the container starts without
+  the capabilities above, and usually without a mount of tracefs.
+  Run it `--privileged`, or grant at least `SYS_ADMIN`, `BPF`,
+  `PERFMON`, and `NET_ADMIN` and mount tracefs
+  (`-v /sys/kernel/debug:/sys/kernel/debug`). A plain
+  `docker run` with no extra flags will hit exactly this error.
+- **Memlock refused:** pinned eBPF programs need a raised
+  `RLIMIT_MEMLOCK`. Raise it before the elevated run
+  (`ulimit -l unlimited` in the root shell), or grant `CAP_IPC_LOCK`
+  where your distribution requires it to raise the hard limit.
+- **No kernel BTF:** kernels built without `CONFIG_DEBUG_INFO_BTF`
+  have no `/sys/kernel/btf/vmlinux`; `keploy doctor` warns about
+  this. Older kernels (5.10–5.19) resolve targets through the
+  fallback paths documented in `docs/kernel-safety.md` in the
+  keploy/keploy repository; if capture stays incomplete on such a
+  kernel, move to a BTF-enabled kernel.
+- **SELinux or AppArmor denials naming a bpffs path:** the crash-
+  protection grace directory could not be created or pinned under
+  the host bpffs mount. Check the named path's permissions and
+  policy (see `docs/kernel-safety.md` in the keploy/keploy
+  repository for the exact failure shapes), or mount tracefs where
+  the policy allows.
+
+A verifier rejection is different: if the kernel loaded the program
+and then rejected its logic, no privilege fixes it — that log line
+is a Keploy bug, not a permissions problem.
+
 ### Linux: `certutil is not installed` warning {#certutil-warning}
 
 **What you see**
