@@ -240,6 +240,81 @@ On Linux, `keploy record`, `keploy test`, `keploy mock record` or `keploy mock r
   sudo chown -R $USER ~/.keploy
   ```
 
+### Linux: eBPF permission denied (tracepoints, BTF, capabilities) {#ebpf-permissions}
+
+**What you see**
+
+`keploy record` fails as the capture engine starts, with errors like
+`Failed to attach eBPF tracepoint: operation not permitted`,
+`Permission denied accessing /sys/kernel/debug/tracing`, or a bpf load
+refused for want of privileges (exit code `3`). No test cases are
+generated, because capture never initialized.
+
+**What to run first**
+
+On current builds, `keploy doctor` checks exactly these host
+prerequisites and names the failing one:
+
+- `privileges` — whether you are root or hold the capabilities native
+  capture needs
+- `kernel-btf` — whether `/sys/kernel/btf/vmlinux` is present
+- `cgroup` — whether cgroup v2 is in use
+
+```bash
+keploy doctor
+```
+
+**Cause and fix**
+
+Every step of an eBPF load is a privileged kernel operation — raising
+the memlock limit, calling `bpf(2)`, opening perf events, attaching to
+a cgroup, and reading tracefs — so a permission error from any of them
+means the same thing: run elevated, or grant the capabilities.
+
+- **Not root, no capabilities:** run `keploy record` as your own user
+  and answer the `sudo` prompt for the agent — Keploy elevates the
+  agent itself, so do not wrap Keploy in `sudo` (see
+  [Linux: Keploy asks for your password](#linux-sudo) above).
+  Granting the binary file capabilities (`setcap`) does **not**
+  replace this: the agent launch decides elevation by uid alone,
+  never by file capability, so a non-root run still goes through
+  `sudo`. Where nobody can type a password (CI, scripts), allow
+  your user passwordless `sudo` for the `keploy` binary, or use the
+  Docker path below.
+- **Inside Docker without privileges:** the container starts without
+  the capabilities above, and usually without mounts of tracefs or
+  bpffs. Run it `--privileged`, or grant at least `SYS_ADMIN`, `BPF`,
+  `PERFMON`, and `NET_ADMIN`, mount tracefs
+  (`-v /sys/kernel/debug:/sys/kernel/debug`), and mount the host
+  bpffs at `/run/keploy/host-bpffs`
+  (`-v /sys/fs/bpf:/run/keploy/host-bpffs`) — Keploy's own Docker
+  launcher/Compose hook mounts bpffs itself, and without it capture
+  still starts but in unprotected mode (crash protection off, one
+  `WARN`; see `docs/kernel-safety.md` in the keploy/keploy
+  repository). A plain `docker run` with no extra flags will hit
+  exactly this error.
+- **Memlock refused:** pinned eBPF programs need a raised
+  `RLIMIT_MEMLOCK`. Raise it before the elevated run
+  (`ulimit -l unlimited` in the root shell), or grant
+  `CAP_SYS_RESOURCE` where your distribution requires it to raise
+  the hard limit.
+- **No kernel BTF:** kernels built without `CONFIG_DEBUG_INFO_BTF`
+  have no `/sys/kernel/btf/vmlinux`; `keploy doctor` warns about
+  this, and capture needs BTF — move to a BTF-enabled kernel.
+  (Separate case: on 5.10–5.19 kernels BTF exists but
+  `bpf_prog_info` lacks `attach_btf_id`; Keploy resolves targets
+  via `/sys/kernel/btf/*` there. That path does not help a kernel
+  with no BTF at all — see `docs/kernel-safety.md`.)
+- **SELinux or AppArmor denials naming a bpffs path:** the crash-
+  protection grace directory could not be created or pinned under
+  the host bpffs mount. Check the named path's permissions and
+  policy (see `docs/kernel-safety.md` in the keploy/keploy
+  repository for the exact failure shapes).
+
+A verifier rejection is different: if the kernel loaded the program
+and then rejected its logic, no privilege fixes it — that log line
+is a Keploy bug, not a permissions problem.
+
 ### Linux: `certutil is not installed` warning {#certutil-warning}
 
 **What you see**
