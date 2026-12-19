@@ -135,10 +135,8 @@ keploy test -c "<command that starts your app>" [flags]
 | `--disableMockUpload`                            | Do not upload mocks to the Keploy mock registry. See [Mock registry](/docs/keploy-cloud/mock-registry/).   |
 | `--useLocalMock`                                 | Use local mocks instead of fetching them from the cloud.                                                   |
 | `--mappings`                                     | Create test-to-mock mappings if they are missing, and check them.                                          |
-| `--remove-unused-mocks`                          | Remove mocks that no test used, for the test sets you ran.                                                 |
 | `--ignore-ordering`                              | Ignore the order of array items in responses. Default `true`.                                              |
 | `--keep-app-alive`                               | Start your app once for the whole run instead of once per test set.                                        |
-| `--must-pass`                                    | Remove failing test cases so the run passes.                                                               |
 | `--host`, `--port`, `--base-path`                | Send the tests to another host, port or base URL. With `--base-path`, Keploy does not start your app.      |
 | `--skip-coverage`                                | Skip code coverage.                                                                                        |
 | `--disable-line-coverage`                        | Show only total coverage, without the line-by-line preview, for JavaScript apps.                           |
@@ -154,7 +152,9 @@ keploy test -c "docker compose up" --container-name "my-app-container" -t "test-
 keploy test -c "node src/app.js" --proto-file "./protos/main.proto" --proto-include "./protos/common"
 ```
 
-For gRPC tests, pass `--proto-file` or `--proto-dir`. Without them, Keploy compares the text form of the gRPC response, which is less precise.
+For gRPC tests, pass `--proto-file` or `--proto-dir`. Without them, Keploy compares protobuf messages with `protoscope`, which compares repeated fields in order (including Go maps, which serialize on the wire as repeated fields in non-deterministic order).
+
+During `keploy record` and `keploy test`, Keploy uses exact mock matching with learning by default on Linux, macOS, and Windows x64. Outgoing mock misses are reported in the mismatch report and do not fail the test; in `keploy mock replay`, `--on-miss fail` fails the run on misses. See [Exact matching by default (upgrade notes)](/docs/concepts/versions-and-compatibility/#exact-matching-by-default) for removed legacy flags and automatic migration of existing recordings.
 
 ## status
 
@@ -376,7 +376,7 @@ Replace `TEST_COMMAND` with the command that runs your tests.
 
 `keploy mock` also has `diff`, `patch`, `publish`, `pull` and `register`. Run `keploy mock --help` for them.
 
-With `KEPLOY_PROVEN=1` set, `keploy mock record` also judges every test it records, and `keploy mock replay` runs only the tests it kept. These commands run only with the switch:
+`keploy mock record` uses exact matching and learning by default: it judges every test it records, and `keploy mock replay` runs only the tests it kept. These commands manage and inspect judged recordings:
 
 | Command                                          | What it does                                                                                       |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
@@ -384,6 +384,7 @@ With `KEPLOY_PROVEN=1` set, `keploy mock record` also judges every test it recor
 | `keploy mock quarantine <test> --reason "<why>"` | Skips a test in CI, with your reason, until it's recorded again. `--undo` runs it again.           |
 | `keploy mock check`                              | Reads the recordings offline and names each mistake a hand edit made, with its file, line and fix. |
 | `keploy mock judge`                              | Judges the recordings again, for example after a Keploy upgrade.                                   |
+| `keploy mock pin on\|off\|status`                | Turns the app's recording pin on or off so replays read `keploy.lock`.                             |
 
 See [Prove each test offline](/docs/universal-mocker/mock-your-tests/#proven).
 

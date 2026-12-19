@@ -275,7 +275,7 @@ The flags that change this (`--no-auto-branch`, `--no-branch-catchup`, `--requir
 Cloud replay is the command that checks pull requests, so a few defaults differ from `keploy test`:
 
 - **`--strict-failure` is on.** A test whose response differs is marked **FAILED** even when the mocks it used also differ from the recorded mapping. With `--strict-failure=false` (or `test.strictFailure: false` in `keploy.yml`), such a test is marked **OBSOLETE** instead.
-- **Mapping stays on.** Leave `--disable-mapping` off, so the diff between each test and its mocks is there when you look into a failure.
+- **Mapping is always on.** Each test is served its recorded test-to-mock mapping, so the diff between each test and its mocks is always available when you look into a failure.
 - **`--freezeTime` is on,** so time-sensitive responses match. See [Time freezing](/docs/traffic-replay/auto-replay/time-freezing/).
 - **`--delay` is 5 seconds:** how long the replay waits for the app to start before the first request.
 - **`--image`** defaults to the image in the deployment's manifest.

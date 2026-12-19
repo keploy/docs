@@ -66,6 +66,32 @@ k8s-proxy is installed with its Helm chart, `k8s-proxy-chart`. The pages give th
 | UI capture SDK (`@keploy/capture-sdk`) | Ignored requests, such as the SDK's own uploads, no longer start the body worker                          | 3.3.2           | [SDK 3.3.2 release notes](/docs/ui-capture/capture-sdk-3-3-2-release-notes/)               |
 | UI capture SDK (`@keploy/capture-sdk`) | Fast-skip absent credential forms during redaction (the current release is 3.3.3)                         | 3.3.3           | [SDK 3.3.3 release notes](/docs/ui-capture/capture-sdk-3-3-3-release-notes/)               |
 
+## Exact matching by default {#exact-matching-by-default}
+
+Exact mock matching with automatic noise learning is Keploy's single built-in matching path across **Linux, macOS, and Windows x64** (on Windows on Arm, run Keploy in WSL). There is no opt-in or opt-out switch.
+
+### Removed flags, config keys, environment variable, and header
+
+Legacy fuzzy-matching, flag-toggle, and superseded settings have been removed outright with no compatibility shim. Passing a removed CLI flag or `keploy.yml` key fails with the CLI's standard unknown-flag or unknown-key error.
+
+| Kind                 | Removed items                                                                                                                                                                                                                                                      | Replacement / default behavior                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CLI flags            | `--proven`, `--must-pass`, `--max-fail-attempts`, `--flaky-check-retry`, `--mock-noise-detection`, `--schema-noise-detection`, `--health-poll-timeout`, `--auto-replay-health-poll-timeout`, `--disable-mapping`, `--update-test-mapping`, `--remove-unused-mocks` | Exact matching and learning are always on; readiness waits without a fixed poll timeout (keep `--health-url`); each test uses its recorded mapping. |
+| `keploy.yml` keys    | `disableMapping`, `test.updateTestMapping`, `test.removeUnusedMocks`, `test.preserveFailedMocks`, `test.disableStatefulMocks`                                                                                                                                      | Remove these keys from `keploy.yml` if present.                                                                                                     |
+| Environment variable | `KEPLOY_PROVEN`                                                                                                                                                                                                                                                    | Unneeded — exact matching and learning are always on with no opt-out switch. Remove it from shell scripts and CI workflows.                         |
+| HTTP header          | `X-Keploy-Proven`                                                                                                                                                                                                                                                  | Removed; CLI and agent always run exact matching.                                                                                                   |
+
+### Behavioral and upgrade notes
+
+- **Automatic migration of existing recordings:** Auto-replay automatically runs a learn/re-record pass on pre-upgrade recordings so existing test suites continue working without a manual re-record.
+- **Outgoing mock misses (`keploy record`/`test` vs `keploy mock`):** In `keploy record` and `keploy test`, outgoing mock misses are reported in the mismatch report and do not fail the test. In `keploy mock replay`, `--on-miss fail` (the default) continues to fail the run on misses.
+- **Logs and mismatch reports privacy default (`KEPLOY_LOG_CONTENT`):** Default logs and mismatch reports omit raw request and response payloads so sensitive traffic is not written to logs or reports. Set `KEPLOY_LOG_CONTENT=1` to opt in to raw payload logging when debugging locally.
+- **gRPC / protobuf (`protoscope`):** Without `--proto-file` or `--proto-dir`, protobuf matching via `protoscope` compares repeated fields in order (both top-level and nested; distinct fields may appear in any order). Because Go maps serialize on the wire as repeated fields in non-deterministic order, pass `--proto-file` (or `--proto-dir`) to compare messages by schema.
+- **PostgreSQL simple-protocol and embedded SQL constants:** Exact matching compares constants and literal types embedded in SQL text for both extended statements and simple-protocol queries (`lib/pq` with no arguments, `pgx` simple mode: `SET search_path TO '...'`, `CALL`, `INTERVAL`, type modifiers, typed literals, and `BEGIN` options). Pre-upgrade recordings missing those constants miss with a prompt to re-record; statements without embedded constants or with only plain string binds are unaffected. Non-UTF-8 SQL text is not answered because its constants cannot be parsed.
+- **Generic TCP session-tier first exchange:** On a long-lived generic TCP connection, when no single test wholly contains the connection's first exchange, that exchange stays session-tier (shared across the session rather than scoped to and judged against an individual test).
+- **`k8s-proxy` failure ranking:** `k8s-proxy` does not rank `UNSTABLE_ORDER`.
+- **Linux 5.10 uprobe known issue:** On Linux 5.10 kernels, uprobe-based TLS/runtime hooks can fail to attach or behave inconsistently on some builds; if you observe uprobe capture warnings on Linux 5.10, upgrade to a newer kernel where possible or review [Capture loss warnings](/docs/running-keploy/capture-loss/).
+
 ## What the docs version labels mean
 
 - **These docs describe the current release** of every product. They have one current version.

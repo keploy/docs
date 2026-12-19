@@ -290,8 +290,7 @@ The `error` field says why. When Keploy Cloud refuses the upload, it ends
 with Keploy Cloud's reason: for a key whose role is `CI`, that is
 `CI keys can replay but not publish; record with a user key`.
 
-With `KEPLOY_PROVEN=1`, Keploy 3.9.4 stops a record before it starts when the
-key's role is `CI`, and says:
+Keploy stops a record before it starts when the key's role is `CI`, and says:
 
 ```output
 keploy mock record was not started: this run is signed in with a CI key, and Keploy Cloud refuses the recordings a CI key uploads (CI keys can replay but not publish), so the record would be thrown away after it ran; record with a user's key instead: set KEPLOY_API_KEY to an API key a user made (not a CI key), or unset it and run `keploy login`; CI keeps its key for `keploy mock replay`

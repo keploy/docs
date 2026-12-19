@@ -26,9 +26,8 @@ keploy --version
 keploy mock --help
 ```
 
-Some commands and flags appear only when `KEPLOY_PROVEN=1` is set, as the
-[keploy.yml and keploy.lock](./guides/keploy-yml-and-lock.md) guide runs them.
-They are listed in their own section, or marked `KEPLOY_PROVEN=1` only.
+Exact matching and per-test learning are built in by default across Linux,
+macOS, and Windows x64 — all commands and flags below are always available.
 
 After the commands come the [keploy.yml keys](#keployyml-keys), the
 [environment variables](#environment-variables), the
@@ -36,28 +35,28 @@ After the commands come the [keploy.yml keys](#keployyml-keys), the
 
 ## Commands
 
-| Command                                             | What it does                                                                                                                                                                      |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`keploy mock check`](#keploy-mock-check)           | Check a mock set's files offline: what a replay would refuse, or do other than they seem to say (`KEPLOY_PROVEN=1` only)                                                          |
-| [`keploy mock ci`](#keploy-mock-ci)                 | Print how to replay this project's tests on keploy.lock's recordings in CI, for the CI the repository runs                                                                        |
-| [`keploy mock diff`](#keploy-mock-diff)             | Show which e2e tests a change re-records: keploy.lock against its merge base, or a portal branch against main                                                                     |
-| [`keploy mock download`](#keploy-mock-download)     | Download mocks from the keploy registry                                                                                                                                           |
-| [`keploy mock explain`](#keploy-mock-explain)       | Say what a mock set's files say of one test: why it is skipped or run, its evidence, its recorded calls, and what its last replay and judging rounds did (`KEPLOY_PROVEN=1` only) |
-| [`keploy mock judge`](#keploy-mock-judge)           | Judge the recordings again (after a keploy upgrade): drop entries whose tests now replay, but a flaky one, and print what to do about each new failure (`KEPLOY_PROVEN=1` only)   |
-| [`keploy mock patch`](#keploy-mock-patch)           | Patch a single recorded mock on a Keploy branch (a PostgresV3 mock's sql_ast_hash is cleared for replay to recompute)                                                             |
-| [`keploy mock pin`](#keploy-mock-pin)               | Turn the app's recording pin on or off: while it is on, every replay of the app reads keploy.lock (`KEPLOY_PROVEN=1` only)                                                        |
-| [`keploy mock publish`](#keploy-mock-publish)       | Publish a recorded set to a portal branch, one pack per test flow                                                                                                                 |
-| [`keploy mock pull`](#keploy-mock-pull)             | Pull a portal branch's flows into the local set                                                                                                                                   |
-| [`keploy mock quarantine`](#keploy-mock-quarantine) | Skip tests in CI, with your reason, until they are recorded again (keploy.lock's skip lines, else verdicts.yaml); --undo runs them again (`KEPLOY_PROVEN=1` only)                 |
-| [`keploy mock record`](#keploy-mock-record)         | Record the outgoing dependency calls your test command makes                                                                                                                      |
-| [`keploy mock register`](#keploy-mock-register)     | List keploy.lock's recordings in Keploy Cloud under the git branch, for the dashboard (replay reads keploy.lock either way)                                                       |
-| [`keploy mock replay`](#keploy-mock-replay)         | Replay recorded mocks while your test command runs                                                                                                                                |
-| [`keploy mock status`](#keploy-mock-status)         | Show what the recorded mocks prove and the recommended next step                                                                                                                  |
-| [`keploy mock upload`](#keploy-mock-upload)         | Upload mocks to the keploy registry                                                                                                                                               |
+| Command                                             | What it does                                                                                                                                             |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`keploy mock check`](#keploy-mock-check)           | Check a mock set's files offline: what a replay would refuse, or do other than they seem to say                                                          |
+| [`keploy mock ci`](#keploy-mock-ci)                 | Print how to replay this project's tests on keploy.lock's recordings in CI, for the CI the repository runs                                               |
+| [`keploy mock diff`](#keploy-mock-diff)             | Show which e2e tests a change re-records: keploy.lock against its merge base, or a portal branch against main                                            |
+| [`keploy mock download`](#keploy-mock-download)     | Download mocks from the keploy registry                                                                                                                  |
+| [`keploy mock explain`](#keploy-mock-explain)       | Say what a mock set's files say of one test: why it is skipped or run, its evidence, its recorded calls, and what its last replay and judging rounds did |
+| [`keploy mock judge`](#keploy-mock-judge)           | Judge the recordings again (after a keploy upgrade): drop entries whose tests now replay, but a flaky one, and print what to do about each new failure   |
+| [`keploy mock patch`](#keploy-mock-patch)           | Patch a single recorded mock on a Keploy branch (a PostgresV3 mock's sql_ast_hash is cleared for replay to recompute)                                    |
+| [`keploy mock pin`](#keploy-mock-pin)               | Turn the app's recording pin on or off: while it is on, every replay of the app reads keploy.lock                                                        |
+| [`keploy mock publish`](#keploy-mock-publish)       | Publish a recorded set to a portal branch, one pack per test flow                                                                                        |
+| [`keploy mock pull`](#keploy-mock-pull)             | Pull a portal branch's flows into the local set                                                                                                          |
+| [`keploy mock quarantine`](#keploy-mock-quarantine) | Skip tests in CI, with your reason, until they are recorded again (keploy.lock's skip lines, else verdicts.yaml); --undo runs them again                 |
+| [`keploy mock record`](#keploy-mock-record)         | Record the outgoing dependency calls your test command makes                                                                                             |
+| [`keploy mock register`](#keploy-mock-register)     | List keploy.lock's recordings in Keploy Cloud under the git branch, for the dashboard (replay reads keploy.lock either way)                              |
+| [`keploy mock replay`](#keploy-mock-replay)         | Replay recorded mocks while your test command runs                                                                                                       |
+| [`keploy mock status`](#keploy-mock-status)         | Show what the recorded mocks prove and the recommended next step                                                                                         |
+| [`keploy mock upload`](#keploy-mock-upload)         | Upload mocks to the keploy registry                                                                                                                      |
 
 To see one command's help, run `keploy mock <command> --help`.
 
-## Commands you run without `KEPLOY_PROVEN`
+## Core commands
 
 ### `keploy mock ci`
 
@@ -194,8 +193,8 @@ Flags:
 - `--manual-login`: Use manual login prompt instead of opening browser.
 - `-p, --path string`: Path to local keploy directory where generated mocks are stored. Default: `.`.
 - `-t, --test-sets strings`: Mock sets to publish, e.g. -t orders (default: mock.name from keploy.yml, else "default").
-- `--from string` (`KEPLOY_PROVEN=1` only): Publish the recording a judged keploy mock record kept in this staging folder (the record prints the line when its own publish failed), or the mapping edit a keploy mock judge judged and kept there, then write its judged verdicts.yaml into the project (under keploy.lock: pin it, with its skip lines, in the lock).
-- `--lock string` (`KEPLOY_PROVEN=1` only): With --from: the keploy.lock to pin the staged recording in, when its record or judge was given --lock (the line it printed names it); without it, only the project's own keploy.lock.
+- `--from string`: Publish the recording a judged keploy mock record kept in this staging folder (the record prints the line when its own publish failed), or the mapping edit a keploy mock judge judged and kept there, then write its judged verdicts.yaml into the project (under keploy.lock: pin it, with its skip lines, in the lock).
+- `--lock string`: With --from: the keploy.lock to pin the staged recording in, when its record or judge was given --lock (the line it printed names it); without it, only the project's own keploy.lock.
 
 Examples from the CLI's help:
 
@@ -224,7 +223,7 @@ Flags:
 - `--manual-login`: Use manual login prompt instead of opening browser.
 - `-p, --path string`: Path to local keploy directory where generated mocks are stored. Default: `.`.
 - `-t, --test-sets strings`: Mock sets to pull, e.g. -t orders (default: mock.name from keploy.yml, else "default").
-- `--lock string` (`KEPLOY_PROVEN=1` only): The keploy.lock that pins the recordings to replay, pull or record over (default: keploy.lock next to keploy.yml, when there is one); not with --branch.
+- `--lock string`: The keploy.lock that pins the recordings to replay, pull or record over (default: keploy.lock next to keploy.yml, when there is one); not with --branch.
 
 Examples from the CLI's help:
 
@@ -267,8 +266,8 @@ Flags:
 - `--record-requests`: Record the app's incoming requests and responses as test cases (on by default; --record-requests=false turns it off); pass the app's port with --pass-through-ports so the tests reach it. Default: `true`.
 - `--record-timer duration`: Optional upper bound on the record session (e.g. "30s"); the runner exiting ends it first.
 - `--register`: After a record pinned by keploy.lock, list the lock in Keploy Cloud under the git branch, for the dashboard's Recordings and Branch reviews (replay reads keploy.lock either way); a lock CI would run no test of is not listed. Default: `true`.
-- `--freeze-binary stringArray` (`KEPLOY_PROVEN=1` only): A Go binary built before keploy runs that a test or the app starts, whose clock should be shifted too: every round this command runs patches it for the round and restores it after, as keploy mock replay --freeze-binary does (Linux). Repeatable.
-- `--lock string` (`KEPLOY_PROVEN=1` only): The keploy.lock this record pins its recordings in (default: keploy.lock next to keploy.yml, when there is one); a path that does not exist yet is created, which is how a project's first keploy.lock is made; not with --branch.
+- `--freeze-binary stringArray`: A Go binary built before keploy runs that a test or the app starts, whose clock should be shifted too: every round this command runs patches it for the round and restores it after, as keploy mock replay --freeze-binary does (Linux). Repeatable.
+- `--lock string`: The keploy.lock this record pins its recordings in (default: keploy.lock next to keploy.yml, when there is one); a path that does not exist yet is created, which is how a project's first keploy.lock is made; not with --branch.
 
 Examples from the CLI's help:
 
@@ -353,9 +352,9 @@ Flags:
 - `--report-answer-timeout duration`: How long the run's report upload, once sent whole, waits for the server's answer (e.g. 20m), timed from when its last byte was sent. The server stores a report only after it has read all of it; meanwhile the upload says every 30 s that it still waits. KEPLOY_REPORT_ANSWER_TIMEOUT sets the same default for every run. Default: `10m0s`.
 - `--run-only stringArray`: Run only this test (repeat the flag for more; the name as the test runner's harness reports it, and a subtest runs with its test); the harness skips the rest.
 - `--strict`: Exit non-zero if a call missed its recorded mock (dependency contract drift); a DNS lookup or a connection that sent nothing does not count.
-- `--all` (`KEPLOY_PROVEN=1` only): also run the tests the set's verdicts.yaml quarantines.
-- `--list-main string` (`KEPLOY_PROVEN=1` only): After a green replay of keploy.lock, list it as the app's Keploy main in Keploy Cloud, for the dashboard: auto (the default) on a CI push to the repository's default branch (GitHub Actions, GitLab CI, Woodpecker), on after a green replay whose HEAD is the tip of origin's default branch (another CI system), off never. Also KEPLOY_LIST_MAIN; the flag wins.
-- `--lock string` (`KEPLOY_PROVEN=1` only): The keploy.lock that pins the recordings to replay, pull or record over (default: keploy.lock next to keploy.yml, when there is one); not with --branch.
+- `--all`: also run the tests the set's verdicts.yaml quarantines.
+- `--list-main string`: After a green replay of keploy.lock, list it as the app's Keploy main in Keploy Cloud, for the dashboard: auto (the default) on a CI push to the repository's default branch (GitHub Actions, GitLab CI, Woodpecker), on after a green replay whose HEAD is the tip of origin's default branch (another CI system), off never. Also KEPLOY_LIST_MAIN; the flag wins.
+- `--lock string`: The keploy.lock that pins the recordings to replay, pull or record over (default: keploy.lock next to keploy.yml, when there is one); not with --branch.
 
 Examples from the CLI's help:
 
@@ -409,16 +408,14 @@ Examples from the CLI's help:
 keploy mock upload
 ```
 
-## Commands shown only with `KEPLOY_PROVEN=1`
+## Judging and lock commands
 
 ### `keploy mock check`
-
-Shown only with `KEPLOY_PROVEN=1`.
 
 Check a mock set's files offline: what a replay would refuse, or do other than they seem to say.
 
 ```text
-KEPLOY_PROVEN=1 keploy mock check [flags]
+keploy mock check [flags]
 ```
 
 Flags:
@@ -432,19 +429,17 @@ Flags:
 Examples from the CLI's help:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock check                 # keploy.yml's set, as keploy mock replay reads it
-KEPLOY_PROVEN=1 keploy mock check --local         # the set keploy mock record --local wrote in keploy/<set>/
-KEPLOY_PROVEN=1 keploy mock check --name e2e --json
+keploy mock check                 # keploy.yml's set, as keploy mock replay reads it
+keploy mock check --local         # the set keploy mock record --local wrote in keploy/<set>/
+keploy mock check --name e2e --json
 ```
 
 ### `keploy mock explain`
 
-Shown only with `KEPLOY_PROVEN=1`.
-
 Say what a mock set's files say of one test: why it is skipped or run, its evidence, its recorded calls, and what its last replay and judging rounds did.
 
 ```text
-KEPLOY_PROVEN=1 keploy mock explain <test id or name> [flags]
+keploy mock explain <test id or name> [flags]
 ```
 
 Flags:
@@ -458,20 +453,18 @@ Flags:
 Examples from the CLI's help:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock explain orders::TestPlaceOrder
-KEPLOY_PROVEN=1 keploy mock explain TestPlaceOrder                   # a bare name: the one test of the set with that name
-KEPLOY_PROVEN=1 keploy mock explain --local orders::TestPlaceOrder   # the set keploy mock record --local wrote
-KEPLOY_PROVEN=1 keploy mock explain orders::TestPlaceOrder --name e2e --json
+keploy mock explain orders::TestPlaceOrder
+keploy mock explain TestPlaceOrder                   # a bare name: the one test of the set with that name
+keploy mock explain --local orders::TestPlaceOrder   # the set keploy mock record --local wrote
+keploy mock explain orders::TestPlaceOrder --name e2e --json
 ```
 
 ### `keploy mock judge`
 
-Shown only with `KEPLOY_PROVEN=1`.
-
 Judge the recordings again (after a keploy upgrade): drop entries whose tests now replay, but a flaky one, and print what to do about each new failure.
 
 ```text
-KEPLOY_PROVEN=1 keploy mock judge [flags]
+keploy mock judge [flags]
 ```
 
 Flags:
@@ -486,12 +479,10 @@ Flags:
 
 ### `keploy mock pin`
 
-Shown only with `KEPLOY_PROVEN=1`.
-
 Turn the app's recording pin on or off: while it is on, every replay of the app reads keploy.lock.
 
 ```text
-KEPLOY_PROVEN=1 keploy mock pin on|off|status [flags]
+keploy mock pin on|off|status [flags]
 ```
 
 Flags:
@@ -502,19 +493,17 @@ Flags:
 Examples from the CLI's help:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock pin status
-KEPLOY_PROVEN=1 keploy mock pin on
-KEPLOY_PROVEN=1 keploy mock pin off --app-id <id>
+keploy mock pin status
+keploy mock pin on
+keploy mock pin off --app-id <id>
 ```
 
 ### `keploy mock quarantine`
 
-Shown only with `KEPLOY_PROVEN=1`.
-
 Skip tests in CI, with your reason, until they are recorded again (keploy.lock's skip lines, else verdicts.yaml); --undo runs them again.
 
 ```text
-KEPLOY_PROVEN=1 keploy mock quarantine <test name or id>... --reason <why> [flags]
+keploy mock quarantine <test name or id>... --reason <why> [flags]
 ```
 
 Flags:
@@ -531,8 +520,8 @@ Flags:
 Examples from the CLI's help:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock quarantine TestPlaceOrder --reason "flaky upstream, JIRA-123"
-KEPLOY_PROVEN=1 keploy mock quarantine --undo TestPlaceOrder
+keploy mock quarantine TestPlaceOrder --reason "flaky upstream, JIRA-123"
+keploy mock quarantine --undo TestPlaceOrder
 # a test is named as go test's -run takes it (TestPlaceOrder), or by its
 # test ID, <package dir>::<TestName> (Go), when two packages share the name
 ```
@@ -644,25 +633,24 @@ mock:
   strict: true
 ```
 
-| Key              | Flag                 | What it sets                                                                             |
-| ---------------- | -------------------- | ---------------------------------------------------------------------------------------- |
-| `name`           | `--name`             | The mock set to record into and replay from. Default: `default`.                         |
-| `onMiss`         | `--on-miss`          | What a replay does with a call no recording answers: `fail`, `passthrough` or `record`.  |
-| `strict`         | `--strict`           | `true` makes a replay exit non-zero when a call missed its recorded mock.                |
-| `local`          | `--local`            | `true` keeps the recordings in the repository, under `keploy/<set>/`, with no sign-in.   |
-| `recordTimer`    | `--record-timer`     | An upper bound on a record session, such as `30s`.                                       |
-| `recordRequests` | `--record-requests`  | `false` stops a record from saving the app's incoming requests as test cases.            |
-| `emitMockEvents` | `--emit-mock-events` | `true` logs one line per mock as a replay first serves it.                               |
-| `minCoverage`    | `--min-coverage`     | The lowest coverage percentage a replay accepts. `0` turns the check off.                |
-| `coverageReport` | `--coverage-report`  | The coverage report your test command writes, when it is not in a default place.         |
-| `runOnly`        | `--run-only`         | A list of the tests to run. The rest are skipped.                                        |
-| `appId`          | `--app-id`           | The Keploy app that holds the recordings.                                                |
-| `branch`         | `--branch`           | The Keploy branch to read and publish. Ignored while `keploy.lock` pins the recordings.  |
-| `command`        | `-c`                 | The command that runs your tests. Read when you don't pass `-c`, with `KEPLOY_PROVEN=1`. |
+| Key              | Flag                 | What it sets                                                                            |
+| ---------------- | -------------------- | --------------------------------------------------------------------------------------- |
+| `name`           | `--name`             | The mock set to record into and replay from. Default: `default`.                        |
+| `onMiss`         | `--on-miss`          | What a replay does with a call no recording answers: `fail`, `passthrough` or `record`. |
+| `strict`         | `--strict`           | `true` makes a replay exit non-zero when a call missed its recorded mock.               |
+| `local`          | `--local`            | `true` keeps the recordings in the repository, under `keploy/<set>/`, with no sign-in.  |
+| `recordTimer`    | `--record-timer`     | An upper bound on a record session, such as `30s`.                                      |
+| `recordRequests` | `--record-requests`  | `false` stops a record from saving the app's incoming requests as test cases.           |
+| `emitMockEvents` | `--emit-mock-events` | `true` logs one line per mock as a replay first serves it.                              |
+| `minCoverage`    | `--min-coverage`     | The lowest coverage percentage a replay accepts. `0` turns the check off.               |
+| `coverageReport` | `--coverage-report`  | The coverage report your test command writes, when it is not in a default place.        |
+| `runOnly`        | `--run-only`         | A list of the tests to run. The rest are skipped.                                       |
+| `appId`          | `--app-id`           | The Keploy app that holds the recordings.                                               |
+| `branch`         | `--branch`           | The Keploy branch to read and publish. Ignored while `keploy.lock` pins the recordings. |
+| `command`        | `-c`                 | The command that runs your tests. Read when you don't pass `-c`.                        |
 
-Two more keys under `mock:` have no flag, and act with `KEPLOY_PROVEN=1`:
-`rules`, the calls and values your app makes on its own, and `times`, how a
-replay checks a time.
+Two more keys under `mock:` have no flag: `rules`, the calls and values your
+app makes on its own, and `times`, how a replay checks a time.
 [Rules in keploy.yml](./guides/declared-rules.md) says what each takes.
 
 Outside `mock:`, `keploy.yml` has a top-level `sessionCalls` list: the HTTP
@@ -671,8 +659,7 @@ calls a replay serves to every test, as
 shows. It has a top-level `command` key too. When a folder
 has no `keploy.yml`, the first `keploy mock record` or `keploy mock replay`
 there creates one from the flags you pass, and a replay saves its `-c` as that
-`command`. After that, `keploy mock replay` with no `-c` runs it, with or
-without `KEPLOY_PROVEN`.
+`command`. After that, `keploy mock replay` with no `-c` runs it.
 
 The [keploy.yml and keploy.lock](./guides/keploy-yml-and-lock.md) guide says
 which of these files to commit and how `keploy.lock` pins your recordings.
@@ -681,18 +668,18 @@ which of these files to commit and how `keploy.lock` pins your recordings.
 
 `keploy mock` reads these variables. A flag you pass wins over its variable.
 
-| Variable                       | What it sets                                                                                                                                                                     |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `KEPLOY_API_KEY`               | A Keploy API key. The cloud commands sign in with it, with no `keploy login`. Use it in CI. `--api-key` wins over it.                                                            |
-| `KEPLOY_K8S_PROXY_URL`         | The URL of a self-hosted k8s-proxy to sign in and work through. `--k8s-proxy-url` wins over it.                                                                                  |
-| `KEPLOY_REPORT_ANSWER_TIMEOUT` | How long a run's report upload waits for the server's answer, such as `20m`. `--report-answer-timeout` wins over it. Default: `10m`.                                             |
-| `KEPLOY_DISABLE_AUTO_UPDATE`   | `1`, `true`, `yes` or `on` keeps the CLI on the version it has. Without it, a command first installs the newest Keploy release when there is one. Set it in a pinned pipeline.   |
-| `KEPLOY_PROVEN`                | `1` checks each test on its own: each test gets only the calls it recorded, and a replay reports a result per test. It also turns on the commands and flags marked for it above. |
-| `KEPLOY_LIST_MAIN`             | With `KEPLOY_PROVEN=1`: the default of `keploy mock replay --list-main`, `auto`, `on` or `off`.                                                                                  |
-| `KEPLOY_RUN_RESULT`            | A file path. When the command ends, Keploy writes its exit code there as JSON, and the reason when it has one. See [Exit codes](#exit-codes).                                    |
-| `MOCK_LOCAL`                   | `true` works as `--local`: no sign-in, and the recordings stay in the repository.                                                                                                |
-| `MOCK_NAME`                    | The mock set, as `--name` sets it.                                                                                                                                               |
-| `MOCK_EMITMOCKEVENTS`          | `true` works as `--emit-mock-events`: a replay logs one line per mock as it first serves it.                                                                                     |
+| Variable                       | What it sets                                                                                                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `KEPLOY_API_KEY`               | A Keploy API key. The cloud commands sign in with it, with no `keploy login`. Use it in CI. `--api-key` wins over it.                                                          |
+| `KEPLOY_K8S_PROXY_URL`         | The URL of a self-hosted k8s-proxy to sign in and work through. `--k8s-proxy-url` wins over it.                                                                                |
+| `KEPLOY_REPORT_ANSWER_TIMEOUT` | How long a run's report upload waits for the server's answer, such as `20m`. `--report-answer-timeout` wins over it. Default: `10m`.                                           |
+| `KEPLOY_DISABLE_AUTO_UPDATE`   | `1`, `true`, `yes` or `on` keeps the CLI on the version it has. Without it, a command first installs the newest Keploy release when there is one. Set it in a pinned pipeline. |
+| `KEPLOY_LOG_CONTENT`           | `1` opts in to including raw request and response payloads in logs and mismatch reports. Off by default so logs and mismatch reports omit raw customer payloads.               |
+| `KEPLOY_LIST_MAIN`             | The default of `keploy mock replay --list-main`: `auto`, `on` or `off`.                                                                                                        |
+| `KEPLOY_RUN_RESULT`            | A file path. When the command ends, Keploy writes its exit code there as JSON, and the reason when it has one. See [Exit codes](#exit-codes).                                  |
+| `MOCK_LOCAL`                   | `true` works as `--local`: no sign-in, and the recordings stay in the repository.                                                                                              |
+| `MOCK_NAME`                    | The mock set, as `--name` sets it.                                                                                                                                             |
+| `MOCK_EMITMOCKEVENTS`          | `true` works as `--emit-mock-events`: a replay logs one line per mock as it first serves it.                                                                                   |
 
 `MOCK_LOCAL`, `MOCK_NAME` and `MOCK_EMITMOCKEVENTS` are the keploy.yml keys
 `local`, `name` and `emitMockEvents`, in capitals after `MOCK_`. For
@@ -704,7 +691,9 @@ MOCK_LOCAL=true MOCK_NAME=nightly keploy mock record -c "go test -count=1 ./..."
 ```
 
 [Step 6 of the Go quickstart](./quickstarts/go.md#step-6-check-each-test-on-its-own)
-turns on `KEPLOY_PROVEN=1` and shows a result per test.
+shows per-test results end to end. See
+[Exact matching by default (upgrade notes)](/docs/concepts/versions-and-compatibility/#exact-matching-by-default)
+for removed legacy flags and environment variables.
 
 ## Exit codes
 
@@ -761,10 +750,10 @@ cat /tmp/keploy-result.json
 
 When the test command's code is passed on, the file has no `reason`. Some
 Keploy failures leave none either, and the log says what failed. A `reason`
-is `auth_required` (not signed in), `keploy_error` (Keploy failed) or
-`interrupted`. With `KEPLOY_PROVEN=1`, a replay's `reason` also says why its
-verdict failed, such as `tests_failed` or `min_coverage`, and the file has a
-`status`: `passed`, `failed` or `not_judged`.
+is `auth_required` (not signed in), `keploy_error` (Keploy failed),
+`interrupted`, or why a replay's verdict failed (such as `tests_failed` or
+`min_coverage`), and the file carries a `status`: `passed`, `failed` or
+`not_judged`.
 
 ## Replay results
 
@@ -851,7 +840,7 @@ command to run next in `run` and `options`. `keploy mock status`, without
 | `stale`        | The recording has changed since it was replayed.                                                          |
 | `below_floor`  | It was isolated, but the run covered less code than `--min-coverage`.                                     |
 | `no_coverage`  | It was isolated, and the repository sets a coverage floor, but the run wrote no coverage report.          |
-| `not_judged`   | With `KEPLOY_PROVEN=1`: some tests were left without a verdict, and none failed.                          |
+| `not_judged`   | Some tests were left without a verdict, and none failed.                                                  |
 | `quarantined`  | Its tests passed, but the set's `verdicts.yaml` filters most of them.                                     |
 | `unknown`      | Keploy could not read the last replay's results. Replay again.                                            |
 
@@ -885,9 +874,8 @@ command to run next in `run` and `options`. `keploy mock status`, without
   nothing.
 - `capture_incomplete`: Keploy could not follow a process the test command
   ran, so that process's calls went to the real service.
-- With `KEPLOY_PROVEN=1`, also `begin_refused` (Keploy refused a test when it
-  began) and `rule_not_made` (a call a rule says the run must make was never
-  made).
+- `begin_refused`: Keploy refused a test when it began.
+- `rule_not_made`: a call a rule says the run must make was never made.
 
 ## See also
 

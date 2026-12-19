@@ -37,8 +37,8 @@ I want my `go test` suite to pass with its database and the APIs it calls switch
 2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repo with `--local` (no Keploy account), or in Keploy Cloud (I sign in first); and whether to also check each test on its own (adds `github.com/keploy/go-sdk/v3` to my tests).
 3. With my dependencies up, run `go test -count=1 ./...` once, then record with `keploy mock record --local -c "go test -count=1 ./..."` and check it prints `recorded mocks`. Keep `-count=1`: without it, Go can print a cached result and there is nothing to record.
 4. With the dependencies off (ask me before you stop any), replay with `keploy mock replay --local -c "go test -count=1 ./..."`. If it shows a `Mock mismatch` line, show me it and its hint, start the dependencies, and record again: a new record replaces the set.
-5. If I want each test checked: `go get github.com/keploy/go-sdk/v3@v3.1.3`, make `defer keploytest.T(t)()` the first line of each test, set the `mock:` block in `keploy.yml` to `name: default`, `command: go test -p 1 -count=1 -json ./...` and `local: true`, then with the dependencies up remove the old `keploy/` folder and run `KEPLOY_PROVEN=1 keploy mock record`. Run `keploy mock status` and follow its `NEXT` block.
-6. Check it worked: with the dependencies off, the replay's `mock replay summary` shows `"missed": 0` and Keploy prints `this replay ran with every dependency answered from the recording`, and with per-test checks `KEPLOY_PROVEN=1 keploy mock replay` ends with `VERDICT  passed`.
+5. To check each test on its own: `go get github.com/keploy/go-sdk/v3@v3.1.3`, make `defer keploytest.T(t)()` the first line of each test, set the `mock:` block in `keploy.yml` to `name: default`, `command: go test -p 1 -count=1 -json ./...` and `local: true`, then with the dependencies up remove the old `keploy/` folder and run `keploy mock record`. Run `keploy mock status` and follow its `NEXT` block.
+6. Check it worked: with the dependencies off, the replay's `mock replay summary` shows `"missed": 0` and Keploy prints `this replay ran with every dependency answered from the recording`, and with per-test checks `keploy mock replay` ends with `VERDICT  passed`.
 7. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder; a fresh machine runs `go mod download` before the replay), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
 
 Stop and ask me before you sign in to Keploy, stop or remove a container or service, delete the `keploy/` folder, or commit. When Keploy asks for my `sudo` password or a sign-in, give me the command or link and wait: never type my password or a one-time code.
@@ -418,10 +418,9 @@ call from the recording.
 
 ## Step 6: Check each test on its own
 
-So far, Keploy answers the calls of the whole run. With `KEPLOY_PROVEN=1`,
-it also knows where each test starts and ends. It then gives each test only the
-calls that test recorded, replays every test before it keeps the recording, and
-reports a result per test.
+When your tests mark where each test starts and ends, Keploy gives each test
+only the calls that test recorded, replays every test before it keeps the
+recording, and reports a result per test.
 
 1. Add Keploy's Go package:
 
@@ -475,7 +474,6 @@ reports a result per test.
 
    ```bash
    rm -rf keploy
-   export KEPLOY_PROVEN=1
    keploy mock record
    ```
 
@@ -505,7 +503,7 @@ reports a result per test.
    summary:  1 recording(s); not yet proven to run with the dependencies off: default (never replayed on this machine).
    …
    ask:      Prove it offline? I'll replay the tests with every dependency switched off; any call the recording does not have fails the run.
-   run:      KEPLOY_PROVEN=1 keploy mock replay --local -c 'go test -p 1 -count=1 -json ./...' --on-miss fail
+   run:      keploy mock replay --local -c 'go test -p 1 -count=1 -json ./...' --on-miss fail
    …
    ```
 
@@ -578,7 +576,7 @@ Keploy also writes `.keploy-run/`, with the logs of each run. Its own
 `.gitignore` keeps it out of git.
 
 Now anyone can clone the project, download its modules with `go mod download`,
-and run `KEPLOY_PROVEN=1 keploy mock replay` with no PostgreSQL and no rates
+and run `keploy mock replay` with no PostgreSQL and no rates
 API. CI can too. The download comes first because the replay gives `go test` no
 network: on a machine whose module cache doesn't have the modules yet, such as
 a fresh CI runner, `go test` can't fetch them from `proxy.golang.org`, and

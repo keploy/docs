@@ -24,21 +24,23 @@ Universal Mocker sits between your code and the databases and services it calls.
 
 Where the recording is kept depends on the path you choose.
 
-## Three ways to store and check recordings
+## Ways to store and verify recordings
 
-|                             | Local                                                      | Cloud (default once signed in)                        | Proven (shared + verified)                                                 |
-| --------------------------- | ---------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------- |
-| Turn it on                  | Pass `--local` (or set `mock.local: true` in `keploy.yml`) | Default when signed in (`keploy login`, `mock.appId`) | Set `KEPLOY_PROVEN=1` with `--lock keploy.lock`                            |
-| Keploy account              | Not needed                                                 | Needed: you sign in                                   | Needed: you sign in                                                        |
-| Where the recording is kept | In your repository, under `keploy/<set>`. You commit it    | In Keploy Cloud                                       | In Keploy Cloud. Your repository keeps only `keploy.yml` and `keploy.lock` |
-| Checks each test on its own | No                                                         | No                                                    | Yes: each test is replayed offline before it's kept                        |
-| CI gets the recording from  | Your repository                                            | Keploy Cloud                                          | Keploy Cloud, as `keploy.lock` pins it                                     |
+Exact matching and per-test learning are built in by default across Linux, macOS, and Windows x64. You only choose where the recordings live:
 
-The `keploy mock` CLI quickstarts use `--local` and need no account. The VS Code extension and `keploy record` ask you to sign in with a free account. The diagram above shows the Cloud/Proven path, with Keploy Cloud in it.
+|                             | Local                                                      | Cloud (default once signed in, with `keploy.lock`)                          |
+| --------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Turn it on                  | Pass `--local` (or set `mock.local: true` in `keploy.yml`) | Default when signed in (`keploy login`, `mock.appId`, `--lock keploy.lock`) |
+| Keploy account              | Not needed                                                 | Needed: you sign in                                                         |
+| Where the recording is kept | In your repository, under `keploy/<set>`. You commit it    | In Keploy Cloud. Your repository keeps only `keploy.yml` and `keploy.lock`  |
+| Checks each test on its own | Yes: each test is replayed offline before it's kept        | Yes: each test is replayed offline before it's kept                         |
+| CI gets the recording from  | Your repository                                            | Keploy Cloud, as `keploy.lock` pins it                                      |
 
-**`KEPLOY_PROVEN=1`** with `--lock keploy.lock` checks each test before it is kept: Keploy replays the test with the dependencies off before publishing the recording to Keploy Cloud.
+The `keploy mock` CLI quickstarts use `--local` and need no account. The VS Code extension and `keploy record` ask you to sign in with a free account. The diagram above shows the Cloud path, with Keploy Cloud in it.
 
-**A Keploy branch** is a copy of your app's recordings in Keploy Cloud, named after your git branch, the way a git branch is a copy of your code. On the Cloud and Proven paths, what you record on a git branch goes to the Keploy branch of the same name, and reaches main's recordings when the pull request merges.
+By default, `keploy mock record` checks each test before keeping it: Keploy replays every test with the dependencies off, learns changing values, and keeps only verified recordings (publishing them to Keploy Cloud when signed in and pinning them in `keploy.lock`).
+
+**A Keploy branch** is a copy of your app's recordings in Keploy Cloud, named after your git branch, the way a git branch is a copy of your code. On the Cloud path, what you record on a git branch goes to the Keploy branch of the same name, and reaches main's recordings when the pull request merges.
 
 ## The loop
 
@@ -57,9 +59,9 @@ Run `keploy mock record --local -c "<your test command>"` (or omit `--local` onc
 
 Run `keploy mock replay --local -c "<your test command>"` (or omit `--local` to replay from Keploy Cloud). The dependencies can be off. Keploy answers each call with its recorded answer. A call Keploy can't match to any recording gets an error instead of a real answer (`--on-miss fail`, the default), and the replay names it. By default, the run fails when a test fails on that error, and `--strict` fails it on any such call. See [Times, dates and ids that change](./guides/changing-values.md#a-replay-of-the-whole-run) and [Network isolation in replay](./guides/network-isolation.md).
 
-### The Proven path: check every test, then share
+### Check every test, then share
 
-With `KEPLOY_PROVEN=1`, `keploy mock record` also replays each test with the dependencies off before it keeps the recording. A test that doesn't replay is filtered, with the reason and the next step. See [Prove each test offline](./mock-your-tests.md#proven).
+By default, `keploy mock record` replays each test with the dependencies off before it keeps the recording. A test that doesn't replay is filtered, with the reason and the next step. See [Prove each test offline](./mock-your-tests.md#proven).
 
 When you are signed in, the recordings then go to Keploy Cloud, on the Keploy branch named after your git branch. `keploy.yml` must name a Keploy app (`mock.appId`), and you record on a git branch other than main: Keploy never publishes to main. CI replays what `keploy.lock` pins. [keploy.yml and keploy.lock](./guides/keploy-yml-and-lock.md) explains both files.
 

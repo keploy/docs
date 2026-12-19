@@ -139,19 +139,17 @@ Each test keeps its own mocks, so two tests that read the same row at different 
 
 ### How a call is matched to a mock
 
-When your app makes a call, Keploy looks through the mocks the test is served for one whose recorded request is the same. What counts as the same depends on the protocol. For HTTP, Keploy looks at the method, the URL, the header names and the body:
+When your app makes a call, Keploy uses exact matching (after applying learned and configured noise rules) across the mocks the test is served. What counts as an exact match depends on the protocol. For HTTP, Keploy compares the method, URL, headers, and body:
 
-- Trace and request-signing headers, and fields marked as noise, don't have to match.
-- If no recording has the same URL, one whose URL differs only in a value that looks like an ID can answer: the recording of `GET /users/1` for `GET /users/3`.
-- If no recording has the same body, the one with the closest body for that method and path can answer. A JSON request must still carry every top-level field of the recorded one.
+- Trace and request-signing headers, plus learned and user-configured noise fields, are normalized before exact comparison.
+- Keploy does not serve an unverified nearest or fuzzy body match. During auto-replay, Keploy automatically learns request fields that legitimately vary between runs so exact matching continues to match on future replays.
+- For pre-upgrade recordings, auto-replay automatically runs a learn/re-record pass so existing test suites keep working without a manual re-record.
 
-So one changed value seldom leaves an HTTP call without a mock. If a request body carries values that change on every call, turn on [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/): it learns which request-body fields to ignore.
-
-When a test makes the same HTTP call several times, it usually gets the recorded answers in the order they were recorded, then the last one again.
+When a test makes the same HTTP call several times, it gets the recorded answers in the order they were recorded, then the last one again.
 
 ### When a test is missing a mock
 
-When your app makes a call that no mock answers, that alone doesn't fail the test: if the response still matches the recording, the test passes. If the response differs, Keploy **learns no noise from the test**, and filters it. Your app built that response without the dependency, so the differences come from its error path, not from noise.
+In `keploy record` and `keploy test`, an outgoing call that matches no mock is reported in the mismatch report and does not fail the test on its own: if the response still matches the recording, the test passes. If the response differs, Keploy **learns no noise from the test**, and filters it. Your app built that response without the dependency, so the differences come from its error path, not from noise. (By contrast, `keploy mock replay --on-miss fail` fails the run on misses.)
 
 Two kinds of unanswered call don't count: DNS lookups, which Keploy answers itself, and [background misses](#how-background-calls-are-replayed).
 
@@ -170,7 +168,7 @@ What to do depends on the call:
 | Made on a timer, such as a poller or a heartbeat                                                                                                                                                                    | See [Background calls](#background-calls).                                                                                                                                                                                                                                                                                     |
 | Never recorded: the **Mark as worker mock** dialog says "No recording of this call in this set"                                                                                                                     | Check [Capture loss warnings](/running-keploy/capture-loss/), then record again.                                                                                                                                                                                                                                               |
 | A read that no recording in the set holds, because the app answered it from a cache it had filled before the recording started                                                                                      | Record from a fresh pod start, so the start-up capture holds the reads that fill the app's caches.                                                                                                                                                                                                                             |
-| Recorded, but with a request body that differs in a value that changes on every call, such as a timestamp or a nonce. Compare it with **View Closest**, or with the copies the **Mark as worker mock** dialog lists | Turn on [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/) and record again.                                                                                                                                                                                                                            |
+| Recorded, but with a request body that differs in a value that changes on every call, such as a timestamp or a nonce. Compare it with **View Closest**, or with the copies the **Mark as worker mock** dialog lists | Check [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/) or add explicit [Noise fields](/traffic-replay/auto-replay/noise/) and re-run auto-replay.                                                                                                                                                     |
 
 Only an org admin marks a worker mock on main. Other members choose **Mark on a new branch**, for an admin to review and merge. A retry reads main, so retry after the merge.
 
@@ -279,7 +277,7 @@ It learns noise when the round runs your app with the configuration the set was 
 
 ### Noise in outgoing calls
 
-All of the above is about your app's **responses**. For values that change in the **requests your app sends** to its dependencies, see [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/). It's off by default.
+All of the above is about your app's **responses**. Values that change in the **requests your app sends** to its dependencies are learned automatically during auto-replay; see [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/).
 
 ### Review and change noise
 

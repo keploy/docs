@@ -111,7 +111,6 @@ keploy test
 | `test.dedup`                                               | `false`                     | Collect per-test coverage to find duplicate tests (`--dedup`).                                         |
 | `test.disableMockUpload`                                   | `false`                     | Don't upload mocks to the Keploy mock registry (`--disableMockUpload`).                                |
 | `test.useLocalMock`                                        | `false`                     | Use local mocks instead of fetching them from the cloud.                                               |
-| `test.removeUnusedMocks`                                   | `false`                     | Remove mocks that no test used.                                                                        |
 | `test.skipCoverage`                                        | `false`                     | Skip code coverage.                                                                                    |
 | `test.coverageReportPath`                                  | `""`                        | Where to write the coverage report.                                                                    |
 | `test.language`                                            | `""`                        | Your app's programming language (`--language`).                                                        |
@@ -370,7 +369,7 @@ Keploy adds `/*/secret.yaml` to your `.gitignore` so you don't commit secrets by
 
 ## Session calls {#session-calls-section}
 
-When a recording marks the test case that made each HTTP call, Keploy serves each test case only the HTTP calls that it recorded. A test case can make a call that only another test case recorded, such as an auth token that the app fetches once and caches. That call has no recorded response in the test case, and the replay log reports the miss and names the rule to add. With `KEPLOY_PROVEN=1`, the same holds for a call that only the app recorded, before the first test case. Without it, Keploy serves such a recording to every test case.
+When a recording marks the test case that made each HTTP call, Keploy serves each test case only the HTTP calls that it recorded. A test case can make a call that only another test case recorded, or that the app recorded before the first test case (such as an auth token fetched once at startup and cached). That call has no recorded response in the test case, and the replay log reports the miss and names the exact rule to add.
 
 The top-level `sessionCalls` section lists HTTP and HTTP/2 calls that Keploy serves to every test case, without recording again:
 
@@ -384,14 +383,12 @@ sessionCalls:
 ```
 
 - **`host`** (required): the host the request names, in its `Host` header or, for HTTP/2, its `:authority`, compared case-insensitively. Without a port, it matches the host on any port. With a port, only that port. A rule without a `host` matches nothing.
-- **`method`**: the HTTP method, compared case-insensitively. Leave it out to match every method.
-- **`pathPrefix`**: the start of the path, without the query, matched on whole path segments: `/oauth` matches `/oauth` and `/oauth/token`, not `/oauthx`. A prefix that ends with `/` matches every path under it. Leave it out to match every path.
+- **`method`**: the HTTP method, compared case-insensitively.
+- **`pathPrefix`**: the start of the path, without the query, matched on whole path segments: `/oauth` matches `/oauth` and `/oauth/token`, not `/oauthx`. A prefix that ends with `/` matches every path under it.
 
-Without `KEPLOY_PROVEN=1`, Keploy serves a call that a rule matches to every test case, from any test case's recording of it.
+A `sessionCalls` rule serves every test case only a recording that the app made outside every test case, such as in `TestMain` or at startup, and only of a call that the rule names exactly: its `method`, and its whole path as `pathPrefix`. A recording that a test case made of the call stays that test case's. In the example above, the first rule serves the startup recording of `POST /oauth/token` on `auth.example.com` to every test case. The second rule names no method and only a path prefix, so it serves no startup recording, and a test case that makes one of its calls gets only its own recording of the call.
 
-With `KEPLOY_PROVEN=1`, a rule serves every test case only a recording that the app made outside every test case, such as in `TestMain` or at startup, and only of a call that the rule names exactly: its `method`, and its whole path as `pathPrefix`. A recording that a test case made of the call stays that test case's. In the example above, the first rule serves the startup recording of `POST /oauth/token` on `auth.example.com` to every test case. The second rule names no method and only a path prefix, so it serves no startup recording, and a test case that makes one of its calls gets only its own recording of the call.
-
-When a call misses under `KEPLOY_PROVEN=1`, the replay log says why. For a call that no rule names exactly, it names the exact rule to add, for example:
+When a call misses, the replay log says why. For a call that no rule names exactly, it names the exact rule to add, for example:
 
 ```yaml
 sessionCalls:

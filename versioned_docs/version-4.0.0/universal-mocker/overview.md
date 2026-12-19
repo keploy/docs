@@ -61,14 +61,13 @@ Stop and ask me before you sign in to Keploy, stop my services, delete files, or
    dependencies off. Keploy answers each call from the mocks. A call with no
    matching mock gets an error, and the replay names it. See
    [Calls the recording doesn't have](#calls-the-recording-doesnt-have).
-3. **Check every test on its own (optional).** With `KEPLOY_PROVEN=1`,
-   `keploy mock record` also replays each test with the dependencies off before
-   it keeps the recording. A test that doesn't replay is filtered, with the
-   reason and the next step. See
+3. **Check every test on its own.** By default, `keploy mock record` also
+   replays each test with the dependencies off before it keeps the recording,
+   learning changing values and verifying exact matches. A test that doesn't
+   replay is filtered, with the reason and the next step. See
    [Prove each test offline](./mock-your-tests.md#proven).
-4. **Share.** In that mode, when you are signed in, the recordings go to Keploy
-   Cloud, under a Keploy branch named after your git branch. Two things must be
-   true:
+4. **Share.** When you are signed in, the recordings go to Keploy Cloud, under
+   a Keploy branch named after your git branch. Two things must be true:
 
    - `keploy.yml` names a Keploy app (`mock.appId`). Run `keploy app create`
      first, or record once with `--app <name>`.
@@ -118,8 +117,8 @@ To record a single running app on your own machine with `keploy record` and
 `npx jest`, `mvn test`, `npx playwright test`, or a shell script. Keploy wraps
 the command and doesn't need to know the framework.
 
-**Per-test checks** (`KEPLOY_PROVEN=1`) need each test to say where it starts
-and ends:
+**Per-test checks** are enabled by default and need each test to say where it
+starts and ends:
 
 - **Go:** [`github.com/keploy/go-sdk/v3`](https://pkg.go.dev/github.com/keploy/go-sdk/v3/keploytest).
 - **Playwright:** [`@keploy/playwright`](https://www.npmjs.com/package/@keploy/playwright).
@@ -128,12 +127,12 @@ and ends:
 
 **Platforms.**
 
-| Platform      | Record and replay | Per-test checks (`KEPLOY_PROVEN=1`) | Notes                                                                                                                                                   |
-| ------------- | ----------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linux         | Yes               | Yes                                 | Keploy's agent runs as root; Keploy starts it with sudo.                                                                                                |
-| macOS         | Yes               | Yes                                 | Apple silicon, and Intel Macs from Keploy 3.9.23 via the install script (Homebrew is Apple silicon only). No sudo or admin rights needed.               |
-| Docker        | Yes               | Not yet                             | Pass a `docker run` or `docker compose` command.                                                                                                        |
-| Windows (x64) | Yes               | Yes                                 | Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later, with Keploy 3.13.0 or later. No administrator needed (use WSL on Arm). |
+| Platform      | Record and replay | Per-test checks (default) | Notes                                                                                                                                                   |
+| ------------- | ----------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linux         | Yes               | Yes                       | Keploy's agent runs as root; Keploy starts it with sudo.                                                                                                |
+| macOS         | Yes               | Yes                       | Apple silicon, and Intel Macs from Keploy 3.9.23 via the install script (Homebrew is Apple silicon only). No sudo or admin rights needed.               |
+| Docker        | Yes               | Not yet                   | Pass a `docker run` or `docker compose` command.                                                                                                        |
+| Windows (x64) | Yes               | Yes                       | Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later, with Keploy 3.13.0 or later. No administrator needed (use WSL on Arm). |
 
 **Dependencies** in Keploy 3.9.25 and later (for outgoing HTTPS from Go on
 Windows, use Go 1.27 or later). Before 3.9.25, Redis, Kafka, Apache Pulsar and

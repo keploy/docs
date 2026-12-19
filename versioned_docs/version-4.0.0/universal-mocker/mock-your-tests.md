@@ -23,10 +23,9 @@ keywords:
 `keploy mock` lets you use Keploy as a **mocking framework for your existing test
 suite** — pytest, `go test`, jest/playwright, or any command that makes network
 calls. It is a language-agnostic VCR / WireMock that works at the network layer,
-so your test code needs **no SDK and no changes**. That holds for the commands
-below. To have Keploy prove each test on its own with `KEPLOY_PROVEN=1`, your
-test framework also tells Keploy where each test starts and ends, through a small
-integration: see [Prove each test offline](#proven).
+so your test code needs **no mock code**. To have Keploy prove each test on its
+own (the default), your test framework tells Keploy where each test starts and
+ends through a small integration: see [Prove each test offline](#proven).
 The recorded mocks act as virtual services for your dependencies, which makes this a lightweight form of [service virtualization](https://keploy.io/blog/community/service-virtualization).
 
 - `keploy mock record -c "<your test command>"` runs your tests and captures the
@@ -53,13 +52,12 @@ explains the messages it shows.
 I want my existing test suite to run with its databases, queues and APIs switched off, using Keploy's `keploy mock`. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
 
 1. Check my setup before you change anything: run `keploy --version`, check my OS (Linux needs `sudo` for Keploy's agent; macOS 13 or later; Windows 10 version 1809 or later, Windows 11, or Windows Server 2019 or later on x64 with Keploy 3.13.0 or later), find my test command (TEST_COMMAND) and the dependencies my tests call, and whether they run in Docker. On macOS, use the test runner itself, not a launcher such as `npm test`, and not Apple's `/usr/bin/python3`. If Keploy is missing, install it as the page's Installation link shows and tell me what you installed.
-2. Ask me only what you can't find out yourself, and explain each choice in one line: keep recordings in my repo with `--local` (no sign-in), or in Keploy Cloud (the default, after `keploy login`); a named set with `--name SET_NAME`; and whether I want each test proven offline with `KEPLOY_PROVEN=1`.
-3. With my dependencies up, record with `keploy mock record -c "TEST_COMMAND"` (plus `--local` if I chose it) and check that the mocks were written (`keploy/default/mocks.yaml` with `--local`).
-4. With the dependencies off (ask me before you stop any), replay with `keploy mock replay -c "TEST_COMMAND"` with the same flags, and show me what passed and failed. With the open-source `keploy`, Redis must stay up.
-5. If a call missed its mock, name it. If the new call is expected, start that dependency and replay with `--on-miss record` to append it, then replay again with it off.
-6. If I chose `KEPLOY_PROVEN=1`: add my framework's integration (`github.com/keploy/go-sdk/v3` with `defer keploytest.T(t)()` for Go, `@keploy/playwright` for Playwright), set `mock.command` in `keploy.yml`, run `keploy app create` unless I keep recordings local, set `KEPLOY_PROVEN=1` in the environment, record with `keploy mock record --lock keploy.lock`, and follow the `NEXT` block `keploy mock status` prints until the replay is green.
-7. Check it worked: with the dependencies off, the replay's `mock replay summary` shows no missed call and my tests pass, or with `KEPLOY_PROVEN=1` it ends with `VERDICT  passed`.
-8. Tell me what you did and what changed, and what to commit (`keploy/` for local recordings, or `keploy.yml` and `keploy.lock`), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
+2. Ask me only what you can't find out yourself, and explain each choice in one line: keep recordings in my repo with `--local` (no sign-in), or in Keploy Cloud (the default, after `keploy login`); and a named set with `--name SET_NAME`.
+3. With my dependencies up, add my framework's integration (`github.com/keploy/go-sdk/v3` with `defer keploytest.T(t)()` for Go, `@keploy/playwright` for Playwright), set `mock.command` in `keploy.yml`, run `keploy app create` unless I keep recordings local, and record with `keploy mock record --lock keploy.lock` (or `keploy mock record --local` if I chose local recordings).
+4. With the dependencies off (ask me before you stop any), replay with `keploy mock replay` (plus `--local` if local) and follow the `NEXT` block `keploy mock status` prints until the replay is green. With the open-source `keploy`, Redis must stay up.
+5. If a call missed its mock, name it. If the new call is expected, start that dependency and re-record the affected test.
+6. Check it worked: with the dependencies off, the replay's `mock replay summary` shows no missed call, my tests pass, and `keploy mock replay` ends with `VERDICT  passed`.
+7. Tell me what you did and what changed, and what to commit (`keploy/` for local recordings, or `keploy.yml` and `keploy.lock`), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
 
 Stop and ask me before you sign in to Keploy, create a Keploy app, stop my services, or commit. When sign-in or `sudo` needs me, give me the link or command and wait: never type my password or a one-time code.
 
@@ -110,28 +108,28 @@ contract drifted), even when the tests themselves passed. A DNS lookup with no
 recorded mock (Keploy answers it itself), or a connection whose client sent
 nothing, does not fail it by itself.
 
-## Prove each test offline (`KEPLOY_PROVEN=1`) {#proven}
+## Prove each test offline {#proven}
 
-With `KEPLOY_PROVEN=1` in its environment, `keploy mock record` does more than
-save the calls. After it records your suite against the real dependencies, it
-replays every test with the dependencies off, twice: once to learn which values
-change from run to run, and once the way CI will run it. A test that replays is
-kept. A test that doesn't is skipped from then on, with Keploy's reason and what
-to do about it. `keploy mock replay` with the same switch runs the kept tests,
-each against its own recording, so a green replay means every test it ran passed
-with no real dependency behind it.
+By default, `keploy mock record` does more than save the calls. After it records
+your suite against the real dependencies, it replays every test with the
+dependencies off, twice: once to learn which values change from run to run, and
+once the way CI will run it. A test that replays is kept. A test that doesn't is
+skipped from then on, with Keploy's reason and what to do about it.
+`keploy mock replay` runs the kept tests, each against its own exact recording,
+so a green replay means every test it ran passed with no real dependency behind
+it.
 
 ### Requirements {#proven-requirements}
 
-- **Linux, macOS (Apple Silicon, and Intel from Keploy 3.9.23), or Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on x64.** On Linux,
+- **Linux, macOS (Apple Silicon, and Intel from Keploy 3.9.23), or Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on x64.** Exact matching and per-test learning are built in by default across all three platforms. On Linux,
   Keploy's agent runs as root, so Keploy starts it with `sudo` unless you run
   Keploy as root. Where nobody can type a password, such as a CI runner, that
   `sudo` must work without one, as it does on GitHub-hosted runners. macOS needs
   no `sudo`, and Windows needs no administrator. On Windows, use Keploy 3.13.0
   or later for full live output, clean Ctrl+C shutdown, and multi-runtime test
   suites.
-- **A test command Keploy runs directly.** In this release, Keploy refuses a
-  Docker command or `--from-container` under the switch, and says so.
+- **A test command Keploy runs directly.** In this release, judged `keploy mock`
+  runs natively on the host and refuses a Docker command or `--from-container`.
 - **The integration for your test framework.** Each test tells Keploy where it
   starts and ends, so Keploy can judge it, skip it, or fail it on its own:
   - **Go:** add [`github.com/keploy/go-sdk/v3`](https://pkg.go.dev/github.com/keploy/go-sdk/v3/keploytest)
@@ -140,14 +138,10 @@ with no real dependency behind it.
     `go test -p 1 -json ./...`. Without Keploy, the line does nothing.
   - **Playwright:** add [`@keploy/playwright`](https://www.npmjs.com/package/@keploy/playwright)
     and run with `--workers=1 --retries=0`.
-  - **Any other framework:** the test process makes the calls itself, as
-    [Per-test scoping](#per-test-scoping-optional) describes.
-  - **Without the switch,** `keploy mock record` and `keploy mock replay` need
-    no integration. A suite that uses `keploytest` or `@keploy/playwright` then
-    fails its tests with a line that says to set `KEPLOY_PROVEN=1`.
+  - **Any other framework:** the test process makes the scope protocol v1 calls
+    itself, as [Per-test scoping](#per-test-scoping-optional) describes.
 - **`mock.command` in `keploy.yml`.** It's the command CI runs your tests with.
-  Under the switch, `keploy mock record` and `keploy mock replay` run it when you
-  don't pass `-c`:
+  `keploy mock record` and `keploy mock replay` run it when you don't pass `-c`:
 
   ```yaml
   mock:
@@ -161,7 +155,6 @@ with no real dependency behind it.
 ### Record and judge {#proven-record}
 
 ```bash
-export KEPLOY_PROVEN=1
 keploy mock record --lock keploy.lock
 ```
 
@@ -210,15 +203,12 @@ An admin of your Keploy organization adds each teammate in
 [app.keploy.io](https://app.keploy.io/settings/users/add-user) under
 **Account → Users → Add User**, with
 the email they sign in with. A teammate then needs only Keploy, the test
-toolchain, a sign-in, and `KEPLOY_PROVEN=1` set in their shell (`export
-KEPLOY_PROVEN=1` on Linux and macOS, or `$env:KEPLOY_PROVEN = "1"` in
-PowerShell):
+toolchain, and a sign-in:
 
 ```bash
 keploy login
 git clone REPOSITORY_URL
 cd REPOSITORY_FOLDER
-export KEPLOY_PROVEN=1        # PowerShell: $env:KEPLOY_PROVEN = "1"
 keploy mock replay
 ```
 
@@ -240,9 +230,9 @@ sign-in.
 | `keploy mock replay --all`                       | Also runs the skipped tests.                                                                                            |
 | `keploy mock replay -- -run TestPlaceOrder`      | Runs part of the suite: what follows `--` goes to the test command.                                                     |
 
-Each of these runs only with `KEPLOY_PROVEN=1` set. Name a Go test as `go test
--run` takes it (`TestPlaceOrder`), or as `<package dir>::<TestName>` when two
-packages share the name. Commit `keploy.lock` with any change these make.
+Name a Go test as `go test -run` takes it (`TestPlaceOrder`), or as
+`<package dir>::<TestName>` when two packages share the name. Commit
+`keploy.lock` with any change these make.
 
 ## Per-test scoping (optional)
 
@@ -294,20 +284,21 @@ start-up or between two tests, would be served every test's mocks at replay, and
 so would every connection of an app the tests share but did not start, such as
 Playwright's `webServer` or a server started before the suite.
 
-These calls are for runs without `KEPLOY_PROVEN=1`. Under it Keploy refuses them
-(`422 upgrade_integration`): there a test marks its boundaries through Keploy's
-scope protocol v1, which two integrations speak: go-sdk's
+With exact matching (the default), legacy bare `begin`/`end` calls without
+instance registration are refused (`422 upgrade_integration`): a test marks its
+boundaries through Keploy's scope protocol v1, which two integrations speak:
+go-sdk's
 [`keploytest`](https://pkg.go.dev/github.com/keploy/go-sdk/v3/keploytest) for
 `go test` (`go test -p 1`), and
 [`@keploy/playwright`](https://www.npmjs.com/package/@keploy/playwright) for
 Playwright (`--workers=1 --retries=0`). Keploy runs one test process at a time
-there and refuses a second. There is no integration for other frameworks: their
-test process makes the calls by hand. It claims the run
+and refuses a second. For other frameworks, the test process makes the scope
+protocol v1 calls directly: claim the run
 (`POST {KEPLOY_MOCK_AGENT}/agent/instance` with `{"key": "<package folder>"}`,
-the folder relative to the project) before its first test, then sends
-each test's begin with `"canSkip": true` and its end, never with `pid`, `at`,
-`dir` or `suite`. When a begin answers `"action": "skip"`, the test process
-skips that test and either sends no end for it or sends one with
+the folder relative to the project) before the first test, then send each
+test's begin with `"canSkip": true` and its end, never with `pid`, `at`, `dir`,
+or `suite`. When a begin answers `"action": "skip"`, the test process skips
+that test and either sends no end for it or sends one with
 `"outcome": "skipped"`. An end of a skipped test that says another outcome, or
 none, means the test ran: Keploy refuses it (`409 not_open`).
 
@@ -410,7 +401,7 @@ test.afterEach(({}, testInfo) => post("/agent/scope/end", testInfo.title));
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Linux**         | Native — `keploy mock record -c "pytest"` (uses eBPF; needs root).                                                                                                                                                                                                                                                    |
 | **Windows** (x64) | Native: Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later, with Keploy 3.13.0 or later. Run the same command in PowerShell, Command Prompt, or the VS Code terminal with no administrator. Use [WSL](/docs/installation/windows-installation/#option-2-install-keploy-with-wsl) on Arm. |
-| **macOS**         | Native — same command (Apple Silicon, and Intel Macs from Keploy 3.9.23 via the install script). Userspace interception, so no `sudo`. Without `KEPLOY_PROVEN=1`, `-c "docker compose run tests"` also works.                                                                                                         |
+| **macOS**         | Native — same command (Apple Silicon, and Intel Macs from Keploy 3.9.23 via the install script). Userspace interception, so no `sudo`.                                                                                                                                                                                |
 
 Natively on macOS (from Keploy 3.9.25 for Redis, Kafka, Apache Pulsar and Amazon
 SQS), Keploy understands the same services as Linux: HTTP/HTTPS (HTTP/2
@@ -453,18 +444,16 @@ keploy mock replay -c "mvn test"
 
 Add `--local` to keep the recording on disk in `keploy/` without signing in.
 
-**Prove each test offline (`KEPLOY_PROVEN=1`).** Set the environment variable in your shell before running `keploy mock`:
+**Prove each test offline with `keploy.lock`.** Run `keploy mock` directly in PowerShell or Command Prompt (exact matching and per-test judging are on by default):
 
 ```powershell
 # PowerShell
-$env:KEPLOY_PROVEN = "1"
 keploy mock record --lock keploy.lock
 keploy mock replay
 ```
 
 ```cmd
 :: Command Prompt
-set KEPLOY_PROVEN=1
 keploy mock record --lock keploy.lock
 keploy mock replay
 ```
