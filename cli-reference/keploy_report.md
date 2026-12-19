@@ -15,15 +15,15 @@ keploy report -t "test-set-id"
 ### Options
 
 ```
-      --config-path string                        Path to the local directory where keploy configuration file is stored (default ".")
-      --format keploy report --format json | jq   Output format for test report: text (default), junit, or json. json emits NDJSON — one JSON object per test result, machine-readable, with a stable schema_version. junit and json write their document to stdout and every log line to stderr, so keploy report --format json | jq parses. Also settable as `report.format` in keploy.yml (this flag wins); an invalid value in the config is warned about and falls back to text, an invalid value on this flag is an error. Distinct from the global --json (whole-report blob) and from --storage-format (on-disk serialization). (default "text")
-      --full                                      Show full diffs (colorized for JSON) instead of compact table diff
-  -h, --help                                      help for report
-  -p, --path string                               Path to local directory where generated testcases/mocks are stored (default ".")
-  -r, --report-path string                        Absolute path to a report file
-      --summary                                   Print only the summary of the test run (optionally restrict with --test-sets)
-      --test-case strings                         Filter to specific test case IDs (repeat or comma-separated). Alias: --tc
-  -t, --test-sets strings                         Testsets to report e.g. --testsets "test-set-1, test-set-2"
+      --config-path string   Path to the local directory where keploy configuration file is stored (default ".")
+      --format string        Output format for test report: text (default), junit, or json. json emits NDJSON — one JSON object per test result, machine-readable, with a stable schema_version. junit and json write their document to stdout and every log line to stderr, so keploy report --format json | jq parses. Also settable as report.format in keploy.yml (this flag wins); an invalid value in the config is warned about and falls back to text, an invalid value on this flag is an error. Distinct from the global --json (whole-report blob) and from --storage-format (on-disk serialization). (default "text")
+      --full                 Show full diffs (colorized for JSON) instead of compact table diff
+  -h, --help                 help for report
+  -p, --path string          Path to local directory where generated testcases/mocks are stored (default ".")
+  -r, --report-path string   Absolute path to a report file
+      --summary              Print only the summary of the test run (optionally restrict with --test-sets)
+      --test-case strings    Filter to specific test case IDs (repeat or comma-separated). Alias: --tc
+  -t, --test-sets strings    Testsets to report e.g. --testsets "test-set-1, test-set-2"
 ```
 
 ### Options inherited from parent commands

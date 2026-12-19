@@ -60,11 +60,23 @@ jobs:
       - name: Probe for gen-docs
         id: probe
         run: |
-          if "$RUNNER_TEMP/keploy" gen-docs --help >/dev/null 2>&1; then
+          # Skip ONLY for the specific missing-command result. Any
+          # other nonzero --help (startup failure, bad binary)
+          # fails the step loudly instead of masquerading as
+          # "gen-docs absent" and going green without a check.
+          set +e
+          out="$("$RUNNER_TEMP/keploy" gen-docs --help 2>&1)"
+          rc=$?
+          set -e
+          if [ "$rc" -eq 0 ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
-          else
+          elif printf '%s' "$out" | grep -q "unknown command"; then
             echo "present=false" >> "$GITHUB_OUTPUT"
             echo "::notice::keploy gen-docs is not on keploy/main yet (keploy/keploy#5734); skipping the drift check — this lane activates automatically when it merges."
+          else
+            echo "::error::keploy gen-docs --help failed (exit $rc) for a reason other than the missing command:"
+            printf '%s\n' "$out"
+            exit 1
           fi
 
       - name: Generate CLI reference

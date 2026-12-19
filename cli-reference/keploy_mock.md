@@ -9,15 +9,18 @@ suite runs without the real dependencies — a language-agnostic VCR/WireMock at
 the network layer.
 
 Examples:
-  # Record the dependency calls pytest makes into the "default" mock set
-  keploy mock record -c "pytest"
 
-  # Replay them (dependencies can be offline)
-  keploy mock replay -c "pytest"
+```sh
+# Record the dependency calls pytest makes into the "default" mock set
+keploy mock record -c "pytest"
 
-  # A named set, refreshed on a merge to main, appending any new calls
-  keploy mock record -c "go test ./..." --name orders
-  keploy mock replay -c "go test ./..." --name orders --on-miss record
+# Replay them (dependencies can be offline)
+keploy mock replay -c "pytest"
+
+# A named set, refreshed on a merge to main, appending any new calls
+keploy mock record -c "go test ./..." --name orders
+keploy mock replay -c "go test ./..." --name orders --on-miss record
+```
 
 ```
 keploy mock [flags]
