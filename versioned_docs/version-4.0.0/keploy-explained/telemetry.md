@@ -2,14 +2,14 @@
 id: telemetry
 title: Telemetry Transparency
 sidebar_label: Telemetry transparency
-description: Exactly what Keploy sends for anonymous usage telemetry, what it never sends, and how to turn it off.
+description: Exactly what Keploy sends for pseudonymous usage telemetry, what it never sends, and how to turn it off.
 tags:
   - telemetry
   - privacy
   - analytics
 keywords:
   - telemetry
-  - anonymous usage data
+  - pseudonymous usage data
   - opt out
   - DO_NOT_TRACK
   - disableTele
@@ -17,8 +17,8 @@ keywords:
 
 # Telemetry transparency
 
-Keploy sends anonymous usage telemetry: counts and outcomes, never your
-traffic. This page lists every field the client sends, the events it
+Keploy sends pseudonymous usage telemetry: counts and outcomes, never
+your traffic. This page lists every field the client sends, the events it
 fires, and the switches that turn it off. If a field is not listed
 here, Keploy does not send it.
 
@@ -39,7 +39,7 @@ Every event shares the same envelope:
 | Field                                                   | Source                                                                                                                                                                                                                       |
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Event type and creation/sent timestamps                 | The event itself                                                                                                                                                                                                             |
-| Installation ID                                         | A stable per-machine pseudonymous ID (see below)                                                                                                                                                                             |
+| Installation ID (optional)                              | A stable per-machine pseudonymous ID (see below); absent when no OS machine ID is available, so receivers must not require it                                                                                                |
 | Operating system and architecture                       | The host Keploy runs on                                                                                                                                                                                                      |
 | Keploy version and edition (`oss` or your distribution) | The running binary                                                                                                                                                                                                           |
 | CI detection                                            | Whether a known CI environment was detected, and which provider; an explicit `KEPLOY_INVOKER=ci` also counts                                                                                                                 |
@@ -69,17 +69,17 @@ is sent at all.
 
 ## The events
 
-| Event                                          | When                                                                | Fields beyond the envelope                                                               |
-| ---------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `Ping`                                         | At most once per hour per process (deduplicated machine-wide)       | None                                                                                     |
-| `TestRun`                                      | A `keploy test` run finishes                                        | Passed/failed test counts, test-set count, mocks consumed, run status, plus run metadata |
-| `TestSetRun`                                   | A single test set finishes                                          | Passed/failed counts, test-set name, run status                                          |
-| `TestRunAborted`                               | A test run stops before its summary (setup/instrumentation failure) | Status and a categorized stop reason                                                     |
-| `MockTestRun`                                  | Mock replay runs                                                    | Utilized mock count                                                                      |
-| `RecordSessionCompleted`                       | A record session that actually recorded ends                        | Test count, mock count, duration, clean/aborted status, categorized stop reason          |
-| `RecordedTestSuite`                            | A suite is recorded                                                 | Test-set name, test total, per-kind mock counts                                          |
-| `RecordedMocks`                                | Mocks are recorded                                                  | Per-kind mock counts                                                                     |
-| `RecordedTestAndMocks`, `RecordedTestCaseMock` | Recording activity, batched                                         | Counters flushed periodically instead of one event per mock                              |
+| Event                                          | When                                                                | Fields beyond the envelope                                                                                                                                                                                                                                |
+| ---------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Ping`                                         | At most once per hour per process (deduplicated machine-wide)       | None                                                                                                                                                                                                                                                      |
+| `TestRun`                                      | A `keploy test` run finishes                                        | Passed/failed test counts, test-set count, mocks consumed, run status (`pass`/`fail`), and `host-domains`: the distinct destination hostnames from the run's test cases (request URL/`Host` header/`:authority`, hostname only — no port, path, or query) |
+| `TestSetRun`                                   | A single test set finishes                                          | Passed/failed counts, test-set name, run status                                                                                                                                                                                                           |
+| `TestRunAborted`                               | A test run stops before its summary (setup/instrumentation failure) | Status and a categorized stop reason                                                                                                                                                                                                                      |
+| `MockTestRun`                                  | Mock replay runs                                                    | Utilized mock count                                                                                                                                                                                                                                       |
+| `RecordSessionCompleted`                       | A record session that actually recorded ends                        | Test count, mock count, duration, clean/aborted status, categorized stop reason                                                                                                                                                                           |
+| `RecordedTestSuite`                            | A suite is recorded                                                 | Test-set name, test total, per-kind mock counts                                                                                                                                                                                                           |
+| `RecordedMocks`                                | Mocks are recorded                                                  | Per-kind mock counts                                                                                                                                                                                                                                      |
+| `RecordedTestAndMocks`, `RecordedTestCaseMock` | Recording activity, batched                                         | Counters flushed periodically instead of one event per mock                                                                                                                                                                                               |
 
 Stop reasons are sent as a small set of categorized values, never as
 raw error text.
