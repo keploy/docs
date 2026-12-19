@@ -34,6 +34,7 @@ Have questions, concerns, or requests? [Contact our team](mailto:support@keploy.
 
 ## Related
 
+- [Telemetry transparency](/docs/keploy-explained/telemetry/) — exactly what usage telemetry Keploy sends and how to turn it off.
 - [Security & Compliance at Keploy](/docs/keploy-explained/keploy-security/) — the security counterpart.
 - [What is Keploy?](/docs/keploy-explained/introduction/) — project overview.
 - [Why Keploy?](/docs/keploy-explained/why-keploy/) — where privacy fits in.
