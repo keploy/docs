@@ -3,3 +3,6 @@
 blog
 .docusaurus
 .github
+
+# Generated CLI reference: must stay byte-identical to keploy gen-docs output (see cli-reference/README.md)
+cli-reference

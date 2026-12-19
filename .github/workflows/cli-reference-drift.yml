@@ -1,0 +1,106 @@
+name: CLI reference drift
+
+# Keeps cli-reference/ (the generated Markdown CLI reference) in
+# sync with the cobra command tree on keploy/keploy main. The
+# generator is keploy's hidden `gen-docs` command (keploy/keploy
+# #5734), which renders one deterministic Markdown file per public
+# command. When this lane goes red, a command or flag changed on
+# keploy main: download the cli-docs artifact from the run, replace
+# cli-reference/ with it, and commit the result.
+#
+# Until #5734 merges, keploy main has no `gen-docs` command and the
+# lane skips itself (green, with a notice). It activates on its own
+# once the generator lands.
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "cli-reference/**"
+      - ".github/workflows/cli-reference-drift.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "cli-reference/**"
+      - ".github/workflows/cli-reference-drift.yml"
+  schedule:
+    # Weekly catch-up: keploy-side command changes drift this golden
+    # even when nobody touches the docs repo.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cli-reference-drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout docs
+        uses: actions/checkout@v4
+
+      - name: Checkout keploy
+        uses: actions/checkout@v4
+        with:
+          repository: keploy/keploy
+          ref: main
+          path: keploy-src
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: keploy-src/go.mod
+          cache-dependency-path: keploy-src/go.sum
+
+      - name: Build keploy
+        working-directory: keploy-src
+        run: go build -tags=viper_bind_struct -o "$RUNNER_TEMP/keploy" .
+
+      - name: Probe for gen-docs
+        id: probe
+        run: |
+          # Skip ONLY for the specific missing-command result. Any
+          # other nonzero --help (startup failure, bad binary)
+          # fails the step loudly instead of masquerading as
+          # "gen-docs absent" and going green without a check.
+          set +e
+          out="$("$RUNNER_TEMP/keploy" gen-docs --help 2>&1)"
+          rc=$?
+          set -e
+          if [ "$rc" -eq 0 ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          elif printf '%s' "$out" | grep -q "unknown command"; then
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::keploy gen-docs is not on keploy/main yet (keploy/keploy#5734); skipping the drift check — this lane activates automatically when it merges."
+          else
+            echo "::error::keploy gen-docs --help failed (exit $rc) for a reason other than the missing command:"
+            printf '%s\n' "$out"
+            exit 1
+          fi
+
+      - name: Generate CLI reference
+        if: steps.probe.outputs.present == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/keploy-home"
+          "$RUNNER_TEMP/keploy" gen-docs \
+            --config-path "$RUNNER_TEMP/keploy-home" \
+            --output "$RUNNER_TEMP/cli-docs"
+
+      - name: Upload generated reference
+        if: steps.probe.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cli-docs
+          path: ${{ runner.temp }}/cli-docs
+          retention-days: 30
+
+      - name: Diff against committed golden
+        if: steps.probe.outputs.present == 'true'
+        run: |
+          if diff -ruN --exclude=README.md cli-reference "$RUNNER_TEMP/cli-docs"; then
+            echo "cli-reference/ is in sync with keploy main."
+          else
+            echo "::error::cli-reference/ has drifted from keploy main. Download the cli-docs artifact from this run, replace cli-reference/ with its contents (keeping cli-reference/README.md), and commit."
+            exit 1
+          fi
