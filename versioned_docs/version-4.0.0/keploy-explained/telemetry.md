@@ -22,6 +22,8 @@ your traffic. This page lists every field the client sends, the events it
 fires, and the switches that turn it off. If a field is not listed
 here, Keploy does not send it.
 
+This page was checked against keploy/keploy `main` at `33aaa9a22`.
+
 ## Where it goes
 
 Events are sent as JSON over HTTPS to
@@ -52,8 +54,10 @@ Two envelope-adjacent facts are worth stating plainly:
   with any HTTPS request, the receiving server can see the connection
   source address at the transport layer; the client does not send it
   as data.
-- On Woodpecker/Drone CI only, the CI system host is included when it
-  is a `keploy.com` host (an internal-routing fact); nowhere else.
+- One exception: on Woodpecker or Drone CI, the CI system hostname
+  is included when it is a `keploy.com` host (taken from
+  `CI_SYSTEM_HOST`/`CI_SYSTEM_URL`); other CI systems never include
+  a system hostname.
 
 ### The installation ID
 
@@ -62,8 +66,9 @@ machine ID, keyed with a constant Keploy application string. The raw
 machine ID never leaves the host and nothing is written to disk for
 this purpose; the hash is deterministic, so every run on the same
 machine reports the same ID. Be aware of the limit of that guarantee:
-anyone who already holds your raw machine ID (for example from an old
-Keploy version that sent it) can compute the hash and join the two.
+anyone who already holds your raw machine ID (for example from a
+Keploy version before v3.7.11, which sent it unhashed) can compute
+the hash and join the two.
 When telemetry is disabled, or no OS machine ID is available, no ID
 is sent at all.
 
