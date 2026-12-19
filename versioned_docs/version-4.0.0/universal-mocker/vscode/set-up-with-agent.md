@@ -26,15 +26,15 @@ Keploy needs two things from your project: the command that runs your tests, and
 
 ## What the agent does
 
-It follows each step the CLI prints, starting with `KEPLOY_PROVEN=1 keploy mock status --json`:
+It follows each step the CLI prints, starting with `keploy mock status --json`:
 
 1. **Sets `mock.command`** in `keploy.yml` to the command CI runs your tests with.
 
    <Screenshot src="/img/universal-mocker/vscode/31-keploy-yml.webp" alt="The keploy.yml the agent wrote, with mock.command set to the project's test command" />
 
 2. **Adds the test-side hook** the skill names for your framework: go-sdk's `keploytest` for Go, `@keploy/playwright` for Playwright, and the calls the skill shows for others.
-3. **Records** your tests, with your dependencies running: `KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock`.
-4. **Replays** until green: `KEPLOY_PROVEN=1 keploy mock replay --lock keploy.lock`.
+3. **Records** your tests, with your dependencies running: `keploy mock record --lock keploy.lock`.
+4. **Replays** until green: `keploy mock replay --lock keploy.lock`.
 
 On `main` or `master`, the agent first switches to a work branch named `keploy/<your folder's name>`. It asks you before any step that needs your sign-in, or that changes more than `keploy.yml`, `keploy.lock` and your test files. Every `keploy mock` command prints its next step, so the agent never has to guess.
 
@@ -83,7 +83,7 @@ Then [record](/universal-mocker/vscode/#record-your-tests).
 
 The extension sets Keploy up for tests that run **directly** on Linux, macOS (Apple silicon, or Intel from Keploy CLI 3.9.23) or Windows.
 
-Docker and Podman test commands aren't supported in this version of the extension. The CLI requires `KEPLOY_PROVEN=1` for `--lock`, and refuses `KEPLOY_PROVEN=1` for container commands, so Record, Replay, the agent setup and Wire CI all refuse them. Set `mock.command` to the command that runs your tests on the host.
+Docker and Podman test commands aren't supported in this version of the extension: judged `keploy mock` runs natively on the host and refuses container commands, so Record, Replay, the agent setup, and Wire CI all refuse them. Set `mock.command` to the command that runs your tests on the host.
 
 ## Troubleshooting
 

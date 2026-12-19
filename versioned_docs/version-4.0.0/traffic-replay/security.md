@@ -55,6 +55,8 @@ Recorded traffic can carry API keys, tokens and passwords, so turn on [secret ma
 
 **Debug bundles.** A debug bundle holds a snapshot of the mocks and the app's logs for failed tests. Bundles built on every auto-replay stay in your cluster when it is self-hosted; otherwise they're sent to Keploy support. From CI, `keploy cloud replay` builds no bundle unless you pass `--save-debug-bundle` (kept on the machine) or `--share-debug-bundle` (also sent to Keploy). See [Debug bundles](/traffic-replay/troubleshooting/#debug-bundles).
 
+**Logs and mismatch reports omit payload content by default.** Default logs and mismatch reports omit raw request and response payloads to keep sensitive traffic out of terminal output and log files. Set `KEPLOY_LOG_CONTENT=1` to opt in when debugging locally.
+
 How k8s-proxy reaches Keploy, and the Helm values for the tunnel and the ingress URL, are in [Tunnel or ingress URL](/traffic-replay/connect-cluster/tunnel-or-ingress/).
 
 ## Where recordings are stored

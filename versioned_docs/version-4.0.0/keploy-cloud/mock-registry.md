@@ -72,10 +72,6 @@ If mocks present locally and in the cloud are different, mocks from the cloud wi
 
 To update mocks in the cloud, delete the `config.yml` under the test set folder. When tests are run, a new config file will be generated, and updated mocks will be uploaded to the cloud.
 
-### If using `--removeUnuseMocks` 🧹
-
-When `--removeUnusedMocks` is used, `config.yml` will be updated with a new Mock ID, and those mocks will be treated as new mocks.
-
 ### Public and Private Mocks 🔒
 
 Mocks can be classified as public or private based on their usage and accessibility:

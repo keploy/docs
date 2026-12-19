@@ -17,7 +17,7 @@ keywords:
   - keploy.lock
   - partial re-record
   - network isolation
-  - KEPLOY_PROVEN
+  - exact matching
 ---
 
 # Universal Mocker features
@@ -47,7 +47,7 @@ A DNS lookup the recording doesn't have doesn't fail a replay, and other UDP
 
 ## Check each test on its own
 
-These run with `KEPLOY_PROVEN=1` set.
+Exact matching and per-test learning are built in by default across Linux, macOS, and Windows x64.
 
 | Feature                                                                                | What it does                                                                                                                                                                          |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -60,8 +60,7 @@ These run with `KEPLOY_PROVEN=1` set.
 
 ## Share recordings through Keploy Cloud
 
-Keploy reads and writes `keploy.lock` only with `KEPLOY_PROVEN=1` set, and
-Keploy Cloud needs a sign-in.
+Keploy Cloud requires signing in (`keploy login` or `KEPLOY_API_KEY`).
 
 | Feature                                                                                                  | What it does                                                                                                                                               |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -78,7 +77,7 @@ Keploy Cloud needs a sign-in.
 
 ## Re-record only what changed
 
-These run with `KEPLOY_PROVEN=1` set.
+With `keploy.lock`, Keploy updates only the tests you re-record and keeps every other test's recording intact.
 
 | Feature                                                                                                    | What it does                                                                                                                                |
 | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -101,13 +100,13 @@ UDP that isn't DNS, ICMP and raw sockets aren't intercepted. See
 
 ## Handle values that change
 
-| Feature                                                                                                        | What it does                                                                                                                                                                 |
-| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [New times and request ids](./guides/changing-values.md#a-replay-of-the-whole-run)                             | A replay answers a call whose time or request id is new on this run from the recording.                                                                                      |
-| [Ids your test sends, then uses again](./guides/changing-values.md#a-replay-that-checks-each-test-on-its-own)  | With `KEPLOY_PROVEN=1`, Keploy learns at record where an id goes, and the replay expects the new id in each call.                                                            |
-| [Calls made outside every test](./guides/background-workers.md#what-a-replay-answers-each-call-with)           | Calls your app makes outside every test, such as in Go's `TestMain`, go to the set's start-up recording. The guide says which test a replay answers each one in.             |
-| [Serve a call to every test](./guides/background-workers.md#serve-a-call-to-every-test)                        | A `sessionCalls` entry in `keploy.yml` serves a call your app makes once and keeps, such as fetching a token, to every test.                                                 |
-| [A clock shifted back to the recording](./guides/changing-values.md#a-replay-that-checks-each-test-on-its-own) | With `KEPLOY_PROVEN=1`, a test that compares a time with the clock replays on a clock shifted back to its recording. A test that fails in the judging rounds is quarantined. |
+| Feature                                                                                                        | What it does                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [New times and request ids](./guides/changing-values.md#a-replay-of-the-whole-run)                             | A replay answers a call whose time or request id is new on this run from the recording.                                                                          |
+| [Ids your test sends, then uses again](./guides/changing-values.md#a-replay-that-checks-each-test-on-its-own)  | Keploy learns at record where an id goes, and the replay expects the new id in each call.                                                                        |
+| [Calls made outside every test](./guides/background-workers.md#what-a-replay-answers-each-call-with)           | Calls your app makes outside every test, such as in Go's `TestMain`, go to the set's start-up recording. The guide says which test a replay answers each one in. |
+| [Serve a call to every test](./guides/background-workers.md#serve-a-call-to-every-test)                        | A `sessionCalls` entry in `keploy.yml` serves a call your app makes once and keeps, such as fetching a token, to every test.                                     |
+| [A clock shifted back to the recording](./guides/changing-values.md#a-replay-that-checks-each-test-on-its-own) | A test that compares a time with the clock replays on a clock shifted back to its recording. A test that fails in the judging rounds is quarantined.             |
 
 ## Find out what to run next
 

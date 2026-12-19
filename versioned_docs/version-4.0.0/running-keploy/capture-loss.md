@@ -284,6 +284,10 @@ read. Keploy hooks these calls on every kernel its eBPF capture runs on
 startup when one does not), Keploy knows exactly which bytes were lost and on
 which connection, and says so instead of recording a stream with silent holes.
 
+:::note Known issue on Linux 5.10 kernels
+On Linux 5.10 kernels, uprobe-based TLS and runtime hooks can fail to attach or behave inconsistently on some kernel builds. If you hit uprobe warnings or missing plaintext capture on Linux 5.10, upgrade to a newer kernel where possible.
+:::
+
 ## Related
 
 - [Troubleshooting guide](../keploy-explained/common-errors.md)
