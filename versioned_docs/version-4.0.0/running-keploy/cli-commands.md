@@ -246,7 +246,11 @@ Read these rules before keying automation on the output:
   test lost a dependency" is `dependencies_checked && any(effects[].matched == false)`.
 - A lost-dependency claim means "not observed during this test's
   window", not "never made": a call the app makes after writing its
-  response is attributed to the next test.
+  response falls outside that test's window and is attributed to
+  the next test when one follows. After the final test's response
+  there is no next window, so the call is outside every test
+  window and attributed to no test — the final test's claim is
+  unchanged ("not observed in its window").
 
 Example object:
 
