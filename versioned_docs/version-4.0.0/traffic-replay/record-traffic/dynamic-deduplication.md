@@ -45,6 +45,38 @@ The language is one setting for the whole k8s-proxy installation: Java or Go, no
 
 **Tests kept per duplicate group**, from 1 to 10. Each code path keeps up to that many tests: the ones whose requests differ most, so the group still has others when one of them later fails. Leave it blank for the cluster's default, 3 unless your admin changed it.
 
+## Code paths without source & CI source push {#ci-source-push}
+
+During auto-replay on Java apps, Keploy records bytecode-level coverage (classes, methods, line ranges, branch counts, and bytecode probe hits) directly from the JVM without needing source code in the cluster.
+
+When you open a test's **Code Path** view before source has been pushed for that build, Keploy shows the full class, method, line-range, and branch breakdown alongside a **Set up CI source push** prompt.
+
+To upgrade the view to highlighted source lines, push the matching git checkout from CI using the `keploy` CLI:
+
+```bash
+keploy coverage push-source \
+  --app-id "<APP_ID>" \
+  --build-id "<BUILD_ID>" \
+  --dir .
+```
+
+Or add a step to GitHub Actions after building your service:
+
+```yaml
+- name: Push Java source snapshot to Keploy
+  env:
+    KEPLOY_API_KEY: ${{ secrets.KEPLOY_API_KEY }}
+  run: |
+    keploy coverage push-source \
+      --app-id "${{ vars.KEPLOY_APP_ID }}" \
+      --build-id "${{ env.KEPLOY_BUILD_ID }}" \
+      --dir .
+```
+
+- Only git-tracked source files are uploaded, sealed under your organization's envelope key.
+- Self-hosted organizations never send source to Keploy Cloud; `push-source` checks the organization's deployment mode before uploading and exits cleanly when self-hosted.
+- Once CI completes, click **Check for source** in the console to render the highlighted source lines without re-running auto-replay.
+
 ## Outside Kubernetes
 
 For the `keploy` CLI on your machine, with the Go SDK or the Java agents, see [Dynamic deduplication with the CLI](/keploy-cloud/deduplication/).
