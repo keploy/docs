@@ -55,7 +55,7 @@ To upgrade the view to highlighted source lines, push the matching git checkout 
 
 ```bash
 keploy coverage push-source \
-  --app-id "<APP_ID>" \
+  --cloud-app-id "<APP_ID>" \
   --build-id "<BUILD_ID>" \
   --dir .
 ```
@@ -68,7 +68,7 @@ Or add a step to GitHub Actions after building your service:
     KEPLOY_API_KEY: ${{ secrets.KEPLOY_API_KEY }}
   run: |
     keploy coverage push-source \
-      --app-id "${{ vars.KEPLOY_APP_ID }}" \
+      --cloud-app-id "${{ vars.KEPLOY_APP_ID }}" \
       --build-id "${{ env.KEPLOY_BUILD_ID }}" \
       --dir .
 ```
