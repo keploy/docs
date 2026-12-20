@@ -19,6 +19,39 @@ keywords:
   - Auto Testcase generation
 ---
 
+import HowTo from '@site/src/components/HowTo';
+
+<HowTo
+name="Sample User Authentication App (Golang) — record and replay tests with Keploy"
+description="Clone the sample app, run it under Keploy to capture API traffic, then replay the recorded testcases."
+totalTime="PT10M"
+estimatedCost={{currency: "USD", value: "0"}}
+tools={["Keploy CLI", "Docker", "git"]}
+visible={false}
+steps={[
+{
+name: "Install Keploy",
+text: "Install the Keploy CLI with the install script from https://keploy.io/install.sh (on Windows x86-64, keploy.exe from PowerShell: https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). The app runs natively on Linux, and from Keploy 3.9.25 on macOS and Windows too; the Docker steps work everywhere.",
+},
+{
+name: "Clone the sample app",
+text: "Clone the sample repo referenced on this page and install its dependencies.",
+},
+{
+name: "Start dependencies (database, etc.)",
+text: "Bring up any Docker services the app needs (databases, message queues) before recording.",
+},
+{
+name: "Record API calls",
+text: "Run keploy record -c \"CMD_TO_RUN_APP\" and exercise the app's endpoints (curl, Postman) to capture testcases and mocks.",
+},
+{
+name: "Replay tests",
+text: "Run keploy test -c \"CMD_TO_RUN_APP\" --delay 10 to replay the recorded testcases and detect regressions.",
+},
+]}
+/>
+
 import EnterpriseInstallReminder from '@site/src/components/EnterpriseInstallReminder';
 import SectionDivider from '@site/src/components/SectionDivider';
 import ProductTier from '@site/src/components/ProductTier';
@@ -50,6 +83,8 @@ Start the Redis instance using the `docker-compose` file-
 docker compose up redis
 ```
 
+Since the application runs in a container, `localhost` would point to the container itself. In `helpers/redis/redisConnect.go`, change `Addr: "localhost:6379"` to `Addr: "myredis:6379"`.
+
 Now, we will create the docker image of our application:-
 
 ```bash
@@ -59,7 +94,7 @@ docker build -t gin-app:1.0 .
 ### Capture the test-cases-
 
 ```shell
-keploy record -c "docker run -p 3001:3001 --network <networkName> --name ginRedisApp gin-app:1.0"
+keploy record -c "docker run -p 3001:3001 --network gin-redis_default --name ginRedisApp gin-app:1.0"
 ```
 
 🔥**Make some API calls**. Postman, Hoppscotch or even curl - take your pick!
@@ -74,7 +109,7 @@ curl --location 'localhost:3001/api/getVerificationCode?email=something@gmail.co
 
 This returns the OTP response:
 
-```
+```output
 {
   "status": "true",
   "message": "OTP Generated successfully",
@@ -95,7 +130,7 @@ curl --location 'localhost:3001/api/verifyCode' \
 
 This returns the OTP verification response:
 
-```bash
+```output
 {
   "status": "true",
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ2YWx1ZSI6ImdtYWlsLmNvbSIsImV4cCI6MTY5ODc1ODIyNn0.eVrNACUY93g-5tu8fxb2BEOs1wn2iCe8wVpUYU6OLSE",
@@ -104,7 +139,7 @@ This returns the OTP verification response:
 }
 ```
 
-🎉 Woohoo! With a simple API call, you've crafted a test case with a mock! Dive into the Keploy directory and feast your eyes on the newly minted `test-1.yml` and `mocks.yml`
+🎉 Woohoo! With a simple API call, you've crafted a test case with a mock! Dive into the `keploy/test-set-0/` directory and feast your eyes on the newly minted test file (for example, `tests/get-api-getverificationcode-1.yaml`) and `mocks.yaml`:
 
 ```yaml
 version: api.keploy.io/v1beta2
@@ -157,56 +192,38 @@ curl: |
   --header 'Postman-Token: 2db91281-a5bf-49e0-be0d-c6293c833910' \
 ```
 
-This is how `mocks.yml` generated would look like:-
+Keploy records the app's Redis calls in `mocks.yaml`. Here are two of them, trimmed:
 
 ```yaml
-  version: api.keploy.io/v1beta2
-  kind: Generic
-  name: mocks
-  spec:
-      metadata: {}
-      genericrequests:
-          - origin: client
-          message:
-              - type: string
-              data: "*1\r\n$4\r\nping\r\n"
-      genericresponses:
-          - origin: server
-          message:
-              - type: string
-              data: "+PONG\r\n"
-  ---
-  version: api.keploy.io/v1beta2
-  kind: Generic
-  name: mocks
-  spec:
-      metadata: {}
-      genericrequests:
-          - origin: client
-          message:
-              - type: string
-              data: "*5\r\n$3\r\nset\r\n$19\r\nsomething@gmail.com\r\n$38\r\n{\"otp\":5486,\"username\":\"shivamsourav\"}\r\n$2\r\nex\r\n$5\r\n14400\r\n"
-      genericresponses:
-          - origin: server
-          message:
-              - type: string
-              data: "+OK\r\n"
-  ---
-  version: api.keploy.io/v1beta2
-  kind: Generic
-  name: mocks
-  spec:
-      metadata: {}
-      genericrequests:
-          - origin: client
-          message:
-              - type: string
-              data: "*2\r\n$3\r\nget\r\n$19\r\nsomething@gmail.com\r\n"
-      genericresponses:
-          - origin: server
-          message:
-              - type: string
-              data: "$38\r\n{\"otp\":5486,\"username\":\"shivamsourav\"}\r\n"
+version: api.keploy.io/v1beta1
+kind: Redis
+name: mock-3
+spec:
+  RequestBin:
+    - origin: client
+      message:
+        - type: string
+          data: "*5\r\n$3\r\nset\r\n$19\r\nsomething@gmail.com\r\n$38\r\n{\"otp\":5486,\"username\":\"shivamsourav\"}\r\n$2\r\nex\r\n$5\r\n14400\r\n"
+  ResponseBin:
+    - origin: server
+      message:
+        - type: string
+          data: "+OK\r\n"
+---
+version: api.keploy.io/v1beta1
+kind: Redis
+name: mock-4
+spec:
+  RequestBin:
+    - origin: client
+      message:
+        - type: string
+          data: "*2\r\n$3\r\nget\r\n$19\r\nsomething@gmail.com\r\n"
+  ResponseBin:
+    - origin: server
+      message:
+        - type: string
+          data: "$38\r\n{\"otp\":5486,\"username\":\"shivamsourav\"}\r\n"
 ```
 
 Want to see if everything works as expected?
@@ -215,13 +232,17 @@ Want to see if everything works as expected?
 
 Time to put things to the test 🧪
 
+:::note
+If you skipped Keploy's automatic noise check by pressing `Ctrl+C` a second time when stopping the recording, the OTP will show up as a diff, since it changes on every request. Mark it as noise by adding `body.otp: []` under `assertions.noise` in the recorded `GET` test in `keploy/test-set-0/tests/`.
+:::
+
 ```bash
-keploy test -c "docker run -p 3001:3001 --rm --network <networkName> --name ginRedisApp gin-app:1.0" --delay 10
+keploy test -c "docker run -p 3001:3001 --rm --network gin-redis_default --name ginRedisApp gin-app:1.0" --delay 10
 ```
 
 > The `--delay` flag? Oh, that's just giving your app a little breather (in seconds) before the test cases come knocking.
 
-Final thoughts? Dive deeper! Try different API calls, tweak the DB response in the `mocks.yml`, or fiddle with the request or response in `test-x.yml`. Run the tests again and see the magic unfold!✨👩‍💻👨‍💻✨
+Final thoughts? Dive deeper! Try different API calls, tweak the DB response in `mocks.yaml`, or fiddle with the request or response in the recorded test files under `tests/`. Run the tests again and see the magic unfold!✨👩‍💻👨‍💻✨
 
 ### Wrapping it up 🎉
 
@@ -233,11 +254,13 @@ Happy coding! ✨👩‍💻👨‍💻✨
 
 ---
 
-# Running App Locally on Linux/WSL 🐧
+# Running App Locally 💻 {#running-app-locally-on-linuxwsl-}
 
 <ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
 
 A sample user authentication app to test Keploy integration capabilities using Gin and Redis.
+
+This runs natively on Linux, and from Keploy **3.9.25** on macOS (Apple Silicon, and Intel Macs via the install script) and Windows (x86-64) too — see [Installing Keploy](/docs/server/install/). On macOS or Windows with an older version, [update Keploy](/docs/running-keploy/cli-commands/#update) or use the [Docker steps](#using-docker-compose-) above.
 
 <EnterpriseInstallReminder />
 
@@ -248,7 +271,7 @@ git clone https://github.com/keploy/samples-go.git && cd samples-go/gin-redis
 go mod download
 ```
 
-We'll be running our sample application right on Linux, but just to make things a tad more thrilling, we'll have the database (Redis) chill on Docker. Ready? Let's get the party started!🎉
+We'll run our sample application locally, with the database (Redis) running in a Docker container. Ready? Let's get the party started!🎉
 
 ### 📼 Roll the Tape - Recording Time!
 
@@ -264,11 +287,15 @@ Create a binary of our application:
 go build -o gin-redis
 ```
 
+On Windows, build with `go build -o gin-redis.exe`, and use `.\gin-redis.exe` in place of `./gin-redis` below.
+
 Ready, set, record! Here's how:
 
 ```bash
 sudo -E PATH=$PATH keploy record -c "./gin-redis"
 ```
+
+`sudo -E PATH=$PATH` is needed on Linux (and WSL) only — on macOS and Windows, run `keploy record` here, and `keploy test` below, without it.
 
 Alright, magician! With the app alive and kicking, let's weave some test cases. The spell? Making some API calls! Postman, Hoppscotch, or the classic curl - pick your wand.
 
@@ -284,7 +311,7 @@ curl --location 'localhost:3001/api/getVerificationCode?email=something@gmail.co
 
 This will return the OTP response:
 
-```json
+```output
 {
   "status": "true",
   "message": "OTP Generated successfully",
@@ -306,7 +333,7 @@ curl --location 'localhost:3001/api/verifyCode' \
 
 This will return the OTP verification response:
 
-```json
+```output
 {
   "status": "true",
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ2YWx1ZSI6ImdtYWlsLmNvbSIsImV4cCI6MTY5ODc1ODIyNn0.eVrNACUY93g-5tu8fxb2BEOs1wn2iCe8wVpUYU6OLSE",
@@ -315,7 +342,7 @@ This will return the OTP verification response:
 }
 ```
 
-Give yourself a pat on the back! With that simple spell, you've conjured up a test case with a mock! Explore the **Keploy directory** and you'll discover your handiwork in `test-1.yml` and `mocks.yml`.
+Give yourself a pat on the back! With that simple spell, you've conjured up a test case with a mock! Explore `keploy/test-set-0/` and you'll discover your handiwork in the recorded test file (for example, `tests/get-api-getverificationcode-1.yaml`) and `mocks.yaml`.
 
 ```yaml
 version: api.keploy.io/v1beta2
@@ -368,56 +395,38 @@ curl: |
   --header 'Postman-Token: 2db91281-a5bf-49e0-be0d-c6293c833910' \
 ```
 
-This is how `mocks.yml` generated would look like:-
+Keploy records the app's Redis calls in `mocks.yaml`. Here are two of them, trimmed:
 
 ```yaml
-  version: api.keploy.io/v1beta2
-  kind: Generic
-  name: mocks
-  spec:
-      metadata: {}
-      genericrequests:
-          - origin: client
-          message:
-              - type: string
-              data: "*1\r\n$4\r\nping\r\n"
-      genericresponses:
-          - origin: server
-          message:
-              - type: string
-              data: "+PONG\r\n"
-  ---
-  version: api.keploy.io/v1beta2
-  kind: Generic
-  name: mocks
-  spec:
-      metadata: {}
-      genericrequests:
-          - origin: client
-          message:
-              - type: string
-              data: "*5\r\n$3\r\nset\r\n$19\r\nsomething@gmail.com\r\n$38\r\n{\"otp\":5486,\"username\":\"shivamsourav\"}\r\n$2\r\nex\r\n$5\r\n14400\r\n"
-      genericresponses:
-          - origin: server
-          message:
-              - type: string
-              data: "+OK\r\n"
-  ---
-  version: api.keploy.io/v1beta2
-  kind: Generic
-  name: mocks
-  spec:
-      metadata: {}
-      genericrequests:
-          - origin: client
-          message:
-              - type: string
-              data: "*2\r\n$3\r\nget\r\n$19\r\nsomething@gmail.com\r\n"
-      genericresponses:
-          - origin: server
-          message:
-              - type: string
-              data: "$38\r\n{\"otp\":5486,\"username\":\"shivamsourav\"}\r\n"
+version: api.keploy.io/v1beta1
+kind: Redis
+name: mock-3
+spec:
+  RequestBin:
+    - origin: client
+      message:
+        - type: string
+          data: "*5\r\n$3\r\nset\r\n$19\r\nsomething@gmail.com\r\n$38\r\n{\"otp\":5486,\"username\":\"shivamsourav\"}\r\n$2\r\nex\r\n$5\r\n14400\r\n"
+  ResponseBin:
+    - origin: server
+      message:
+        - type: string
+          data: "+OK\r\n"
+---
+version: api.keploy.io/v1beta1
+kind: Redis
+name: mock-4
+spec:
+  RequestBin:
+    - origin: client
+      message:
+        - type: string
+          data: "*2\r\n$3\r\nget\r\n$19\r\nsomething@gmail.com\r\n"
+  ResponseBin:
+    - origin: server
+      message:
+        - type: string
+          data: "$38\r\n{\"otp\":5486,\"username\":\"shivamsourav\"}\r\n"
 ```
 
 Want to see if everything works as expected?
@@ -426,16 +435,27 @@ Want to see if everything works as expected?
 
 Time to put things to the test 🧪
 
+:::note
+If you skipped Keploy's automatic noise check by pressing `Ctrl+C` a second time when stopping the recording, the OTP will show up as a diff, since it changes on every request. Mark it as noise by adding `body.otp: []` under `assertions.noise` in the recorded `GET` test in `keploy/test-set-0/tests/`.
+:::
+
 ```shell
-sudo -E keploy test -c "./gin-redis" --delay 10
+sudo -E PATH=$PATH keploy test -c "./gin-redis" --delay 10
 ```
 
 > The `--delay` flag? Oh, that's just giving your app a little breather (in seconds) before the test cases come knocking.
 
-Final thoughts? Dive deeper! Try different API calls, tweak the DB response in the `mocks.yml`, or fiddle with the request or response in `test-x.yml`. Run the tests again and see the magic unfold!✨👩‍💻👨‍💻✨
+Final thoughts? Dive deeper! Try different API calls, tweak the DB response in `mocks.yaml`, or fiddle with the request or response in the recorded test files under `tests/`. Run the tests again and see the magic unfold!✨👩‍💻👨‍💻✨
 
 ### Wrapping it up 🎉
 
 Congrats on the journey so far! You've seen Keploy's power, flexed your coding muscles, and had a bit of fun too! Now, go out there and keep exploring, innovating, and creating! Remember, with the right tools and a sprinkle of fun, anything's possible. 😊🚀
 
 Hope this helps you out, if you still have any questions, reach out to us .
+
+## Related
+
+- [Sample Golang Apps](/docs/quickstart/golang-filter/) — browse more Go samples.
+- [Sample Product Catalog App (Golang)](/docs/quickstart/samples-mux/) — another Go sample.
+- [Sample URL Shortener App (Golang)](/docs/quickstart/samples-gin/) — another Gin-based Go app.
+- [Sample Library App (Flask + Redis)](/docs/quickstart/flask-redis/) — another Redis-backed app.

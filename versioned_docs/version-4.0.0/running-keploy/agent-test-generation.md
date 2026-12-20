@@ -2,7 +2,7 @@
 id: agent-test-generation
 title: Agent-Based API Test Generation
 sidebar_label: AI Agent Testing
-description: Generate API tests using AI coding agents like Claude Code, Cursor, and Antigravity with Keploy Enterprise
+description: Generate API tests using AI coding agents like Claude Code, Cursor, and Antigravity with Keploy
 tags:
   - AI Agent
   - Test Generation
@@ -15,7 +15,6 @@ keywords:
   - Claude Code
   - Cursor
   - Antigravity
-  - Keploy Enterprise
   - API testing
   - coverage feedback loop
 ---
@@ -26,12 +25,12 @@ import ProductTier from '@site/src/components/ProductTier';
 
 ## Overview
 
-Keploy Enterprise supports agent-based test generation, allowing AI coding assistants (Claude Code, Cursor, Antigravity, GitHub Copilot) to generate and iterate on API tests directly in your IDE.
+Keploy supports agent-based test generation (available on the Enterprise plan), allowing AI coding assistants (Claude Code, Cursor, Antigravity, GitHub Copilot) to generate and iterate on API tests directly in your IDE.
 
 Instead of switching to a separate web UI, the agent:
 
 1. **Generates test YAML** using the Keploy test format
-2. **Runs tests** via Keploy Enterprise with structured JSON output
+2. **Runs tests** via the `keploy` CLI with structured JSON output
 3. **Reads coverage gaps** from the output and generates targeted tests
 4. **Syncs results** to the Keploy platform for team-wide visibility
 
@@ -39,7 +38,7 @@ The Keploy platform automatically builds and refines the API schema over time fr
 
 ## Prerequisites
 
-- Keploy Enterprise installed ([installation guide](/docs/keploy-cloud/cloud-installation/))
+- Keploy installed ([installation guide](/docs/server/install/)) and a Keploy account on the Enterprise plan
 - A running API server to test against
 - An OpenAPI spec (optional; the platform generates schema coverage over time)
 
@@ -72,6 +71,10 @@ Keploy provides an MCP (Model Context Protocol) endpoint that gives AI agents **
 
 The MCP endpoint is built into the Keploy API server at `/client/v1/mcp`. Tools are auto-generated from the OpenAPI spec—when the API evolves, tools update automatically.
 
+:::note Tool-search mode (default)
+To keep the per-session context small, the server runs in **tool-search mode**: `tools/list` shows only a handful of meta-tools (`get_auth_status`, `get_setup_instructions`, `search_tools`, `get_tool_schema`, `invoke_tool`) instead of the full catalog. The tools in the table below are still all available — you reach them by name: `get_tool_schema({names:[...]})` to fetch schemas you already know, `search_tools(query)` to discover ones you don't, then `invoke_tool({name, arguments})` to run them. Hiding affects discovery only, not reachability — a tool can still be called directly by its exact name.
+:::
+
 ### Available Tools
 
 | Tool                     | What it does                                                             |
@@ -101,7 +104,7 @@ The examples below use the Keploy Cloud URL (`https://api.keploy.io`). If you're
 
 #### Claude Code
 
-Add to your Claude Code MCP settings (`~/.claude/settings.json` or project-level). Note: Claude Code requires the `type: http` field for StreamableHTTP transport (other clients do not need it).
+Add to your Claude Code MCP settings (`~/.claude.json` or project-level). Note: Claude Code requires the `type: http` field for StreamableHTTP transport (other clients do not need it).
 
 ```json
 {
@@ -180,7 +183,7 @@ Antigravity (formerly Windsurf) supports MCP servers. Add to your Antigravity MC
 
 ### How it Works
 
-1. The agent discovers available tools via the MCP `tools/list` method
+1. The agent sees the meta-tools on `tools/list` (tool-search mode, above) and reaches the specific tool it needs by name via `get_tool_schema` / `search_tools` + `invoke_tool`
 2. When you ask "generate API tests", the agent calls `generate_and_wait` with your OpenAPI spec
 3. The tool triggers AI generation on the Keploy platform, polls until complete, and returns the created suites
 4. The agent calls `run_and_report` to execute suites against your API
@@ -426,3 +429,10 @@ When `--spec` is provided, every `run` output includes a `coverage` section:
 The agent reads `next_steps` and generates targeted tests for uncovered endpoints. This loop continues automatically until coverage targets are met.
 
 Without an OpenAPI spec, you can still run tests and sync results. The Keploy platform builds schema coverage progressively from your test execution data over time.
+
+## Related
+
+- [Generate API Tests using AI](/docs/running-keploy/generate-api-tests-using-ai/) — generate API tests with AI.
+- [AI-Powered API Test Generation](/docs/running-keploy/test-generate/) — AI-powered test generation workflow.
+- [Run AI-Generated API Tests](/docs/running-keploy/run-ai-generated-api-tests/) — run the generated tests.
+- [API Test Generator](/docs/running-keploy/api-test-generator/) — how AI test generation works.

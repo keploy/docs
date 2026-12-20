@@ -28,7 +28,7 @@ Keploy uses eBPF to instrument applications without code changes. Key components
 - **Network Proxy**
 - **API server**
 
-<img src="/docs/img/oss/keploy-arch.png?raw=true" alt="Keploy Architecture"/>
+<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/oss/keploy-arch.webp" alt="Keploy Architecture" width="1920" height="1080" />
 
 ### 🪝 eBPF hooks loader
 
@@ -47,7 +47,7 @@ The Network Proxy acts as a transparent proxy for recording or mocking outgoing 
 
 ### 🖥 API server
 
-The API server manages commands for start/stop and resource management (e.g., testicles, stubs). It's evolving to enable full agent mode, beyond just CLI.
+The API server manages commands for start/stop and resource management (e.g., tests, stubs). It's evolving to enable full agent mode, beyond just CLI.
 
 ## 🧪 Example
 

@@ -2,7 +2,7 @@
 id: auto-test-generation
 title: Auto Test Generation
 sidebar_label: Test Generation
-description: "Automatically generate API test cases with Keploy Enterprise using your OpenAPI schema file — no manual scripting required."
+description: "Automatically generate API test cases with Keploy using your OpenAPI schema file — no manual scripting required."
 tags:
   - Auto Test Generation
   - OpenAPI
@@ -26,8 +26,10 @@ Auto Test Generation simplifies the testing process by automating the generation
 Keploy can generate tests automatically, with the help of schema file of the application:-
 
 ```bash
-keploy generate-tests -c "<appCmd>" -s "<schemaFilePath>"
+keploy generate-tests -c "APP_COMMAND" -s "SCHEMA_FILE"
 ```
+
+Replace `APP_COMMAND` with the command that starts your app and `SCHEMA_FILE` with the path to your OpenAPI schema file.
 
 ## Example
 
@@ -430,9 +432,17 @@ mvn clean install -DskipTests
 Now that we have our jar file ready, let's start the application with keploy : -
 
 ```sh
-keploy generate-tests -c "java -jar <JAR_FILE_PATH>" -s "schema.json"
+keploy generate-tests -c "java -jar JAR_FILE" -s "schema.json"
 ```
+
+Replace `JAR_FILE` with the path to your app's JAR file.
 
 We will get similar output: -
 
 <img width="881" alt="image" src="https://github.com/keploy/docs/assets/53110238/2586dd57-dee8-46dd-9886-08ad729685c1"/>
+
+## Related
+
+- [Keploy Console](/docs/keploy-cloud/keploy-console/) — trigger and view generation.
+- [LLM Workflow (Smart Tests)](/docs/keploy-cloud/smart-set-agent/) — smarter AI-driven generation.
+- [Keploy Cloud Application Settings Guide](/docs/keploy-cloud/application-settings/) — configure the app first.

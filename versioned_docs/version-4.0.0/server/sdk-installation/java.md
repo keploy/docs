@@ -1,8 +1,8 @@
 ---
 id: java
-title: Java SDK for Dynamic Deduplication
+title: Java Agent for Dynamic Deduplication
 sidebar_label: Java
-description: "Configure the Keploy Java SDK for Enterprise dynamic deduplication with in-process JaCoCo coverage."
+description: "Configure the Keploy Java agent for dynamic deduplication with in-process JaCoCo coverage."
 tags:
   - java
   - coverage
@@ -12,114 +12,121 @@ keywords:
   - JaCoCo
   - Maven
   - Spring Boot
+  - WAR
   - dynamic deduplication
 ---
+
+import HowTo from '@site/src/components/HowTo';
+
+<HowTo
+name="Set up the Keploy Java agent for dedup and coverage"
+description="Attach the Keploy Java agent (which bundles JaCoCo automatically), then replay with dynamic deduplication enabled."
+totalTime="PT10M"
+tools={["Java", "Maven", "Keploy CLI"]}
+steps={[
+{name: "Copy the Keploy Java agent", text: "Use the maven-dependency-plugin to copy io.keploy:keploy-sdk (>= 2.3.0, current 2.4.0) into your build."},
+{name: "Run with keploy-sdk.jar", text: "Start the application with -javaagent:target/keploy-sdk.jar attached so coverage is recorded automatically without a separate JaCoCo agent."},
+{name: "Replay with dedup", text: "Run keploy test with --dedup, then keploy dedup to list the duplicates and keploy dedup --rm to remove them."},
+]}
+visible={false}
+/>
 
 import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
 
-The Java SDK is used for Enterprise dynamic deduplication during replay/test mode. It collects per-testcase Java coverage and sends it to Keploy Enterprise so duplicate testcases can be identified.
+The Keploy Java SDK is used as a Java agent for dynamic deduplication (available on the Enterprise plan) during replay/test mode. It collects per-testcase Java coverage and sends it to Keploy so duplicate testcases can be identified.
 
-The Java SDK does not record API traffic or mock dependencies. Record your Keploy tests separately, commit the generated test fixtures when you use them in CI, and run Java dedup during `keploy test --dedup`.
+The Java agent does not record API traffic or mock dependencies. Record your Keploy tests separately, commit the generated test fixtures when you use them in CI, and run Java dedup during `keploy test --dedup`.
+
+It works with apps that serve HTTP through Tomcat (8.5 to 11), Jetty (9.4 to 12.1) or Undertow (2.2 and 2.3), such as Spring Boot MVC and Dropwizard, as an executable jar, from a classpath or as a WAR (a WAR deployed in an external Tomcat or Jetty needs `KEPLOY_JAVA_CLASS_DIRS`). On other servers, such as Netty (Spring WebFlux), gRPC, Vert.x or Micronaut, Keploy keeps every test case. `keploy-sdk.jar` bundles the JaCoCo runtime agent and starts it automatically scoped to your application's own classes — do **not** attach a separate `-javaagent:...jacocoagent.jar`, which overrides the SDK's scoped embedded agent; Keploy then doesn't measure the run's code coverage.
 
 ## Requirements
 
-- Java 8, 17, or 21
-- `io.keploy:keploy-sdk`
-- JaCoCo Java agent attached to the application JVM
-- Keploy Enterprise with dynamic deduplication enabled
+- JVM application compiled for Java 27 or below (tested in CI on Java 8, 11, 17, 21, and 27; `keploy-sdk` `2.4.0` bundles JaCoCo `0.8.16`)
+- `io.keploy:keploy-sdk` `>= 2.3.0` (current release: `2.4.0`) — required for safe duplicate removal
+- Do **not** attach a separate `jacocoagent.jar`
+- Keploy, signed in to an account on the Enterprise plan, with dynamic deduplication enabled
 
-## Add the SDK
+## Copy the Keploy Java Agent
 
-Add the Keploy Java SDK dependency:
+`keploy-sdk.jar` is a runtime Java agent. Copy it into `target/` at build time. Do not add `io.keploy:keploy-sdk` under `<dependencies>` and do not import Keploy classes from your code.
 
 ```xml
-<dependency>
-  <groupId>io.keploy</groupId>
-  <artifactId>keploy-sdk</artifactId>
-  <version>2.0.0</version>
-</dependency>
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-dependency-plugin</artifactId>
+  <version>3.6.1</version>
+  <executions>
+    <execution>
+      <id>copy-keploy-java-agent</id>
+      <phase>package</phase>
+      <goals><goal>copy</goal></goals>
+      <configuration>
+        <artifactItems>
+          <artifactItem>
+            <groupId>io.keploy</groupId>
+            <artifactId>keploy-sdk</artifactId>
+            <version>2.4.0</version>
+            <outputDirectory>${project.build.directory}</outputDirectory>
+            <destFileName>keploy-sdk.jar</destFileName>
+          </artifactItem>
+        </artifactItems>
+      </configuration>
+    </execution>
+  </executions>
+</plugin>
 ```
 
-## Start the Dedup Agent
+## Run with the Keploy Java Agent
 
-For Spring Boot 2 or other `javax.servlet` applications, import the middleware:
-
-```java
-import io.keploy.servlet.KeployMiddleware;
-import org.springframework.context.annotation.Import;
-
-@Import(KeployMiddleware.class)
-public class Application {
-}
-```
-
-For Spring Boot 3, Jakarta EE applications, other frameworks, or custom launchers, start the agent during application startup:
-
-```java
-import io.keploy.dedup.KeployDedupAgent;
-
-KeployDedupAgent.start();
-```
-
-## Run with the JaCoCo Java Agent
-
-The SDK reads coverage in-process via JaCoCo's runtime API (`org.jacoco.agent.rt.RT.getAgent()`), so attaching the JaCoCo agent is enough: no TCP server flags, no port choice.
+Attach only `keploy-sdk.jar` in the application JVM. It starts its bundled JaCoCo agent automatically scoped to your application classes; do not add a second `-javaagent:...jacocoagent.jar`:
 
 ```bash
-java -javaagent:/path/to/jacocoagent.jar -jar target/app.jar
+java \
+  -javaagent:target/keploy-sdk.jar \
+  -jar target/app.jar
 ```
 
-If your compiled application classes are not under `target/classes` or `build/classes/java/main`, set `KEPLOY_JAVA_CLASS_DIRS`:
+The SDK auto-detects application classes from Maven `target/classes`, Gradle `build/classes/java/main`, executable jars, Spring Boot `BOOT-INF/classes`, servlet `WEB-INF/classes`, and the runtime classpath. For custom layouts, point it at the right directory or archive:
 
 ```bash
 export KEPLOY_JAVA_CLASS_DIRS=/absolute/path/to/target/classes
 ```
 
-If the in-process API is unavailable in your environment, the SDK transparently falls back to JaCoCo's TCP server mode. To use the fallback explicitly, launch JaCoCo in `tcpserver` mode and configure `KEPLOY_JACOCO_HOST` / `KEPLOY_JACOCO_PORT` (defaults: `127.0.0.1:36320`):
-
-```bash
-java -javaagent:/path/to/jacocoagent.jar=address=127.0.0.1,port=36320,output=tcpserver \
-  -jar target/app.jar
-```
-
 ## Replay with Dedup
-
-Run Keploy in test mode with dynamic deduplication enabled:
 
 ```bash
 keploy test \
-  -c "java -javaagent:/path/to/jacocoagent.jar -jar target/app.jar" \
+  -c "java -javaagent:target/keploy-sdk.jar -jar target/app.jar" \
   --dedup \
   --language java
 ```
 
-If you are using the JaCoCo TCP fallback, also pass `--pass-through-ports <jacoco-port>` so Keploy does not try to mock the coverage-control connection.
-
-After replay, run:
+This produces `dedupData.yaml` (per-testcase coverage map). Then:
 
 ```bash
-keploy dedup
+keploy dedup        # writes duplicates.yaml grouping the redundant testcases per test-set
+keploy dedup --rm   # removes the redundant testcases from the local Keploy test set
 ```
 
-To apply the dynamic deduplication cleanup:
+## Docker
 
-```bash
-keploy dedup --rm
+Keploy injects a shared `keploy-sockets-vol:/tmp` mount into the application container and the Keploy agent container at replay time, so the dedup sockets are visible on both sides. Keep `/tmp` writable; do not add a conflicting `/tmp` bind mount or `tmpfs`. Restricted containers (non-root user, read-only root filesystem, dropped capabilities) work as long as `/tmp` stays writable.
+
+For shaded or uber-jar images, also copy the compiled application classes into the runtime image and set `KEPLOY_JAVA_CLASS_DIRS` so dependency classes do not participate in dedup signatures:
+
+```dockerfile
+COPY target/classes /app/classes
+ENV KEPLOY_JAVA_CLASS_DIRS=/app/classes
 ```
-
-## Docker and Restricted Docker
-
-Java dedup uses two Unix sockets shared between Keploy Enterprise and the Java process:
-
-- `/tmp/coverage_control.sock`
-- `/tmp/coverage_data.sock`
-
-For Docker or Docker Compose runs, Keploy injects a shared `keploy-sockets-vol:/tmp` mount into the application container and the Keploy agent container so both processes use the same socket paths. Do not add a conflicting `/tmp` bind mount or `tmpfs`; keep `/tmp` writable even when the root filesystem is read-only.
-
-For restricted containers, the application can run as a non-root user with dropped capabilities and `no-new-privileges` as long as the injected `/tmp` volume is shared and writable. If the SDK falls back to JaCoCo TCP mode, the JaCoCo TCP port must also be reachable from the Java process.
 
 ## CI Guidance
 
 CI should run replay/test mode against checked-in Keploy test fixtures. Do not record Java dedup fixtures in the pipeline unless you intentionally want to refresh them.
+
+## Related
+
+- [Keploy Go SDK — Install & Merge Test Coverage](/docs/server/sdk-installation/go/) — the Go SDK.
+- [Keploy JavaScript SDK — Install & Merge Test Coverage](/docs/server/sdk-installation/javascript/) — the JS SDK.
+- [Keploy Python SDK — Install & Merge Test Coverage](/docs/server/sdk-installation/python/) — the Python SDK.

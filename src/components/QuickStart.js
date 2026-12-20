@@ -69,7 +69,7 @@ export const QuickStart = () => {
           {/* Installation Card */}
           <Link
             className="flex flex-col items-center justify-center space-y-3 rounded-lg bg-[color:var(--ifm-card-background-color)] p-6 text-center shadow-lg transition-transform duration-200 hover:scale-105"
-            to={useBaseUrl("/server/installation")}
+            to={useBaseUrl("/server/install/")}
           >
             <div class="flex gap-3">
               <FaWindows className="h-12 w-12 text-orange-500" />

@@ -15,7 +15,7 @@ export default function StartKeploy() {
         boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
       }}
     >
-      <h3>🎬 Start Capturing Test Cases</h3>
+      <h3>Record and replay your app</h3>
 
       <Tabs>
         {/* Docker Tab */}
@@ -25,7 +25,7 @@ export default function StartKeploy() {
             <strong>Record the test cases</strong>
           </p>
           <CodeBlock language="bash">
-            {`keploy record -c "docker run -p <appPort>:<hostPort> --name <containerName> --network keploy-network --rm <applicationImage>" --containerName "<containerName>" --delay 10`}
+            {`keploy record -c "docker run -p <appPort>:<hostPort> --name <containerName> --network keploy-network --rm <applicationImage>" --containerName "<containerName>"`}
           </CodeBlock>
 
           <p>

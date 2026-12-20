@@ -20,7 +20,7 @@ Repository for the Keploy documentation website.
 <a href="https://github.com/keploy/docs" alt="GitHub issues by-label">
 <img src="https://img.shields.io/github/issues/keploy/docs" />
 </a>
-<a href="https://join.slack.com/t/keploy/shared_invite/zt-357qqm9b5-PbZRVu3Yt2rJIa6ofrwWNg" alt="Slack">
+<a href="https://keploy.io/slack" aria-label="Slack">
 <img src="https://img.shields.io/badge/Slack-@layer5.svg?logo=slack" />
 </a>
 <a href="https://twitter.com/Keployio" alt="Twitter Follow">
@@ -39,7 +39,7 @@ Page slugs (URLs), menu labels, and the location of information are a few of the
 
 The documentation in this repository is published to https://docs.keploy.io.
 
-If information you are looking for seems to be missing, visit the [Keploy community](https://join.slack.com/t/keploy/shared_invite/zt-357qqm9b5-PbZRVu3Yt2rJIa6ofrwWNg) forum for help.
+If information you are looking for seems to be missing, visit the [Keploy community](https://keploy.io/slack) forum for help.
 
 Please read the [CONTRIBUTING](/CONTRIBUTING.md) guide and the [STYLE](/STYLE.md) guide before you submit any pull requests.
 
@@ -65,18 +65,18 @@ The Keploy documentation site uses Docusaurus 2 which is a static website genera
 You can make changes locally without previewing them in the browser.
 However, if you want to build the site and preview changes in the browser, you need to have Docusaurus 2 dependencies installed.
 
-Initialize Docusaurus 2 in the repo by running [`npm`](https://docs.npmjs.com/cli/v7/commands/npm-install) once in the root directory of the repo.
+Initialize Docusaurus 2 in the repo by running [`yarn`](https://classic.yarnpkg.com/en/docs/cli/) once in the root directory of the repo. Use yarn, not npm: `yarn.lock` and the `resolutions` field of `package.json` pin the dependency versions, and npm keeps to neither.
 
 Now you can build and view the site locally:
 
 ```bash
-npm install
-npm start
+yarn install
+yarn start
 ```
 
 The command starts a local development server and opens a browser window.
 
-> 💡 **Tip:** After running `npm install`, use `npm start` to preview changes live at `http://localhost:3000/`.
+> 💡 **Tip:** After running `yarn install`, use `yarn start` to preview changes live at `http://localhost:3000/`.
 
 ## Running Vale Locally for Documentation Linting
 
@@ -120,10 +120,10 @@ MinAlertLevel = error
 
 ### Running Vale
 
-1. Linting Documentation: To check all markdown files in versioned_docs/version-3.0.0/ for errors, run:
+1. Linting Documentation: To check all markdown files in versioned_docs/version-4.0.0/ (the current docs) for errors, run:
 
 ```bash
-vale versioned_docs/version-3.0.0/**/*.md
+vale versioned_docs/version-4.0.0/**/*.md
 ```
 
 2. Review Errors:
@@ -153,11 +153,11 @@ cd docs
 3. Install all the dependencies
 
 ```sh
-npm install
+yarn install
 
 ## Start the development server.
 
-npm start
+yarn start
 ```
 
 4. To reformat:
@@ -169,7 +169,7 @@ npx prettier --write '**/*.{js,md}'
 5. Check the build status:
 
 ```sh
-npm run build
+yarn build
 ```
 
 > Note: if the Build is failing, fix the changes before making PR.
@@ -186,7 +186,7 @@ Keploy welcomes contributions to the docs website. If you have an idea for a new
 
 Reach out to us. We're here to help!
 
-[![Slack](https://img.shields.io/badge/Slack-4A154B?style=for-the-badge&logo=slack&logoColor=white)](https://join.slack.com/t/keploy/shared_invite/zt-357qqm9b5-PbZRVu3Yt2rJIa6ofrwWNg)
+[![Slack](https://img.shields.io/badge/Slack-4A154B?style=for-the-badge&logo=slack&logoColor=white)](https://keploy.io/slack)
 [![LinkedIn](https://img.shields.io/badge/linkedin-%230077B5.svg?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/company/keploy/)
 [![YouTube](https://img.shields.io/badge/YouTube-%23FF0000.svg?style=for-the-badge&logo=YouTube&logoColor=white)](https://www.youtube.com/channel/UC6OTg7F4o0WkmNtSoob34lg)
 [![Twitter](https://img.shields.io/badge/Twitter-%231DA1F2.svg?style=for-the-badge&logo=Twitter&logoColor=white)](https://twitter.com/Keployio)
@@ -194,3 +194,9 @@ Reach out to us. We're here to help!
 ### 💖 Let's Build Together!
 
 Whether you're a newbie coder or a wizard 🧙‍♀️, your perspective is golden. Take a peek at our:
+
+## License
+
+The documentation content in this repository (under `docs/`, `versioned_docs/`, `content/` and `static/`) is licensed under the [Keploy Documentation License](./LICENSE) ([web version](https://keploy.io/docs/documentation-license/)). You may read, use, share and republish it with attribution, but you may not use it to reverse engineer Keploy or to build competing products. Automated access is governed by the [AI & Automated Access Policy](https://keploy.io/docs/ai-access-policy/).
+
+Code samples inside the documentation, and the source code of this website, are licensed under the [Apache License 2.0](./LICENSE-APACHE-2.0).

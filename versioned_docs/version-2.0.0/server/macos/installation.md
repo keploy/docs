@@ -32,7 +32,7 @@ There are two ways to install Keploy eBPF in MacOS, you can use either use:
 ## One click install Keploy.
 
 ```shell
- curl --silent -O -L https://keploy.io/install.sh && source install.sh
+ source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
 ```
 
 ## Using Docker Desktop
@@ -101,7 +101,7 @@ Here are few points to consider before recording!
 Utilize keploy to capture testcases. **Execute** the following command within your application's **root directory**.
 
 ```shell
-keploy record -c "docker run -p <appPort>:<hostPort> --name <containerName> --network keploy-network --rm <applicationImage>" --containerName "<containerName>" --delay 10
+keploy record -c "docker run -p <appPort>:<hostPort> --name <containerName> --network keploy-network --rm <applicationImage>" --containerName "<containerName>"
 ```
 
 Make API Calls using Postman , or cURL commands.

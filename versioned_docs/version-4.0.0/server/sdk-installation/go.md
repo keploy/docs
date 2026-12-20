@@ -1,8 +1,8 @@
 ---
 id: go
-title: Merge Test Coverage Data — Go
+title: Keploy Go SDK — Install & Merge Test Coverage
 sidebar_label: Go
-description: "Merge Keploy and Go unit test coverage data — graceful shutdown setup, building with -cover flag, and combined reports."
+description: "Install the Keploy server SDK for Go and merge Keploy + Go unit-test coverage by enabling graceful shutdown, building with the -cover flag, and combining the reports for a unified view."
 tags:
   - go
   - coverage
@@ -19,9 +19,24 @@ keywords:
   - Go Test
 ---
 
+import HowTo from '@site/src/components/HowTo';
+
+<HowTo
+name="Merge Keploy test coverage in a Go application"
+description="Add graceful shutdown and run Keploy so Go test coverage from recorded API tests is captured and merged."
+totalTime="PT10M"
+tools={["Go", "Keploy CLI"]}
+steps={[
+{name: "Add graceful shutdown", text: "Add a GracefulShutdown handler that listens for SIGTERM/SIGKILL so coverage data is flushed when Keploy stops the app."},
+{name: "Run with coverage", text: "Run keploy test with Go coverage enabled to record which lines the replayed tests exercise."},
+{name: "Merge the reports", text: "Merge the Keploy coverage with your go test coverage into a single combined report."},
+]}
+visible={false}
+/>
+
 import ProductTier from '@site/src/components/ProductTier';
 
-<ProductTier tiers="Open Source, Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
 ## 🛠️ Language Specific Requirements
 
@@ -109,3 +124,20 @@ To get the coverage related information for merged coverage data :
 ```go
 go tool cover -func combined-coverage.txt
 ```
+
+## 3. Dynamic Deduplication with `go-sdk`
+
+Dynamic deduplication is available on the Enterprise plan. For per-test code paths and dynamic deduplication (`keploy test --dedup` or Kubernetes auto-replay), install `github.com/keploy/go-sdk/v3` (**`>= v3.4.1`**), blank-import `github.com/keploy/go-sdk/v3/keploy` in your `main` package, and build with `-cover -covermode=atomic -coverpkg=./...`:
+
+```bash
+go get github.com/keploy/go-sdk/v3@latest
+go build -cover -covermode=atomic -coverpkg=./... -o main .
+```
+
+See [Dynamic Deduplication for Golang Applications](/docs/keploy-cloud/deduplication/#go-apps) for the full native and Docker setup.
+
+## Related
+
+- [Java Agent for Dynamic Deduplication](/docs/server/sdk-installation/java/) — the Java SDK.
+- [Keploy JavaScript SDK — Install & Merge Test Coverage](/docs/server/sdk-installation/javascript/) — the JS SDK.
+- [Keploy Python SDK — Install & Merge Test Coverage](/docs/server/sdk-installation/python/) — the Python SDK.
