@@ -58,6 +58,85 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
+# Using Docker Compose
+
+Use Keploy to record and replay API calls to the FastHTTP sample app with Postgres.
+
+<InstallReminder />
+
+## Clone the sample CRUD application
+
+```bash
+git clone https://github.com/keploy/samples-go.git && cd samples-go/fasthttp-postgres
+go mod download
+```
+
+## Record API calls
+
+Start up the application and Keploy with a single command. Make sure to keep an eye on the two key flags:
+
+`-c`: Command to run the app (e.g., `docker compose up`).
+
+`--container-name`: The container name in the `docker-compose.yml` for traffic interception.
+
+```bash
+keploy record -c "docker compose up" --container-name "fasthttp_app" --build-delay 50
+```
+
+> `--build-delay` adds a buffer (in seconds) to allow images to build/pull and services to start before Keploy begins interception. If your services are already up, you can omit it.
+
+If you're seeing logs that resemble the ones below, you're on the right track:
+
+<img src="/docs/img/go-fasthttp-postgres-record.webp" alt="Sample Keploy Record" width="100%" style={{ borderRadius: '5px' }} />
+
+Make API calls using **cURL**, **Postman**, or **Hoppscotch**.
+Keploy captures these requests to automatically generate test suites with test cases and data mocks.
+
+## Generate traffic
+
+### Create an author
+
+```bash
+curl --request POST \
+--url http://localhost:8080/authors \
+--header 'content-type: application/json' \
+--data '{"name":"Author Name"}'
+```
+
+This API call generates a test case along with the required mocks. You can find the generated files in the Keploy directory, including `test-1.yaml` and `mocks.yaml`.
+
+You can continue by making additional API calls to generate more test cases.
+
+### List books
+
+```bash
+curl --request GET --url http://localhost:8080/books
+```
+
+## Run the tests
+
+Stop recording with `Ctrl+C`, then replay the tests generated from the previous API calls.
+
+```bash
+keploy test -c "docker compose up" --container-name "fasthttp_app" --build-delay 50 --delay 10
+```
+
+> The `--delay` flag specifies the time (in seconds) Keploy waits before running the test cases after starting the application.
+
+If you're seeing logs that resemble the ones below, you're on the right track:
+
+<img src="/docs/img/go-fasthttp-postgres-test1.webp" alt="Sample Keploy Replay" width="100%" style={{ borderRadius: '5px' }} />
+
+When all is said and done, your test results should look a little something like this:
+
+<img src="/docs/img/fasthttp-postgres-test.webp" alt="Sample Keploy Replay" width="100%" style={{ borderRadius: '5px' }} />
+
+To try another test, edit the request in `test-1.yaml` or the database response in `mocks.yaml`, then run the tests again.
+
+<SectionDivider />
+
+---
+
 # Running App Locally on Linux/WSL 🐧
 
 This guide walks you through generating tests and DB mocks for a sample CRUD app built with FastHttp and Postgres using Keploy.
