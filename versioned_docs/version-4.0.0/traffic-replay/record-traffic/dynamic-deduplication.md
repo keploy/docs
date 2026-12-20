@@ -49,12 +49,12 @@ The language is one setting for the whole k8s-proxy installation: Java or Go, no
 
 During auto-replay on Java apps, Keploy records bytecode-level coverage (classes, methods, line ranges, branch counts, and bytecode probe hits) directly from the JVM without needing source code in the cluster.
 
-When you open a test's **Code Path** view before source has been pushed for that build, Keploy shows the full class, method, line-range, and branch breakdown alongside a **Set up CI source push** prompt.
+When you open a test's **Code path** view before source has been pushed for that build, Keploy shows the full class, method, line-range, and branch breakdown alongside a **Set up CI source push** prompt.
 
 To upgrade the view to highlighted source lines, push the matching git checkout from CI using the `keploy` CLI:
 
 ```bash
-keploy coverage push-source \
+KEPLOY_API_KEY="$KEPLOY_API_KEY" keploy coverage push-source \
   --cloud-app-id "<APP_ID>" \
   --build-id "<BUILD_ID>" \
   --dir .
@@ -73,8 +73,9 @@ Or add a step to GitHub Actions after building your service:
       --dir .
 ```
 
-- Only git-tracked source files are uploaded, sealed under your organization's envelope key.
-- Self-hosted organizations never send source to Keploy Cloud; `push-source` checks the organization's deployment mode before uploading and exits cleanly when self-hosted.
+- Only git-tracked `.java` and `.go` source files are uploaded, sealed under your organization's envelope key.
+- Self-hosted organizations never send source to Keploy Cloud; `push-source` checks the organization's deployment mode before contacting the coverage API and refuses the upload with an error when self-hosted.
+- If the pushed source does not match the build's bytecode, the code-path view fails closed (`source mismatch`) rather than showing shifted highlights.
 - Once CI completes, click **Check for source** in the console to render the highlighted source lines without re-running auto-replay.
 
 ## Outside Kubernetes
