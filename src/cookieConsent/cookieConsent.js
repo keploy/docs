@@ -35,11 +35,7 @@ function isPlainObject(value) {
 
 function unquoteTrimmed(value) {
   const trimmed = value.trim();
-  if (
-    trimmed.length >= 2 &&
-    trimmed.startsWith('"') &&
-    trimmed.endsWith('"')
-  ) {
+  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
     return trimmed.slice(1, -1).trim();
   }
   return trimmed;
@@ -343,7 +339,9 @@ export function subscribeConsentChange(listener) {
   if (typeof window === "undefined") {
     return () => {};
   }
-  const onCustom = (event) => listener(event.detail ?? readStoredConsent(), "custom");
+  const onCustom = (event) => {
+    listener(event?.detail ?? readStoredConsent(), "custom");
+  };
   const onStorage = (event) => {
     if (event.key === null || event.key === CONSENT_STORAGE_KEY) {
       listener(readStoredConsent(), "storage");

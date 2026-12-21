@@ -1,8 +1,9 @@
 // Consent-gated loader for optional analytics, marketing, and functional
 // scripts on keploy.io/docs.
 //
-// Nothing in this module loads until localStorage["cookieConsent"] grants the
-// matching v1 category:
+// Optional categories are enabled by default globally unless suppressed by a
+// saved opt-out choice in localStorage["cookieConsent"], or (for marketing and
+// ad signals) by Global Privacy Control (GPC) or keploy_do_not_sell_share=1:
 //   - analytics:  Google Analytics (G-LLS95VWZPC + G-TLL6DW2H6N),
 //                 Keploy Session Telemetry (telemetry.keploy.io/sessions/sdk.js),
 //                 and Microsoft Clarity (/docs/scripts/clarity.js)
@@ -11,12 +12,12 @@
 //                 Apollo (/docs/js/apollo-init.js)
 //   - functional: Chatwoot support chat (/docs/scripts/chatwoot.js)
 //
-// Engagement tiers are preserved once consent is granted:
+// Engagement tiers are preserved whenever a category is allowed:
 //   - GA, Keploy Session Telemetry, Meta Pixel, and LinkedIn load as soon as
-//     their category is consented.
-//   - Clarity and Apollo load after analytics/marketing consent + user
+//     their category is allowed.
+//   - Clarity and Apollo load after analytics/marketing is allowed + user
 //     engagement (pointerdown, keydown, scroll, touchstart, or SPA navigation).
-//   - Chatwoot loads after functional consent + direct engagement
+//   - Chatwoot loads after functional is allowed + direct engagement
 //     (pointerdown, keydown, touchstart, or SPA navigation — never scroll alone).
 
 import {
