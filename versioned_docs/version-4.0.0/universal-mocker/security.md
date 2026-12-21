@@ -139,8 +139,7 @@ These flags let a call out on purpose. Each prints a line that starts with `real
 
 | Flag                        | What it lets out                                                                                             |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `--on-miss passthrough`     | An HTTP call the recording doesn't have goes to the real service. It isn't saved                             |
-| `--on-miss record`          | The same, and Keploy adds the call to the recording                                                          |
+| `--pass-through-ports PORT` | Every connection to that port goes to the real destination (`--on-miss` only accepts `fail`; `passthrough` and `record` are refused) |
 | `--pass-through-ports PORT` | Every connection to that port, to any host, goes to the real destination. Keploy doesn't see it              |
 | `--allow-egress dns`        | A DNS lookup the recording doesn't have goes to the resolvers in `/etc/resolv.conf`. `dns` is the only value |
 

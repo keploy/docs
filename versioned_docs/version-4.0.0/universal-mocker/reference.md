@@ -830,7 +830,7 @@ command to run next in `run` and `options`. `keploy mock status`, without
 | `not_replayed` | Never replayed on this machine.                                                                           |
 | `isolated`     | It passed with every dependency answered from the recording, and no call was missed.                      |
 | `failed`       | The last replay exited non-zero.                                                                          |
-| `leaky`        | It passed, but a call could reach a real dependency (`--on-miss passthrough` or `record`), or was missed. |
+| `leaky`        | It passed, but a call could reach a real dependency (for example via `--pass-through-ports` or `--allow-egress`), or was missed. |
 | `unverified`   | It passed with `--on-miss fail`, but Keploy could not read which calls were missed.                       |
 | `stale`        | The recording has changed since it was replayed.                                                          |
 | `below_floor`  | It was isolated, but the run covered less code than `--min-coverage`.                                     |

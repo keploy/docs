@@ -76,7 +76,7 @@ type RegularPacket struct {
 Under Keploy's exact matching, statements that embed constants directly in SQL text are compared with their constants and literal types — both for extended-protocol statements (`LIMIT 10`, `status = 'active'`) and for simple-protocol queries (such as `lib/pq` with no arguments or `pgx` simple mode: `SET search_path TO 'tenant_a'`, `CALL f(1)`, `INTERVAL '1' DAY`, type modifiers, typed literals, and `BEGIN` options).
 
 - A query whose constants differ misses rather than being answered from another recording, and `BEGIN` with options is answered from its recording instead of being synthesized.
-- Pre-upgrade recordings that did not store embedded SQL constants miss with a prompt to re-record (statements without embedded constants or with only plain string binds are unaffected).
+- Pre-upgrade recordings migrate automatically: pre-upgrade simple-protocol queries keep matching seamlessly, and pre-literals extended-protocol recordings backfill their inline SQL constants during the one-time automatic learn migration pass (subsequent replays then enforce strict constant matching).
 - SQL text that is not valid UTF-8 is not answered because its constants cannot be parsed.
 
 Hope this helps you out, if you still have any questions, reach out to us .

@@ -252,7 +252,7 @@ checks need.
 ## What the skill tells your agent not to do
 
 - Edit a recording (`mocks.yaml`) by hand to make a red replay green.
-- Switch to `--on-miss passthrough` to make a red replay green. That lets
+- Switch `--on-miss` away from `fail` (`passthrough` and `record` are refused) or add `--pass-through-ports` to bypass a red replay. That lets
   calls reach the real services, so the replay no longer proves anything.
 - Rewrite an expected value in a test to make a red test pass.
 - Write a hand-made stub for a new test that talks to a dependency. It
@@ -261,7 +261,7 @@ checks need.
 When a replay fails with `no recorded mock matched an outgoing call`, your code
 now makes a call the recording doesn't have. If you changed the code on
 purpose, the agent re-records against the real dependencies, or adds just the
-new calls with `--on-miss record` while they are up. If not, that call is the
+re-record with `keploy mock record` while they are up. If not, that call is the
 regression, and the agent tells you.
 
 ## Related

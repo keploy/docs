@@ -368,7 +368,7 @@ Replace `TEST_COMMAND` with the command that runs your tests.
 | Command                | What it does                                                                                                                                              |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `keploy mock record`   | Runs your test command and records its outgoing calls into a mock set (`--name`, default `default`).                                                      |
-| `keploy mock replay`   | Runs your test command with those calls answered from the mock set. `--on-miss` (`fail`, `passthrough` or `record`) decides what an unrecorded call gets. |
+| `keploy mock replay`   | Runs your test command with those calls answered from the mock set. `--on-miss fail` (the sole supported policy) fails the replay on any unrecorded data-plane call. |
 | `keploy mock status`   | Prints a `NEXT` block: what the recordings prove and the command to run next. `--json` prints it as JSON.                                                 |
 | `keploy mock upload`   | Uploads mocks to the Keploy mock registry.                                                                                                                |
 | `keploy mock download` | Downloads mocks from the Keploy mock registry.                                                                                                            |

@@ -2,7 +2,7 @@
 id: network-isolation
 title: Network isolation in replay
 sidebar_label: Network isolation
-description: What keploy mock replay sends to the real network and what it keeps from it, how to let a call out on purpose with --on-miss passthrough, --pass-through-ports and --allow-egress dns, how to tell whether a replay reached a real service, and what a replay doesn't intercept. Every output is from Keploy 3.9.4.
+description: What keploy mock replay sends to the real network and what it keeps from it, how to let a call out on purpose with --pass-through-ports and --allow-egress dns, how to tell whether a replay reached a real service, and what a replay doesn't intercept. Every output is from Keploy 3.9.4.
 tags:
   - mocks
   - replay
@@ -12,7 +12,6 @@ keywords:
   - network isolation
   - offline tests
   - pass-through-ports
-  - on-miss passthrough
   - allow-egress
   - real egress
   - service virtualization
@@ -46,10 +45,10 @@ These flags let a call out on purpose:
 
 | Flag                        | What it lets out                                                                                 |
 | --------------------------- | ------------------------------------------------------------------------------------------------ |
-| `--on-miss passthrough`     | An HTTP call the recording doesn't have goes to the real service. It isn't saved.                |
-| `--on-miss record`          | The same, and Keploy adds the call to the recording.                                             |
 | `--pass-through-ports PORT` | Every connection to that port, to any host, goes to the real destination. Keploy doesn't see it. |
 | `--allow-egress dns`        | A DNS lookup the recording doesn't have goes to the resolvers in `/etc/resolv.conf`.             |
+
+Note: `--on-miss fail` is the only supported policy (`--on-miss passthrough` and `--on-miss record` are refused). To capture new calls, re-record with `keploy mock record`.
 
 ## A call the recording doesn't have
 
@@ -78,9 +77,8 @@ FAIL
 ```
 
 The ledger service was up, but the call never reached it: Keploy answered it
-with `502 Bad Gateway`. To fix it, record again with the service running, or
-add the call with `--on-miss record`. [Troubleshooting](../troubleshooting.md#a-call-has-no-recording)
-shows both.
+with `502 Bad Gateway`. To fix it, record again with the service running using `keploy mock record`. [Troubleshooting](../troubleshooting.md#a-call-has-no-recording)
+shows how.
 
 ### A test that doesn't fail on the answer
 
@@ -126,29 +124,10 @@ been removed).
 
 ## Let a call out on purpose
 
-### `--on-miss passthrough`
-
-With `--on-miss passthrough`, an HTTP call the recording doesn't have goes to
-the real service:
-
-```bash
-keploy mock replay --local --on-miss passthrough -c "go test -count=1 ./..."
-```
-
-```output
-🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "go", "args": 3, "on-miss": "passthrough"}
-🐰 Keploy(agent): INFO  real egress opened by onMiss passthrough (--on-miss passthrough): an HTTP call no mock answers goes to its real destination
-ok  	example.com/netiso	0.130s
-🐰 Keploy: INFO  mock replay summary  {"loaded": 1, "consumed": 1, "missed": 0}
-🐰 Keploy: INFO  test command finished successfully  {"phase": "replay"}
-🐰 Keploy: INFO  this replay did not prove the tests run with the dependencies off  {"mock-set": "default", "reason": "--on-miss passthrough lets a call the recording does not have reach the real dependency"}
-```
-
-The tests pass, but the replay says it didn't prove anything, because a call
-reached a real service. The recording still has only the rates call: the
-ledger call isn't saved. To save it, use `--on-miss record` instead, as the
-[Python quickstart](../mock-quickstart.md#step-5-add-a-call-the-recording-doesnt-have)
-does.
+`--on-miss fail` is the only supported on-miss policy (`--on-miss passthrough`
+and `--on-miss record` are refused; re-record with `keploy mock record` to
+capture new calls). When you intentionally want a port or DNS lookup to bypass
+Keploy, use `--pass-through-ports` or `--allow-egress dns`:
 
 ### `--pass-through-ports`
 
@@ -343,7 +322,7 @@ them at an address on your machine while they run.
 ## See also
 
 - [A call has no recording](../troubleshooting.md#a-call-has-no-recording):
-  re-record, or add the call with `--on-miss record`.
+  re-record with `keploy mock record`.
 - [`keploy mock replay` flags](../reference.md#keploy-mock-replay): every
   flag on this page, in full.
 - [Replay results](../reference.md#replay-results): the fields of

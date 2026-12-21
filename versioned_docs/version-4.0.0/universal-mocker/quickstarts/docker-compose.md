@@ -356,7 +356,7 @@ need it.
 ## Next steps
 
 - [Python quickstart](../mock-quickstart.md): the same loop with an HTTP API,
-  and `--on-miss record` to add a new call.
+  and `keploy mock record` to add a new call.
 - [Go quickstart](./go.md): a sample with PostgreSQL and an HTTP API, and a
   check of each test on its own.
 - [keploy.yml and keploy.lock](../guides/keploy-yml-and-lock.md): what to

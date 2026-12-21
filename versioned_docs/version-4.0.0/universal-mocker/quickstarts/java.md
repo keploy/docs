@@ -40,7 +40,7 @@ I want my JUnit 5 tests to pass with `mvn test` while the API they call is switc
 2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repo with `--local` (no Keploy account, as the page does), or in Keploy Cloud (I sign in first).
 3. With the API up, run `mvn test` once and check it ends in `BUILD SUCCESS`, so Maven has downloaded what it needs before the record.
 4. Record with `keploy mock record --local -c "mvn test"` and check it prints `recorded mocks`. The `Picked up JAVA_TOOL_OPTIONS` lines are expected.
-5. With the API off (ask me to stop it if you didn't start it), replay with `keploy mock replay --local -c "mvn test"`. If it shows a `Mock mismatch` line, show me it, start the API, and record again, or add only that call with `keploy mock replay --local --on-miss record -c "mvn test"`, then replay with the API off.
+5. With the API off (ask me to stop it if you didn't start it), replay with `keploy mock replay --local -c "mvn test"`. If it shows a `Mock mismatch` line, show me it, start the API, and record again with `keploy mock record --local -c "mvn test"`, then replay with the API off.
 6. Check it worked: with the API off, Maven ends in `BUILD SUCCESS`, the `mock replay summary` line shows `"missed": 0`, and Keploy prints `this replay ran with every dependency answered from the recording`.
 7. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder; a fresh machine runs `mvn -B test -Dtest='*#none' -Dsurefire.failIfNoSpecifiedTests=false` before the replay), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
 
@@ -432,7 +432,7 @@ recording.
    🐰 Keploy: INFO  mock replay summary  {"loaded": 2, "consumed": 2, "missed": 1}
    🐰 Keploy: WARN  no recorded mock matched an outgoing call  {"protocol": "HTTP", "call": "GET /{}/{}", …}
      Mock mismatch: [HTTP] GET /plans/pro [path tag #…]  →  127.0.0.1:8085
-     Hint: Only values drifted (path). If the change is expected, re-record the mock set with 'keploy mock record', or, with the dependency reachable, capture the new calls with 'keploy mock replay --on-miss record'. …
+     Hint: Only values drifted (path). If the change is expected, re-record the mock set with 'keploy mock record'. …
    🐰 Keploy: INFO  test command exited non-zero; mirroring its exit code  {"phase": "replay", "exitCode": 1}
    🐰 Keploy: INFO  this replay did not prove the tests run with the dependencies off  {"mock-set": "default", "reason": "the test command failed"}
    ```
@@ -468,9 +468,7 @@ recording.
    ```
 
    A new record replaces the recording, so it always matches the tests you
-   have now. To add only the new call instead, keep the users API up and
-   replay with `keploy mock replay --local --on-miss record -c "mvn test"`,
-   as the [Python quickstart](../mock-quickstart.md) does.
+   have now.
 
 6. Stop the users API with <kbd>Ctrl</kbd>+<kbd>C</kbd>, and replay:
 

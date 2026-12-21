@@ -40,7 +40,7 @@ I want my Playwright suite to pass with the API my web app calls switched off, u
 2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repo with `--local` (no Keploy account, as the page does), or in Keploy Cloud (I sign in first).
 3. With the API up, run `npx playwright test` once and check it passes, then record with `keploy mock record --local -c "npx playwright test"` and check it prints `recorded mocks`. The `self-call` lines are expected: my app answers the browser's requests itself.
 4. Add `keploy/*/tests/get-health-*.yaml` to `.gitignore`: Keploy 3.9.4 saves Playwright's `/health` check as a test case that the replay doesn't use.
-5. With the API off (ask me to stop it if you didn't start it), replay with `keploy mock replay --local -c "npx playwright test"`. If it shows a `Mock mismatch` line, show me it, start the API, and record again. Don't add the call with `--on-miss record` if my app calls with `fetch`.
+5. With the API off (ask me to stop it if you didn't start it), replay with `keploy mock replay --local -c "npx playwright test"`. If it shows a `Mock mismatch` line, show me it, start the API, and record again with `keploy mock record`.
 6. Check it worked: with the API off, the tests pass, the `mock replay summary` line shows `"missed": 0`, and Keploy prints `this replay ran with every dependency answered from the recording`.
 7. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
 
@@ -389,7 +389,7 @@ makes calls, over HTTP, so the tests pass either way.
    🐰 Keploy: INFO  mock replay summary  {"loaded": 2, "consumed": 2, "missed": 1}
    🐰 Keploy: WARN  no recorded mock matched an outgoing call  {"protocol": "HTTP", "call": "GET /{}/{}", …}
      Mock mismatch: [HTTP] GET /plans/pro [path tag #…]  →  127.0.0.1:8085
-     Hint: Only values drifted (path). If the change is expected, re-record the mock set with 'keploy mock record', or, with the dependency reachable, capture the new calls with 'keploy mock replay --on-miss record'. …
+     Hint: Only values drifted (path). If the change is expected, re-record the mock set with 'keploy mock record'. …
    🐰 Keploy: INFO  test command exited non-zero; mirroring its exit code  {"phase": "replay", "exitCode": 1}
    🐰 Keploy: INFO  this replay did not prove the tests run with the dependencies off  {"mock-set": "default", "reason": "the test command failed"}
    ```
@@ -453,12 +453,9 @@ makes calls, over HTTP, so the tests pass either way.
 
    All three tests pass from the recording, with no users API running.
 
-:::caution Record again to add calls from a Node.js app
-The [Python quickstart](../mock-quickstart.md) adds a new call with
-`keploy mock replay --on-miss record` instead. In Keploy 3.9.4, don't do that
-in a Node.js app that calls with `fetch`, as this app does: the call it adds has
-no `Content-Length`, so later replays never end its answer, and the test times
-out. Record again, as this step does.
+:::note Record again to add new calls
+To add a new dependency call, start the API and re-record with
+`keploy mock record --local -c "npx playwright test"` (`--on-miss` only accepts `fail`).
 :::
 
 ## Step 6: See a failing test fail the run

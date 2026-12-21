@@ -48,7 +48,7 @@ I want to run my pytest suite with the API it calls switched off, using Keploy's
 2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repo with `--local` (no Keploy account, as the page does), or keep it in Keploy Cloud (I sign in first).
 3. With the APIs up, run TEST_COMMAND once on its own and check it passes. Then record with `keploy mock record --local -c "TEST_COMMAND"` and check that it prints `recorded mocks` and `test command finished successfully`, and wrote `keploy.yml` and `keploy/default/mocks.yaml`.
 4. With the APIs off (ask me to stop any you didn't start), replay with `keploy mock replay --local -c "TEST_COMMAND"` and show me the output.
-5. If the `mock replay summary` line shows a missed call, show me the `Mock mismatch` line. With the API up again, add the call with `keploy mock replay --local -c "TEST_COMMAND" --on-miss record`, then replay once more with the API off. If a test fails with `"missed": 0`, tell me the failure is in my code or the test, not the recording.
+5. If the `mock replay summary` line shows a missed call, show me the `Mock mismatch` line. With the API up again, re-record with `keploy mock record --local -c "TEST_COMMAND"`, then replay once more with the API off. If a test fails with `"missed": 0`, tell me the failure is in my code or the test, not the recording.
 6. Check it worked: with the APIs off, the tests pass, the summary shows `"missed": 0`, and Keploy prints `this replay ran with every dependency answered from the recording`.
 7. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
 
@@ -310,7 +310,7 @@ recording.
    🐰 Keploy: ERROR  error while running the app  {"error": "exit status 1"}
    🐰 Keploy: INFO  mock replay summary  {"loaded": 2, "consumed": 2, "missed": 1}
      Mock mismatch: [HTTP] GET /plans/pro [path tag #…]  →  127.0.0.1:8085
-     Hint: Only values drifted (path). If the change is expected, re-record the mock set with 'keploy mock record', or, with the dependency reachable, capture the new calls with 'keploy mock replay --on-miss record'. …
+     Hint: Only values drifted (path). If the change is expected, re-record the mock set with 'keploy mock record'. …
    🐰 Keploy: INFO  test command exited non-zero; mirroring its exit code  {"phase": "replay", "exitCode": 1}
    ```
 
@@ -325,24 +325,18 @@ recording.
    python3 users_api.py
    ```
 
-5. Replay with `--on-miss record`. Keploy answers the calls it has from the
-   recording, sends the new call to the real API, and adds it to the
-   recording:
+5. Re-record with `keploy mock record` while the API is up so the new call is
+   captured and verified:
 
    ```bash
-   keploy mock replay --local -c "python3 -m pytest -q" --on-miss record
+   keploy mock record --local -c "python3 -m pytest -q"
    ```
 
    ```output
-   🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "python3", "args": 3, "on-miss": "record"}
-   🐰 Keploy: INFO  Starting Application :  {"program": "python3", "args": 3}
-   ..🐰 Keploy(agent): INFO  on-miss: served an unrecorded call from the real dependency  {"Type": "http", "metadata": {"host":"127.0.0.1:8085","method":"GET","path":"/{}/{}",…}, "policy": "record"}
-   .                                                                      [100%]
+   🐰 Keploy: INFO  Recording mocks for your test command  {"mock-set": "default", "program": "python3", "args": 3}
+   ...                                                                      [100%]
    3 passed in 0.02s
-   🐰 Keploy: INFO  appended new dependency calls to the mock set (--on-miss record)  {"new": 1, "mock-set": "default", "next_step": "review the added mocks and commit them; the next replay serves them without the real dependency"}
-   🐰 Keploy: INFO  mock replay summary  {"loaded": 2, "consumed": 2, "missed": 0}
-   🐰 Keploy: INFO  test command finished successfully  {"phase": "replay"}
-   🐰 Keploy: INFO  this replay did not prove the tests run with the dependencies off  {"mock-set": "default", "reason": "--on-miss record lets a call the recording does not have reach the real dependency"}
+   🐰 Keploy: INFO  recorded mocks  {"mock-set": "default", "mocks": 3}
    ```
 
 6. Stop the users API with <kbd>Ctrl</kbd>+<kbd>C</kbd>, and replay:

@@ -73,7 +73,7 @@ A `recorded` summary says why the recording isn't proven yet:
 | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `(never replayed on this machine)`                                                          | You recorded but haven't replayed on this machine. A fresh clone starts here too.        |
 | `(re-recorded since its last replay)`                                                       | You recorded again after the last replay.                                                |
-| `(--on-miss passthrough lets a call the recording does not have reach the real dependency)` | The last replay let unrecorded calls through to the real services, so it proves nothing. |
+| `(bypass rules send calls ... to the real service)` | The last replay opened real egress (for example via `--pass-through-ports`), so it proves nothing. |
 
 ## A call has no recording
 
@@ -91,7 +91,7 @@ FAIL	example.com/rates	0.149s
 🐰 Keploy: INFO  mock replay summary  {"loaded": 1, "consumed": 1, "missed": 1}
 🐰 Keploy: WARN  no recorded mock matched an outgoing call  {"protocol": "HTTP", "call": "GET /{}", "path_tag": "#…", "destination": "{}:8090", …}
   Mock mismatch: [HTTP] GET /rates [path tag #…]  →  localhost:8090 [host tag #…]
-  Hint: Only values drifted (query.to). If the change is expected, re-record the mock set with 'keploy mock record', or, with the dependency reachable, capture the new calls with 'keploy mock replay --on-miss record'. …
+  Hint: Only values drifted (query.to). If the change is expected, re-record the mock set with 'keploy mock record'. …
 🐰 Keploy: INFO  test command exited non-zero; mirroring its exit code  {"phase": "replay", "exitCode": 1}
 ```
 
@@ -135,25 +135,10 @@ code. If you did, record the new call:
    🐰 Keploy: INFO  this replay ran with every dependency answered from the recording  {"mock-set": "default", "served": 2}
    ```
 
-To add only the new calls and keep the rest of the recording, replay with the
-dependencies up and `--on-miss record` instead of step 2:
+Re-record with the dependencies up using `keploy mock record` (step 2 above) —
+`--on-miss passthrough` and `--on-miss record` are refused in `keploy mock replay`.
 
-```bash
-keploy mock replay --local --on-miss record -c "go test -count=1 ./..."
-```
-
-```output
-🐰 Keploy(agent): INFO  on-miss: served an unrecorded call from the real dependency  {"Type": "http", …, "policy": "record"}
-ok  	example.com/rates	0.158s
-🐰 Keploy: INFO  appended new dependency calls to the mock set (--on-miss record)  {"new": 1, "mock-set": "default", "next_step": "review the added mocks and commit them; the next replay serves them without the real dependency"}
-🐰 Keploy: INFO  this replay did not prove the tests run with the dependencies off  {"mock-set": "default", "reason": "--on-miss record lets a call the recording does not have reach the real dependency"}
-```
-
-Then do step 3. A replay with `--on-miss record` reaches the real services, so
-it never proves that your tests run with the dependencies off.
-
-Don't edit `mocks.yaml` by hand, and don't switch to `--on-miss passthrough` to
-make a failing replay pass. Both hide the call that changed.
+Don't edit `mocks.yaml` by hand.
 
 ## The mock set is empty
 

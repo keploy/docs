@@ -38,7 +38,7 @@ I want my Jest suite to pass with the API it calls switched off, using Keploy's 
 2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repo with `--local` (no Keploy account, as the page does), or in Keploy Cloud (I sign in first).
 3. With the API up, run `npx jest` once and check it passes, then record with `keploy mock record --local -c "npx jest"` and check it prints `recorded mocks`.
 4. With the API off (ask me to stop it if you didn't start it), replay with `keploy mock replay --local -c "npx jest"` and show me the output.
-5. If it shows a `Mock mismatch` line, show me it, start the API, and record again. Don't add the call with `--on-miss record`: in Keploy 3.9.4, a call added that way from `fetch` has no `Content-Length`, and the test times out. If a test fails with `"missed": 0`, tell me the failure is in my code or the test, not the recording.
+5. If it shows a `Mock mismatch` line, show me it, start the API, and record again with `keploy mock record`. If a test fails with `"missed": 0`, tell me the failure is in my code or the test, not the recording.
 6. Check it worked: with the API off, Jest passes, the `mock replay summary` line shows `"missed": 0`, and Keploy prints `this replay ran with every dependency answered from the recording`.
 7. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder; a clone runs `npm ci` before the replay), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
 
@@ -320,7 +320,7 @@ recording.
    🐰 Keploy: INFO  mock replay summary  {"loaded": 2, "consumed": 2, "missed": 1}
    🐰 Keploy: WARN  no recorded mock matched an outgoing call  {"protocol": "HTTP", "call": "GET /{}/{}", …}
      Mock mismatch: [HTTP] GET /plans/pro [path tag #…]  →  127.0.0.1:8085
-     Hint: Only values drifted (path). If the change is expected, re-record the mock set with 'keploy mock record', or, with the dependency reachable, capture the new calls with 'keploy mock replay --on-miss record'. …
+     Hint: Only values drifted (path). If the change is expected, re-record the mock set with 'keploy mock record'. …
    🐰 Keploy: INFO  test command exited non-zero; mirroring its exit code  {"phase": "replay", "exitCode": 1}
    🐰 Keploy: INFO  this replay did not prove the tests run with the dependencies off  {"mock-set": "default", "reason": "the test command failed"}
    ```
@@ -386,12 +386,9 @@ recording.
 
    All three tests pass from the recording, with no users API running.
 
-:::caution Record again to add calls from a Node.js app
-The [Python quickstart](../mock-quickstart.md) adds a new call with
-`keploy mock replay --on-miss record` instead. In Keploy 3.9.4, don't do that
-in a Node.js app that calls with `fetch`: the call it adds has no
-`Content-Length`, so later replays never end its answer, and the test times
-out. Record again, as this step does.
+:::note Record again to add new calls
+To add a new dependency call, start the API and re-record with
+`keploy mock record --local -c "npx jest"` (`--on-miss` only accepts `fail`).
 :::
 
 ## Step 6: See a failing test fail the run
@@ -475,8 +472,7 @@ Step 5 stopped the users API, so nothing is left running. Delete the
 
 ## Next steps
 
-- [Python quickstart](../mock-quickstart.md): the same loop with `pytest`,
-  and `--on-miss record` to add a new call.
+- [Python quickstart](../mock-quickstart.md): the same loop with `pytest`.
 - [Playwright quickstart](./playwright.md): the same loop with an
   end-to-end suite that drives your web app in a browser.
 - [Java quickstart](./java.md): the same loop with JUnit 5 and Maven.
