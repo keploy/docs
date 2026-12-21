@@ -90,23 +90,11 @@ keploy mock replay -c "npm test" --name orders
 
 ## On-miss policy
 
-When an outgoing call matches no recorded mock, `--on-miss` decides what happens:
+When an outgoing call matches no recorded mock, `keploy mock replay` uses `--on-miss fail` (the default and only supported policy):
 
-| `--on-miss`      | Behaviour                                                                                                                       |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `fail` (default) | The call gets an error, and the replay names it. By default, the run fails when a test fails on that error, or with `--strict`. |
-| `passthrough`    | The call goes to the **real** dependency; nothing is persisted.                                                                 |
-| `record`         | The call goes to the real dependency **and is appended** to the set (VCR "new episodes") — incremental refresh.                 |
-
-```bash
-# A new test hit a new endpoint? Capture just that call and keep it:
-keploy mock replay -c "pytest" --on-miss record
-```
-
-Add `--strict` to fail the run if a call **missed** its recorded mock (a dependency
-contract drifted), even when the tests themselves passed. A DNS lookup with no
-recorded mock (Keploy answers it itself), or a connection whose client sent
-nothing, does not fail it by itself.
+- The unanswered call gets an error instead of reaching a real service, the replay names the call, and **the run fails by default** on every unanswered data-plane call — even when the test itself passed (the legacy `--strict` flag has been removed).
+- `--on-miss passthrough` and `--on-miss record` are refused by `keploy mock replay` because Keploy judges each test strictly by the calls its recording answers. To add a new call or update a drifted one, re-record the affected test with `keploy mock record`.
+- A DNS lookup with no recorded mock (Keploy answers it itself), or a connection whose client sent nothing, does not count as a miss.
 
 ## Prove each test offline {#proven}
 

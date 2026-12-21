@@ -57,7 +57,7 @@ Run `keploy mock record --local -c "<your test command>"` (or omit `--local` onc
 
 ### Replay
 
-Run `keploy mock replay --local -c "<your test command>"` (or omit `--local` to replay from Keploy Cloud). The dependencies can be off. Keploy answers each call with its recorded answer. A call Keploy can't match to any recording gets an error instead of a real answer (`--on-miss fail`, the default), and the replay names it. By default, the run fails when a test fails on that error, and `--strict` fails it on any such call. See [Times, dates and ids that change](./guides/changing-values.md#a-replay-of-the-whole-run) and [Network isolation in replay](./guides/network-isolation.md).
+Run `keploy mock replay --local -c "<your test command>"` (or omit `--local` to replay from Keploy Cloud). The dependencies can be off. Keploy answers each call with its recorded answer. A call Keploy can't match to any recording gets an error instead of a real answer (`--on-miss fail`, the only supported policy), and the replay names it and fails the run on any unanswered data-plane call. See [Times, dates and ids that change](./guides/changing-values.md#a-replay-of-the-whole-run) and [Network isolation in replay](./guides/network-isolation.md).
 
 ### Check every test, then share
 

@@ -82,9 +82,9 @@ Stop and ask me before you sign in to Keploy, stop my services, delete files, or
 ### Calls the recording doesn't have
 
 - A call Keploy can't match to any recording gets an error instead of a real
-  answer (`--on-miss fail`, the default), and the replay names it.
-- By default, the run fails when a test fails on that error. `--strict` fails
-  it on any such call.
+  answer (`--on-miss fail`, the default and only supported policy), and the
+  replay names it and fails the run on any unanswered data-plane call, even if
+  the test itself swallowed the error.
 - In a replay of the whole run, Keploy 3.9.4 and later can answer a call with
   a new id from a similar recorded call. See
   [Times, dates and ids that change](./guides/changing-values.md#a-replay-of-the-whole-run).

@@ -345,13 +345,11 @@ Flags:
 - `--min-coverage float`: Fail the replay when the test run covers less than this percentage of the code, from the coverage report the test command writes (0 disables).
 - `--name string`: Name of the mock set to record into / replay from. Default: `default`.
 - `-n, --network-name string`: Name of the application's docker network.
-- `--on-miss string`: What to do when an outgoing call matches no recorded mock: fail \| passthrough \| record. Default: `fail`.
+- `--on-miss string`: What to do when an outgoing call matches no recorded mock. Only `fail` (the default) is supported; `passthrough` and `record` are refused. Default: `fail`.
 - `--pass-through-ports uints`: Destination ports to leave untouched (never mocked). Default: `[]`.
 - `-p, --path string`: Path to the local directory where the mock set is stored (keploy/&lt;name&gt;/). Default: `.`.
 - `--proxy-port uint32`: Port used by the Keploy proxy to intercept outgoing calls. Default: `16789`.
 - `--report-answer-timeout duration`: How long the run's report upload, once sent whole, waits for the server's answer (e.g. 20m), timed from when its last byte was sent. The server stores a report only after it has read all of it; meanwhile the upload says every 30 s that it still waits. KEPLOY_REPORT_ANSWER_TIMEOUT sets the same default for every run. Default: `10m0s`.
-- `--run-only stringArray`: Run only this test (repeat the flag for more; the name as the test runner's harness reports it, and a subtest runs with its test); the harness skips the rest.
-- `--strict`: Exit non-zero if a call missed its recorded mock (dependency contract drift); a DNS lookup or a connection that sent nothing does not count.
 - `--all`: also run the tests the set's verdicts.yaml quarantines.
 - `--list-main string`: After a green replay of keploy.lock, list it as the app's Keploy main in Keploy Cloud, for the dashboard: auto (the default) on a CI push to the repository's default branch (GitHub Actions, GitLab CI, Woodpecker), on after a green replay whose HEAD is the tip of origin's default branch (another CI system), off never. Also KEPLOY_LIST_MAIN; the flag wins.
 - `--lock string`: The keploy.lock that pins the recordings to replay, pull or record over (default: keploy.lock next to keploy.yml, when there is one); not with --branch.
@@ -630,24 +628,21 @@ same value as its flag. A flag you pass wins over the key.
 mock:
   name: default
   onMiss: fail
-  strict: true
 ```
 
-| Key              | Flag                 | What it sets                                                                            |
-| ---------------- | -------------------- | --------------------------------------------------------------------------------------- |
-| `name`           | `--name`             | The mock set to record into and replay from. Default: `default`.                        |
-| `onMiss`         | `--on-miss`          | What a replay does with a call no recording answers: `fail`, `passthrough` or `record`. |
-| `strict`         | `--strict`           | `true` makes a replay exit non-zero when a call missed its recorded mock.               |
-| `local`          | `--local`            | `true` keeps the recordings in the repository, under `keploy/<set>/`, with no sign-in.  |
-| `recordTimer`    | `--record-timer`     | An upper bound on a record session, such as `30s`.                                      |
-| `recordRequests` | `--record-requests`  | `false` stops a record from saving the app's incoming requests as test cases.           |
-| `emitMockEvents` | `--emit-mock-events` | `true` logs one line per mock as a replay first serves it.                              |
-| `minCoverage`    | `--min-coverage`     | The lowest coverage percentage a replay accepts. `0` turns the check off.               |
-| `coverageReport` | `--coverage-report`  | The coverage report your test command writes, when it is not in a default place.        |
-| `runOnly`        | `--run-only`         | A list of the tests to run. The rest are skipped.                                       |
-| `appId`          | `--app-id`           | The Keploy app that holds the recordings.                                               |
-| `branch`         | `--branch`           | The Keploy branch to read and publish. Ignored while `keploy.lock` pins the recordings. |
-| `command`        | `-c`                 | The command that runs your tests. Read when you don't pass `-c`.                        |
+| Key              | Flag                 | What it sets                                                                                                              |
+| ---------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `name`           | `--name`             | The mock set to record into and replay from. Default: `default`.                                                          |
+| `onMiss`         | `--on-miss`          | Must be `fail` (the default): every unanswered data-plane call fails the replay (`passthrough` and `record` are refused). |
+| `local`          | `--local`            | `true` keeps the recordings in the repository, under `keploy/<set>/`, with no sign-in.                                    |
+| `recordTimer`    | `--record-timer`     | An upper bound on a record session, such as `30s`.                                                                        |
+| `recordRequests` | `--record-requests`  | `false` stops a record from saving the app's incoming requests as test cases.                                             |
+| `emitMockEvents` | `--emit-mock-events` | `true` logs one line per mock as a replay first serves it.                                                                |
+| `minCoverage`    | `--min-coverage`     | The lowest coverage percentage a replay accepts. `0` turns the check off.                                                 |
+| `coverageReport` | `--coverage-report`  | The coverage report your test command writes, when it is not in a default place.                                          |
+| `appId`          | `--app-id`           | The Keploy app that holds the recordings.                                                                                 |
+| `branch`         | `--branch`           | The Keploy branch to read and publish. Ignored while `keploy.lock` pins the recordings.                                   |
+| `command`        | `-c`                 | The command that runs your tests. Read when you don't pass `-c`.                                                          |
 
 Two more keys under `mock:` have no flag: `rules`, the calls and values your
 app makes on its own, and `times`, how a replay checks a time.
@@ -701,18 +696,18 @@ for removed legacy flags and environment variables.
 own exit code. So a failing test fails your CI job, as it would without
 Keploy. The other codes are Keploy's own.
 
-| Code                         | Meaning                                                                                                                                                                                                                          |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`                          | The test command passed.                                                                                                                                                                                                         |
-| The test command's exit code | The test command failed, and Keploy passes its code on unchanged: `1` for a failing `go test`, `7` for a command that ends with `exit 7`.                                                                                        |
-| `1`                          | Keploy itself failed, or the replay failed one of its own checks: with `--strict`, a call missed its recording; or, with the default `--on-miss fail`, the replay served none of the recorded calls. The error message says why. |
-| `2`                          | Keploy crashed. The result file below usually has `reason: keploy_error` and a message that starts with `keploy crashed:`.                                                                                                       |
-| `3`                          | Keploy could not get the kernel privileges it needs.                                                                                                                                                                             |
-| `4`                          | The mode you asked for can't work on this operating system or CPU.                                                                                                                                                               |
-| `5`                          | Not signed in, and running the command again won't change that. Run `keploy login`, set `KEPLOY_API_KEY`, or keep the recordings in the repository with `--local`.                                                               |
-| `6`                          | The machine or container lacks something Keploy needs to start, such as a mounted tracefs.                                                                                                                                       |
-| `8`                          | The command line is wrong: an unknown command or flag, or the wrong number of arguments. The command did not run.                                                                                                                |
-| `128+N`                      | A signal stopped `keploy mock replay` before it finished: `130` for Ctrl+C (SIGINT), `143` for SIGTERM, `129` for SIGHUP. A stopped replay never exits `0`, so CI can't pass it.                                                 |
+| Code                         | Meaning                                                                                                                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`                          | The test command passed.                                                                                                                                                               |
+| The test command's exit code | The test command failed, and Keploy passes its code on unchanged: `1` for a failing `go test`, `7` for a command that ends with `exit 7`.                                              |
+| `1`                          | Keploy itself failed, or the replay failed one of its own checks: a data-plane call missed its recording, or the replay served none of the recorded calls. The error message says why. |
+| `2`                          | Keploy crashed. The result file below usually has `reason: keploy_error` and a message that starts with `keploy crashed:`.                                                             |
+| `3`                          | Keploy could not get the kernel privileges it needs.                                                                                                                                   |
+| `4`                          | The mode you asked for can't work on this operating system or CPU.                                                                                                                     |
+| `5`                          | Not signed in, and running the command again won't change that. Run `keploy login`, set `KEPLOY_API_KEY`, or keep the recordings in the repository with `--local`.                     |
+| `6`                          | The machine or container lacks something Keploy needs to start, such as a mounted tracefs.                                                                                             |
+| `8`                          | The command line is wrong: an unknown command or flag, or the wrong number of arguments. The command did not run.                                                                      |
+| `128+N`                      | A signal stopped `keploy mock replay` before it finished: `130` for Ctrl+C (SIGINT), `143` for SIGTERM, `129` for SIGHUP. A stopped replay never exits `0`, so CI can't pass it.       |
 
 Here is each code as Keploy 3.9.4 printed it, with `CI=true` and no
 sign-in, trimmed to the lines that matter:
@@ -846,27 +841,27 @@ command to run next in `run` and `options`. `keploy mock status`, without
 
 ### The last replay
 
-| Field                          | What it says                                                                                                                  |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `set`, `at`, `command`         | The set, when the replay ran, and the test command.                                                                           |
-| `onMiss`, `strict`             | The `--on-miss` and `--strict` the replay used. Only `onMiss: fail` keeps a call that was never recorded from a real service. |
-| `exitCode`                     | What Keploy exited with.                                                                                                      |
-| `runnerExitCode`               | What the test command exited with. `-1` when it never exited on its own.                                                      |
-| `failedBy`                     | What failed the run, when something did. The values are below.                                                                |
-| `error`                        | Why Keploy could not run the replay or finish it, when that happened.                                                         |
-| `loaded`, `consumed`, `missed` | The mocks loaded, the mocks served, and the calls no mock answered. `-1` means the count was never reported.                  |
-| `isolated`, `isolationNote`    | `true` when the run showed the tests pass with no real dependency. The note says why not.                                     |
-| `mocksDigest`                  | The SHA-256 of the mocks file the replay used, so you can tell whether the set was re-recorded since.                         |
-| `coverage`, `coverageNote`     | The coverage your test command reported, or why there is none.                                                                |
-| `minCoverage`                  | The `--min-coverage` the run was held to, when one was set.                                                                   |
-| `bypass`                       | The destinations set to skip Keploy, which the replay sent to the real service.                                               |
-| `keployVersion`                | The Keploy release that ran the replay.                                                                                       |
+| Field                          | What it says                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `set`, `at`, `command`         | The set, when the replay ran, and the test command.                                                          |
+| `onMiss`, `strict`             | The miss-policy fields recorded in the receipt (`onMiss: fail` keeps unrecorded calls off real services).    |
+| `exitCode`                     | What Keploy exited with.                                                                                     |
+| `runnerExitCode`               | What the test command exited with. `-1` when it never exited on its own.                                     |
+| `failedBy`                     | What failed the run, when something did. The values are below.                                               |
+| `error`                        | Why Keploy could not run the replay or finish it, when that happened.                                        |
+| `loaded`, `consumed`, `missed` | The mocks loaded, the mocks served, and the calls no mock answered. `-1` means the count was never reported. |
+| `isolated`, `isolationNote`    | `true` when the run showed the tests pass with no real dependency. The note says why not.                    |
+| `mocksDigest`                  | The SHA-256 of the mocks file the replay used, so you can tell whether the set was re-recorded since.        |
+| `coverage`, `coverageNote`     | The coverage your test command reported, or why there is none.                                               |
+| `minCoverage`                  | The `--min-coverage` the run was held to, when one was set.                                                  |
+| `bypass`                       | The destinations set to skip Keploy, which the replay sent to the real service.                              |
+| `keployVersion`                | The Keploy release that ran the replay.                                                                      |
 
 `failedBy` is one of:
 
 - `runner`: the test command failed.
 - `setup`: Keploy could not start the run, so the tests never ran.
-- `strict`: `--strict` was on and a call missed its recorded mock.
+- `strict`: a data-plane call missed its recorded mock (or the miss list could not be read).
 - `min-coverage`: the run covered less code than `--min-coverage`, or wrote no
   coverage report.
 - `keploy`: Keploy did not finish the run.

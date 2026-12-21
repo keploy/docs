@@ -75,16 +75,15 @@ mock:
 
 The keys under `mock:` that most projects use:
 
-| Key       | What it does                                                                                                                     |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `command` | The command that runs your tests, as CI runs it. `keploy mock record` and `keploy mock replay` run it when you don't pass `-c`.  |
-| `appId`   | The Keploy app that holds the recordings. `keploy app create` writes it (below).                                                 |
-| `name`    | The mock set to record into and replay from, as `--name` sets it.                                                                |
-| `local`   | `true` keeps the recordings in the repository, under `keploy/<set>/`, as `--local` does. No `keploy.lock` is read or written.    |
-| `branch`  | The Keploy branch to read and publish when no `keploy.lock` pins the recordings. Ignored while a lock pins them.                 |
-| `onMiss`  | What replay does with a call that matches no recording: `fail` (the default), `passthrough` or `record`, as `--on-miss` sets it. |
-| `strict`  | Fail the replay when a call missed its recording, even when the tests passed, as `--strict` does.                                |
-| `real`    | Destinations that every run reaches for real, never recorded and never mocked, such as `localhost:5432` or `container:redis`.    |
+| Key       | What it does                                                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command` | The command that runs your tests, as CI runs it. `keploy mock record` and `keploy mock replay` run it when you don't pass `-c`.             |
+| `appId`   | The Keploy app that holds the recordings. `keploy app create` writes it (below).                                                            |
+| `name`    | The mock set to record into and replay from, as `--name` sets it.                                                                           |
+| `local`   | `true` keeps the recordings in the repository, under `keploy/<set>/`, as `--local` does. No `keploy.lock` is read or written.               |
+| `branch`  | The Keploy branch to read and publish when no `keploy.lock` pins the recordings. Ignored while a lock pins them.                            |
+| `onMiss`  | Must be `fail` (the default): every unanswered data-plane call gets an error and fails the replay (`passthrough` and `record` are refused). |
+| `real`    | Destinations that every run reaches for real, never recorded and never mocked, such as `localhost:5432` or `container:redis`.               |
 
 ### Save the app's id
 

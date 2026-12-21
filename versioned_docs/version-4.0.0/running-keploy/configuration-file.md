@@ -118,19 +118,18 @@ keploy test
 
 ### record
 
-| Key                                    | Default       | What it sets                                                                                          |
-| -------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------- |
-| `record.filters`                       | `[]`          | Requests Keploy does not record. See [Skip requests while recording](#skip-requests-while-recording). |
-| `record.recordTimer`                   | `0s`          | Stop recording after this long (`--record-timer`). `0s` means no limit.                               |
-| `record.metadata`                      | `""`          | Key-value pairs for the test set's `config.yaml` (`--metadata`).                                      |
-| `record.testCaseNaming`                | `descriptive` | How test cases are named, for example `get-api-greet-1`.                                              |
-| `record.static-dedup`                  | `false`       | Drop requests with a schema already recorded (`--static-dedup`).                                      |
-| `record.disableAutoReplay`             | `false`       | Skip the replay that runs after you stop recording (`--disableAutoReplay`).                           |
-| `record.enableObfuscation`             | `false`       | Hide detected secrets before saving (`--enable-obfuscation`).                                         |
-| `record.autoReplay.delay`              | `15`          | Seconds before the post-record replay sends its first request.                                        |
-| `record.autoReplay.apiTimeout`         | `60`          | Per-request timeout for the post-record replay.                                                       |
-| `record.autoReplay.freezeTime`         | `false`       | Freeze time during the post-record replay.                                                            |
-| `record.autoReplay.mockNoiseDetection` | `true`        | Learn request-body fields that change between record and replay, during the post-record replay.       |
+| Key                            | Default       | What it sets                                                                                          |
+| ------------------------------ | ------------- | ----------------------------------------------------------------------------------------------------- |
+| `record.filters`               | `[]`          | Requests Keploy does not record. See [Skip requests while recording](#skip-requests-while-recording). |
+| `record.recordTimer`           | `0s`          | Stop recording after this long (`--record-timer`). `0s` means no limit.                               |
+| `record.metadata`              | `""`          | Key-value pairs for the test set's `config.yaml` (`--metadata`).                                      |
+| `record.testCaseNaming`        | `descriptive` | How test cases are named, for example `get-api-greet-1`.                                              |
+| `record.static-dedup`          | `false`       | Drop requests with a schema already recorded (`--static-dedup`).                                      |
+| `record.disableAutoReplay`     | `false`       | Skip the replay that runs after you stop recording (`--disableAutoReplay`).                           |
+| `record.enableObfuscation`     | `false`       | Hide detected secrets before saving (`--enable-obfuscation`).                                         |
+| `record.autoReplay.delay`      | `15`          | Seconds before the post-record replay sends its first request.                                        |
+| `record.autoReplay.apiTimeout` | `60`          | Per-request timeout for the post-record replay.                                                       |
+| `record.autoReplay.freezeTime` | `false`       | Freeze time during the post-record replay.                                                            |
 
 The `record.autoReplay.*` keys are not in the `keploy config defaults` output: naming one in `keploy.yml` counts as your choice even at its default value, so add one only to change it.
 

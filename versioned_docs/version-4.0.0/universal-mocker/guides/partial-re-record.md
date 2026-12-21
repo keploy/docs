@@ -256,11 +256,10 @@ VERDICT  passed
 The verdict covers only the tests that ran. A replay with no `-c`, as in CI,
 runs `mock.command`, so every test.
 
-`--run-only` is refused by `keploy mock replay`:
-
-```output
-Error: --run-only is not supported: select the tests with your own test command; keploy skips only the tests verdicts.yaml quarantines
-```
+The legacy `--run-only` flag has been removed and fails with Cobra's standard
+unknown-flag error (`Error: unknown flag: --run-only`). Select tests with your
+own test command instead; Keploy skips only the tests quarantined in
+`verdicts.yaml`.
 
 ## See what a branch re-records
 

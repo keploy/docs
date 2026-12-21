@@ -16,7 +16,7 @@ When your app calls a dependency during a replay, Keploy matches the outgoing re
 
 It's different from response noise: response noise makes a test's response comparison ignore a field, whereas mock noise applies to the **requests your app sends** to its dependencies.
 
-For pre-upgrade recordings, auto-replay automatically runs a learn/re-record pass so existing test suites continue working without a manual re-record.
+For pre-upgrade recordings whose `mappings.yaml` lacks `recordedWith: [s12-routing]` (or mappingless sets on disk), `keploy record`'s same-build auto-replay (in Enterprise) and open-source `keploy test` automatically run a one-time learn pass and stamp the set so existing test suites continue working without a manual re-record.
 
 ## Manual replays
 

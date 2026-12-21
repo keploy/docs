@@ -143,13 +143,13 @@ When your app makes a call, Keploy uses exact matching (after applying learned a
 
 - Trace and request-signing headers, plus learned and user-configured noise fields, are normalized before exact comparison.
 - Keploy does not serve an unverified nearest or fuzzy body match. During auto-replay, Keploy automatically learns request fields that legitimately vary between runs so exact matching continues to match on future replays.
-- For pre-upgrade recordings, auto-replay automatically runs a learn/re-record pass so existing test suites keep working without a manual re-record.
+- For pre-upgrade recordings whose `mappings.yaml` lacks `recordedWith: [s12-routing]` (or mappingless sets on disk), `keploy record`'s same-build auto-replay (in Enterprise) and open-source `keploy test` automatically run a one-time learn pass and stamp the set so existing test suites keep working without a manual re-record.
 
 When a test makes the same HTTP call several times, it gets the recorded answers in the order they were recorded, then the last one again.
 
 ### When a test is missing a mock
 
-In `keploy record` and `keploy test`, an outgoing call that matches no mock is reported in the mismatch report and does not fail the test on its own: if the response still matches the recording, the test passes. If the response differs, Keploy **learns no noise from the test**, and filters it. Your app built that response without the dependency, so the differences come from its error path, not from noise. (By contrast, `keploy mock replay --on-miss fail` fails the run on misses.)
+In `keploy record` and `keploy test`, an outgoing call that matches no mock is logged at `WARN` and reported under `unmatched_calls` (and marked `report_only: true` in Enterprise's verdict summary), and does not fail the test on its own: if the response still matches the recording, the test passes. If the response differs, Keploy **learns no noise from the test**, and filters it. Your app built that response without the dependency, so the differences come from its error path, not from noise. (By contrast, `keploy mock replay` fails the run on every unanswered data-plane call by default.)
 
 Two kinds of unanswered call don't count: DNS lookups, which Keploy answers itself, and [background misses](#how-background-calls-are-replayed).
 

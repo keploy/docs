@@ -154,7 +154,7 @@ keploy test -c "node src/app.js" --proto-file "./protos/main.proto" --proto-incl
 
 For gRPC tests, pass `--proto-file` or `--proto-dir`. Without them, Keploy compares protobuf messages with `protoscope`, which compares repeated fields in order (including Go maps, which serialize on the wire as repeated fields in non-deterministic order).
 
-During `keploy record` and `keploy test`, Keploy uses exact mock matching with learning by default on Linux, macOS, and Windows x64. Outgoing mock misses are reported in the mismatch report and do not fail the test; in `keploy mock replay`, `--on-miss fail` fails the run on misses. See [Exact matching by default (upgrade notes)](/docs/concepts/versions-and-compatibility/#exact-matching-by-default) for removed legacy flags and automatic migration of existing recordings.
+During `keploy record` and `keploy test`, Keploy uses exact mock matching with learning by default on Linux, macOS, and Windows x64. Outgoing mock misses during a test are logged at `WARN` and reported under `unmatched_calls` without failing the test verdict on their own (unconsumed recorded per-test mocks, capture loss, and response mismatches still fail); in `keploy mock replay`, every unanswered data-plane call fails the run by default (`--on-miss fail`). See [Exact matching by default (upgrade notes)](/docs/concepts/versions-and-compatibility/#exact-matching-by-default) for removed legacy flags and automatic migration of existing recordings.
 
 ## status
 

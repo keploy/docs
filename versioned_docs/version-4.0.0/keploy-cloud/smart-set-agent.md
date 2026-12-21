@@ -172,7 +172,6 @@ When the agent runs `keploy cloud replay` for a smart-set app, these flags are r
 | `--branch-name <git branch>`  | Replay the branch view, including the agent's edits. **Flag-name asymmetry (not a typo):** `keploy cloud replay` scopes by branch with `--branch-name`, while `keploy upload test-set` (Routine B3) uses `--branch` — different subcommands, different flag names.        |
 | `--freezeTime`                | On by default for `keploy cloud replay`; keep it on, so `time.Now()` matches the recording and timestamp-bearing mocks still match. Keploy patches a stock Go app's binary itself; no `faketime` build is needed. See [Time freezing](/docs/keploy-cloud/time-freezing/). |
 | `--disableReportUpload=false` | Write the `/tr` report row so the run is visible on the dashboard.                                                                                                                                                                                                        |
-| `--strict-failure`            | Keep response-divergent cases failing instead of silently demoting them.                                                                                                                                                                                                  |
 
 ## Limitations
 
@@ -225,7 +224,7 @@ You handle EVERYTHING else autonomously — discover the app, the branch, the fa
 2. **Branch.** `git rev-parse --abbrev-ref HEAD` → `create_branch({app_id, name: <git branch>})` → cache `branch_id`. Detached `HEAD`/non-zero → ask the dev once.
 3. **App context — MANDATORY before any `keploy cloud replay`, AT MOST ONCE per session.** `getApp({appId: app_id, fields: ["name","namespace","deployment","origin.clusterName","origin.namespace","origin.deployment"]})`. The full schema is ~16k tokens; this projection is ~300. You CANNOT issue `keploy cloud replay` without `origin.clusterName` (the CLI needs `--cluster <name>`; its `no active clusters found` error actually means "you forgot `--cluster`"). The identity fields are sticky — never re-call `getApp`.
 4. **`--replay-source smart-set` — MANDATORY on EVERY `keploy cloud replay`.** The CLI defaults to `latest-release`, which replays the raw per-release recordings, NOT the smart set. You MUST pass `--replay-source smart-set` so replay pulls the deduped smart-set cases (the app needs **Smart test set** turned on). Without it you're testing the legacy release sets, not the smart set, and the report won't reflect smart-set edits.
-5. **`--freezeTime` — MANDATORY on EVERY `keploy cloud replay`** (on by default; never pass `--freezeTime=false`). Keploy patches a stock Go app's binary at replay, so no `faketime` build is needed. Without it `time.Now()` drifts from the recording, timestamp-bearing mocks miss, and the call falls through to the real backend (looks like an app bug; isn't). Always: `keploy cloud replay --app <ns.deployment> --branch-name <branch> --cluster <name> --replay-source smart-set --freezeTime --disableReportUpload=false --strict-failure`.
+5. **`--freezeTime` — MANDATORY on EVERY `keploy cloud replay`** (on by default; never pass `--freezeTime=false`). Keploy patches a stock Go app's binary at replay, so no `faketime` build is needed. Without it `time.Now()` drifts from the recording, timestamp-bearing mocks miss, and the call falls through to the real backend (looks like an app bug; isn't). Always: `keploy cloud replay --app <ns.deployment> --branch-name <branch> --cluster <name> --replay-source smart-set --freezeTime --disableReportUpload=false`.
 
 All values are sticky. Don't re-discover unless the dev switches git branches.
 
@@ -302,11 +301,11 @@ Handle each failing case independently. Obsolete a contract that no longer exist
 After a Case 1 source edit, rebuild the image first (`docker build -t <manifest-image-tag> <ctx>`; Case A/B/C skip this). Then replay on the branch, **piping output through `tail`/`grep`** so the ~10-40k-token log doesn't enter context:
 
 ```bash
-keploy cloud replay --app <ns.deployment> --branch-name <git branch> --cluster <cluster-name> --replay-source smart-set --freezeTime --disableReportUpload=false --strict-failure 2>&1 \
+keploy cloud replay --app <ns.deployment> --branch-name <git branch> --cluster <cluster-name> --replay-source smart-set --freezeTime --disableReportUpload=false 2>&1 \
   | tail -n 60 | grep -E "Total test|Failed Testcases|test passed|test failed|FAIL|ERROR|debug bundle|View test report"
 ```
 
-`--disableReportUpload=false` (writes the `/tr` row), `--strict-failure` (don't let response-divergent-but-mock-drifted tests demote to OBSOLETE/PASSED), `--cluster` (from cached `origin.clusterName`), `--freezeTime` are all mandatory. If still failing, re-enter Phase A2 with the new `test_run_id`; cap retries at 3. **Sanity gate:** post-fix `total_tests` must be ≥ pre-fix (a "0 passed/0 failed" drop = coverage regression).
+`--disableReportUpload=false` (writes the `/tr` row), `--cluster` (from cached `origin.clusterName`), and `--freezeTime` are all mandatory (strict failure is always on by default). If still failing, re-enter Phase A2 with the new `test_run_id`; cap retries at 3. **Sanity gate:** post-fix `total_tests` must be ≥ pre-fix (a "0 passed/0 failed" drop = coverage regression).
 
 **ALL cases failing "connection reset"/status 0 = a stale leftover replay container on the app port, not a code bug:** `docker ps -aq --filter publish=<appPort> | xargs -r docker rm -f` and retry — don't rebuild or revert.
 
