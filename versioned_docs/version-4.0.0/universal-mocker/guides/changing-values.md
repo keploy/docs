@@ -15,7 +15,7 @@ keywords:
   - random ids
   - token expiry
   - freeze time
-  - KEPLOY_PROVEN
+  - exact matching
   - service virtualization
 ---
 
@@ -23,9 +23,9 @@ keywords:
 
 Your tests send values that change on every run: the time, today's date, a
 random id. The recording holds the values of the run that recorded it. This
-page shows what `keploy mock replay` does when a value is new, in its two
-modes: a replay of the whole run, and a replay that checks each test on its
-own (`KEPLOY_PROVEN=1`).
+page shows what `keploy mock replay` does when a value is new: when replaying a
+whole run without per-test scoping, and when checking each test on its own with
+per-test scoping and learning (the default).
 
 Every output here is from Keploy 3.9.4 on Linux, in a Go project whose tests
 call an orders API on `localhost:8092`, with the recordings kept in the
@@ -165,10 +165,10 @@ What happened to each value:
 
 ## A replay that checks each test on its own
 
-With `KEPLOY_PROVEN=1`, Keploy knows where each test starts and ends. The
-record then replays every test before it keeps the recording, learns which
-values change, and filters a test that still fails. Each replay runs a test
-on a clock shifted back to when that test was recorded.
+By default, when each test marks where it starts and ends, `keploy mock record`
+replays every test before keeping the recording, learns which values change,
+and filters any test that still fails. Each replay runs a test on a clock
+shifted back to when that test was recorded.
 
 1. Set the project up as
    [Step 6 of the Go quickstart](../quickstarts/go.md#step-6-check-each-test-on-its-own)
@@ -186,7 +186,6 @@ on a clock shifted back to when that test was recorded.
 
    ```bash
    rm -rf keploy
-   export KEPLOY_PROVEN=1
    keploy mock record
    ```
 
@@ -295,7 +294,7 @@ A quarantined test isn't run in CI. To run the quarantined tests too, add
 `--all`:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock replay --all
+keploy mock replay --all
 ```
 
 ## Values in the answers

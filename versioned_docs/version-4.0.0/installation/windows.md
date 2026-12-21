@@ -167,14 +167,14 @@ keploy mock record -c "mvn test"
 keploy mock replay -c "mvn test"
 ```
 
-See [Mock your tests on Windows](/docs/universal-mocker/mock-your-tests/#windows) for `KEPLOY_PROVEN=1`, `--local`, and CI usage, or [Run the extension on Windows](/docs/universal-mocker/vscode/windows/) to drive recordings and replays from VS Code.
+See [Mock your tests on Windows](/docs/universal-mocker/mock-your-tests/#windows) for `--lock`, `--local`, and CI usage, or [Run the extension on Windows](/docs/universal-mocker/vscode/windows/) to drive recordings and replays from VS Code.
 
 :::note Setup requirements
 
 - **OS and architecture:** Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on an **x86-64** PC, running 64-bit applications. On Windows on Arm, use [WSL](#option-2-install-keploy-with-wsl).
 - **Start your app through Keploy:** Keploy instruments the application or test runner it starts, so launch your command through `keploy record -c`, `keploy test -c`, or `keploy mock record/replay -c`.
 - **Incoming requests:** Keploy records plain HTTP (REST and GraphQL), incoming HTTPS to Java (Java 8 or later) and .NET apps, and server-sent events.
-- **Universal Mocker (`KEPLOY_PROVEN=1`):** From Keploy 3.13.0, Go test binaries run on the frozen replay clock while non-Go test runners (`pytest`, `jest`, `playwright`, `mvn test`, `.NET`) run on the real clock by default (pass `keploy mock replay --freeze-time` explicitly to require strict clock freezing).
+- **Universal Mocker:** Exact matching and per-test learning are built in by default on Windows x64. From Keploy 3.13.0, Go test binaries run on the frozen replay clock while non-Go test runners (`pytest`, `jest`, `playwright`, `mvn test`, `.NET`) run on the real clock by default (pass `keploy mock replay --freeze-time` explicitly to require strict clock freezing).
 - **DNS:** During replay, Keploy intercepts your app's TCP connections and DNS lookups so a dependency that no longer exists is still answered from its mock; during Java and .NET recording (from Keploy 3.13.1), your app's connections and DNS lookups (including `SRV` lookups such as `mongodb+srv://`) go straight to your real dependencies while Keploy observes them passively. Names in your Windows `hosts` file are answered by Windows itself.
 
 :::

@@ -18,9 +18,9 @@ A replay runs your tests again and answers every call they make from the recordi
 1. Stop your dependencies, such as the database and the API your tests call.
 2. Select **Replay now** in the Keploy sidebar (or **Replay** during onboarding, or run **Keploy: Replay** from the Command Palette).
 
-The replay runs `keploy mock replay` in a terminal, with `KEPLOY_PROVEN=1`. It reads `keploy.lock`, downloads the recording, and answers recorded calls from it.
+The replay runs `keploy mock replay` in a terminal. It reads `keploy.lock`, downloads the recording, and answers recorded calls from it.
 
-If the project's only recordings were made without `KEPLOY_PROVEN=1`, the extension runs `keploy mock replay --local --on-miss fail` instead, on the recordings kept on your machine.
+If the project uses local-only recordings without `keploy.lock`, the extension runs `keploy mock replay --local --on-miss fail` instead, on the recordings kept on your machine.
 
 You can also turn on **Replay automatically when I save** in the Safety-Net Home (or run **Keploy: Toggle replay automatically on save**). It is off by default, stored per workspace, debounced, cancels stale save-triggered replays when you save again, and never interrupts an active recording.
 

@@ -33,8 +33,11 @@ Keploy 3.9.25 for Redis and Amazon SQS on macOS and Windows.
   that matches.
 - A MySQL server speaks first, so Keploy recognizes MySQL from the server's
   greeting.
-- A connection that matches no protocol is saved as raw bytes. It replays only
-  when your tests send exactly the same bytes again.
+- A connection that matches no protocol is saved as raw bytes (generic TCP). It
+  replays only when your tests send matching bytes (after any learned noise).
+  On a long-lived generic TCP connection, if no single test wholly contains the
+  connection's first exchange, that exchange stays session-tier rather than
+  being scoped to and judged against an individual test.
 
 ## Encrypted connections
 
@@ -62,6 +65,27 @@ At replay, Keploy answers the login itself:
   server refused it.
 - It lets the client in without checking its password.
 
+**SQL constants and simple-protocol queries.** Exact matching compares constants
+and literal types written directly into SQL text — both for extended-protocol
+statements (`LIMIT 10`, `status = 'active'`) and for simple-protocol queries
+(such as `lib/pq` with no arguments or `pgx` simple mode: `SET search_path TO 'tenant_a'`, `CALL f(1)`, `INTERVAL '1' DAY`, type modifiers, typed literals,
+and `BEGIN` options). A statement whose constants differ misses instead of being
+answered from another recording, and `BEGIN` with options is answered from its
+recording rather than synthesized. Pre-upgrade recordings that do not hold those
+constants miss with a message to re-record; statements without embedded
+constants or with only plain string binds are unaffected. Statements whose SQL
+text is not valid UTF-8 are not answered because their constants cannot be
+parsed.
+
+## gRPC and protobuf
+
+When comparing gRPC responses without `--proto-file` or `--proto-dir`, Keploy
+decodes messages with `protoscope` and compares repeated fields in order (both
+at the top level and nested; distinct fields may appear in any order). Because
+Go map fields serialize on the wire as repeated fields in non-deterministic
+order, a test that sends a map field can fail intermittently without a schema;
+pass `--proto-file` (or `--proto-dir`) to compare protobuf messages by schema.
+
 ## MySQL
 
 At replay, Keploy answers the login from the recording:
@@ -78,8 +102,8 @@ as [Mock your tests](../mock-your-tests.md) says.
 
 A worker that waits on a blocking pop (`BLPOP`, `BRPOP`, `BLMOVE`,
 `BRPOPLPUSH`, `BLMPOP`, `BZPOPMIN`, `BZPOPMAX`, `BZMPOP`, or `XREAD` and
-`XREADGROUP` with `BLOCK`) is often still waiting when the recording ends. With
-[`KEPLOY_PROVEN=1`](../mock-your-tests.md#proven):
+`XREADGROUP` with `BLOCK`) is often still waiting when the recording ends. By
+default:
 
 - That last pop, which the recording holds with no answer, stands for at most
   one pop at replay, in whichever test it comes.
@@ -90,9 +114,8 @@ A worker that waits on a blocking pop (`BLPOP`, `BRPOP`, `BLMOVE`,
 ## Amazon SQS
 
 Keploy understands SQS calls on Linux, and from Keploy 3.9.25 on macOS and
-Windows too. With
-[`KEPLOY_PROVEN=1`](../mock-your-tests.md#proven), a queue consumer's polls
-(`ReceiveMessage`) replay this way:
+Windows too. By default, a queue consumer's polls (`ReceiveMessage`) replay
+this way:
 
 - A poll that found no message answers at most one poll. No test fails
   because the consumer polled fewer times at replay, where every answer comes

@@ -40,11 +40,11 @@ are cut.
 
 I want my Keploy-recorded tests to replay in CI on every pull request and every push to main, with no database or service running. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
 
-1. Check my setup before you change anything: run `keploy --version`, check that `keploy.yml` and `keploy.lock` are committed from a record with `KEPLOY_PROVEN=1`, and find which CI my repo uses (`.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`), my project's language and how it installs its dependencies. If my recordings live in the repo (`mock.local: true`), skip the key, the key check and the comment step, and replay with `keploy mock replay --local`.
+1. Check my setup before you change anything: run `keploy --version`, check that `keploy.yml` and `keploy.lock` are committed from a `keploy mock record --lock keploy.lock` run, and find which CI my repo uses (`.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`), my project's language and how it installs its dependencies. If my recordings live in the repo (`mock.local: true`), skip the key, the key check and the comment step, and replay with `keploy mock replay --local`.
 2. Ask me only what you can't find out yourself, and explain each choice in one line: which CI to wire, and whether to cache the recordings in `~/.cache/keploy/mocks`, keyed on `keploy.lock`.
 3. Make a CI key that holds only MOCK_READER: run `keploy service-account key create --role MOCK_READER --to-gh-secret KEPLOY_API_KEY --no-wait --json` for GitHub (or `--to-file ~/keploy-ci.key` for another CI), give me the link and code it prints, and run `keploy service-account key create --finish --json` once an admin approves. Only an admin of the app's company can approve it.
 4. On GitHub Actions with a Go or Node project, add `.github/workflows/keploy.yml` as the page shows, with the toolchain set up and dependencies installed (`go mod download`, `npm ci`) before the replay. For any other CI or language, run `keploy mock ci` (with `--ci gitlab`, `--ci jenkins` or `--ci other` if needed) and set up the steps it prints, with my project's install (such as `pip install -r requirements.txt`) before the replay.
-5. Keep the replay step as `keploy mock replay --lock keploy.lock --on-miss fail` with `KEPLOY_PROVEN=1` and `KEPLOY_INVOKER=ci`, on a Linux runner with passwordless `sudo`. Never drop `--on-miss fail` or add `--local` to it.
+5. Keep the replay step as `keploy mock replay --lock keploy.lock --on-miss fail` with `KEPLOY_INVOKER=ci`, on a Linux runner with passwordless `sudo`. Never drop `--on-miss fail` or add `--local` to it.
 6. Commit the workflow with `keploy.yml` and `keploy.lock`, push, and show me the job's output.
 7. Check it worked: the replay step ends with `VERDICT  passed`, and on a pull request the job comments the `keploy mock diff` table. If the job fails, match it to the page's "What fails the job" section and tell me the fix.
 8. Tell me what you did and what changed, then offer the next step: how recordings follow branches and pull requests (https://keploy.io/docs/universal-mocker/guides/branches-and-prs.md).
@@ -55,8 +55,7 @@ Stop and ask me before you create the key, set a CI secret, commit, or push. Whe
 
 ## What you need
 
-- `keploy.yml` and `keploy.lock` committed, from a record with
-  `KEPLOY_PROVEN=1`. The [Go quickstart](../quickstarts/go.md) and
+- `keploy.yml` and `keploy.lock` committed. The [Go quickstart](../quickstarts/go.md) and
   [keploy.yml and keploy.lock](./keploy-yml-and-lock.md) show how.
 - The app's recording pin on, so every replay reads `keploy.lock`:
   [Turn on the app's recording pin](./keploy-yml-and-lock.md#turn-on-the-apps-recording-pin).
@@ -151,7 +150,6 @@ jobs:
     env:
       KEPLOY_API_KEY: ${{ secrets.KEPLOY_API_KEY }}
       KEPLOY_INVOKER: ci
-      KEPLOY_PROVEN: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -352,8 +350,8 @@ VERDICT  not judged: keploy did not complete the run: could not pull the recordi
 Error: could not pull the recordings of orders: there is no keploy.lock at …/orders/keploy.lock, which this run was told pins its recordings: nothing was replayed
 ```
 
-Record with `KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock` on your
-machine, and commit `keploy.lock`. Keploy 3.9.4 also prints a `NEXT  debug:`
+Record with `keploy mock record --lock keploy.lock` on your
+machine, and commit `keploy.lock`. Keploy also prints a `NEXT  debug:`
 line here; the fix is the commit, not the debug run.
 
 ### A call the recordings don't hold
@@ -367,12 +365,12 @@ WARN  no recorded mock matched an outgoing call  {"protocol": "PostgreSQL", "cal
 keploy: orders: 3 test(s) ran: 2 passed, 1 failed (1 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
 FAILED_BY_KEPLOY  .::TestTotalInEUR (failed): keploy/unmocked_call
   MISS  PostgreSQL INSERT INTO orders VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING to [::1]:5432  x1  match stopped at no_schema_candidates
-        next: None of the mocks this query was matched against at this point of the run holds a recorded invocation of this SQL. Either the application issued a statement it did not issue while recording, or the recording holds it at a different point of the run (in another test, or before or between tests). If the call is intended here, re-record the mock set with 'KEPLOY_PROVEN=1 keploy mock record'.
+        next: None of the mocks this query was matched against at this point of the run holds a recorded invocation of this SQL. Either the application issued a statement it did not issue while recording, or the recording holds it at a different point of the run (in another test, or before or between tests). If the call is intended here, re-record the mock set with 'keploy mock record'.
   UNCONSUMED  mock-5: recorded for this test, never called
   UNCONSUMED  mock-6: recorded for this test, never called
 VERDICT  failed: keploy held evidence against 1 test that ran: a call it could not answer or capture, or a recorded call left unmade
-NEXT  re-record: KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock
-NEXT  quarantine: KEPLOY_PROVEN=1 keploy mock quarantine TestTotalInEUR --reason 'keploy held evidence against it in CI' --name orders
+NEXT  re-record: keploy mock record --lock keploy.lock
+NEXT  quarantine: keploy mock quarantine TestTotalInEUR --reason 'keploy held evidence against it in CI' --name orders
 ```
 
 When the change is intended, record the test again on your machine, with the
@@ -388,13 +386,11 @@ a test command that downloads packages.
 Keep CI for replays, and record on your machine. A CI key can't record: Keploy
 Cloud refuses the recordings that a key without write access uploads.
 
-With `KEPLOY_PROVEN=1`, as this guide sets it, Keploy 3.9.4 stops a record
-before it starts when the key's role is `CI`. It doesn't stop a record signed
-in with a service-account key, like the one [step 1](#step-1-make-a-ci-key)
-makes, or a record without `KEPLOY_PROVEN=1`. Such a record runs your tests
-against the real dependencies, and then Keploy Cloud refuses its recordings
-at the upload: see
-[A CI key can't record](../troubleshooting.md#a-ci-key-cant-record).
+Keploy stops a record before it starts when the key's role is `CI`. It doesn't
+stop a record signed in with a service-account key, like the one
+[step 1](#step-1-make-a-ci-key) makes. Such a record runs your tests against
+the real dependencies, and then Keploy Cloud refuses its recordings at the
+upload: see [A CI key can't record](../troubleshooting.md#a-ci-key-cant-record).
 
 A job that must re-record, such as a scheduled refresh, needs the dependencies
 up and an API key that a person made. Run it on a branch, not on main, and open
@@ -403,7 +399,7 @@ change:
 
 ```bash
 git switch -c refresh-recordings
-KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock
+keploy mock record --lock keploy.lock
 git commit -am "Refresh the recordings"
 git push origin refresh-recordings
 ```
@@ -492,7 +488,7 @@ Every job takes the same steps:
 5. **Replay**, in the project's folder:
 
    ```bash
-   KEPLOY_PROVEN=1 KEPLOY_INVOKER=ci keploy mock replay --lock keploy.lock --on-miss fail
+   KEPLOY_INVOKER=ci keploy mock replay --lock keploy.lock --on-miss fail
    ```
 
    It runs `keploy.yml`'s `mock.command` with the recorded answers. `--lock`
@@ -530,7 +526,6 @@ keploy-replay:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   variables:
     KEPLOY_INVOKER: ci
-    KEPLOY_PROVEN: "1"
     KEPLOY_DISABLE_AUTO_UPDATE: "1"
   script:
     - apt-get update && apt-get install -y --no-install-recommends curl ca-certificates
@@ -552,7 +547,6 @@ pipeline {
   environment {
     KEPLOY_API_KEY = credentials('keploy-api-key')
     KEPLOY_INVOKER = 'ci'
-    KEPLOY_PROVEN = '1'
     KEPLOY_DISABLE_AUTO_UPDATE = '1'
   }
   stages {
@@ -577,7 +571,7 @@ Run them on every pull request and every push to the main branch, with
 `KEPLOY_API_KEY` from the CI's secrets in the environment:
 
 ```sh
-export KEPLOY_INVOKER=ci KEPLOY_PROVEN=1 KEPLOY_DISABLE_AUTO_UPDATE=1
+export KEPLOY_INVOKER=ci KEPLOY_DISABLE_AUTO_UPDATE=1
 # Step 2: set up the project's toolchain and install its dependencies here.
 keploy_rc=0; keploy_sh="$(mktemp)" && curl -fsSL https://keploy.io/ent/install.sh -o "$keploy_sh" && bash "$keploy_sh" || keploy_rc=$?; rm -f "$keploy_sh"; case "$(uname -s)" in Darwin) PATH="$HOME/.keploy/bin:$PATH"; export PATH ;; esac; [ "$keploy_rc" -eq 0 ]
 keploy mock replay --lock keploy.lock --on-miss fail

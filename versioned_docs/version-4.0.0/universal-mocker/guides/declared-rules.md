@@ -2,7 +2,7 @@
 id: declared-rules
 title: Declare in keploy.yml what your app does on its own
 sidebar_label: Rules in keploy.yml
-description: How the mock.rules of keploy.yml name the calls your app makes after a test or on its own timer, the times it reads from its clock and the ids it mints, what keploy mock record and keploy mock replay do with each rule with KEPLOY_PROVEN=1, what keploy refuses, and the lines the rules leave. Read from the Keploy 3.9.10 code.
+description: How the mock.rules of keploy.yml name the calls your app makes after a test or on its own timer, the times it reads from its clock and the ids it mints, what keploy mock record and keploy mock replay do with each rule, what keploy refuses, and the lines the rules leave.
 tags:
   - mocks
   - replay
@@ -16,7 +16,7 @@ keywords:
   - clock rule
   - minted rule
   - mock.times
-  - KEPLOY_PROVEN
+  - exact matching
   - service virtualization
 ---
 
@@ -28,9 +28,9 @@ reads them from its clock or makes them anew. This page shows how to name both
 under `mock.rules` in your project's `keploy.yml`, and what `keploy mock` does
 with each rule. It describes Keploy 3.9.10, as its code is written.
 
-Rules act with [`KEPLOY_PROVEN=1`](../mock-your-tests.md#proven): `keploy mock
-record` reads them before anything runs, and `keploy mock replay` serves and
-checks what they cover. The open-source `keploy` does not read them.
+`keploy mock record` reads these rules before anything runs, and `keploy mock
+replay` serves and checks what they cover. The open-source `keploy` does not
+read them.
 
 ## Declare the calls your app makes after a test
 

@@ -33,7 +33,7 @@ When Keploy can't get the kernel privileges it needs, it exits with code `3`. Se
 
 **CI runners.** The job runs on Linux as root or with passwordless `sudo`. GitHub-hosted runners allow it. A job that runs in a container needs a privileged one, and a self-managed GitLab runner runs a job privileged only with `privileged = true` in its `config.toml`. See [Run the replay in CI](/docs/universal-mocker/guides/ci/).
 
-**Docker.** Record and replay accept a `docker run` or `docker compose` command, but per-test checks (`KEPLOY_PROVEN=1`) refuse a Docker command. In a Docker Compose replay, only the app and the Keploy agent run by default, and `--compose-deps` also starts the dependency services. `--from-container` re-creates an already running container under Keploy's own namespaces.
+**Docker.** Per-test judged `keploy mock` commands run natively on the host and refuse Docker test commands. For containerised `keploy record`/`keploy test` and Docker Compose apps, only the app and the Keploy agent run by default, and `--compose-deps` also starts the dependency services. `--from-container` re-creates an already running container under Keploy's own namespaces.
 
 **The agent's API.** For per-test checks, Keploy gives your test process the agent's address (`KEPLOY_MOCK_AGENT`) and a token (`KEPLOY_MOCK_AGENT_TOKEN`). The API is authenticated: a call without the token is rejected with `401`.
 
@@ -47,7 +47,7 @@ When Keploy can't get the kernel privileges it needs, it exits with code `3`. Se
 
 ## What leaves your machine
 
-Where your recordings are kept decides what leaves. See [Three ways to store and check recordings](/docs/universal-mocker/how-it-works/#three-ways-to-store-and-check-recordings).
+Where your recordings are kept decides what leaves. See [Ways to store and verify recordings](/docs/universal-mocker/how-it-works/#ways-to-store-and-verify-recordings).
 
 |                   | In the repository (`--local`)                                       | Keploy Cloud                                                                                                                                                                                                                    |
 | ----------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -100,6 +100,8 @@ Keploy's mocking skill drives the CLI and doesn't use Keploy's MCP server. To si
 
 **Recordings hold real traffic.** `mocks.yaml` holds each call as it was made, such as its URL and headers, with its answer, such as its status code and body. Signed in, each recording is uploaded with any credentials it captured. To keep credentials off Keploy's servers, record against test credentials. See [What goes out](/docs/universal-mocker/vscode/commands-and-settings/#what-goes-out).
 
+**Logs and mismatch reports omit payload content by default (Keploy Enterprise).** To avoid writing sensitive request or response payloads into terminal output, log files, or mismatch reports, Keploy Enterprise omits raw payload content by default. Set `KEPLOY_LOG_CONTENT=1` when debugging locally if you want raw request and response payloads included in logs and mismatch reports.
+
 **Obfuscation.** `--enable-obfuscation` on `keploy mock record` and `keploy mock replay` obfuscates detected secrets in what is recorded, published and reported. Its default comes from `record.enableObfuscation` in `keploy.yml`, which is `false`. Hashed secrets such as bcrypt are replaced too, so a test that checks a password against a recorded hash needs obfuscation off. See the [reference](/docs/universal-mocker/reference/#keploy-mock-record).
 
 **Database logins at replay.** A replay needs no real database password: for PostgreSQL, Keploy lets the client in without checking its password, and for MySQL it doesn't compare the password the client sends.
@@ -137,8 +139,8 @@ These flags let a call out on purpose. Each prints a line that starts with `real
 
 | Flag                        | What it lets out                                                                                             |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `--on-miss passthrough`     | An HTTP call the recording doesn't have goes to the real service. It isn't saved                             |
-| `--on-miss record`          | The same, and Keploy adds the call to the recording                                                          |
+| `--on-miss passthrough`     | Any call that matches no recording reaches the real destination                                              |
+| `--on-miss record`          | Any call that matches no recording reaches the real destination and is appended to the recording             |
 | `--pass-through-ports PORT` | Every connection to that port, to any host, goes to the real destination. Keploy doesn't see it              |
 | `--allow-egress dns`        | A DNS lookup the recording doesn't have goes to the resolvers in `/etc/resolv.conf`. `dns` is the only value |
 

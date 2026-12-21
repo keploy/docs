@@ -17,7 +17,7 @@ keywords:
   - keploy.lock
   - partial re-record
   - network isolation
-  - KEPLOY_PROVEN
+  - exact matching
 ---
 
 # Universal Mocker features
@@ -27,16 +27,15 @@ the page that shows it.
 
 ## Record and replay any test command
 
-| Feature                                                                                         | What it does                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Any test command](./overview.md#understand-how-it-works)                                       | Keploy wraps the command that runs your tests: `go test`, `pytest`, `npx jest`, `mvn test`, `npx playwright test`, or a shell script. You write no mock code and change no test.                                                                                                                                                                                                                                                         |
-| [Record once](./quickstarts/go.md)                                                              | `keploy mock record` runs your tests against the real dependencies and saves each outgoing call with its answer.                                                                                                                                                                                                                                                                                                                         |
-| [Replay with the dependencies off](./mock-quickstart.md)                                        | `keploy mock replay` runs the same command and answers each call from the recording. Your test framework still decides which tests pass.                                                                                                                                                                                                                                                                                                 |
-| [A call with no recording gets an error](./mock-your-tests.md#on-miss-policy)                   | A call Keploy can't match to any recording gets an error instead of a real answer (`--on-miss fail`, the default), and the replay names it. By default, the run fails when a test fails on that error, and `--strict` fails it even when no test does: see [A test that doesn't fail on the answer](./guides/network-isolation.md#a-test-that-doesnt-fail-on-the-answer). The note below the table says what else a replay lets through. |
-| [Add the calls of a new test](./mock-quickstart.md#step-5-add-a-call-the-recording-doesnt-have) | With `--on-miss record`, a call the recording doesn't have goes to the real dependency, and Keploy adds it to the recording.                                                                                                                                                                                                                                                                                                             |
-| [Catch a dependency that changed](./mock-your-tests.md#on-miss-policy)                          | `--strict` fails the run when a call missed its recorded mock, even when the tests passed.                                                                                                                                                                                                                                                                                                                                               |
-| [Run with no Keploy account](./mock-quickstart.md)                                              | `--local` keeps the recordings in your repository, so you record and replay without signing in.                                                                                                                                                                                                                                                                                                                                          |
-| [Services that Docker Compose starts](./quickstarts/docker-compose.md)                          | Record the calls your tests make to the services in a compose file, then replay them with the compose stack down.                                                                                                                                                                                                                                                                                                                        |
+| Feature                                                                       | What it does                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Any test command](./overview.md#understand-how-it-works)                     | Keploy wraps the command that runs your tests: `go test`, `pytest`, `npx jest`, `mvn test`, `npx playwright test`, or a shell script. You write no mock code and change no test.                                                                                                                                                                                                      |
+| [Record once](./quickstarts/go.md)                                            | `keploy mock record` runs your tests against the real dependencies and saves each outgoing call with its answer.                                                                                                                                                                                                                                                                      |
+| [Replay with the dependencies off](./mock-quickstart.md)                      | `keploy mock replay` runs the same command and answers each call from the recording. Your test framework still decides which tests pass.                                                                                                                                                                                                                                              |
+| [A call with no recording gets an error](./mock-your-tests.md#on-miss-policy) | A call Keploy can't match to any recording gets an error instead of a real answer (`--on-miss fail`, the default), and the replay names it and fails the run even when no test fails on that error: see [A test that doesn't fail on the answer](./guides/network-isolation.md#a-test-that-doesnt-fail-on-the-answer). The note below the table says what else a replay lets through. |
+| [Catch a dependency that changed](./mock-your-tests.md#on-miss-policy)        | `keploy mock replay` fails the run by default whenever a data-plane call misses its recorded mock, even when the tests passed.                                                                                                                                                                                                                                                        |
+| [Run with no Keploy account](./mock-quickstart.md)                            | `--local` keeps the recordings in your repository, so you record and replay without signing in.                                                                                                                                                                                                                                                                                       |
+| [Services that Docker Compose starts](./quickstarts/docker-compose.md)        | Record the calls your tests make to the services in a compose file, then replay them with the compose stack down.                                                                                                                                                                                                                                                                     |
 
 In a replay of the whole run, Keploy 3.9.4 and later can answer a call with a
 new id from a similar recorded call and count it as answered: see
@@ -47,7 +46,7 @@ A DNS lookup the recording doesn't have doesn't fail a replay, and other UDP
 
 ## Check each test on its own
 
-These run with `KEPLOY_PROVEN=1` set.
+Exact matching and per-test learning are built in by default across Linux, macOS, and Windows x64.
 
 | Feature                                                                                | What it does                                                                                                                                                                          |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -60,8 +59,7 @@ These run with `KEPLOY_PROVEN=1` set.
 
 ## Share recordings through Keploy Cloud
 
-Keploy reads and writes `keploy.lock` only with `KEPLOY_PROVEN=1` set, and
-Keploy Cloud needs a sign-in.
+Keploy Cloud requires signing in (`keploy login` or `KEPLOY_API_KEY`).
 
 | Feature                                                                                                  | What it does                                                                                                                                               |
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -78,7 +76,7 @@ Keploy Cloud needs a sign-in.
 
 ## Re-record only what changed
 
-These run with `KEPLOY_PROVEN=1` set.
+With `keploy.lock`, Keploy updates only the tests you re-record and keeps every other test's recording intact.
 
 | Feature                                                                                                    | What it does                                                                                                                                |
 | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -101,13 +99,13 @@ UDP that isn't DNS, ICMP and raw sockets aren't intercepted. See
 
 ## Handle values that change
 
-| Feature                                                                                                        | What it does                                                                                                                                                                 |
-| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [New times and request ids](./guides/changing-values.md#a-replay-of-the-whole-run)                             | A replay answers a call whose time or request id is new on this run from the recording.                                                                                      |
-| [Ids your test sends, then uses again](./guides/changing-values.md#a-replay-that-checks-each-test-on-its-own)  | With `KEPLOY_PROVEN=1`, Keploy learns at record where an id goes, and the replay expects the new id in each call.                                                            |
-| [Calls made outside every test](./guides/background-workers.md#what-a-replay-answers-each-call-with)           | Calls your app makes outside every test, such as in Go's `TestMain`, go to the set's start-up recording. The guide says which test a replay answers each one in.             |
-| [Serve a call to every test](./guides/background-workers.md#serve-a-call-to-every-test)                        | A `sessionCalls` entry in `keploy.yml` serves a call your app makes once and keeps, such as fetching a token, to every test.                                                 |
-| [A clock shifted back to the recording](./guides/changing-values.md#a-replay-that-checks-each-test-on-its-own) | With `KEPLOY_PROVEN=1`, a test that compares a time with the clock replays on a clock shifted back to its recording. A test that fails in the judging rounds is quarantined. |
+| Feature                                                                                                        | What it does                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [New times and request ids](./guides/changing-values.md#a-replay-of-the-whole-run)                             | A replay answers a call whose time or request id is new on this run from the recording.                                                                          |
+| [Ids your test sends, then uses again](./guides/changing-values.md#a-replay-that-checks-each-test-on-its-own)  | Keploy learns at record where an id goes, and the replay expects the new id in each call.                                                                        |
+| [Calls made outside every test](./guides/background-workers.md#what-a-replay-answers-each-call-with)           | Calls your app makes outside every test, such as in Go's `TestMain`, go to the set's start-up recording. The guide says which test a replay answers each one in. |
+| [Serve a call to every test](./guides/background-workers.md#serve-a-call-to-every-test)                        | A `sessionCalls` entry in `keploy.yml` serves a call your app makes once and keeps, such as fetching a token, to every test.                                     |
+| [A clock shifted back to the recording](./guides/changing-values.md#a-replay-that-checks-each-test-on-its-own) | A test that compares a time with the clock replays on a clock shifted back to its recording. A test that fails in the judging rounds is quarantined.             |
 
 ## Find out what to run next
 

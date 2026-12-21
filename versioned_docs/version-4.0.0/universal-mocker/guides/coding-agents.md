@@ -232,16 +232,15 @@ secret.
 
 ## Check each test on its own
 
-With `KEPLOY_PROVEN=1` in the environment your agent's commands run with,
-every block names `KEPLOY_PROVEN=1` in its commands, and the agent records and
-checks each test on its own. The first block then reads:
+By default, every `NEXT` block guides the agent to record and check each test
+on its own. The first block reads:
 
 ```output
 === KEPLOY NEXT ===
 phase:    uninitialized
 summary:  Keploy is not recording this repo's dependency calls yet.
 caveats:
-  - keploy.yml has no mock.appId, so no recording is in the Keploy cloud. To publish one, record on a branch other than main with `KEPLOY_PROVEN=1 keploy mock record --app <name>`, or run `keploy app create` first.
+  - keploy.yml has no mock.appId, so no recording is in the Keploy cloud. To publish one, record on a branch other than main with `keploy mock record --app <name>`, or run `keploy app create` first.
 …
 ```
 

@@ -58,10 +58,12 @@ An extra label on a test that already failed:
 
 - `DEPENDENCY_MISSING`: a dependency call the recording says this test made wasn't made during the replay. Keploy adds it only to a failed or obsolete test, never to a passing one.
 
-Only when Keploy runs with `KEPLOY_PROVEN=1`, the [Universal Mocker's shared mode](/docs/universal-mocker/how-it-works/):
+For exact-matching replays (including the [Universal Mocker](/docs/universal-mocker/how-it-works/)):
 
 - `UNMATCHED_CALL`: a call the test made got no recorded answer.
 - `CAPTURE_INCOMPLETE`: Keploy's agent couldn't capture every call while this test, or one before it in its test set, ran.
+
+Note that `k8s-proxy` does not rank `UNSTABLE_ORDER` as a failure category.
 
 When the test's placeholders didn't hold, or the test was never sent:
 
