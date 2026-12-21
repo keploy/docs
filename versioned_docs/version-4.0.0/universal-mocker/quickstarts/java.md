@@ -587,7 +587,7 @@ Step 5 stopped the users API, so nothing is left running. Delete the
 
 - [Node.js quickstart](./jest.md): the same loop with Jest and `fetch`.
 - [Python quickstart](../mock-quickstart.md): the same loop with `pytest`,
-  and `--on-miss record` to add a new call.
+  and `keploy mock record` to add a new call.
 - [Go quickstart](./go.md): a sample with PostgreSQL and an HTTP API, and a
   check of each test on its own.
 - [Run the replay in CI](../guides/ci.md), and

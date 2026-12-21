@@ -550,7 +550,7 @@ need it.
 - [Node.js quickstart](./jest.md): the same loop with Jest and `fetch`, with no
   browser.
 - [Python quickstart](../mock-quickstart.md): the same loop with `pytest`,
-  and `--on-miss record` to add a new call.
+  and `keploy mock record` to add a new call.
 - [Go quickstart](./go.md): a sample with PostgreSQL and an HTTP API, and a
   check of each test on its own.
 - [Run the replay in CI](../guides/ci.md), and
