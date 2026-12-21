@@ -121,7 +121,7 @@ async function triggerUserEngagement(page) {
 }
 
 test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
-  test("first visit without consent: shows banner and makes zero optional tracker requests even after engagement and SPA navigation", async ({
+  test("first visit without saved choice: shows banner with Opt out button and loads default-on optional trackers (GA, telemetry, Clarity, Meta, LinkedIn, Apollo, Chatwoot)", async ({
     page,
     baseURL,
   }) => {
@@ -137,106 +137,13 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
     await expect(
       banner.locator('a[href="https://keploy.io/legal/privacy-policy"]')
     ).toBeVisible();
-    await expect(
-      banner.getByRole("button", {name: "Reject All"})
-    ).toBeVisible();
+    await expect(banner.getByRole("button", {name: "Opt out"})).toBeVisible();
     await expect(banner.getByRole("button", {name: "Customize"})).toBeVisible();
     await expect(
       banner.getByRole("button", {name: "Accept All"})
     ).toBeVisible();
 
     await triggerUserEngagement(page);
-    await page.waitForTimeout(1500);
-
-    // Navigate via SPA link inside docs navbar.
-    await page.getByRole("link", {name: "Universal Mocker"}).first().click();
-    await page.waitForURL(/\/docs\/server\/install/);
-    await triggerUserEngagement(page);
-    await page.waitForTimeout(1500);
-
-    expect(
-      guard.trackers,
-      "no optional tracker requests may fire before consent"
-    ).toEqual([]);
-    expect(
-      guard.unmapped,
-      "no unmapped third-party requests may fire before consent"
-    ).toEqual([]);
-
-    const globals = await page.evaluate(() => ({
-      dataLayer: window.dataLayer,
-      gtag: typeof window.gtag,
-      fbq: typeof window.fbq,
-      lintrk: typeof window.lintrk,
-      chatwoot: typeof window.$chatwoot,
-    }));
-    expect(globals).toEqual({
-      dataLayer: undefined,
-      gtag: "undefined",
-      fbq: "undefined",
-      lintrk: "undefined",
-      chatwoot: "undefined",
-    });
-  });
-
-  test("Reject All persists v1 JSON and keeps all optional trackers blocked across reloads", async ({
-    page,
-    baseURL,
-  }) => {
-    const guard = await attachNetworkGuard(page, baseURL);
-
-    await page.goto("/docs/", {waitUntil: "load"});
-    await expect(page.getByTestId("cookie-banner")).toBeVisible();
-    await page.getByRole("button", {name: "Reject All"}).click();
-    await expect(page.getByTestId("cookie-banner")).toHaveCount(0);
-
-    const saved = JSON.parse(
-      await page.evaluate(() => localStorage.getItem("cookieConsent"))
-    );
-    expect(saved).toMatchObject({
-      version: 1,
-      necessary: true,
-      analytics: false,
-      marketing: false,
-      functional: false,
-    });
-    expect(Number.isFinite(Date.parse(saved.updatedAt))).toBe(true);
-
-    guard.trackers.length = 0;
-    guard.unmapped.length = 0;
-    await page.reload({waitUntil: "load"});
-    await expect(page.getByTestId("cookie-banner")).toHaveCount(0);
-    await triggerUserEngagement(page);
-    await page.waitForTimeout(1500);
-
-    expect(
-      guard.trackers,
-      "no optional trackers may fire after Reject All"
-    ).toEqual([]);
-    expect(guard.unmapped).toEqual([]);
-  });
-
-  test("Accept All loads GA (both IDs), Keploy telemetry, Clarity, Meta Pixel, LinkedIn, Apollo, and Chatwoot", async ({
-    page,
-    baseURL,
-  }) => {
-    const guard = await attachNetworkGuard(page, baseURL);
-
-    await page.goto("/docs/", {waitUntil: "load"});
-    await expect(page.getByTestId("cookie-banner")).toBeVisible();
-    await page.getByRole("button", {name: "Accept All"}).click();
-    await expect(page.getByTestId("cookie-banner")).toHaveCount(0);
-
-    const saved = JSON.parse(
-      await page.evaluate(() => localStorage.getItem("cookieConsent"))
-    );
-    expect(saved).toMatchObject({
-      version: 1,
-      necessary: true,
-      analytics: true,
-      marketing: true,
-      functional: true,
-    });
 
     await expect
       .poll(
@@ -255,7 +162,7 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
         {
           timeout: 15_000,
           message:
-            "all optional trackers must load after Accept All on keploy.io/docs",
+            "all optional trackers must load by default globally on keploy.io/docs",
         }
       )
       .toEqual({
@@ -281,6 +188,128 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
     expect(guard.unmapped).toEqual([]);
   });
 
+  test("Opt out persists v1 JSON, reloads cleanly, and keeps all optional trackers blocked across reloads", async ({
+    page,
+    baseURL,
+  }) => {
+    const guard = await attachNetworkGuard(page, baseURL);
+
+    await page.goto("/docs/", {waitUntil: "load"});
+    await expect(page.getByTestId("cookie-banner")).toBeVisible();
+    page.once("framenavigated", () => {
+      guard.trackers.length = 0;
+      guard.unmapped.length = 0;
+    });
+    await Promise.all([
+      page.waitForEvent("load"),
+      page.getByRole("button", {name: "Opt out"}).click(),
+    ]);
+    await expect(page.getByTestId("cookie-banner")).toHaveCount(0);
+
+    const saved = JSON.parse(
+      await page.evaluate(() => localStorage.getItem("cookieConsent"))
+    );
+    expect(saved).toMatchObject({
+      version: 1,
+      necessary: true,
+      analytics: false,
+      marketing: false,
+      functional: false,
+    });
+    expect(Number.isFinite(Date.parse(saved.updatedAt))).toBe(true);
+
+    guard.trackers.length = 0;
+    guard.unmapped.length = 0;
+    await page.reload({waitUntil: "load"});
+    await expect(page.getByTestId("cookie-banner")).toHaveCount(0);
+    await triggerUserEngagement(page);
+    await page.waitForTimeout(1500);
+
+    expect(
+      guard.trackers,
+      "no optional trackers may fire after Opt out"
+    ).toEqual([]);
+    expect(guard.unmapped).toEqual([]);
+  });
+
+  test("GPC and keploy_do_not_sell_share=1 block all marketing trackers and deny GA ad_storage even on default-on first visit", async ({
+    browser,
+    baseURL,
+  }) => {
+    // 1. Browser GPC active
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        await context.addInitScript(() => {
+          Object.defineProperty(Navigator.prototype, "globalPrivacyControl", {
+            get: () => true,
+            configurable: true,
+          });
+        });
+        const page = await context.newPage();
+        const guard = await attachNetworkGuard(page, baseURL);
+        await page.goto("/docs/", {waitUntil: "load"});
+        await triggerUserEngagement(page);
+        await expect
+          .poll(
+            () => guard.trackers.some((t) => t.name === "google-analytics"),
+            {timeout: 15_000}
+          )
+          .toBe(true);
+        await page.waitForTimeout(1500);
+        expect(
+          guard.trackers.filter((t) => t.category === "marketing"),
+          "GPC must block Meta Pixel, LinkedIn, and Apollo"
+        ).toEqual([]);
+        const consentDefaults = await page.evaluate(() =>
+          (window.dataLayer || [])
+            .map((entry) => Array.from(entry))
+            .filter((args) => args[0] === "consent" && args[1] === "default")
+        );
+        expect(consentDefaults[0]?.[2]).toMatchObject({
+          ad_storage: "denied",
+          ad_user_data: "denied",
+          ad_personalization: "denied",
+        });
+      } finally {
+        await context.close();
+      }
+    }
+
+    // 2. keploy_do_not_sell_share=1 cookie active
+    {
+      const context = await browser.newContext({baseURL});
+      try {
+        const originUrl = new URL(baseURL);
+        await context.addCookies([
+          {
+            name: "keploy_do_not_sell_share",
+            value: "1",
+            domain: originUrl.hostname,
+            path: "/",
+          },
+        ]);
+        const page = await context.newPage();
+        const guard = await attachNetworkGuard(page, baseURL);
+        await page.goto("/docs/", {waitUntil: "load"});
+        await triggerUserEngagement(page);
+        await expect
+          .poll(
+            () => guard.trackers.some((t) => t.name === "google-analytics"),
+            {timeout: 15_000}
+          )
+          .toBe(true);
+        await page.waitForTimeout(1500);
+        expect(
+          guard.trackers.filter((t) => t.category === "marketing"),
+          "keploy_do_not_sell_share=1 must block Meta Pixel, LinkedIn, and Apollo"
+        ).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  });
+
   test("Customize per-category gating, single footer Cookie settings on doc & non-doc pages, and withdrawal reload", async ({
     page,
     baseURL,
@@ -298,21 +327,30 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
     ).toBeVisible();
     await expect(page.getByTestId("cookie-toggle-analytics")).toHaveAttribute(
       "aria-checked",
-      "false"
+      "true"
     );
     await expect(page.getByTestId("cookie-toggle-marketing")).toHaveAttribute(
       "aria-checked",
-      "false"
+      "true"
     );
     await expect(page.getByTestId("cookie-toggle-functional")).toHaveAttribute(
       "aria-checked",
-      "false"
+      "true"
     );
 
-    // Enable Analytics only.
-    await page.getByTestId("cookie-toggle-analytics").click();
-    await page.getByRole("button", {name: "Save My Preferences"}).click();
+    // Turn off Marketing and Functional so only Analytics stays enabled (triggers clean reload).
+    await page.getByTestId("cookie-toggle-marketing").click();
+    await page.getByTestId("cookie-toggle-functional").click();
+    page.once("framenavigated", () => {
+      guard.trackers.length = 0;
+      guard.unmapped.length = 0;
+    });
+    await Promise.all([
+      page.waitForEvent("load"),
+      page.getByRole("button", {name: "Save My Preferences"}).click(),
+    ]);
     await expect(page.getByTestId("cookie-banner")).toHaveCount(0);
+    await triggerUserEngagement(page);
 
     await expect
       .poll(
@@ -383,14 +421,14 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
     await expect(standaloneBtn).toBeVisible();
     await standaloneBtn.click();
 
-    // Withdraw everything via "Reject All".
+    // Withdraw everything via "Opt out".
     page.once("framenavigated", () => {
       guard.trackers.length = 0;
       guard.unmapped.length = 0;
     });
     await Promise.all([
       page.waitForEvent("load"),
-      page.getByRole("button", {name: "Reject All"}).click(),
+      page.getByRole("button", {name: "Opt out"}).click(),
     ]);
 
     await triggerUserEngagement(page);
@@ -564,17 +602,16 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
       }
     }
 
-    // 5. Legacy string ("custom") must fail closed and re-show the banner with zero trackers.
-    await runScenario("custom", async (page, guard) => {
+    // 5. Legacy string ("custom") is ignored and re-shows the banner with clear Opt out controls.
+    await runScenario("custom", async (page) => {
       await page.goto("/docs/", {waitUntil: "load"});
       await expect(page.getByTestId("cookie-banner")).toBeVisible();
-      await triggerUserEngagement(page);
-      await page.waitForTimeout(1500);
-      expect(guard.trackers).toEqual([]);
-      expect(guard.unmapped).toEqual([]);
+      await expect(
+        page.getByTestId("cookie-banner").getByRole("button", {name: "Opt out"})
+      ).toBeVisible();
     });
 
-    // 6. Expired (>365 days old) v1 JSON must fail closed and re-show the banner.
+    // 6. Expired (>365 days old) v1 JSON is ignored and re-shows the banner.
     await runScenario(
       JSON.stringify({
         version: 1,
@@ -584,13 +621,9 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
         functional: true,
         updatedAt: "2020-01-01T00:00:00.000Z",
       }),
-      async (page, guard) => {
+      async (page) => {
         await page.goto("/docs/", {waitUntil: "load"});
         await expect(page.getByTestId("cookie-banner")).toBeVisible();
-        await triggerUserEngagement(page);
-        await page.waitForTimeout(1500);
-        expect(guard.trackers).toEqual([]);
-        expect(guard.unmapped).toEqual([]);
       }
     );
   });
@@ -620,8 +653,8 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
     await page.waitForTimeout(1500);
     expect(await page.locator('iframe[src*="youtube"]').count()).toBe(0);
     expect(
-      guard.trackers,
-      "archived v1 YouTube page must make zero YouTube or tracker requests before click"
+      guard.trackers.filter((t) => t.name === "youtube"),
+      "archived v1 YouTube page must make zero YouTube requests before click"
     ).toEqual([]);
     expect(guard.unmapped).toEqual([]);
 
@@ -642,10 +675,6 @@ test.describe("keploy.io/docs cookie consent banner and tracker gating", () => {
     expect(ytHits[0].url).toContain(
       "https://www.youtube-nocookie.com/embed/X9AHBCopC30"
     );
-    expect(
-      guard.trackers.filter((t) => t.name !== "youtube"),
-      "clicking Play on YouTube must not enable other unconsented trackers"
-    ).toEqual([]);
     expect(guard.unmapped).toEqual([]);
   });
 });

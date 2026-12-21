@@ -3,6 +3,7 @@ import {
   CONSENT_STORAGE_KEY,
   OPEN_COOKIE_PREFERENCES_EVENT,
   hasRevokedAnyCategory,
+  isCategoryAllowed,
   readStoredConsent,
   saveConsentPreferences,
   triggerRevocationReload,
@@ -46,11 +47,15 @@ export default function CookieConsentBanner() {
   }, []);
 
   const persistPreferences = useCallback((choices) => {
-    const previous = readStoredConsent();
+    const previousAllowed = {
+      analytics: isCategoryAllowed("analytics"),
+      marketing: isCategoryAllowed("marketing"),
+      functional: isCategoryAllowed("functional"),
+    };
     const saved = saveConsentPreferences(choices);
     setShowBanner(false);
     setShowPreferences(false);
-    if (hasRevokedAnyCategory(previous, saved)) {
+    if (hasRevokedAnyCategory(previousAllowed, saved)) {
       triggerRevocationReload();
     }
   }, []);
@@ -86,9 +91,9 @@ export default function CookieConsentBanner() {
             <div className="kcc-banner__copy">
               <div className="kcc-banner__title">We value your privacy</div>
               <p className="kcc-banner__text">
-                We use optional cookies for analytics, marketing, and support
-                chat only with your consent. You can accept all, reject optional
-                cookies, or customize your preferences.{" "}
+                We use cookies on our website for analytics, marketing, and
+                support chat by default. You can opt out of optional cookies,
+                customize your preferences, or accept all.{" "}
                 <a
                   href="https://keploy.io/legal/cookie-policy"
                   className="kcc-link"
@@ -110,7 +115,7 @@ export default function CookieConsentBanner() {
                 className="kcc-btn kcc-btn--outline"
                 onClick={handleRejectAll}
               >
-                Reject All
+                Opt out
               </button>
               <button
                 type="button"

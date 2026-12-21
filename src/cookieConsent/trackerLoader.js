@@ -1,8 +1,9 @@
 // Consent-gated loader for optional analytics, marketing, and functional
 // scripts on keploy.io/docs.
 //
-// Nothing in this module loads until localStorage["cookieConsent"] grants the
-// matching v1 category:
+// Optional categories are enabled by default globally unless suppressed by a
+// saved opt-out choice in localStorage["cookieConsent"], or (for marketing and
+// ad signals) by Global Privacy Control (GPC) or keploy_do_not_sell_share=1:
 //   - analytics:  Google Analytics (G-LLS95VWZPC + G-TLL6DW2H6N),
 //                 Keploy Session Telemetry (telemetry.keploy.io/sessions/sdk.js),
 //                 and Microsoft Clarity (/docs/scripts/clarity.js)
@@ -11,15 +12,16 @@
 //                 Apollo (/docs/js/apollo-init.js)
 //   - functional: Chatwoot support chat (/docs/scripts/chatwoot.js)
 //
-// Engagement tiers are preserved once consent is granted:
+// Engagement tiers are preserved whenever a category is allowed:
 //   - GA, Keploy Session Telemetry, Meta Pixel, and LinkedIn load as soon as
-//     their category is consented.
-//   - Clarity and Apollo load after analytics/marketing consent + user
+//     their category is allowed.
+//   - Clarity and Apollo load after analytics/marketing is allowed + user
 //     engagement (pointerdown, keydown, scroll, touchstart, or SPA navigation).
-//   - Chatwoot loads after functional consent + direct engagement
+//   - Chatwoot loads after functional is allowed + direct engagement
 //     (pointerdown, keydown, touchstart, or SPA navigation — never scroll alone).
 
 import {
+  isAdsAllowed,
   isCategoryAllowed,
   readStoredConsent,
   subscribeConsentChange,
@@ -70,7 +72,7 @@ function appendScriptOnce(id, src, attrs = {}) {
   document.head.appendChild(el);
 }
 
-function loadGoogleAnalytics() {
+function loadGoogleAnalytics(prefs) {
   if (state.gaLoaded || !isProductionBuild() || typeof window === "undefined") {
     return;
   }
@@ -78,15 +80,31 @@ function loadGoogleAnalytics() {
   if (ids.length === 0) return;
 
   state.gaLoaded = true;
+  const adsAllowed = isAdsAllowed(prefs);
+  const adState = adsAllowed ? "granted" : "denied";
   window.dataLayer = window.dataLayer || [];
   if (typeof window.gtag !== "function") {
     window.gtag = function gtag() {
       window.dataLayer.push(arguments);
     };
   }
+  window.gtag("consent", "default", {
+    ad_storage: adState,
+    ad_user_data: adState,
+    ad_personalization: adState,
+    analytics_storage: "granted",
+  });
+  if (!adsAllowed) {
+    window.gtag("set", "ads_data_redaction", true);
+  }
   window.gtag("js", new Date());
   for (const id of ids) {
-    window.gtag("config", id, {anonymize_ip: true});
+    window.gtag("config", id, {
+      anonymize_ip: true,
+      restricted_data_processing: true,
+      allow_google_signals: adsAllowed,
+      allow_ad_personalization_signals: false,
+    });
   }
   appendScriptOnce(
     "keploy-ga-gtag",
@@ -151,6 +169,7 @@ function loadMetaPixel() {
     "meta-pixel-base",
     "https://connect.facebook.net/en_US/fbevents.js"
   );
+  window.fbq("dataProcessingOptions", ["LDU"], 0, 0);
   window.fbq("init", META_PIXEL_ID);
   window.fbq("track", "PageView");
 }
@@ -216,7 +235,7 @@ export function syncTrackersWithConsent(stored) {
   const prefs = stored !== undefined ? stored : readStoredConsent();
 
   if (isCategoryAllowed("analytics", prefs)) {
-    loadGoogleAnalytics();
+    loadGoogleAnalytics(prefs);
     loadKeployTelemetry();
     if (state.scrollEngaged) {
       loadClarity();
