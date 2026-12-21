@@ -30,22 +30,18 @@ A project that uses the Universal Mocker commits two small files:
 By default the recordings themselves live in Keploy Cloud, so git holds only
 these two files. Each commit replays exactly the recordings its `keploy.lock` names.
 
-`keploy.lock` is part of Keploy's proven model: the commands on this page that
-read or write it run only with `KEPLOY_PROVEN=1` set. Without it, Keploy refuses
-them and names the variable to set.
-
 <AgentPrompt divider="Or do it manually">
 
 I want `keploy.yml` and `keploy.lock` set up for my project, so each commit replays exactly the recordings its lock pins. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
 
-1. Check my setup before you change anything: run `keploy --version`, read my `keploy.yml` (`mock.command`, `mock.appId`, `mock.local`), look for a `keploy.lock`, check which git branch I'm on, and find the command CI runs my tests with (TEST_COMMAND). Each `keploy.lock` command here runs only with `KEPLOY_PROVEN=1`, and my tests need the integration that Mock your tests (https://keploy.io/docs/universal-mocker/mock-your-tests.md) names for my framework.
+1. Check my setup before you change anything: run `keploy --version`, read my `keploy.yml` (`mock.command`, `mock.appId`, `mock.local`), look for a `keploy.lock`, check which git branch I'm on, and find the command CI runs my tests with (TEST_COMMAND). My tests need the integration that Mock your tests (https://keploy.io/docs/universal-mocker/mock-your-tests.md) names for my framework.
 2. Ask me only what you can't find out yourself, and explain each choice in one line: recordings in Keploy Cloud (the default: commit `keploy.yml` and `keploy.lock`) or in my repo (`mock.local: true`: commit `keploy/`, and no lock is written); and the app name APP_NAME.
 3. Sign me in with `keploy login`, then run `keploy app create --name APP_NAME` and check that it prints `created app` and saved `mock.appId` in `keploy.yml`.
 4. Set `mock.command` to TEST_COMMAND, and commit `keploy.yml` before I record.
-5. With my dependencies up, make the first lock with `KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock`, and check its last lines say what it re-recorded and `commit keploy.lock with your change`. Never edit a digest in it by hand.
-6. Turn on the app's recording pin with `KEPLOY_PROVEN=1 keploy mock pin on`, then run `KEPLOY_PROVEN=1 keploy mock register` and check it prints `listed keploy.lock in Keploy Cloud under branch`.
-7. If a record or judge says it kept a recording under `.keploy-run/staging/`, run the `KEPLOY_PROVEN=1 keploy mock publish --from` line it printed.
-8. Check it worked: with my dependencies off, `KEPLOY_PROVEN=1 keploy mock replay` pulls the pinned recordings and ends with `VERDICT  passed`.
+5. With my dependencies up, make the first lock with `keploy mock record --lock keploy.lock`, and check its last lines say what it re-recorded and `commit keploy.lock with your change`. Never edit a digest in it by hand.
+6. Turn on the app's recording pin with `keploy mock pin on`, then run `keploy mock register` and check it prints `listed keploy.lock in Keploy Cloud under branch`.
+7. If a record or judge says it kept a recording under `.keploy-run/staging/`, run the `keploy mock publish --from` line it printed.
+8. Check it worked: with my dependencies off, `keploy mock replay` pulls the pinned recordings and ends with `VERDICT  passed`.
 9. Tell me what you did and what changed, then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
 
 Stop and ask me before you sign in, create a Keploy app, turn on the recording pin, commit, or push. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code.
@@ -79,16 +75,15 @@ mock:
 
 The keys under `mock:` that most projects use:
 
-| Key       | What it does                                                                                                                                                    |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `command` | The command that runs your tests, as CI runs it. With `KEPLOY_PROVEN=1`, `keploy mock record` and `keploy mock replay` run it when you don't pass `-c`.         |
-| `appId`   | The Keploy app that holds the recordings. `keploy app create` writes it (below).                                                                                |
-| `name`    | The mock set to record into and replay from, as `--name` sets it.                                                                                               |
-| `local`   | `true` keeps the recordings in the repository, under `keploy/<set>/`, as `--local` does. No `keploy.lock` is read or written.                                   |
-| `branch`  | The Keploy branch to read and publish when no `keploy.lock` pins the recordings. Ignored while a lock pins them.                                                |
-| `onMiss`  | What replay does with a call that matches no recording: `fail` (the default), `passthrough` or `record`, as `--on-miss` sets it.                                |
-| `strict`  | Fail the replay when a call missed its recording, even when the tests passed, as `--strict` does.                                                               |
-| `real`    | Destinations that every run reaches for real, never recorded and never mocked, such as `localhost:5432` or `container:redis`. Read only with `KEPLOY_PROVEN=1`. |
+| Key       | What it does                                                                                                                    |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `command` | The command that runs your tests, as CI runs it. `keploy mock record` and `keploy mock replay` run it when you don't pass `-c`. |
+| `appId`   | The Keploy app that holds the recordings. `keploy app create` writes it (below).                                                |
+| `name`    | The mock set to record into and replay from, as `--name` sets it.                                                               |
+| `local`   | `true` keeps the recordings in the repository, under `keploy/<set>/`, as `--local` does. No `keploy.lock` is read or written.   |
+| `branch`  | The Keploy branch to read and publish when no `keploy.lock` pins the recordings. Ignored while a lock pins them.                |
+| `onMiss`  | What to do on an unanswered data-plane call: `fail` (the default), `passthrough`, or `record`.                                  |
+| `real`    | Destinations that every run reaches for real, never recorded and never mocked, such as `localhost:5432` or `container:redis`.   |
 
 ### Save the app's id
 
@@ -180,7 +175,7 @@ To make a project's first lock, or to use a lock somewhere else, pass `--lock`.
 A `--lock` path that does not exist yet is created:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock
+keploy mock record --lock keploy.lock
 ```
 
 When the record ends, its last lines say what it pinned:
@@ -188,7 +183,7 @@ When the record ends, its last lines say what it pinned:
 ```output
 keploy: keploy.lock: re-recorded .::.::TestTotalInEUR, .::.::TestTotalInUSD (2), kept 0, start-up re-recorded; recordings 3 uploaded, 0 already on the server; packs 3 uploaded, 0 already on the server
 keploy: commit keploy.lock with your change
-keploy: keploy.lock is not listed in Keploy Cloud: the pin of app <app id> is off, so its replays read Keploy branches, which a listed one could change; `KEPLOY_PROVEN=1 keploy mock pin on` turns it on, then `KEPLOY_PROVEN=1 keploy mock register` lists the lock
+keploy: keploy.lock is not listed in Keploy Cloud: the pin of app <app id> is off, so its replays read Keploy branches, which a listed one could change; `keploy mock pin on` turns it on, then `keploy mock register` lists the lock
 keploy: committed keploy/orders and its skip lines (pinned in keploy.lock): 2 replayable, 0 quarantined
 ```
 
@@ -206,7 +201,7 @@ a Keploy too old to read `keploy.lock` fails instead of replaying a branch. A
 CI key cannot turn the pin: sign in as a person.
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock pin on
+keploy mock pin on
 ```
 
 ```output
@@ -218,7 +213,7 @@ Branch reviews. While the pin is on, later records and publishes list it by
 themselves:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock register
+keploy mock register
 ```
 
 ```output
@@ -233,7 +228,7 @@ With the dependencies off, replay reads the lock, pulls the recordings it
 names, and runs the tests on them:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock replay
+keploy mock replay
 ```
 
 ```output
@@ -252,25 +247,13 @@ VERDICT  passed
   that `keploy mock register` listed leaves out the branch's start-up
   recording, so a test whose code connects to a database fails with
   `FAILED_BY_KEPLOY` on a connection-startup miss. Replay from the lock
-  instead: run `KEPLOY_PROVEN=1 keploy mock replay` without `--branch`.
+  instead: run `keploy mock replay` without `--branch`.
 - While a lock pins the recordings, Keploy ignores `keploy.yml`'s `mock.branch`
   and says so.
 - `--local`, or `mock.local: true`, keeps the recordings in the repository
   instead, and no lock is read or written.
 
 What each case prints:
-
-- Without `KEPLOY_PROVEN=1`, in a project that has a `keploy.lock`:
-
-  ```output
-  Error: /work/orders/keploy.lock pins this project's recordings, which keploy mock reads only with KEPLOY_PROVEN=1: set it, or pass --branch <name> to read a Keploy branch
-  ```
-
-- `--lock` without `KEPLOY_PROVEN=1`:
-
-  ```output
-  Error: keploy mock record --lock is part of the proven model and runs only with KEPLOY_PROVEN=1, which is not set here: run KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock
-  ```
 
 - `--branch` with `--lock`:
 
@@ -308,7 +291,7 @@ folder under the project's `.keploy-run/staging/` when its own publish fails.
 the line that publishes what it kept. Run that line:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock publish --from .keploy-run/staging/STAGED_FOLDER
+keploy mock publish --from .keploy-run/staging/STAGED_FOLDER
 ```
 
 Replace `STAGED_FOLDER` with the folder name the command printed.
@@ -317,7 +300,7 @@ For example, a record whose `keploy.yml` had lost its `mock.appId` judged its
 tests but could not publish them:
 
 ```output
-keploy: keploy/orders is judged, but its recording was not published (no Keploy app: run "keploy app create" or pass --app <name>); it is kept in /work/orders/.keploy-run/staging/20261120T030817Z-2396317157, and keploy.lock is unchanged. Publish it with: KEPLOY_PROVEN=1 keploy mock publish --from /work/orders/.keploy-run/staging/20261120T030817Z-2396317157
+keploy: keploy/orders is judged, but its recording was not published (no Keploy app: run "keploy app create" or pass --app <name>); it is kept in /work/orders/.keploy-run/staging/20261120T030817Z-2396317157, and keploy.lock is unchanged. Publish it with: keploy mock publish --from /work/orders/.keploy-run/staging/20261120T030817Z-2396317157
 keploy: judged keploy/orders, not published: 2 replayable, 0 quarantined
 ```
 
@@ -325,7 +308,7 @@ With `mock.appId` back in `keploy.yml`, the printed line publishes the recording
 and pins it:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock publish --from /work/orders/.keploy-run/staging/20261120T030817Z-2396317157
+keploy mock publish --from /work/orders/.keploy-run/staging/20261120T030817Z-2396317157
 ```
 
 ```output
@@ -348,7 +331,7 @@ If the record or judge was given a `--lock` other than the project's own
 pins the recording only there:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock publish --from .keploy-run/staging/STAGED_FOLDER --lock ci/keploy.lock
+keploy mock publish --from .keploy-run/staging/STAGED_FOLDER --lock ci/keploy.lock
 ```
 
 `--lock` goes only with `--from`. Without `--lock`, the publish pins only in the

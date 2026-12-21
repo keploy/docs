@@ -100,7 +100,7 @@ I want my existing test suite to run with its databases, queues and APIs switche
 2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repository with `--local` (no sign-in), or in Keploy Cloud (the default, after `keploy login`).
 3. With my dependencies up, record with `keploy mock record -c "TEST_COMMAND"` (plus `--local` if I chose it; for Go, put `-count=1` in the command so the tests run instead of reusing a cached result), and check that the recording was written (`keploy/default/mocks.yaml` with `--local`).
 4. Ask me before you stop any dependency. With them off, replay with `keploy mock replay -c "TEST_COMMAND"` and the same flags, and show me what passed and failed. With the open-source `keploy`, Redis must stay up.
-5. If a call missed its recording and the new call is expected, start that dependency and replay with `--on-miss record` to add it, then replay again with it off.
+5. If a call missed its recording and the new call is expected, start that dependency and re-record with `keploy mock record --local -c "TEST_COMMAND"`, then replay again with it off.
 6. Check it worked: with the dependencies off, my tests pass as they did with them up.
 7. Tell me what you did and what to commit (`keploy.yml` and the `keploy/` folder for a local recording), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
 
@@ -835,7 +835,7 @@ Your tests run again, and Keploy answers each call from the recording. Keploy pa
 A call that has no match in the recording gets an error, and the replay names it. If a new test made that call on purpose, start that dependency and add the call to the recording:
 
 ```bash
-keploy mock replay --local -c "TEST_COMMAND" --on-miss record
+keploy mock record --local -c "TEST_COMMAND"
 ```
 
 Then stop the dependency and replay again. [On-miss policy](/docs/universal-mocker/mock-your-tests/#on-miss-policy) lists the other choices.
