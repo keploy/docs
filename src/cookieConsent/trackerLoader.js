@@ -20,6 +20,7 @@
 //     (pointerdown, keydown, touchstart, or SPA navigation — never scroll alone).
 
 import {
+  isAdsAllowed,
   isCategoryAllowed,
   readStoredConsent,
   subscribeConsentChange,
@@ -70,7 +71,7 @@ function appendScriptOnce(id, src, attrs = {}) {
   document.head.appendChild(el);
 }
 
-function loadGoogleAnalytics() {
+function loadGoogleAnalytics(prefs) {
   if (state.gaLoaded || !isProductionBuild() || typeof window === "undefined") {
     return;
   }
@@ -78,15 +79,31 @@ function loadGoogleAnalytics() {
   if (ids.length === 0) return;
 
   state.gaLoaded = true;
+  const adsAllowed = isAdsAllowed(prefs);
+  const adState = adsAllowed ? "granted" : "denied";
   window.dataLayer = window.dataLayer || [];
   if (typeof window.gtag !== "function") {
     window.gtag = function gtag() {
       window.dataLayer.push(arguments);
     };
   }
+  window.gtag("consent", "default", {
+    ad_storage: adState,
+    ad_user_data: adState,
+    ad_personalization: adState,
+    analytics_storage: "granted",
+  });
+  if (!adsAllowed) {
+    window.gtag("set", "ads_data_redaction", true);
+  }
   window.gtag("js", new Date());
   for (const id of ids) {
-    window.gtag("config", id, {anonymize_ip: true});
+    window.gtag("config", id, {
+      anonymize_ip: true,
+      restricted_data_processing: true,
+      allow_google_signals: adsAllowed,
+      allow_ad_personalization_signals: false,
+    });
   }
   appendScriptOnce(
     "keploy-ga-gtag",
@@ -151,6 +168,7 @@ function loadMetaPixel() {
     "meta-pixel-base",
     "https://connect.facebook.net/en_US/fbevents.js"
   );
+  window.fbq("dataProcessingOptions", ["LDU"], 0, 0);
   window.fbq("init", META_PIXEL_ID);
   window.fbq("track", "PageView");
 }
@@ -216,7 +234,7 @@ export function syncTrackersWithConsent(stored) {
   const prefs = stored !== undefined ? stored : readStoredConsent();
 
   if (isCategoryAllowed("analytics", prefs)) {
-    loadGoogleAnalytics();
+    loadGoogleAnalytics(prefs);
     loadKeployTelemetry();
     if (state.scrollEngaged) {
       loadClarity();

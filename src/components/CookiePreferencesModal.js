@@ -112,7 +112,8 @@ export default function CookiePreferencesModal({
             <p>
               We use cookies and similar tools to run our documentation and
               measure how it is used. Optional Analytics, Marketing, and
-              Functional tools are only loaded after you grant consent.
+              Functional tools are enabled by default globally, and you can turn
+              any category off here.
             </p>
             <p>
               Your choice applies across both keploy.io and keploy.io/docs. See
@@ -170,7 +171,7 @@ export default function CookiePreferencesModal({
             className="kcc-btn kcc-btn--outline"
             onClick={onRejectAll}
           >
-            Reject All
+            Opt out
           </button>
           <button
             type="button"
