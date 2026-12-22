@@ -212,8 +212,8 @@ sudo systemctl enable --now keploy-agent.service
 sudo systemctl is-active keploy-agent.service
 ```
 
-:::tip Refresh the agent token in place
-Before the `vm_agent` JWT expires (within `24h`, up to the `7`-day refresh chain cap), call `POST ${CP_URL}/k8s-proxy/vm/agent-token/refresh` with the current token and atomically replace `/var/lib/keploy/credentials.json` (`0600`, `keploy:keploy`). **Do not restart `keploy-agent.service`** — the agent hot-reloads `credentials.json` automatically without dropping covered database sockets.
+:::tip Automatic token refresh and the 7-day cap
+`keploy-agent` (`v3.13.18+`) automatically refreshes its `vm_agent` JWT in the background at `75%` of TTL (up to `15m` before expiry) via `POST ${CP_URL}/k8s-proxy/vm/agent-token/refresh` and atomically updates `/var/lib/keploy/credentials.json` (`0600`, `keploy:keploy`) without restarting. When the `7`-day refresh-chain cap expires (`401 REFRESH_CHAIN_EXPIRED`), mint a new `vm_agent` JWT and atomically replace `/var/lib/keploy/credentials.json` (`0600`, `keploy:keploy`) in place. **Do not restart `keploy-agent.service`** — the agent hot-reloads `credentials.json` automatically and resumes background refresh without dropping covered database sockets.
 :::
 
 To uninstall and purge all agent files, the Keploy CA it added to the system trust store, state directories, and the `keploy` user/group:
@@ -417,7 +417,7 @@ Keploy executes inside an ephemeral `--internal` Docker container over container
 - Explicit operator-confirmed **restart-once** per `(boot_id, MainPID)` to cover pre-existing pooled database connections (such as `pgxpool` and HikariCP), persisted SQL statement tracking, and explicit coverage status reporting.
 - Shared PII masking and operator-configured host token files (`KEPLOY_VM_TOKEN_FILES`) alongside cloud metadata-service stand-ins during replay.
 - Real regression detection with control-plane-only noise learning (learned only on a test case's first judged round, with an optional confirmation pass, and automatic grouping of unreplayable failures).
-- Same-VM (Mode A) and second-VM (Mode B) fenced replay with outbound network isolation (no egress to host, LAN, or metadata services), a custom AppArmor profile (`keploy-vm-fenced-replay`) on AppArmor hosts, pinned image digest and binary SHA-256 verification, and automatic background runner-token refresh up to the `7`-day refresh-chain limit.
+- Same-VM (Mode A) and second-VM (Mode B) fenced replay with outbound network isolation (no egress to host, LAN, or metadata services), a custom AppArmor profile (`keploy-vm-fenced-replay`) on AppArmor hosts, pinned image digest and binary SHA-256 verification, and automatic background `vm_agent` and `replay_runner` JWT refresh up to the `7`-day refresh-chain limit.
 
 ## What is out of this beta
 
@@ -435,7 +435,7 @@ The following items are explicitly **out** of scope or known limitations in this
 - **Unverified or planned database protocols and CLI flows:** MongoDB, Redis, and Kafka mid-stream resync on Linux VM live attach; MySQL pre-attach restart-once on Linux VMs; and the interactive `keploy vm record start` CLI prompt.
 - **Multi-round continuous auto-replay:** Auto-noise is learned only on a test case's first judged round (with an optional confirmation pass); multi-round continuous auto-replay is out of scope.
 - **Go `-cover` coverage upload from live VM binaries:** Coverage-based deduplication remains Kubernetes-only in this beta.
-- **Automatic background `vm_agent` JWT rotation:** Explicit operator refresh endpoints and in-place `credentials.json` hot-reload are provided (`replay-runner` refreshes its own JWT automatically up to the `7`-day refresh-chain cap).
+- **Unbounded JWT rotation past the `7`-day refresh-chain cap:** Both `keploy-agent` (`v3.13.18+`) and `replay-runner` automatically refresh their JWTs in the background up to the `7`-day refresh-chain cap; after `7` days (`401 REFRESH_CHAIN_EXPIRED`), an operator must mint a fresh JWT and replace `/var/lib/keploy/credentials.json` in place (without restarting `keploy-agent.service`) or update `runner-token.jwt`.
 - **Console UI onboarding and self-serve VM enrollment.**
 - **Signed streaming capture and object-storage bodies:** Open chunked `/k8s-proxy/ds/stream` capture streams use `STREAMING-UNSIGNED-PAYLOAD` (in-transit integrity relies on CA-pinned TLS), and S3/MinIO object uploads do not carry signed body digests.
 - **Unsupported targets and platforms:** Docker and Docker Compose, AWS ECS (EC2 and Fargate), Google Cloud Run, Windows and macOS VMs, `arm64` hosts, RHEL/Rocky/Alma 8 (kernel `4.18`), Amazon Linux 2 (kernel `4.14`), Amazon Linux 2023, Podman, rootless Docker, non-`systemd` process managers (`pm2`, `supervisord`, `nohup`, `cron`, or shared cgroups), and Unix domain sockets for local databases (TCP loopback is required; Unix domain sockets emit `CAPTURE_DEGRADED`).
