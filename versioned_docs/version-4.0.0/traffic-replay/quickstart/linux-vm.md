@@ -42,7 +42,7 @@ The agent and `replay-runner` check most prerequisites on startup and fail close
 
 - **Control plane (`k8s-proxy` chart `oci://docker.io/keploy/k8s-proxy-chart` `v3.11.9+`):** Deployed as a **single replica** (`replicaCount=1`, `autoscaling.enabled=false`) with `vmTarget.enabled=true`, `proxy.rbacMode=enforce`, `autoReplay.mode=runner`, `webhook.mode=static`, a real API server, L4 TCP passthrough TLS so VMs pin the CA SHA-256 (`CP_URL`, `tls/ca.pem`, `CA_SHA256`), and three distinct 32-byte (64-hex) keys in a Kubernetes Secret (`provenance-key`, `runner-jwt-key`, `agent-jwt-key`). Follow [Configure the control plane](/traffic-replay/connect-cluster/linux-vm/#configure-the-control-plane) if you have not set this up yet.
 - **Keploy agent and CLI (`v3.13.18+`):** Feature flag `KEPLOY_ENABLE_TARGET_LINUX_VM=1` set in `/etc/keploy/agent.env` and in the `replay-runner` environment. Without it, `/k8s-proxy/vm/*` endpoints return `404` and `replay-runner` refuses to start.
-- **Recording VM (VM A — Linux VM or EC2 instance):** `linux/amd64` on **Debian 13** (kernel `6.12`, AppArmor) or **Rocky Linux 9.9** (kernel `5.14` BPF backport, SELinux `Enforcing`). Do not install on Kubernetes nodes. Runs one `systemd` unit per target app (this guide uses `vm-orders.service` on port `8080`) connecting to PostgreSQL over TCP (not Unix domain sockets). VM A needs **no Docker** when using Mode B.
+- **Recording VM (VM A — Linux VM or EC2 instance):** `linux/amd64` on **Debian 13** (kernel `6.12`, AppArmor) or **Rocky Linux 9.9** (kernel `5.14` BPF backport, SELinux `Enforcing`). The default **Amazon Linux 2023 AMI is not supported yet** — on EC2, launch a Debian 13 or Rocky Linux 9.9 `amd64` AMI instead. Do not install on Kubernetes nodes. Runs one `systemd` unit per target app (this guide uses `vm-orders.service` on port `8080`) connecting to PostgreSQL over TCP (not Unix domain sockets). VM A needs **no Docker** when using Mode B.
 - **Replay VM (VM B for Mode B, or VM A for Mode A):** Docker Engine `23.0.11+`, `25.0.5+`, or `26.0.0+` (including `29+`; Docker `24.x`, `<23.0.11`, `25.0.0–25.0.4`, Podman, and rootless Docker are rejected fail-closed), `nftables` (`nft`, preferred) or `iptables`, `kernel.perf_event_paranoid <= 2`, a non-overlapping replay bridge subnet (default `172.31.253.0/24`, configurable via `--vm-subnet`), a preloaded container image whose entrypoint binary matches the recorded `exe_sha256`, and `replay-runner` + `keploy-bin` staged in `/opt/keploy-runner/`.
 
 Before running the commands below, set these shell variables on your operator machine:
@@ -100,7 +100,9 @@ sudo /usr/libexec/keploy/keploy-allow-restart-unit vm-orders.service
 </TabItem>
 </Tabs>
 
-3. **Write the pinned CA, provenance key, agent credentials, and `/etc/keploy/agent.env`, then start `keploy-agent.service`:**
+3. **Copy credentials and the CA certificate from your operator machine to VM A, then write `/etc/keploy/agent.env` and start `keploy-agent.service`:**
+
+   Copy `tls/ca.pem` from your operator machine to `/tmp/cp-ca.pem` on VM A, and export the values from your operator machine (`VM_AGENT_JWT`, `PROVENANCE_KEY`, `CA_SHA256`, and `CP_URL`) in your VM A shell before running:
 
 ```bash
 sudo install -d -m 0700 -o keploy -g keploy /var/lib/keploy
@@ -142,16 +144,17 @@ Keploy attaches directly to the running `systemd` unit without restarting it whe
 1. **Run preflight** to check unit status, current `main_pid`, and whether a one-time restart is needed:
 
 ```bash
-curl -fsS --cacert tls/ca.pem \
+PREFLIGHT_RESP="$(curl -fsS --cacert tls/ca.pem \
   -H "Authorization: Bearer ${OPERATOR_PAT}" \
   -H "Content-Type: application/json" \
   -X POST "${CP_URL}/k8s-proxy/vm/record/preflight" \
-  -d '{"fleet":"alpha","host":"vma-01","unit":"vm-orders.service","app_name":"vm-orders","app_port":8080}'
+  -d '{"fleet":"alpha","host":"vma-01","unit":"vm-orders.service","app_name":"vm-orders","app_port":8080}')"
+echo "${PREFLIGHT_RESP}"
 ```
 
 Inspect `needs_restart_once`, `main_pid`, `pre_attach_db_sockets`, `estimated_downtime_seconds`, and `blocked_reason`.
 
-2. **Start recording** (pass `confirm_restart_once: true` and `expected_pre_restart_pid` when `needs_restart_once` is `true`; omit or set `false` when no restart is needed):
+2. **Start recording** (defaults to `"confirm_restart_once": false` so copy-pasting never restarts a pooled app unreviewed):
 
 ```bash
 START_RESP="$(curl -fsS --cacert tls/ca.pem \
@@ -169,10 +172,40 @@ START_RESP="$(curl -fsS --cacert tls/ca.pem \
     "replay_mode": "remote-vm",
     "auto_replay": false,
     "two_pass_noise": true,
-    "confirm_restart_once": true,
+    "confirm_restart_once": false,
     "never_excuse_headers": ["X-Tenant-Id"],
     "record_config": {"pii_masking": {"enabled": true}, "secret_protection": {"enabled": true}}
   }')"
+
+RECORD_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["record_id"])' "$START_RESP")"
+TEST_SET_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["test_set_id"])' "$START_RESP")"
+```
+
+If preflight reports `"needs_restart_once": true` and you have reviewed `pre_attach_db_sockets` and `estimated_downtime_seconds`, extract `main_pid` from `PREFLIGHT_RESP` and pass **both** `"confirm_restart_once": true` and `"expected_pre_restart_pid"` so the control plane enforces the PID-staleness guard (`409 STALE_PRE_RESTART_PID` if the unit restarted in between):
+
+```bash
+MAIN_PID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["main_pid"])' "$PREFLIGHT_RESP")"
+
+START_RESP="$(curl -fsS --cacert tls/ca.pem \
+  -H "Authorization: Bearer ${OPERATOR_PAT}" \
+  -H "Content-Type: application/json" \
+  -X POST "${CP_URL}/k8s-proxy/vm/record/start" \
+  -d "{
+    \"fleet\": \"alpha\",
+    \"host\": \"vma-01\",
+    \"unit\": \"vm-orders.service\",
+    \"app_name\": \"vm-orders\",
+    \"app_port\": 8080,
+    \"image\": \"vm-orders:alpha\",
+    \"runner_pool\": \"remote-vm\",
+    \"replay_mode\": \"remote-vm\",
+    \"auto_replay\": false,
+    \"two_pass_noise\": true,
+    \"confirm_restart_once\": true,
+    \"expected_pre_restart_pid\": ${MAIN_PID},
+    \"never_excuse_headers\": [\"X-Tenant-Id\"],
+    \"record_config\": {\"pii_masking\": {\"enabled\": true}, \"secret_protection\": {\"enabled\": true}}
+  }")"
 
 RECORD_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["record_id"])' "$START_RESP")"
 TEST_SET_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["test_set_id"])' "$START_RESP")"
@@ -380,9 +413,11 @@ Confirm that `summary_card.terminal_state` is `"PASSED"`, `summary_card.exe_bind
 
 - **Elevated replay-runner container privileges:** The ephemeral replay container runs with `--user 0:0`, five Linux capabilities (`CAP_BPF`, `CAP_PERFMON`, `CAP_NET_ADMIN`, `CAP_SYS_PTRACE`, `CAP_DAC_READ_SEARCH`), `--cgroupns=host`, read-write `/sys/fs/cgroup`, `/sys/fs/bpf`, `/sys/kernel/debug`, and `/sys/kernel/tracing`, `--security-opt label=disable`, and `--security-opt seccomp=unconfined`. On AppArmor hosts (Debian 13) it runs under the enforced `keploy-vm-fenced-replay` profile; on non-AppArmor hosts (Rocky Linux) it runs without AppArmor. Do not run untrusted workloads in the replay container.
 - **Keploy CA on VM A:** To capture TLS traffic, `keploy-agent` installs a Keploy CA in VM A's system trust store; purging the package (`dpkg -P keploy-agent` or `rpm -e keploy-agent`) removes it.
+- **No manual agent restart, crash, or manual package upgrade while pooled connections are open:** Restarting `keploy-agent.service` manually, crashing, or running a manual `dpkg`/`rpm` upgrade while pooled database sockets stay open leaves those sockets uncovered and blocks recording (`409 RESTART_ALREADY_CONSUMED_UNCOVERED`) until the application reconnects. In-place `/var/lib/keploy/credentials.json` token refreshes and automatic deferred self-updates are safe.
+- **Missing replay shims in the alpha replay binary:** PostgreSQL SCRAM `channel_binding=require` shim, OpenSSL certificate pin-bypass shim, `LD_PRELOAD` clock-freeze shim for non-Go child processes, embedded Go binary-patcher, and eBPF crash protection (off in this alpha).
 - **Single-replica control plane only:** VM session, unit-status, and provenance state live in memory (`replicaCount > 1` and `autoscaling.enabled=true` are blocked at Helm template time).
 - **Preloaded OCI image required:** Replay runs an operator-supplied container image matching `exe_sha256` rather than replaying in place against the live `systemd` unit or building OCI images on the VM. Concurrent Mode A replays are untested.
-- **Unsupported platforms and targets:** Docker and Docker Compose, AWS ECS (EC2 and Fargate), Google Cloud Run, Windows and macOS VMs, `arm64` hosts, RHEL/Rocky/Alma 8 (kernel `4.18`), Amazon Linux 2 (kernel `4.14`), Podman, rootless Docker, non-`systemd` process managers (`pm2`, `supervisord`, `nohup`, `cron`), Unix domain sockets for local databases, Go `-cover` deduplication, Console UI VM onboarding, and MongoDB/Redis/Kafka mid-stream resync or MySQL pre-attach restart-once.
+- **Unsupported platforms and targets:** Default Amazon Linux 2023 AMIs, Amazon Linux 2 (kernel `4.14`), RHEL/Rocky/Alma 8 (kernel `4.18`), Docker and Docker Compose, AWS ECS (EC2 and Fargate), Google Cloud Run, Windows and macOS VMs, `arm64` hosts, Podman, rootless Docker, non-`systemd` process managers (`pm2`, `supervisord`, `nohup`, `cron`), Unix domain sockets for local databases, Go `-cover` deduplication, Console UI VM onboarding, and MongoDB/Redis/Kafka mid-stream resync or MySQL pre-attach restart-once.
 
 See [What is in this alpha](/traffic-replay/connect-cluster/linux-vm/#what-is-in-this-alpha) and [What is out of this alpha](/traffic-replay/connect-cluster/linux-vm/#what-is-out-of-this-alpha) in the full reference for every alpha boundary and troubleshooting table.
 

@@ -233,16 +233,17 @@ Keploy attaches to the running `systemd` unit without restarting it when no pre-
 1. **Run preflight** to check unit status and whether a one-time restart is needed:
 
 ```bash
-curl -fsS --cacert tls/ca.pem \
+PREFLIGHT_RESP="$(curl -fsS --cacert tls/ca.pem \
   -H "Authorization: Bearer ${OPERATOR_PAT}" \
   -H "Content-Type: application/json" \
   -X POST "${CP_URL}/k8s-proxy/vm/record/preflight" \
-  -d '{"fleet":"alpha","host":"vma-01","unit":"vm-orders.service","app_name":"vm-orders","app_port":8080}'
+  -d '{"fleet":"alpha","host":"vma-01","unit":"vm-orders.service","app_name":"vm-orders","app_port":8080}')"
+echo "${PREFLIGHT_RESP}"
 ```
 
 Inspect `needs_restart_once`, `main_pid`, `pre_attach_db_sockets`, `estimated_downtime_seconds`, and `blocked_reason`.
 
-2. **Start recording** (pass `confirm_restart_once: true` and `expected_pre_restart_pid` when `needs_restart_once` is `true`; omit or set `false` when no restart is needed):
+2. **Start recording** (defaults to `"confirm_restart_once": false` so copy-pasting never restarts a pooled app unreviewed):
 
 ```bash
 START_RESP="$(curl -fsS --cacert tls/ca.pem \
@@ -260,10 +261,40 @@ START_RESP="$(curl -fsS --cacert tls/ca.pem \
     "replay_mode": "remote-vm",
     "auto_replay": false,
     "two_pass_noise": true,
-    "confirm_restart_once": true,
+    "confirm_restart_once": false,
     "never_excuse_headers": ["X-Tenant-Id"],
     "record_config": {"pii_masking": {"enabled": true}, "secret_protection": {"enabled": true}}
   }')"
+
+RECORD_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["record_id"])' "$START_RESP")"
+TEST_SET_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["test_set_id"])' "$START_RESP")"
+```
+
+If preflight reports `"needs_restart_once": true` and you have reviewed `pre_attach_db_sockets` and `estimated_downtime_seconds`, extract `main_pid` from `PREFLIGHT_RESP` and pass **both** `"confirm_restart_once": true` and `"expected_pre_restart_pid"` so the control plane enforces the PID-staleness guard (`409 STALE_PRE_RESTART_PID` if the unit restarted in between):
+
+```bash
+MAIN_PID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["main_pid"])' "$PREFLIGHT_RESP")"
+
+START_RESP="$(curl -fsS --cacert tls/ca.pem \
+  -H "Authorization: Bearer ${OPERATOR_PAT}" \
+  -H "Content-Type: application/json" \
+  -X POST "${CP_URL}/k8s-proxy/vm/record/start" \
+  -d "{
+    \"fleet\": \"alpha\",
+    \"host\": \"vma-01\",
+    \"unit\": \"vm-orders.service\",
+    \"app_name\": \"vm-orders\",
+    \"app_port\": 8080,
+    \"image\": \"vm-orders:alpha\",
+    \"runner_pool\": \"remote-vm\",
+    \"replay_mode\": \"remote-vm\",
+    \"auto_replay\": false,
+    \"two_pass_noise\": true,
+    \"confirm_restart_once\": true,
+    \"expected_pre_restart_pid\": ${MAIN_PID},
+    \"never_excuse_headers\": [\"X-Tenant-Id\"],
+    \"record_config\": {\"pii_masking\": {\"enabled\": true}, \"secret_protection\": {\"enabled\": true}}
+  }")"
 
 RECORD_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["record_id"])' "$START_RESP")"
 TEST_SET_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["test_set_id"])' "$START_RESP")"
@@ -407,7 +438,7 @@ The following items are explicitly **out** of scope or known limitations in this
 - **Automatic background `vm_agent` JWT rotation:** Explicit operator refresh endpoints and in-place `credentials.json` hot-reload are provided (`replay-runner` refreshes its own JWT automatically up to the `7`-day refresh-chain cap).
 - **Console UI onboarding and self-serve VM enrollment.**
 - **Signed streaming capture and object-storage bodies:** Open chunked `/k8s-proxy/ds/stream` capture streams use `STREAMING-UNSIGNED-PAYLOAD` (in-transit integrity relies on CA-pinned TLS), and S3/MinIO object uploads do not carry signed body digests.
-- **Unsupported targets and platforms:** Docker and Docker Compose, AWS ECS (EC2 and Fargate), Google Cloud Run, Windows and macOS VMs, `arm64` hosts, RHEL/Rocky/Alma 8 (kernel `4.18`), Amazon Linux 2 (kernel `4.14`), Podman, rootless Docker, non-`systemd` process managers (`pm2`, `supervisord`, `nohup`, `cron`, or shared cgroups), and Unix domain sockets for local databases (TCP loopback is required; Unix domain sockets emit `CAPTURE_DEGRADED`).
+- **Unsupported targets and platforms:** Docker and Docker Compose, AWS ECS (EC2 and Fargate), Google Cloud Run, Windows and macOS VMs, `arm64` hosts, RHEL/Rocky/Alma 8 (kernel `4.18`), Amazon Linux 2 (kernel `4.14`), Amazon Linux 2023, Podman, rootless Docker, non-`systemd` process managers (`pm2`, `supervisord`, `nohup`, `cron`, or shared cgroups), and Unix domain sockets for local databases (TCP loopback is required; Unix domain sockets emit `CAPTURE_DEGRADED`).
 - **Scale and attestation boundaries:** Multi-instance VM fleets, cross-replica stream rendezvous, hosted warm-pool SaaS runners, and hardware TPM or cloud instance attestation.
 
 ## Troubleshooting
