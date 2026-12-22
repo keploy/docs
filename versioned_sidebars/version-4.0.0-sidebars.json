@@ -91,6 +91,11 @@
             },
             {
               "type": "doc",
+              "id": "traffic-replay/connect-cluster/linux-vm",
+              "label": "Linux VM (Alpha)"
+            },
+            {
+              "type": "doc",
               "id": "traffic-replay/connect-cluster/capture-mode",
               "label": "DaemonSet v/s Sidecar"
             },
