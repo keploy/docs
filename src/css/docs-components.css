@@ -2761,7 +2761,9 @@ html[data-theme="dark"] .theme-code-block.language-output {
     width: auto;
     height: auto;
   }
-  .navbar .navbar__items--right > :is(.header-github-link, .header-slack-link),
+  .navbar
+    .navbar__items--right
+    > :is(.header-map-link, .header-github-link, .header-slack-link),
   .navbar .navbar__items--right [class*="colorModeToggle"] .clean-btn {
     display: flex;
     align-items: center;
@@ -2778,7 +2780,10 @@ html[data-theme="dark"] .theme-code-block.language-output {
   }
   .navbar
     .navbar__items--right
-    > :is(.header-github-link, .header-slack-link):is(:hover, :focus-visible),
+    > :is(.header-map-link, .header-github-link, .header-slack-link):is(
+      :hover,
+      :focus-visible
+    ),
   .navbar
     .navbar__items--right
     [class*="colorModeToggle"]
@@ -2790,6 +2795,48 @@ html[data-theme="dark"] .theme-code-block.language-output {
     width: 20px;
     height: 20px;
   }
+  /* On the map, the icon goes orange; the product tabs' underline is for
+     labels, not icon buttons. */
+  .navbar .navbar__items--right > .header-map-link.navbar__link--active {
+    box-shadow: none;
+    color: var(--kd-orange-deep);
+    background: var(--kd-orange-tint);
+  }
+  html[data-theme="dark"]
+    .navbar
+    .navbar__items--right
+    > .header-map-link.navbar__link--active {
+    color: var(--kd-orange);
+  }
+}
+
+/* Mobile sidebar: the map is a named row with its icon, like the
+   community links below it. */
+.navbar-sidebar .menu__link.header-map-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 10px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--kd-text);
+}
+.navbar-sidebar .menu__link.header-map-link:hover {
+  background: var(--kd-surface-2);
+}
+.navbar-sidebar .menu__link.header-map-link svg {
+  flex: none;
+}
+.navbar-sidebar .menu__link.header-map-link.menu__link--active {
+  background: var(--kd-orange-tint);
+  color: var(--kd-orange-deep);
+}
+html[data-theme="dark"]
+  .navbar-sidebar
+  .menu__link.header-map-link.menu__link--active {
+  color: var(--kd-orange);
 }
 
 /* Search box: neutral grey on the orange and white theme, in place of
