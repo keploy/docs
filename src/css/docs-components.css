@@ -2707,7 +2707,8 @@ html[data-theme="dark"] .theme-code-block.language-output {
   text-transform: uppercase;
   color: var(--kd-text-3);
 }
-.navbar-sidebar .menu__link:is(.header-slack-link, .header-github-link) {
+.navbar-sidebar
+  .menu__link:is(.header-map-link, .header-slack-link, .header-github-link) {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2717,7 +2718,12 @@ html[data-theme="dark"] .theme-code-block.language-output {
   font-weight: 500;
   color: var(--kd-text);
 }
-.navbar-sidebar .menu__link:is(.header-slack-link, .header-github-link):hover {
+.navbar-sidebar
+  .menu__link:is(
+    .header-map-link,
+    .header-slack-link,
+    .header-github-link
+  ):hover {
   background: var(--kd-surface-2);
   opacity: 1;
 }
@@ -2810,21 +2816,12 @@ html[data-theme="dark"] .theme-code-block.language-output {
   }
 }
 
-/* Mobile sidebar: the map is a named row with its icon, like the
-   community links below it. */
+/* Mobile sidebar: the map is a named row with its icon, styled with the
+   community links below it (the shared rules above), set apart from the
+   product rows. Active, it matches the active product rows: deep orange
+   text on the tint, with the brand orange for the icon. */
 .navbar-sidebar .menu__link.header-map-link {
-  display: flex;
-  align-items: center;
-  gap: 12px;
   margin-top: 14px;
-  padding: 10px;
-  border-radius: 10px;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--kd-text);
-}
-.navbar-sidebar .menu__link.header-map-link:hover {
-  background: var(--kd-surface-2);
 }
 .navbar-sidebar .menu__link.header-map-link svg {
   flex: none;
@@ -2833,9 +2830,7 @@ html[data-theme="dark"] .theme-code-block.language-output {
   background: var(--kd-orange-tint);
   color: var(--kd-orange-deep);
 }
-html[data-theme="dark"]
-  .navbar-sidebar
-  .menu__link.header-map-link.menu__link--active {
+.navbar-sidebar .menu__link.header-map-link.menu__link--active svg {
   color: var(--kd-orange);
 }
 
