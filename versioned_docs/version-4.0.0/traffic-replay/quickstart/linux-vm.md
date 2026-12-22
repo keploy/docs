@@ -239,26 +239,29 @@ Choose **Mode B (second VM, recommended)** to keep Docker and replay compute off
 <Tabs groupId="vm-replay-mode">
 <TabItem value="mode-b" label="Second VM (Mode B, recommended)" default>
 
-1. **Stage runner binaries, preload the container image, and mint a `remote-vm` runner JWT on VM B:**
+1. **Copy the CA certificate and operator variables to VM B, then stage runner binaries, preload the container image, and mint a `remote-vm` runner JWT:**
+
+   Copy `tls/ca.pem` from your operator machine to `/opt/keploy-runner/ca.pem` on VM B (keep a copy at `tls/ca.pem` or pass `--cacert /opt/keploy-runner/ca.pem`), and export `OPERATOR_PAT`, `CP_URL`, `CA_SHA256`, and `CLUSTER_NAME` in your VM B shell before running:
 
 ```bash
-install -d -m 0755 /opt/keploy-runner
+sudo install -d -m 0755 /opt/keploy-runner
 # Copy replay-runner and keploy-bin into /opt/keploy-runner/ (chmod 0755)
-# Copy the control-plane CA certificate to /opt/keploy-runner/ca.pem
+# Copy tls/ca.pem from your operator machine to /opt/keploy-runner/ca.pem (chmod 0644)
 
 # Preload the operator-supplied container image matching VM A's recorded exe_sha256:
-docker load -i /tmp/vm-orders-alpha.tar
+sudo docker load -i /tmp/vm-orders-alpha.tar
 
-install -m 0600 /dev/null /opt/keploy-runner/runner-token.jwt
-curl -fsS --cacert tls/ca.pem \
+sudo install -m 0600 /dev/null /opt/keploy-runner/runner-token.jwt
+curl -fsS --cacert /opt/keploy-runner/ca.pem \
   -H "Authorization: Bearer ${OPERATOR_PAT}" \
   -H "Content-Type: application/json" \
   -X POST "${CP_URL}/k8s-proxy/vm/runner-token" \
   -d '{"runner_id":"vmb-01","runner_pool":"remote-vm","fleet":"alpha","ttl_seconds":7200}' \
-  | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' > /opt/keploy-runner/runner-token.jwt
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' \
+  | sudo tee /opt/keploy-runner/runner-token.jwt >/dev/null
 
-install -m 0600 /dev/null /opt/keploy-runner/api-key.txt
-printf '%s\n' "${OPERATOR_PAT}" > /opt/keploy-runner/api-key.txt
+sudo install -m 0600 /dev/null /opt/keploy-runner/api-key.txt
+printf '%s\n' "${OPERATOR_PAT}" | sudo tee /opt/keploy-runner/api-key.txt >/dev/null
 ```
 
 2. **Enqueue a `remote-vm` replay job** (replace `LISTEN_ADDR` and `INIT_SCHEMA` in `env` with your own application's environment variables):
@@ -314,25 +317,26 @@ KEPLOY_API_KEY_FILE=/opt/keploy-runner/api-key.txt \
 
 Mode A runs replay on VM A while the live `systemd` service keeps serving. It requires a supported Docker Engine, spare CPU and memory on VM A, the preloaded container image, and staged `replay-runner` and `keploy-bin` binaries. Keploy executes inside an ephemeral `--internal` container over container loopback with zero `-p` host port bindings, leaving the live service's `MainPID` and listening port untouched.
 
-1. **Stage runner binaries, preload the container image, and mint a `same-vm` runner JWT on VM A:**
+1. **Stage runner binaries, preload the container image, and mint a `same-vm` runner JWT on VM A** (export `OPERATOR_PAT` and `CLUSTER_NAME` alongside `CP_URL` and `CA_SHA256`, and copy `/etc/keploy/cp-ca.pem` to `/opt/keploy-runner/ca.pem`):
 
 ```bash
-install -d -m 0755 /opt/keploy-runner
+sudo install -d -m 0755 /opt/keploy-runner
 # Copy replay-runner and keploy-bin into /opt/keploy-runner/ (chmod 0755)
-# Copy the control-plane CA certificate to /opt/keploy-runner/ca.pem
+sudo install -m 0644 /etc/keploy/cp-ca.pem /opt/keploy-runner/ca.pem
 
-docker load -i /tmp/vm-orders-alpha.tar
+sudo docker load -i /tmp/vm-orders-alpha.tar
 
-install -m 0600 /dev/null /opt/keploy-runner/runner-token.jwt
-curl -fsS --cacert tls/ca.pem \
+sudo install -m 0600 /dev/null /opt/keploy-runner/runner-token.jwt
+curl -fsS --cacert /opt/keploy-runner/ca.pem \
   -H "Authorization: Bearer ${OPERATOR_PAT}" \
   -H "Content-Type: application/json" \
   -X POST "${CP_URL}/k8s-proxy/vm/runner-token" \
   -d '{"runner_id":"vma-01","runner_pool":"same-vm","fleet":"alpha","ttl_seconds":7200}' \
-  | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' > /opt/keploy-runner/runner-token.jwt
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' \
+  | sudo tee /opt/keploy-runner/runner-token.jwt >/dev/null
 
-install -m 0600 /dev/null /opt/keploy-runner/api-key.txt
-printf '%s\n' "${OPERATOR_PAT}" > /opt/keploy-runner/api-key.txt
+sudo install -m 0600 /dev/null /opt/keploy-runner/api-key.txt
+printf '%s\n' "${OPERATOR_PAT}" | sudo tee /opt/keploy-runner/api-key.txt >/dev/null
 ```
 
 2. **Enqueue a `same-vm` replay job** with pinned `expected_image_digest` and `expected_exe_sha256`:
