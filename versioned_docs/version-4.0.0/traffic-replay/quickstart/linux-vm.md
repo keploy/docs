@@ -133,8 +133,8 @@ sudo systemctl enable --now keploy-agent.service
 sudo systemctl is-active keploy-agent.service
 ```
 
-:::tip Rotate the agent token without restarting the service
-Before the `vm_agent` JWT expires (within `24h`, up to the `7`-day refresh chain cap), call `POST ${CP_URL}/k8s-proxy/vm/agent-token/refresh` and atomically replace `/var/lib/keploy/credentials.json` (`0600`, `keploy:keploy`). **Do not restart `keploy-agent.service`** — the agent hot-reloads `credentials.json` in place without dropping covered database sockets.
+:::tip Automatic token refresh and the 7-day cap
+`keploy-agent` (`v3.13.18+`) automatically refreshes its `vm_agent` JWT in the background at `75%` of TTL (up to `15m` before expiry) via `POST ${CP_URL}/k8s-proxy/vm/agent-token/refresh` and atomically updates `/var/lib/keploy/credentials.json` (`0600`, `keploy:keploy`) without restarting. When the `7`-day refresh-chain cap expires (`401 REFRESH_CHAIN_EXPIRED`), mint a new `vm_agent` JWT and atomically replace `/var/lib/keploy/credentials.json` (`0600`, `keploy:keploy`) in place. **Do not restart `keploy-agent.service`** — the agent hot-reloads `credentials.json` and resumes background refresh without dropping covered database sockets.
 :::
 
 ### Record an already-running app
@@ -411,7 +411,7 @@ Confirm that `summary_card.terminal_state` is `"PASSED"`, `summary_card.exe_bind
 - `linux/amd64` `systemd` services on Debian 13 (kernel `6.12`, AppArmor) and Rocky Linux 9.9 (kernel `5.14`, SELinux `Enforcing`), capturing live HTTP (including TLS/HTTPS) and TCP PostgreSQL traffic.
 - Single-replica in-cluster `k8s-proxy` (`v3.11.9+`) over CA-pinned HTTPS with scoped `vm_agent` and `replay_runner` JWTs, provenance HMAC signing, and shared PII masking.
 - Operator-confirmed **restart-once** per `(boot_id, MainPID)` to cover pre-existing pooled database connections, plus control-plane-only noise learning on a test case's first judged round.
-- Fenced Mode B (second VM) and Mode A (same VM, staging only) container replay with outbound network isolation, pinned image digest and `exe_sha256` verification, and automatic runner-token refresh up to the `7`-day refresh-chain cap.
+- Fenced Mode B (second VM) and Mode A (same VM, staging only) container replay with outbound network isolation, pinned image digest and `exe_sha256` verification, and automatic background `vm_agent` and `replay_runner` JWT refresh up to the `7`-day refresh-chain cap.
 
 **Out of this beta (key limitations):**
 
