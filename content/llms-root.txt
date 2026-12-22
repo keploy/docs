@@ -5,6 +5,7 @@ Keploy has four products. Pick the one that fits the job, start with its quickst
 ## Start here
 - [Traffic Replay quickstart (Kubernetes)](https://keploy.io/docs/traffic-replay/quickstart/kubernetes.md): Connect a Kubernetes cluster to Keploy, record a service's live traffic as tests with mocks, and replay them against a build, in about 15 minutes
 - [Traffic Replay local quickstart](https://keploy.io/docs/traffic-replay/quickstart/local.md): Install the Keploy CLI on Linux, macOS, or Windows, record a running app's API traffic as tests with mocks using keploy record, and replay offline with keploy test
+- [Traffic Replay Linux VM / EC2 quickstart (Alpha)](https://keploy.io/docs/traffic-replay/quickstart/linux-vm.md): Install keploy-agent as a systemd service on a Linux VM or EC2 instance, record live HTTP and PostgreSQL traffic from an already-running app, and replay in a fenced container on a second VM or the same VM
 - [Universal Mocker quickstart](https://keploy.io/docs/server/install.md): Install the Keploy CLI and mock your own test suite's databases, queues, and APIs with keploy mock
 - [Universal Mocker sample (Python)](https://keploy.io/docs/universal-mocker/mock-quickstart.md): Record the HTTP calls a pytest suite makes with keploy mock record, then run the same tests with the API switched off. No Keploy account needed
 - [Universal Mocker in VS Code](https://keploy.io/docs/universal-mocker/vscode.md): Install the VS Code extension, sign in, then mock your test suite's dependencies or record your running app, and replay with the dependencies off
@@ -20,6 +21,7 @@ Turns real traffic from your Kubernetes environments or a locally running app in
 - [Traffic Replay full text (traffic-replay/llms-full.txt)](https://keploy.io/docs/traffic-replay/llms-full.txt): Every Traffic Replay page in one file, each under its Source URL
 - [Overview](https://keploy.io/docs/traffic-replay/overview.md): What Traffic Replay gives you, and the pages to follow in order
 - [Local quickstart](https://keploy.io/docs/traffic-replay/quickstart/local.md): Record and replay a running app locally on Linux, macOS, or Windows with keploy record and keploy test
+- [Linux VM / EC2 quickstart (Alpha)](https://keploy.io/docs/traffic-replay/quickstart/linux-vm.md): Install keploy-agent as a systemd service on a Linux VM or EC2 instance, record live HTTP and PostgreSQL traffic, and replay in a fenced Docker container on a second VM or the same VM
 - [Windows (Java & .NET HTTPS)](https://keploy.io/docs/traffic-replay/run-locally/windows.md): Record and replay a Java or .NET HTTPS app passively on native Windows without installing any certificate
 - [How it works](https://keploy.io/docs/traffic-replay/how-it-works.md): Where each part runs, with Keploy Cloud or self-hosted, and the loop end to end: capture, keep as tests, auto-replay, check every pull request, review, merge
 - [Plans and sign-up](https://keploy.io/docs/traffic-replay/plans.md): Traffic Replay works on every Keploy plan, including the free Playground plan
