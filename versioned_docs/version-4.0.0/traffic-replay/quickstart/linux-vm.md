@@ -1,8 +1,8 @@
 ---
 id: linux-vm
-title: Linux VM / EC2 quickstart (Alpha)
-sidebar_label: Linux VM / EC2 (Alpha)
-pagination_label: Linux VM / EC2 quickstart (Alpha)
+title: Linux VM / EC2 quickstart (Beta)
+sidebar_label: Linux VM / EC2 (Beta)
+pagination_label: Linux VM / EC2 quickstart (Beta)
 pagination_next: traffic-replay/connect-cluster/linux-vm
 description: Install keploy-agent as a systemd service on a Linux VM or EC2 instance, record live HTTP and PostgreSQL traffic from an already-running app, and replay it in a fenced Docker container on a second VM or the same VM.
 keywords:
@@ -12,25 +12,25 @@ keywords:
   - systemd
   - live record and replay
   - k8s-proxy
-  - alpha
+  - beta
 ---
 
 import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
 
-:::caution Alpha feature
-Linux VM live record and replay is an **Alpha** feature gated behind `vmTarget.enabled=true` (control plane) and `KEPLOY_ENABLE_TARGET_LINUX_VM=1` (host agent and replay runner). It is not GA. In this alpha, the ephemeral replay container runs the replayed application with elevated host privileges (see [What is in and out of this alpha](#what-is-in-and-out-of-this-alpha)).
+:::caution Beta feature
+Linux VM live record and replay is a **Beta** feature gated behind `vmTarget.enabled=true` (control plane) and `KEPLOY_ENABLE_TARGET_LINUX_VM=1` (host agent and replay runner). It is not GA. In this beta, the ephemeral replay container runs the replayed application with elevated host privileges (see [What is in and out of this beta](#what-is-in-and-out-of-this-beta)).
 :::
 
-:::note Alpha access
-The agent packages (`.deb`/`.rpm`), `replay-runner`, and `keploy-bin` for this alpha are provided by Keploy. [Talk to us](https://calendar.app.google/cXVaj6hbMUjvmrnt9) to get them.
+:::note Beta access
+The agent packages (`.deb`/`.rpm`), `replay-runner`, and `keploy-bin` for this beta are provided by Keploy. [Talk to us](https://calendar.app.google/cXVaj6hbMUjvmrnt9) to get them.
 :::
 
-This quickstart installs `keploy-agent` as a `systemd` service on a Linux VM or Amazon EC2 instance (VM A), records live HTTP and PostgreSQL traffic from an already-running `systemd` service, and replays the recorded tests inside a fenced Docker container on a second VM (Mode B, recommended) or on the same VM (Mode A, staging only). For full control-plane Helm configuration, security boundaries, and troubleshooting, see the full [Linux VM live record and replay (Alpha)](/traffic-replay/connect-cluster/linux-vm/) guide.
+This quickstart installs `keploy-agent` as a `systemd` service on a Linux VM or Amazon EC2 instance (VM A), records live HTTP and PostgreSQL traffic from an already-running `systemd` service, and replays the recorded tests inside a fenced Docker container on a second VM (Mode B, recommended) or on the same VM (Mode A, staging only). For full control-plane Helm configuration, security boundaries, and troubleshooting, see the full [Linux VM live record and replay (Beta)](/traffic-replay/connect-cluster/linux-vm/) guide.
 
 <QuickstartSummary
 time="About 20 minutes"
-needs={<>A single-replica <code>k8s-proxy</code> control plane (<code>v3.11.9+</code>) deployed with <code>vmTarget.enabled=true</code> over CA-pinned HTTPS, an <code>amd64</code> Debian 13 or Rocky Linux 9.9 VM running a <code>systemd</code> app with TCP PostgreSQL, the alpha agent package (<code>v3.13.18+</code>) plus <code>replay-runner</code> and <code>keploy-bin</code>, and Docker Engine (<code>23.0.11+</code>, <code>25.0.5+</code>, or <code>26.0.0+</code>) on the replay VM. See <a href="/docs/traffic-replay/connect-cluster/linux-vm/#configure-the-control-plane">Configure the control plane</a> for Helm setup.</>}
+needs={<>A single-replica <code>k8s-proxy</code> control plane (<code>v3.11.9+</code>) deployed with <code>vmTarget.enabled=true</code> over CA-pinned HTTPS, an <code>amd64</code> Debian 13 or Rocky Linux 9.9 VM running a <code>systemd</code> app with TCP PostgreSQL, the beta agent package (<code>v3.13.18+</code>) plus <code>replay-runner</code> and <code>keploy-bin</code>, and Docker Engine (<code>23.0.11+</code>, <code>25.0.5+</code>, or <code>26.0.0+</code>) on the replay VM. See <a href="/docs/traffic-replay/connect-cluster/linux-vm/#configure-the-control-plane">Configure the control plane</a> for Helm setup.</>}
 done={<><code>keploy-agent.service</code> is active on VM A, a live recording produces a test set and <code>provenance.exe_sha256</code>, and a fenced replay job completes with <code>summary_card.terminal_state: "PASSED"</code>, <code>exe_binding_verified: true</code>, and <code>egress_fence_audit.postrouting_packets: 0</code>.</>}
 />
 
@@ -404,32 +404,32 @@ Confirm that `summary_card.terminal_state` is `"PASSED"`, `summary_card.exe_bind
 
 </Steps>
 
-## What is in and out of this alpha
+## What is in and out of this beta
 
-**In this alpha:**
+**In this beta:**
 
 - `linux/amd64` `systemd` services on Debian 13 (kernel `6.12`, AppArmor) and Rocky Linux 9.9 (kernel `5.14`, SELinux `Enforcing`), capturing live HTTP (including TLS/HTTPS) and TCP PostgreSQL traffic.
 - Single-replica in-cluster `k8s-proxy` (`v3.11.9+`) over CA-pinned HTTPS with scoped `vm_agent` and `replay_runner` JWTs, provenance HMAC signing, and shared PII masking.
 - Operator-confirmed **restart-once** per `(boot_id, MainPID)` to cover pre-existing pooled database connections, plus control-plane-only noise learning on a test case's first judged round.
 - Fenced Mode B (second VM) and Mode A (same VM, staging only) container replay with outbound network isolation, pinned image digest and `exe_sha256` verification, and automatic runner-token refresh up to the `7`-day refresh-chain cap.
 
-**Out of this alpha (key limitations):**
+**Out of this beta (key limitations):**
 
 - **Elevated replay-runner container privileges:** The ephemeral replay container runs with `--user 0:0`, five Linux capabilities (`CAP_BPF`, `CAP_PERFMON`, `CAP_NET_ADMIN`, `CAP_SYS_PTRACE`, `CAP_DAC_READ_SEARCH`), `--cgroupns=host`, read-write `/sys/fs/cgroup`, `/sys/fs/bpf`, `/sys/kernel/debug`, and `/sys/kernel/tracing`, `--security-opt label=disable`, and `--security-opt seccomp=unconfined`. On AppArmor hosts (Debian 13) it runs under the enforced `keploy-vm-fenced-replay` profile; on non-AppArmor hosts (Rocky Linux) it runs without AppArmor. Do not run untrusted workloads in the replay container.
 - **Keploy CA on VM A:** To capture TLS traffic, `keploy-agent` installs a Keploy CA in VM A's system trust store; purging the package (`dpkg -P keploy-agent` or `rpm -e keploy-agent`) removes it.
 - **No manual agent restart, crash, or manual package upgrade while pooled connections are open:** Restarting `keploy-agent.service` manually, crashing, or running a manual `dpkg`/`rpm` upgrade while pooled database sockets stay open leaves those sockets uncovered and blocks recording (`409 RESTART_ALREADY_CONSUMED_UNCOVERED`) until the application reconnects. In-place `/var/lib/keploy/credentials.json` token refreshes and automatic deferred self-updates are safe.
-- **Missing replay shims in the alpha replay binary:** PostgreSQL SCRAM `channel_binding=require` shim, OpenSSL certificate pin-bypass shim, `LD_PRELOAD` clock-freeze shim for non-Go child processes, embedded Go binary-patcher, and eBPF crash protection (off in this alpha).
+- **Missing replay shims in the beta replay binary:** PostgreSQL SCRAM `channel_binding=require` shim, OpenSSL certificate pin-bypass shim, `LD_PRELOAD` clock-freeze shim for non-Go child processes, embedded Go binary-patcher, and eBPF crash protection (off in this beta).
 - **Single-replica control plane only:** VM session, unit-status, and provenance state live in memory (`replicaCount > 1` and `autoscaling.enabled=true` are blocked at Helm template time).
 - **Preloaded OCI image required:** Replay runs an operator-supplied container image matching `exe_sha256` rather than replaying in place against the live `systemd` unit or building OCI images on the VM. Concurrent Mode A replays are untested.
 - **Unsupported platforms and targets:** Default Amazon Linux 2023 AMIs, Amazon Linux 2 (kernel `4.14`), RHEL/Rocky/Alma 8 (kernel `4.18`), Docker and Docker Compose, AWS ECS (EC2 and Fargate), Google Cloud Run, Windows and macOS VMs, `arm64` hosts, Podman, rootless Docker, non-`systemd` process managers (`pm2`, `supervisord`, `nohup`, `cron`), Unix domain sockets for local databases, Go `-cover` deduplication, Console UI VM onboarding, and MongoDB/Redis/Kafka mid-stream resync or MySQL pre-attach restart-once.
 
-See [What is in this alpha](/traffic-replay/connect-cluster/linux-vm/#what-is-in-this-alpha) and [What is out of this alpha](/traffic-replay/connect-cluster/linux-vm/#what-is-out-of-this-alpha) in the full reference for every alpha boundary and troubleshooting table.
+See [What is in this beta](/traffic-replay/connect-cluster/linux-vm/#what-is-in-this-beta) and [What is out of this beta](/traffic-replay/connect-cluster/linux-vm/#what-is-out-of-this-beta) in the full reference for every beta boundary and troubleshooting table.
 
 ## Next steps
 
 <CardGrid cols={2}>
   <Card title="Linux VM reference & troubleshooting" href="/traffic-replay/connect-cluster/linux-vm/">
-    Full control-plane Helm setup, uninstall steps, alpha boundaries, and error-code troubleshooting table.
+    Full control-plane Helm setup, uninstall steps, beta boundaries, and error-code troubleshooting table.
   </Card>
   <Card title="Self-hosted install" href="/traffic-replay/connect-cluster/self-hosted/">
     Configure <code>k8s-proxy</code> with your own metadata database and object storage.

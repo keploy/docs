@@ -42,7 +42,7 @@
             {
               "type": "doc",
               "id": "traffic-replay/quickstart/linux-vm",
-              "label": "Linux VM / EC2 (Alpha)"
+              "label": "Linux VM / EC2 (Beta)"
             },
             {
               "type": "html",
@@ -92,7 +92,7 @@
             {
               "type": "doc",
               "id": "traffic-replay/connect-cluster/linux-vm",
-              "label": "Linux VM (Alpha)"
+              "label": "Linux VM (Beta)"
             },
             {
               "type": "doc",
