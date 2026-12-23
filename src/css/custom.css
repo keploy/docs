@@ -2555,7 +2555,7 @@ html[data-theme="dark"] .kd-support__text a {
   justify-content: center;
   gap: 6px;
   width: fit-content;
-  margin: 12px auto 0;
+  margin: 24px auto 0;
   color: var(--kd-text-3);
   text-decoration: none;
 }
