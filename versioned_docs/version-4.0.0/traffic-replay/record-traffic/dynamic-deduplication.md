@@ -45,6 +45,43 @@ The language is one setting for the whole k8s-proxy installation: Java or Go, no
 
 **Tests kept per duplicate group**, from 1 to 10. Each code path keeps up to that many tests: the ones whose requests differ most, so the group still has others when one of them later fails. Leave it blank for the cluster's default, 3 unless your admin changed it.
 
+## Code paths without source & CI source push {#ci-source-push}
+
+During auto-replay on Java apps, Keploy records bytecode-level coverage (classes, methods, line ranges, branch counts, and bytecode probe hits) directly from the JVM without needing source code in the cluster.
+
+When you open a test's **Code path** view before source has been pushed for that build, Keploy shows the full class, method, line-range, branch, and bytecode-probe breakdown alongside a **Set up CI source push** prompt.
+
+The build ID (`jv1-<32 hex>`) is computed from the JVM's loaded classes during auto-replay. Click **Set up CI source push** in the console to copy a prefilled CLI or GitHub Actions snippet containing your app's `--cloud-app-id` and `--build-id`, then run it from the matching git checkout:
+
+```bash
+KEPLOY_API_KEY="$KEPLOY_API_KEY" keploy coverage push-source \
+  --cloud-app-id '<YOUR_APP_ID>' \
+  --build-id '<BUILD_ID>'
+```
+
+Or run the copied step in GitHub Actions (replacing `<YOUR_APP_ID>` and `<BUILD_ID>` with the values shown in the console prompt). If your repository uses git submodules, set `submodules: recursive` on `actions/checkout` because `push-source` refuses uninitialized submodules in scope:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    submodules: recursive
+- name: Push source snapshot to Keploy
+  env:
+    KEPLOY_API_KEY: ${{ secrets.KEPLOY_API_KEY }}
+  run: |
+    keploy coverage push-source \
+      --cloud-app-id '<YOUR_APP_ID>' \
+      --build-id '<BUILD_ID>'
+```
+
+- Only git-tracked `.java` and `.go` source files are uploaded, sealed under your organization's envelope key.
+- For Java builds (`jv1-...`), `push-source` derives source roots from your Maven or Gradle build files (`pom.xml`, `build.gradle`, `build.gradle.kts`) or compiled classes directories (`target/classes`, `build/classes`) in scope. If your checkout has no build module or classes directory in scope (or uses custom roots outside Maven/Gradle), pass `--java-source-root <root>` (repeatable).
+- If two files in the CI checkout share the same Java class path, only that colliding class is marked ambiguous instead of blocking the rest of the snapshot; pass `--dir <module>` or `--java-source-root <root>` to scope the push to the built module.
+- Uninitialized git submodules in scope refuse the push so hidden sources are never missed; initialize them (`submodules: recursive` in `actions/checkout`) or scope past them with `--dir <module>` or `--java-source-root <root>`.
+- Self-hosted organizations never send source to Keploy Cloud; `push-source` checks the organization's deployment mode before contacting the coverage API and refuses the upload with an error when self-hosted.
+- If the pushed source does not match the build's bytecode, the code-path view fails closed (`source mismatch`) rather than showing shifted highlights.
+- Once the command finishes, click **Check for source** in the console to render the highlighted source lines without re-running auto-replay.
+
 ## Outside Kubernetes
 
 For the `keploy` CLI on your machine, with the Go SDK or the Java agents, see [Dynamic deduplication with the CLI](/keploy-cloud/deduplication/).
