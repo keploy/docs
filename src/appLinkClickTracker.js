@@ -21,6 +21,11 @@
 
 const APP_HOSTNAME = "app.keploy.io";
 const MAX_TEXT_LENGTH = 100;
+// Hosts that serve the live docs. Clicks from anywhere else (a local
+// `docusaurus serve`, a preview build) are sent with `debug_mode`, so they show
+// in GA4 DebugView for testing but GA4's "Developer traffic" data filter keeps
+// them out of reports and key-event counts.
+const PRODUCTION_HOSTNAMES = new Set(["keploy.io", "www.keploy.io"]);
 
 function findAppLink(target) {
   if (!target || typeof target.closest !== "function") return null;
@@ -46,11 +51,15 @@ function handleClick(event) {
     if (typeof window.gtag !== "function") return;
     const link = findAppLink(event.target);
     if (!link) return;
-    window.gtag("event", "app_link_click", {
+    const params = {
       link_domain: link.url.hostname,
       link_url: link.url.href,
       link_text: linkText(link.anchor),
-    });
+    };
+    if (!PRODUCTION_HOSTNAMES.has(window.location.hostname)) {
+      params.debug_mode = true;
+    }
+    window.gtag("event", "app_link_click", params);
   } catch (e) {
     // Tracking must never break navigation.
   }
