@@ -664,6 +664,11 @@
         "running-keploy/configuration-file",
         {
           "type": "doc",
+          "id": "keploy-explained/telemetry",
+          "label": "Telemetry transparency"
+        },
+        {
+          "type": "doc",
           "id": "keploy-cloud/cloud-installation",
           "label": "Enterprise plan setup"
         },
