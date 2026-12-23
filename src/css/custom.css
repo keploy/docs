@@ -2548,6 +2548,23 @@ html[data-theme="dark"] .kd-support__text a {
   color: var(--kd-border-strong);
 }
 
+/* The docs map, on its own row under the legal links. */
+.docs-inline-footer__map {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 12px auto 0;
+  color: var(--kd-text-3);
+  text-decoration: none;
+}
+
+.docs-inline-footer__map:hover {
+  color: var(--kd-text);
+  text-decoration: underline;
+}
+
 /* ===== MOBILE FIX FOR PREV / NEXT CARDS ===== */
 @media (max-width: 768px) {
   .pagination-nav {

@@ -2707,8 +2707,7 @@ html[data-theme="dark"] .theme-code-block.language-output {
   text-transform: uppercase;
   color: var(--kd-text-3);
 }
-.navbar-sidebar
-  .menu__link:is(.header-map-link, .header-slack-link, .header-github-link) {
+.navbar-sidebar .menu__link:is(.header-slack-link, .header-github-link) {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2718,12 +2717,7 @@ html[data-theme="dark"] .theme-code-block.language-output {
   font-weight: 500;
   color: var(--kd-text);
 }
-.navbar-sidebar
-  .menu__link:is(
-    .header-map-link,
-    .header-slack-link,
-    .header-github-link
-  ):hover {
+.navbar-sidebar .menu__link:is(.header-slack-link, .header-github-link):hover {
   background: var(--kd-surface-2);
   opacity: 1;
 }
@@ -2767,9 +2761,7 @@ html[data-theme="dark"] .theme-code-block.language-output {
     width: auto;
     height: auto;
   }
-  .navbar
-    .navbar__items--right
-    > :is(.header-map-link, .header-github-link, .header-slack-link),
+  .navbar .navbar__items--right > :is(.header-github-link, .header-slack-link),
   .navbar .navbar__items--right [class*="colorModeToggle"] .clean-btn {
     display: flex;
     align-items: center;
@@ -2786,10 +2778,7 @@ html[data-theme="dark"] .theme-code-block.language-output {
   }
   .navbar
     .navbar__items--right
-    > :is(.header-map-link, .header-github-link, .header-slack-link):is(
-      :hover,
-      :focus-visible
-    ),
+    > :is(.header-github-link, .header-slack-link):is(:hover, :focus-visible),
   .navbar
     .navbar__items--right
     [class*="colorModeToggle"]
@@ -2801,37 +2790,6 @@ html[data-theme="dark"] .theme-code-block.language-output {
     width: 20px;
     height: 20px;
   }
-  /* On the map, the icon goes orange; the product tabs' underline is for
-     labels, not icon buttons. */
-  .navbar .navbar__items--right > .header-map-link.navbar__link--active {
-    box-shadow: none;
-    color: var(--kd-orange-deep);
-    background: var(--kd-orange-tint);
-  }
-  html[data-theme="dark"]
-    .navbar
-    .navbar__items--right
-    > .header-map-link.navbar__link--active {
-    color: var(--kd-orange);
-  }
-}
-
-/* Mobile sidebar: the map is a named row with its icon, styled with the
-   community links below it (the shared rules above), set apart from the
-   product rows. Active, it matches the active product rows: deep orange
-   text on the tint, with the brand orange for the icon. */
-.navbar-sidebar .menu__link.header-map-link {
-  margin-top: 14px;
-}
-.navbar-sidebar .menu__link.header-map-link svg {
-  flex: none;
-}
-.navbar-sidebar .menu__link.header-map-link.menu__link--active {
-  background: var(--kd-orange-tint);
-  color: var(--kd-orange-deep);
-}
-.navbar-sidebar .menu__link.header-map-link.menu__link--active svg {
-  color: var(--kd-orange);
 }
 
 /* Search box: neutral grey on the orange and white theme, in place of

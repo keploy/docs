@@ -16,9 +16,6 @@ const {withContentLastUpdate} = require("./src/lastUpdate/contentLastUpdate");
 // config (lastVersion/versions/onlyIncludeVersions) and docusaurus-plugin-llms's
 // docsDir, which otherwise have to be kept in sync by hand.
 const CURRENT_DOCS_VERSION = "4.0.0";
-// Where the docs map lives (/docs/map/): the plugin's route and the navbar
-// link to it both read this.
-const DOCS_MAP_PATH = "map";
 
 // LinkedIn Insight Tag (website retargeting + conversion tracking).
 //
@@ -295,7 +292,7 @@ module.exports = {
     // The docs as one graph of nodes and edges, at /docs/map/.
     [
       path.resolve(__dirname, "plugins/docs-map"),
-      {version: CURRENT_DOCS_VERSION, path: DOCS_MAP_PATH},
+      {version: CURRENT_DOCS_VERSION, path: "map"},
     ],
     // Old URLs and the pages that replaced them: see src/redirects.js, where
     // a moved page's old URL is added. scripts/verify-moved-urls.js checks
@@ -442,17 +439,6 @@ module.exports = {
           className: "kd-nav-product kd-nav-product--ui",
           label: "UI Testing",
           position: "left",
-        },
-        {
-          // The docs map (plugins/docs-map): a lucide Map icon
-          // (src/theme/NavbarItem/ComponentTypes.js). The right side of the
-          // navbar is row-reversed (src/css/custom.css), so listed first it
-          // shows at the far right on desktop, and in the mobile menu it
-          // comes before the Community links.
-          type: "custom-docsMap",
-          to: `/${DOCS_MAP_PATH}/`,
-          position: "right",
-          className: "header-map-link",
         },
         {
           href: "https://keploy.io/slack",
