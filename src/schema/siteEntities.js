@@ -70,7 +70,7 @@ const organizationNode = {
     "https://www.linkedin.com/company/keploy",
     "https://www.youtube.com/@keploy",
     "https://discord.gg/keploy",
-    "https://community.keploy.io",
+    // "https://community.keploy.io", now redirects to our own blog, so it is not a separate profile
     "https://marketplace.visualstudio.com/items?itemName=Keploy.keployio",
     "https://chromewebstore.google.com/detail/keploy-api-test-recorder/ohcclfkaidblnjnggclkiecgkpgldihe",
     "https://www.crunchbase.com/organization/hybridk8s",

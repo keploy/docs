@@ -1185,7 +1185,7 @@ These four new codes are console warnings only. They never reach
 | `KUI_E_BODY_WORKER_UNAVAILABLE`   | the body worker could not run, or the body chunk could not load (see 13); said once per page for each part                                                                                               |
 
 Every error now also carries `remedy.docs`, a link to that error's
-section of the Keploy docs (`https://keploy.io/docs/ui-capture/errors#<code>`,
+section of the Keploy docs (`https://keploy.io/docs/ui-capture/errors/#<code>`,
 in lower case with `-` for `_`).
 
 ### Input events say who made them

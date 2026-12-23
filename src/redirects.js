@@ -85,6 +85,31 @@ module.exports = [
     to: "/server/sdk-installation/javascript/",
   },
   {from: "/ci-cd/", to: "/ci-cd/overview/"},
+  // Old URLs Search Console still reports as 404 (14 Dec 2026). The 1.0.0
+  // SDK pages lived at the top level before docs were versioned.
+  {from: "/go/installation/", to: "/1.0.0/go/installation/"},
+  {from: "/java/installation/", to: "/1.0.0/java/installation/"},
+  {from: "/typescript/installation/", to: "/1.0.0/typescript/installation/"},
+  {
+    from: "/server/server-installation/",
+    to: "/1.0.0/server/server-installation/",
+  },
+  {from: "/keploy-explained/faq/", to: "/1.0.0/keploy-explained/faq/"},
+  {
+    from: "/java/run-your-first-app-tutorial/",
+    to: "/1.0.0/java/quickstart/",
+  },
+  {from: "/keploy-explained/coverage/", to: "/developer/coverage/"},
+  {
+    from: "/hacktoberfest/non-code/",
+    to: "/hacktoberfest/no-code-contribution/",
+  },
+  // MCP setup is on this page.
+  {from: "/keploy-cloud/mcp/", to: "/running-keploy/agent-test-generation/"},
+  {
+    from: "/api-testing/chrome-extension/",
+    to: "/running-keploy/api-testing-chrome-extension/",
+  },
   // Windows local HTTPS guide moved into Traffic Replay -> Run locally.
   {
     from: "/running-keploy/windows-tls/",
