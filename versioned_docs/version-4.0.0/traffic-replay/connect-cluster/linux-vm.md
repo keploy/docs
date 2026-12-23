@@ -1,8 +1,8 @@
 ---
 id: linux-vm
-title: Linux VM live record and replay (Alpha)
-sidebar_label: Linux VM (Alpha)
-pagination_label: Linux VM live record and replay (Alpha)
+title: Linux VM live record and replay (Beta)
+sidebar_label: Linux VM (Beta)
+pagination_label: Linux VM live record and replay (Beta)
 description: "Record live HTTP and PostgreSQL traffic from a systemd service on a Linux VM and replay it in a fenced Docker container on the same VM or a second VM."
 keywords:
   - linux vm
@@ -10,15 +10,15 @@ keywords:
   - live record and replay
   - k8s-proxy
   - self-hosted
-  - alpha
+  - beta
 ---
 
-:::caution Alpha feature
-Linux VM live record and replay is an **Alpha** feature gated behind `vmTarget.enabled=true` (control plane) and `KEPLOY_ENABLE_TARGET_LINUX_VM=1` (host agent and replay runner). It is not GA. In this alpha, the ephemeral replay container runs the replayed application with elevated host privileges (see [What is out of this alpha](#what-is-out-of-this-alpha)).
+:::caution Beta feature
+Linux VM live record and replay is a **Beta** feature gated behind `vmTarget.enabled=true` (control plane) and `KEPLOY_ENABLE_TARGET_LINUX_VM=1` (host agent and replay runner). It is not GA. In this beta, the ephemeral replay container runs the replayed application with elevated host privileges (see [What is out of this beta](#what-is-out-of-this-beta)).
 :::
 
-:::note Alpha access
-The agent packages (`.deb`/`.rpm`), `replay-runner`, and `keploy-bin` for this alpha are provided by Keploy. [Talk to us](https://calendar.app.google/cXVaj6hbMUjvmrnt9) to get them.
+:::note Beta access
+The agent packages (`.deb`/`.rpm`), `replay-runner`, and `keploy-bin` for this beta are provided by Keploy. [Talk to us](https://calendar.app.google/cXVaj6hbMUjvmrnt9) to get them.
 :::
 
 Linux VM live record and replay lets you record live traffic from an already-running `systemd` service on a Linux VM and replay those recorded tests in an isolated Docker container, managed by an in-cluster Keploy `k8s-proxy` control plane.
@@ -41,7 +41,7 @@ The agent and `replay-runner` check most of these prerequisites at startup and r
 
 ### Control plane
 
-- **Single replica only:** Deploy the `k8s-proxy` Helm chart (`oci://docker.io/keploy/k8s-proxy-chart`) with `replicaCount=1` and `autoscaling.enabled=false` (enforced by a Helm template guard because VM session and unit-status state live in memory in this alpha).
+- **Single replica only:** Deploy the `k8s-proxy` Helm chart (`oci://docker.io/keploy/k8s-proxy-chart`) with `replicaCount=1` and `autoscaling.enabled=false` (enforced by a Helm template guard because VM session and unit-status state live in memory in this beta).
 - **Strict RBAC and runner mode:** Configure `proxy.rbacMode=enforce`, `autoReplay.mode=runner`, `webhook.mode=static`, and a real API server (`keploy.apiServerUrl`, `keploy.accessKey`, `keploy.clusterName`).
 - **L4 TCP passthrough with CA-pinned TLS:** Expose `k8s-proxy` behind an L4 TCP passthrough LoadBalancer or NodePort so external VMs pin the control-plane CA by SHA-256 (`KEPLOY_K8S_PROXY_CA_SHA256` on the agent; `--ca-cert-sha256` on the runner). VM mode rejects `http://` URLs, `INSECURE_SKIP_VERIFY`, and non-HTTPS redirects.
 - **Three distinct VM secrets:** Three distinct 32-byte (64-hex) keys stored in a Kubernetes Secret under `provenance-key`, `runner-jwt-key`, and `agent-jwt-key` (the chart passes them to `k8s-proxy` as `KEPLOY_VM_PROVENANCE_KEY`, `KEPLOY_VM_RUNNER_JWT_KEY`, and `KEPLOY_VM_AGENT_JWT_KEY`), each different from the others and from the cluster shared token.
@@ -212,8 +212,8 @@ sudo systemctl enable --now keploy-agent.service
 sudo systemctl is-active keploy-agent.service
 ```
 
-:::tip Refresh the agent token in place
-Before the `vm_agent` JWT expires (within `24h`, up to the `7`-day refresh chain cap), call `POST ${CP_URL}/k8s-proxy/vm/agent-token/refresh` with the current token and atomically replace `/var/lib/keploy/credentials.json` (`0600`, `keploy:keploy`). **Do not restart `keploy-agent.service`** — the agent hot-reloads `credentials.json` automatically without dropping covered database sockets.
+:::tip Automatic token refresh and the 7-day cap
+`keploy-agent` (`v3.13.18+`) automatically refreshes its `vm_agent` JWT in the background at `75%` of TTL (up to `15m` before expiry) via `POST ${CP_URL}/k8s-proxy/vm/agent-token/refresh` and atomically updates `/var/lib/keploy/credentials.json` (`0600`, `keploy:keploy`) without restarting. When the `7`-day refresh-chain cap expires (`401 REFRESH_CHAIN_EXPIRED`), mint a new `vm_agent` JWT and atomically replace `/var/lib/keploy/credentials.json` (`0600`, `keploy:keploy`) in place. **Do not restart `keploy-agent.service`** — the agent hot-reloads `credentials.json` automatically and resumes background refresh without dropping covered database sockets.
 :::
 
 To uninstall and purge all agent files, the Keploy CA it added to the system trust store, state directories, and the `keploy` user/group:
@@ -233,16 +233,17 @@ Keploy attaches to the running `systemd` unit without restarting it when no pre-
 1. **Run preflight** to check unit status and whether a one-time restart is needed:
 
 ```bash
-curl -fsS --cacert tls/ca.pem \
+PREFLIGHT_RESP="$(curl -fsS --cacert tls/ca.pem \
   -H "Authorization: Bearer ${OPERATOR_PAT}" \
   -H "Content-Type: application/json" \
   -X POST "${CP_URL}/k8s-proxy/vm/record/preflight" \
-  -d '{"fleet":"alpha","host":"vma-01","unit":"vm-orders.service","app_name":"vm-orders","app_port":8080}'
+  -d '{"fleet":"alpha","host":"vma-01","unit":"vm-orders.service","app_name":"vm-orders","app_port":8080}')"
+echo "${PREFLIGHT_RESP}"
 ```
 
 Inspect `needs_restart_once`, `main_pid`, `pre_attach_db_sockets`, `estimated_downtime_seconds`, and `blocked_reason`.
 
-2. **Start recording** (pass `confirm_restart_once: true` and `expected_pre_restart_pid` when `needs_restart_once` is `true`; omit or set `false` when no restart is needed):
+2. **Start recording** (defaults to `"confirm_restart_once": false` so copy-pasting never restarts a pooled app unreviewed):
 
 ```bash
 START_RESP="$(curl -fsS --cacert tls/ca.pem \
@@ -260,10 +261,40 @@ START_RESP="$(curl -fsS --cacert tls/ca.pem \
     "replay_mode": "remote-vm",
     "auto_replay": false,
     "two_pass_noise": true,
-    "confirm_restart_once": true,
+    "confirm_restart_once": false,
     "never_excuse_headers": ["X-Tenant-Id"],
     "record_config": {"pii_masking": {"enabled": true}, "secret_protection": {"enabled": true}}
   }')"
+
+RECORD_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["record_id"])' "$START_RESP")"
+TEST_SET_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["test_set_id"])' "$START_RESP")"
+```
+
+If preflight reports `"needs_restart_once": true` and you have reviewed `pre_attach_db_sockets` and `estimated_downtime_seconds`, extract `main_pid` from `PREFLIGHT_RESP` and pass **both** `"confirm_restart_once": true` and `"expected_pre_restart_pid"` so the control plane enforces the PID-staleness guard (`409 STALE_PRE_RESTART_PID` if the unit restarted in between):
+
+```bash
+MAIN_PID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["main_pid"])' "$PREFLIGHT_RESP")"
+
+START_RESP="$(curl -fsS --cacert tls/ca.pem \
+  -H "Authorization: Bearer ${OPERATOR_PAT}" \
+  -H "Content-Type: application/json" \
+  -X POST "${CP_URL}/k8s-proxy/vm/record/start" \
+  -d "{
+    \"fleet\": \"alpha\",
+    \"host\": \"vma-01\",
+    \"unit\": \"vm-orders.service\",
+    \"app_name\": \"vm-orders\",
+    \"app_port\": 8080,
+    \"image\": \"vm-orders:alpha\",
+    \"runner_pool\": \"remote-vm\",
+    \"replay_mode\": \"remote-vm\",
+    \"auto_replay\": false,
+    \"two_pass_noise\": true,
+    \"confirm_restart_once\": true,
+    \"expected_pre_restart_pid\": ${MAIN_PID},
+    \"never_excuse_headers\": [\"X-Tenant-Id\"],
+    \"record_config\": {\"pii_masking\": {\"enabled\": true}, \"secret_protection\": {\"enabled\": true}}
+  }")"
 
 RECORD_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["record_id"])' "$START_RESP")"
 TEST_SET_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["test_set_id"])' "$START_RESP")"
@@ -378,7 +409,7 @@ Mode A runs replay on VM A while the live `systemd` service keeps serving. It re
 
 Keploy executes inside an ephemeral `--internal` Docker container over container loopback with zero `-p` host port bindings, leaving the live service's `MainPID` and listening port untouched.
 
-## What is in this alpha
+## What is in this beta
 
 - `linux/amd64` `systemd` services on Debian 13 (kernel `6.12`, AppArmor) and Rocky Linux 9.9 (kernel `5.14`, SELinux `Enforcing`).
 - In-cluster control plane using the `k8s-proxy` Helm chart (`oci://docker.io/keploy/k8s-proxy-chart`, `v3.11.9+`) backed by a real API server over CA-pinned HTTPS.
@@ -386,13 +417,13 @@ Keploy executes inside an ephemeral `--internal` Docker container over container
 - Explicit operator-confirmed **restart-once** per `(boot_id, MainPID)` to cover pre-existing pooled database connections (such as `pgxpool` and HikariCP), persisted SQL statement tracking, and explicit coverage status reporting.
 - Shared PII masking and operator-configured host token files (`KEPLOY_VM_TOKEN_FILES`) alongside cloud metadata-service stand-ins during replay.
 - Real regression detection with control-plane-only noise learning (learned only on a test case's first judged round, with an optional confirmation pass, and automatic grouping of unreplayable failures).
-- Same-VM (Mode A) and second-VM (Mode B) fenced replay with outbound network isolation (no egress to host, LAN, or metadata services), a custom AppArmor profile (`keploy-vm-fenced-replay`) on AppArmor hosts, pinned image digest and binary SHA-256 verification, and automatic background runner-token refresh up to the `7`-day refresh-chain limit.
+- Same-VM (Mode A) and second-VM (Mode B) fenced replay with outbound network isolation (no egress to host, LAN, or metadata services), a custom AppArmor profile (`keploy-vm-fenced-replay`) on AppArmor hosts, pinned image digest and binary SHA-256 verification, and automatic background `vm_agent` and `replay_runner` JWT refresh up to the `7`-day refresh-chain limit.
 
-## What is out of this alpha
+## What is out of this beta
 
-The following items are explicitly **out** of scope or known limitations in this alpha:
+The following items are explicitly **out** of scope or known limitations in this beta:
 
-- **Elevated replay-runner privileges:** In this alpha, the replay runner executes the application inside the ephemeral replay container with elevated privileges (`--user 0:0`, the five capabilities `CAP_BPF`, `CAP_PERFMON`, `CAP_NET_ADMIN`, `CAP_SYS_PTRACE`, and `CAP_DAC_READ_SEARCH`, `--cgroupns=host`, read-write `/sys/fs/cgroup`, `/sys/fs/bpf`, `/sys/kernel/debug`, and `/sys/kernel/tracing`, `--security-opt label=disable`, and `--security-opt seccomp=unconfined`). On AppArmor-enabled hosts (such as Debian 13), the container runs under the enforced `keploy-vm-fenced-replay` profile; on non-AppArmor hosts (such as Rocky Linux), replay runs without AppArmor. Do not run untrusted workloads in the replay container.
+- **Elevated replay-runner privileges:** In this beta, the replay runner executes the application inside the ephemeral replay container with elevated privileges (`--user 0:0`, the five capabilities `CAP_BPF`, `CAP_PERFMON`, `CAP_NET_ADMIN`, `CAP_SYS_PTRACE`, and `CAP_DAC_READ_SEARCH`, `--cgroupns=host`, read-write `/sys/fs/cgroup`, `/sys/fs/bpf`, `/sys/kernel/debug`, and `/sys/kernel/tracing`, `--security-opt label=disable`, and `--security-opt seccomp=unconfined`). On AppArmor-enabled hosts (such as Debian 13), the container runs under the enforced `keploy-vm-fenced-replay` profile; on non-AppArmor hosts (such as Rocky Linux), replay runs without AppArmor. Do not run untrusted workloads in the replay container.
 - **Keploy CA on the recording VM:** To capture TLS traffic, the agent adds a Keploy CA certificate to VM A's system trust store. Purging the package (`dpkg -P` or `rpm -e`) removes it.
 - **Concurrent Mode A replays:** Running more than one same-VM replay at a time on one VM is untested.
 - **Multi-replica control plane HA:** VM session, unit-status, and provenance state live in memory on a single `k8s-proxy` pod and are not persisted across control-plane restarts. Multi-replica installs (`replicaCount > 1` or `autoscaling.enabled=true`) are rejected at Helm template time when `vmTarget.enabled=true`.
@@ -400,14 +431,14 @@ The following items are explicitly **out** of scope or known limitations in this
 - **Live in-place capture of pre-existing pooled connections without a confirmed restart-once:** Pre-attach pooled connections require the one-time confirmed restart for full prepared-statement coverage; without it, pre-attach sockets are reported as degraded rather than silently skipped.
 - **In-place replay of the live `systemd` unit and automatic OCI image building:** Replay executes a preloaded operator-supplied container image whose entrypoint matches `exe_sha256` rather than replaying against the live `systemd` unit or building OCI images on the VM.
 - **Packaged `replay-runner` and `keploy-bin`:** `.deb` and `.rpm` packages install only `keploy-agent.service`, `/usr/bin/keploy-agent`, `/etc/keploy/agent.env`, the Polkit rule, and `/usr/libexec/keploy/keploy-allow-restart-unit`. Stage `replay-runner` and `keploy-bin` manually on the replay VM.
-- **Missing replay shims in the alpha replay binary:** PostgreSQL SCRAM `channel_binding=require` shim, OpenSSL certificate pin-bypass shim, `LD_PRELOAD` clock-freeze shim for non-Go child processes, embedded Go binary-patcher, and eBPF crash protection (off in this alpha).
+- **Missing replay shims in the beta replay binary:** PostgreSQL SCRAM `channel_binding=require` shim, OpenSSL certificate pin-bypass shim, `LD_PRELOAD` clock-freeze shim for non-Go child processes, embedded Go binary-patcher, and eBPF crash protection (off in this beta).
 - **Unverified or planned database protocols and CLI flows:** MongoDB, Redis, and Kafka mid-stream resync on Linux VM live attach; MySQL pre-attach restart-once on Linux VMs; and the interactive `keploy vm record start` CLI prompt.
 - **Multi-round continuous auto-replay:** Auto-noise is learned only on a test case's first judged round (with an optional confirmation pass); multi-round continuous auto-replay is out of scope.
-- **Go `-cover` coverage upload from live VM binaries:** Coverage-based deduplication remains Kubernetes-only in this alpha.
-- **Automatic background `vm_agent` JWT rotation:** Explicit operator refresh endpoints and in-place `credentials.json` hot-reload are provided (`replay-runner` refreshes its own JWT automatically up to the `7`-day refresh-chain cap).
+- **Go `-cover` coverage upload from live VM binaries:** Coverage-based deduplication remains Kubernetes-only in this beta.
+- **Unbounded JWT rotation past the `7`-day refresh-chain cap:** Both `keploy-agent` (`v3.13.18+`) and `replay-runner` automatically refresh their JWTs in the background up to the `7`-day refresh-chain cap; after `7` days (`401 REFRESH_CHAIN_EXPIRED`), an operator must mint a fresh JWT and replace `/var/lib/keploy/credentials.json` in place (without restarting `keploy-agent.service`) or update `runner-token.jwt`.
 - **Console UI onboarding and self-serve VM enrollment.**
 - **Signed streaming capture and object-storage bodies:** Open chunked `/k8s-proxy/ds/stream` capture streams use `STREAMING-UNSIGNED-PAYLOAD` (in-transit integrity relies on CA-pinned TLS), and S3/MinIO object uploads do not carry signed body digests.
-- **Unsupported targets and platforms:** Docker and Docker Compose, AWS ECS (EC2 and Fargate), Google Cloud Run, Windows and macOS VMs, `arm64` hosts, RHEL/Rocky/Alma 8 (kernel `4.18`), Amazon Linux 2 (kernel `4.14`), Podman, rootless Docker, non-`systemd` process managers (`pm2`, `supervisord`, `nohup`, `cron`, or shared cgroups), and Unix domain sockets for local databases (TCP loopback is required; Unix domain sockets emit `CAPTURE_DEGRADED`).
+- **Unsupported targets and platforms:** Docker and Docker Compose, AWS ECS (EC2 and Fargate), Google Cloud Run, Windows and macOS VMs, `arm64` hosts, RHEL/Rocky/Alma 8 (kernel `4.18`), Amazon Linux 2 (kernel `4.14`), Amazon Linux 2023, Podman, rootless Docker, non-`systemd` process managers (`pm2`, `supervisord`, `nohup`, `cron`, or shared cgroups), and Unix domain sockets for local databases (TCP loopback is required; Unix domain sockets emit `CAPTURE_DEGRADED`).
 - **Scale and attestation boundaries:** Multi-instance VM fleets, cross-replica stream rendezvous, hosted warm-pool SaaS runners, and hardware TPM or cloud instance attestation.
 
 ## Troubleshooting
