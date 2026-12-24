@@ -65,7 +65,30 @@ const ProductTier = ({tiers, offerings}) => {
       : offerings.split(",").map((o) => o.trim())
     : [];
 
-  const allChips = [...tierList, ...offeringList];
+  const lowerTiers = tierList.map((t) => t.toLowerCase().trim());
+  const isOpenSourcePage = lowerTiers.some(
+    (t) => t === "open source" || t === "oss",
+  );
+  const hasNonEnterpriseCommercialTier =
+    !isOpenSourcePage &&
+    lowerTiers.some(
+      (t) =>
+        t === "free" ||
+        t === "playground" ||
+        t === "teams" ||
+        t === "pro" ||
+        t === "scale",
+    );
+
+  const normalizedOfferings = offeringList.map((o) => {
+    const key = o.toLowerCase().trim();
+    if (key === "self-hosted" && hasNonEnterpriseCommercialTier) {
+      return "Self-Hosted (Enterprise)";
+    }
+    return o;
+  });
+
+  const allChips = [...tierList, ...normalizedOfferings];
 
   if (allChips.length === 0) return null;
 
