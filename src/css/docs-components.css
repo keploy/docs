@@ -2707,7 +2707,8 @@ html[data-theme="dark"] .theme-code-block.language-output {
   text-transform: uppercase;
   color: var(--kd-text-3);
 }
-.navbar-sidebar .menu__link:is(.header-slack-link, .header-github-link) {
+.navbar-sidebar
+  .menu__link:is(.header-slack-link, .header-github-link, .header-vscode-link) {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2717,12 +2718,21 @@ html[data-theme="dark"] .theme-code-block.language-output {
   font-weight: 500;
   color: var(--kd-text);
 }
-.navbar-sidebar .menu__link:is(.header-slack-link, .header-github-link):hover {
+.navbar-sidebar
+  .menu__link:is(
+    .header-slack-link,
+    .header-github-link,
+    .header-vscode-link
+  ):hover {
   background: var(--kd-surface-2);
   opacity: 1;
 }
 .navbar-sidebar
-  .menu__link:is(.header-slack-link, .header-github-link)::before {
+  .menu__link:is(
+    .header-slack-link,
+    .header-github-link,
+    .header-vscode-link
+  )::before {
   flex: none;
   width: 20px;
   height: 20px;
@@ -2733,6 +2743,14 @@ html[data-theme="dark"] .theme-code-block.language-output {
 }
 .navbar-sidebar .menu__link.header-github-link::after {
   content: "Keploy on GitHub";
+}
+/* VS Code: the name and count come from the item itself
+   (src/components/VsCodeInstallsNavbarItem.js); the count is quieter. */
+.navbar-sidebar .menu__link.header-vscode-link .kd-nav-count {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--kd-text-3);
 }
 
 /* ------------------------------------------------------------------ */
@@ -2788,6 +2806,28 @@ html[data-theme="dark"] .theme-code-block.language-output {
   .navbar .navbar__items--right [class*="colorModeToggle"] .clean-btn svg {
     width: 20px;
     height: 20px;
+  }
+  /* VS Code: the same 36px button as GitHub, widened for the install count
+     after the mark. */
+  .navbar .navbar__items--right > .header-vscode-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 10px 0 8px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--kd-text-2);
+    opacity: 1;
+    transition: background-color 0.15s var(--kd-ease),
+      color 0.15s var(--kd-ease);
+  }
+  .navbar
+    .navbar__items--right
+    > .header-vscode-link:is(:hover, :focus-visible) {
+    background: var(--kd-surface-2);
+    color: var(--kd-text);
   }
   /* Sign in: a bordered button at the far right, as tall as the icon buttons
      so it lines up with them. Docusaurus's external-link arrow is hidden. */
