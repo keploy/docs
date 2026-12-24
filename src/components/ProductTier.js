@@ -67,7 +67,7 @@ const ProductTier = ({tiers, offerings}) => {
 
   const lowerTiers = tierList.map((t) => t.toLowerCase().trim());
   const isOpenSourcePage = lowerTiers.some(
-    (t) => t === "open source" || t === "oss",
+    (t) => t === "open source" || t === "oss"
   );
   const hasNonEnterpriseCommercialTier =
     !isOpenSourcePage &&
@@ -77,7 +77,7 @@ const ProductTier = ({tiers, offerings}) => {
         t === "playground" ||
         t === "teams" ||
         t === "pro" ||
-        t === "scale",
+        t === "scale"
     );
 
   const normalizedOfferings = offeringList.map((o) => {
