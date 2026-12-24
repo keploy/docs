@@ -598,10 +598,10 @@ export default function DocItem(props) {
                     Cookie settings
                   </button>
                 </div>
-                {/* The docs map (plugins/docs-map): every page in 3D. */}
+                {/* The docs map (plugins/docs-map): every page on one map. */}
                 <Link to="/map/" className="docs-inline-footer__map">
                   <MapIcon aria-hidden="true" size={16} strokeWidth={2} />
-                  Explore Keploy docs in 3D
+                  See every doc on one map
                 </Link>
               </div>
             </footer>
