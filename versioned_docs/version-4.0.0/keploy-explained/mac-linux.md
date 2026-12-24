@@ -2,7 +2,7 @@
 id: mac-linux
 title: "Running Keploy on macOS in a Linux VM (Lima)"
 sidebar_label: Keploy on macOS with Lima
-description: "Run Keploy on an Apple-silicon Mac inside a Debian Linux VM with Lima. Step-by-step installation guide."
+description: "Run Keploy on macOS inside a Debian Linux VM with Lima. Step-by-step installation guide."
 ---
 
 # Running Keploy on macOS in a Linux VM (Lima)
@@ -11,7 +11,7 @@ description: "Run Keploy on an Apple-silicon Mac inside a Debian Linux VM with L
 
 :::tip Looking for true native macOS?
 
-This page runs Keploy inside a Debian VM on a Mac with Apple Silicon. Keploy doesn't support Intel Macs. You can skip the VM: Keploy records an app running directly on your Mac, with no Lima and no Docker — see [Installing Keploy on macOS](/docs/installation/macos-installation/).
+This page runs Keploy inside a Debian VM on macOS. You can skip the VM: Keploy records an app running directly on your Mac (Apple Silicon, and Intel Macs from Keploy 3.9.23 via the install script), with no Lima and no Docker — see [Installing Keploy on macOS](/docs/installation/macos-installation/).
 
 :::
 
@@ -64,11 +64,11 @@ Congratulations! You've successfully set up Keploy on macOS in a Lima VM.
 
 ## What's Next?
 
-### 🎬 [Start Capturing Testcases](/docs/server/installation/)
+### 🎬 [Start Capturing Testcases](/docs/server/install/)
 
 Begin recording your API calls and generating test cases with Keploy.
 
-#### [Back to Installation Guide](/docs/server/installation/)
+#### [Back to Installation Guide](/docs/server/install/)
 
 ## Related
 

@@ -1,7 +1,8 @@
 ---
 id: ci
 title: Run the replay in CI
-sidebar_label: CI setup
+sidebar_label: Run in CI
+pagination_label: Run the replay in CI
 description: Replay your tests on every pull request and every push to main with no database or service running. The GitHub Actions workflow, the read-only CI key, caching the recordings, the pull request comment, what fails the job, other CI systems and re-recording. Every output is from Keploy 3.9.4.
 tags:
   - mocks
@@ -22,6 +23,8 @@ keywords:
 
 # Run the replay in CI
 
+**Which CI page do I need?** This page is for a test suite you mock with Universal Mocker (`keploy mock replay`). For tests recorded on your machine with `keploy record`, see [Run Keploy in CI](/docs/ci-cd/overview/). For tests recorded from Kubernetes, see [Run on every pull request](/docs/traffic-replay/run-in-ci/).
+
 In CI, the job installs Keploy and replays your tests with no database or
 service running. Every call is answered from the recordings that the commit's
 `keploy.lock` pins. On a pull request, the job also comments which tests the
@@ -32,6 +35,23 @@ this page step by step, as a GitHub-hosted runner runs it: a fresh clone, a user
 with passwordless `sudo`, no Keploy installed and every dependency switched
 off. The output is trimmed: timestamps, run folders and lines that don't matter
 are cut.
+
+<AgentPrompt>
+
+I want my Keploy-recorded tests to replay in CI on every pull request and every push to main, with no database or service running. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, check that `keploy.yml` and `keploy.lock` are committed from a record with `KEPLOY_PROVEN=1`, and find which CI my repo uses (`.github/workflows/`, `.gitlab-ci.yml`, `Jenkinsfile`), my project's language and how it installs its dependencies. If my recordings live in the repo (`mock.local: true`), skip the key, the key check and the comment step, and replay with `keploy mock replay --local`.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: which CI to wire, and whether to cache the recordings in `~/.cache/keploy/mocks`, keyed on `keploy.lock`.
+3. Make a CI key that holds only MOCK_READER: run `keploy service-account key create --role MOCK_READER --to-gh-secret KEPLOY_API_KEY --no-wait --json` for GitHub (or `--to-file ~/keploy-ci.key` for another CI), give me the link and code it prints, and run `keploy service-account key create --finish --json` once an admin approves. Only an admin of the app's company can approve it.
+4. On GitHub Actions with a Go or Node project, add `.github/workflows/keploy.yml` as the page shows, with the toolchain set up and dependencies installed (`go mod download`, `npm ci`) before the replay. For any other CI or language, run `keploy mock ci` (with `--ci gitlab`, `--ci jenkins` or `--ci other` if needed) and set up the steps it prints, with my project's install (such as `pip install -r requirements.txt`) before the replay.
+5. Keep the replay step as `keploy mock replay --lock keploy.lock --on-miss fail` with `KEPLOY_PROVEN=1` and `KEPLOY_INVOKER=ci`, on a Linux runner with passwordless `sudo`. Never drop `--on-miss fail` or add `--local` to it.
+6. Commit the workflow with `keploy.yml` and `keploy.lock`, push, and show me the job's output.
+7. Check it worked: the replay step ends with `VERDICT  passed`, and on a pull request the job comments the `keploy mock diff` table. If the job fails, match it to the page's "What fails the job" section and tell me the fix.
+8. Tell me what you did and what changed, then offer the next step: how recordings follow branches and pull requests (https://keploy.io/docs/universal-mocker/guides/branches-and-prs.md).
+
+Stop and ask me before you create the key, set a CI secret, commit, or push. When the key approval or a sign-in needs me, give me the link and code and wait: never type my password or a one-time code, and never print or commit the key.
+
+</AgentPrompt>
 
 ## What you need
 
@@ -69,7 +89,7 @@ the code it prints, then runs
 `keploy service-account key create --finish --json`.
 
 With a Keploy that has no `service-account` command, an admin of your Keploy
-organization makes the key in the dashboard, and you save it in step 2:
+organization makes the key in the Console, and you save it in step 2:
 
 1. In [app.keploy.io](https://app.keploy.io/settings/service-accounts), open
    **Account → Service Accounts**.
@@ -83,7 +103,7 @@ A CI key can replay, but it can't record: see
 
 ## Step 2: Save the key as a repository secret
 
-`--to-gh-secret` in step 1 already did this. For a key made in the dashboard,
+`--to-gh-secret` in step 1 already did this. For a key made in the Console,
 save it as the repository secret `KEPLOY_API_KEY`, under the repository's
 **Settings → Secrets and variables → Actions**. Or use the GitHub CLI, which
 asks for the value, so it stays out of your shell history:
@@ -97,7 +117,7 @@ replay can't sign in.
 
 ## Step 3: Add the workflow
 
-With the [VS Code extension](../walkthroughs/vscode.md#step-9-replay-in-ci),
+With the [VS Code extension](/docs/universal-mocker/vscode/wire-ci/),
 run **Keploy: Wire CI**. It writes
 `.github/workflows/keploy.yml` for a Go or Node project that has a
 `keploy.lock`, and never over a file that is already there. For a project in a
@@ -222,7 +242,7 @@ Keploy's help and its next steps.
 **Replay on the recordings keploy.lock pins** downloads the recordings and runs
 `go test` against them:
 
-```text
+```output
 API key verified successfully!
 INFO  Using branch for test suites  {"branch": "add-gbp", "appId": "docs-ci-orders"}
 INFO  pulled set "orders" pinned by …/orders/keploy.lock: 3 tests, 0 cases; recordings 4 fetched, 0 cached, 0 skipped by keploy.lock and not fetched; packs 4 fetched, 0 cached  {"mock-set": "orders"}
@@ -247,7 +267,7 @@ VERDICT  passed
 
 **Comment what keploy.lock changes** posts this comment on the pull request:
 
-```text
+```output
 <!-- keploy mock diff -->
 **e2e tests** keploy.lock vs origin/main (44e7a8263360) — 0 changed, 1 added, 0 removed
 | set | test | status | cases | mocks |
@@ -264,7 +284,7 @@ When the pull request merges, the push to main runs the same job. After a green
 replay, it lists main's `keploy.lock` as Keploy main in Keploy Cloud, and names
 the branches it brought into main:
 
-```text
+```output
 VERDICT  passed
 keploy: listed keploy.lock of commit 50494ee09825 as Keploy main in Keploy Cloud (4 recorded, 0 removed, 0 unchanged); now in main, as main's keploy.lock holds or held each one's own recording of every test it changed: add-gbp: https://app.keploy.io/recordings?appId=<app id>&view=e2e
 ```
@@ -291,7 +311,7 @@ replay:
 Cache that folder itself, never a parent such as `~/.cache`. With the cache
 restored, the same replay downloads nothing:
 
-```text
+```output
 INFO  pulled set "orders" pinned by …/orders/keploy.lock: 3 tests, 0 cases; recordings 0 fetched, 4 cached, 0 skipped by keploy.lock and not fetched; packs 0 fetched, 4 cached  {"mock-set": "orders"}
 ```
 
@@ -309,13 +329,13 @@ When the `KEPLOY_API_KEY` secret is missing or empty, as on a pull request from
 a fork, the key check stops the job before the replay, and GitHub shows this
 error on the run:
 
-```text
+```output
 Add a repository secret named KEPLOY_API_KEY, a read-only CI key from https://app.keploy.io/settings/service-accounts. A pull request from a fork gets no secrets.
 ```
 
 Without that step, the replay itself stops with exit code `5`:
 
-```text
+```output
 Error: not signed in and running non-interactively: run `keploy login` first
 ```
 
@@ -326,7 +346,7 @@ Add the secret ([step 2](#step-2-save-the-key-as-a-repository-secret)).
 A job that runs before `keploy.lock` is committed, or in a folder without one,
 replays nothing and exits `1`:
 
-```text
+```output
 NOT_JUDGED  keploy did not complete the run: could not pull the recordings of orders: there is no keploy.lock at …/orders/keploy.lock, which this run was told pins its recordings: nothing was replayed; the tests are not to blame
 VERDICT  not judged: keploy did not complete the run: could not pull the recordings of orders: there is no keploy.lock at …/orders/keploy.lock, which this run was told pins its recordings: nothing was replayed; the tests are not to blame
 Error: could not pull the recordings of orders: there is no keploy.lock at …/orders/keploy.lock, which this run was told pins its recordings: nothing was replayed
@@ -342,7 +362,7 @@ Here the pull request changes `TestTotalInEUR` to insert and price a new order,
 and doesn't record it again. The new `INSERT` has no recording, so
 `--on-miss fail` fails the test, and the job exits `1`:
 
-```text
+```output
 WARN  no recorded mock matched an outgoing call  {"protocol": "PostgreSQL", "call": "INSERT INTO orders VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING", "destination": "[::1]:5432", …}
 keploy: orders: 3 test(s) ran: 2 passed, 1 failed (1 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
 FAILED_BY_KEPLOY  .::TestTotalInEUR (failed): keploy/unmocked_call
@@ -391,7 +411,7 @@ git push origin refresh-recordings
 The record ends with what it re-recorded, and lists the new `keploy.lock` under
 the branch:
 
-```text
+```output
 keploy: keploy.lock: re-recorded .::.::TestTotalInEUR, .::.::TestTotalInGBP, .::.::TestTotalInUSD (3), kept 0, start-up re-recorded; recordings 4 uploaded, 0 already on the server; packs 4 uploaded, 0 already on the server
 keploy: commit keploy.lock with your change
 keploy: listed keploy.lock in Keploy Cloud under branch refresh-recordings (4 recorded, 0 removed, 0 unchanged): https://app.keploy.io/recordings?appId=<app id>&view=e2e&branch=refresh-recordings
@@ -449,7 +469,7 @@ Every job takes the same steps:
    `sudo` unless the job runs as root. A job that runs in a container needs a
    privileged one. Without root or passwordless `sudo`, the install fails:
 
-   ```text
+   ```output
    sudo: a password is required
    Error: could not install the keploy binary
    ```

@@ -21,10 +21,10 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-Keploy chains each visit's flows, in order, into the path the visit took through your pages: its **journey**. From the journeys of an app's recent visits it builds a **journey plan**: how sessions move between pages, the journeys they take, each with its share of sessions, and the journeys Keploy selects to replay as tests. This page explains how the plan is built and where to read it: the dashboard's **Journeys** tab, the REST API and MCP.
+Keploy chains each visit's flows, in order, into the path the visit took through your pages: its **journey**. From the journeys of an app's recent visits it builds a **journey plan**: how sessions move between pages, the journeys they take, each with its share of sessions, and the journeys Keploy selects to replay as tests. This page explains how the plan is built and where to read it: the Keploy Console's **Journeys** tab, the REST API and MCP.
 
 :::note Beta
-UI Testing is in beta. Journeys and their shares work today. Replaying journeys as Playwright tests is in beta too, and its runner is not in a release build yet: see [Replay (beta)](#replay-beta).
+UI Testing is in beta. Recording visits, reading journeys and their shares, and replaying journeys as Playwright tests with `keploy ui run` (`keploy` CLI `v3.9.24+`) all work today: see [Replay (beta)](#replay-beta).
 :::
 
 ## What a journey is {#what-a-journey-is}
@@ -87,21 +87,26 @@ The [agent walkthrough](./walkthrough-agent.md#share-of-sessions) shows a call a
 
 `GET /client/v1/apps/{appId}/ui/flow-graph`, or the MCP tool `uiFlowGraph`, is a second view of how visits move: built from the app's 10,000 most recent flows, a page for each page pattern with its number of flows and its share of sessions, and a link for each move between a session's consecutive flows, with how often it happened and up to five of the flows it led to. Links only go forward in one page order, so moves back to an earlier page are counted in `backLinksDropped`. [Flow graph](./rest-api.md#flow-graph) has a real answer.
 
-The flow graph is on the REST API and MCP only. The dashboard's **Flow Graph** panel on the **Flows** tab does not draw it: it says that the server does not expose `uiFlowGraph` and that the figure was never measured.
+The flow graph is on the REST API and MCP only. The Keploy Console's **Flow Graph** panel on the **Flows** tab does not draw it: it says that the server does not expose `uiFlowGraph` and that the figure was never measured.
 
 ## Replay (beta) {#replay-beta}
 
-Replay is what the journey plan is for: Keploy turns the plan's journeys into Playwright tests that replay each journey's recording, its flows, against mocks of the network calls recorded with it. The capture SDK only records; generating and running the tests is Keploy's side.
+Replay is what the journey plan is for: Keploy turns the plan's journeys into Playwright tests that replay each journey's recording, its flows, against mocks of the network calls recorded with it. The capture SDK only records; generating and running the tests is handled by `keploy ui run` in the `keploy` CLI (`v3.9.24+`).
 
-Replaying journeys as Playwright tests is in beta, and the `keploy ui` commands, its runner `keploy ui run` among them, are not in a release build yet. So no test runs today, and this page gives no steps to run one.
+```bash
+keploy ui run --app APP_ID --base-url http://localhost:3000
+```
 
-What you can see of it today:
+Replace `APP_ID` with your Keploy app's ID.
 
-- **Generate Test.** A flow's page in the dashboard has a **Generate Test** button. It creates a UI test run, and says: "Test run `<id>` is PENDING, waiting for a runner. UI tests run in your own CI, not on Keploy's servers: a runner there claims the run, executes it and reports the result here. No runner ships in this release, so the run stays pending until one does."
-- **Test runs.** That run is listed on the **Test Runs** tab, as **Pending**, and over the REST API and MCP: [List test runs](./rest-api.md#list-test-runs) and `listUITestRuns`, [Get a test run](./rest-api.md#get-a-test-run) and `getUITestRun`. A pending run has no results, and its `next` says that no runner has claimed it and not to poll for it. No API call creates or runs a test.
-- **Verdicts.** A run's results use a closed set of verdicts, shown in the dashboard with these labels:
+See [UI Testing CLI reference](./cli.md#keploy-ui-run) for replay flags (including `--origin-map`, `--strict-origins`, `--storage-state`, `--device`, `--journey`, and visual diffing) and [Capture and replay in CI](./ci.md#replay-journeys-in-ci) for GitHub Actions examples.
 
-| Verdict            | Dashboard label   | What it means                                                  |
+What you see in the Keploy Console and APIs:
+
+- **Test runs.** Completed and in-progress runs from `keploy ui run` are listed on the **Test Runs** tab and over the REST API and MCP: [List test runs](./rest-api.md#list-test-runs) and `listUITestRuns`, [Get a test run](./rest-api.md#get-a-test-run) and `getUITestRun`.
+- **Verdicts.** A run's results use a closed set of verdicts, shown in the Console with these labels:
+
+| Verdict            | Console label     | What it means                                                  |
 | ------------------ | ----------------- | -------------------------------------------------------------- |
 | `PASSED`           | Passed            | Replayed, and no change from the recording.                    |
 | `FAILED`           | Failed            | A real difference from the recording.                          |
@@ -113,7 +118,7 @@ What you can see of it today:
 
 ## Pinning {#pinning}
 
-A pinned journey is tested whatever its rank, and the plan has room for 50. Pinning is not available to you yet: the dashboard, the REST API and MCP have no way to pin a journey. The plan's `pinned` field, and the tab's **Pinned** badge, are for it.
+A pinned journey is tested whatever its rank, and the plan has room for 50. Pinning is not available to you yet: the Keploy Console, the REST API and MCP have no way to pin a journey. The plan's `pinned` field, and the tab's **Pinned** badge, are for it.
 
 ## Related
 

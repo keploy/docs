@@ -84,7 +84,7 @@ The SDK wraps all of these methods or none. If code that ran before `init()` mad
 
 ## One flow per route; journeys chain them {#one-flow-per-route-journeys-chain-them}
 
-Keploy never lets a flow span a navigation, so each route a visitor opens is its own flow, holding the steps taken there. One visit to Products, Cart and Checkout makes a flow for each of the three pages. The dashboard's **Flows** tab says so above the table:
+Keploy never lets a flow span a navigation, so each route a visitor opens is its own flow, holding the steps taken there. One visit to Products, Cart and Checkout makes a flow for each of the three pages. The Keploy Console's **Flows** tab says so above the table:
 
 <img src="/docs/img/ui-capture/ui-capture-flows.webp" alt="The Flows tab's table of flows, each with its name, session, last update time and status, under the note that each route is its own flow since SDK 3.1.0" width="100%" />
 

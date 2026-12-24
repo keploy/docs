@@ -21,7 +21,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-The capture SDK records each visit to your web app as a **session**: what the visitor did and the network calls the page made. Keploy turns each finished session into flows. This page says what a session is, every way one ends, how `sampleRate` picks the sessions that are recorded, and what happens to a session on Keploy's side. It describes SDK 3.2.0.
+The capture SDK records each visit to your web app as a **session**: what the visitor did and the network calls the page made. Keploy turns each finished session into flows. This page says what a session is, every way one ends, how `sampleRate` picks the sessions that are recorded, and what happens to a session on Keploy's side. It describes SDK 3.3.3.
 
 ## What a session is {#what-a-session-is}
 
@@ -47,6 +47,8 @@ The SDK picks a new session id for every session it starts: a random UUID, unles
 
 One page load can stay open for hours, and a capture otherwise ends at `maxSessionDuration`. Set `continuous: true` to keep capturing for the life of the page, one session at a time: when a session ends at `maxSessionDuration`, or because the server completed or filled it, the next one starts at the visitor's next click, tap or key press. A tab nobody uses posts nothing. Each session becomes flows of its own.
 
+Since SDK 3.3.0, a continuous capture retains initial boot-time read requests (`GET` and `HEAD` responses with `2xx`–`3xx` status from the 5-second boot window, up to 16 entries and 65,536 characters each) and re-emits them into rolled-over sessions with `optional: true` on the `NetworkEvent` (served if requested at replay, never required). Retained boot reads are cleared on `stop()`/`pause()`, logout/OAuth/token writes, `401` responses, or auth navigations, and a single entry is dropped if a later response for it changes.
+
 `continuous` has no effect when you set a `sessionIdGenerator`. That id is yours, usually one per visit, and a second session under it would be refused, so the capture ends as it would without `continuous`.
 
 ### A tab that comes back after 30 minutes {#a-tab-that-comes-back}
@@ -58,9 +60,11 @@ A tab can send no batch for more than 30 minutes while its session is still open
 `POST /ui/v1/sessions/<session id>/complete`, with the app's ingest key in `X-API-Key`, ends one session at once, so its flows follow within a minute or two instead of 30 minutes after its last activity. The session id is the SDK's own, from `KeployCapture.getSessionId()`: read it before you call `stop()`, which clears it. Completing a session that is already complete answers with the session unchanged, so a retry is safe; an id the app never received is answered `404`.
 
 ```bash
-curl -X POST https://api.keploy.io/ui/v1/sessions/<session id>/complete \
+curl -X POST https://api.keploy.io/ui/v1/sessions/SESSION_ID/complete \
   -H "X-API-Key: kep_YOUR_INGEST_KEY"
 ```
+
+Replace `SESSION_ID` with the session's ID.
 
 Call it once the page has stopped recording, for example after `KeployCapture.stop()` has resolved, as the React and Next.js sample shops' scripted visits do. A page that goes on recording after its session was completed is refused at its next batch, as a returning tab is.
 

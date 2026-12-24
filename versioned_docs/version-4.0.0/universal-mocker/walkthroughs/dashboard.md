@@ -1,8 +1,8 @@
 ---
 id: dashboard
 title: "Walkthrough: your recordings and reviews in Keploy Cloud"
-sidebar_label: Keploy Cloud dashboard
-description: A tour of the Keploy Cloud dashboard for the Universal Mocker, from the recordings of a Keploy branch to the review of a pull request's changes and its merge into main.
+sidebar_label: Tour of the Console
+description: A tour of the Keploy Console for the Universal Mocker, from the recordings of a Keploy branch to the review of a pull request's changes and its merge into main.
 tags:
   - universal mocker
   - service virtualization
@@ -20,17 +20,13 @@ keywords:
 
 When you record with an account, Keploy Cloud keeps your recordings on a Keploy
 branch named after your git branch. This walkthrough shows where to find them in
-the dashboard, how a teammate reviews a pull request's changes, and how the
+the Console, how a teammate reviews a pull request's changes, and how the
 branch merges into main.
 
-The screens are from the Keploy dashboard as of November 2026.
+The screens are from the Keploy Console as of November 2026.
 
-:::note Screenshots are on their way
-
-The boxes marked **Screenshot coming** stand where each screenshot goes. Until
+**Screenshots are on their way.** The boxes marked **Screenshot coming** stand where each screenshot goes. Until
 they're added, each box says what the screen shows.
-
-:::
 
 ## Before you begin
 

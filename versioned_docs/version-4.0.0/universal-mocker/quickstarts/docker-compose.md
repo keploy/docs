@@ -34,6 +34,22 @@ Every output on this page comes from a real run of Keploy 3.9.4 on Linux. Some
 of Keploy's log lines are left out, long lines are trimmed (`…`), and timestamps
 are removed.
 
+<AgentPrompt>
+
+I want my tests to pass with the services in my compose file (such as PostgreSQL and Redis) stopped, using Keploy's `keploy mock`. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: run `keploy --version`, check that I'm on Linux, that `docker compose` runs without `sudo`, which services my compose file starts and which ports it publishes, and find my test command (TEST_COMMAND, for example `python3 -m pytest -q`). If Keploy is missing, install it with the install command on the page (`https://keploy.io/install.sh`), which installs Keploy Enterprise, and tell me what you installed. If I have no such suite yet, build the page's sample `shop` app instead.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: keep the recording in my repo with `--local` (no Keploy account, as the page does), or in Keploy Cloud (I sign in first).
+3. Start the stack with `docker compose up -d --wait`, check every service shows `(healthy)` in `docker compose ps`, and run TEST_COMMAND once on its own.
+4. Record with `keploy mock record --local -c "TEST_COMMAND"`, check it prints `recorded mocks`, and count the calls by kind with `grep '^kind:' keploy/default/mocks.yaml | sort | uniq -c`.
+5. Stop the stack, then replay with `keploy mock replay --local -c "TEST_COMMAND"` and show me the output.
+6. Check it worked: with the stack down, the tests pass, the `mock replay summary` line shows `"missed": 0`, and Keploy prints `this replay ran with every dependency answered from the recording`.
+7. Tell me what you did and what changed, and what to commit (`keploy.yml` and the `keploy/` folder), then offer the next step: running the replay in CI (https://keploy.io/docs/universal-mocker/guides/ci.md).
+
+Stop and ask me before you sign in to Keploy, run `docker compose down -v` (it removes the containers and the database's data), or commit. When Keploy asks for my `sudo` password or a sign-in, give me the command or link and wait: never type my password or a one-time code.
+
+</AgentPrompt>
+
 ## Before you begin
 
 You need:
@@ -51,7 +67,7 @@ You need:
   source /dev/stdin <<<"$(curl -fsSL https://keploy.io/install.sh || echo 'echo Keploy installer download failed >&2; return 1')"
   ```
 
-  For other ways to install it, see [Installation](/docs/server/installation/).
+  For other ways to install it, see [Installation](/docs/server/install/).
   The install script installs Keploy Enterprise, which records and mocks
   Redis. The open-source build (installed with `--oss`) passes Redis calls
   through to the real Redis instead, so with it, Redis must be up for the
@@ -177,7 +193,7 @@ You need:
    docker compose ps
    ```
 
-   ```
+   ```output
    NAME           IMAGE         COMMAND                  SERVICE   CREATED         STATUS                  PORTS
    shop-cache-1   redis:7       "docker-entrypoint.s…"   cache     2 seconds ago   Up 1 second (healthy)   0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp
    shop-db-1      postgres:16   "docker-entrypoint.s…"   db        2 seconds ago   Up 1 second (healthy)   0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
@@ -189,7 +205,7 @@ You need:
    python3 -m pytest -q
    ```
 
-   ```
+   ```output
    ..                                                                       [100%]
    2 passed in 0.12s
    ```
@@ -202,7 +218,7 @@ Run the same test command under `keploy mock record`:
 keploy mock record --local -c "python3 -m pytest -q"
 ```
 
-```
+```output
 🐰 Keploy: INFO  Recording mocks for your test command  {"mock-set": "default", "program": "python3", "args": 3}
 🐰 Keploy: INFO  Starting Application :  {"program": "python3", "args": 3}
 ..                                                                       [100%]
@@ -222,7 +238,7 @@ Keploy recorded the tests' calls to both services in
 grep '^kind:' keploy/default/mocks.yaml | sort | uniq -c
 ```
 
-```
+```output
      15 kind: PostgresV3
       8 kind: Redis
 ```
@@ -266,7 +282,7 @@ the rows it returned.
    python3 -m pytest -q
    ```
 
-   ```
+   ```output
    …
    E           redis.exceptions.ConnectionError: Error 111 connecting to 127.0.0.1:6379. Connection refused.
    …
@@ -282,7 +298,7 @@ the rows it returned.
    keploy mock replay --local -c "python3 -m pytest -q"
    ```
 
-   ```
+   ```output
    🐰 Keploy: INFO  Replaying mocks for your test command  {"mock-set": "default", "program": "python3", "args": 3, "on-miss": "fail"}
    🐰 Keploy: INFO  Starting Application :  {"program": "python3", "args": 3}
    ..                                                                       [100%]
@@ -303,7 +319,7 @@ Commit `keploy.yml` and the `keploy/` folder with your code:
 git add . && git status --short
 ```
 
-```
+```output
 A  .gitignore
 A  compose.yaml
 A  db/init.sql

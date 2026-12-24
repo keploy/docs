@@ -1,7 +1,7 @@
 ---
 id: time-freezing
-title: Time Freezing
-sidebar_label: Time Freezing
+title: Time freezing (local CLI)
+sidebar_label: Time freezing (local CLI)
 description: "Freeze time during Keploy test runs to handle JWT tokens and time-sensitive data — ensure consistent, reliable test results."
 tags:
   - explanation
@@ -18,6 +18,10 @@ keywords:
 import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+
+:::note Recording from Kubernetes?
+This page is for `keploy test` on your machine. In Traffic Replay, time freezing is a switch in the Console and is on by default: see [Time freezing in Traffic Replay](/docs/traffic-replay/auto-replay/time-freezing/).
+:::
 
 ## Why Time Freezing? ❄️
 
@@ -37,8 +41,10 @@ Add the `--freezeTime` flag when you replay your tests. There is nothing to rebu
 - **Other apps (Node, Java, Python, Ruby):** Keploy loads its `LD_PRELOAD` clock library into the app.
 
 ```bash
-keploy test -c "<appCmd>" --freezeTime
+keploy test -c "APP_COMMAND" --freezeTime
 ```
+
+Replace `APP_COMMAND` with the command that starts your app.
 
 Use time freezing only to replay. Always record with your normal build and without `--freezeTime`.
 
@@ -47,12 +53,12 @@ Use time freezing only to replay. Always record with your normal build and witho
 When Keploy runs natively on Linux — including inside WSL on Windows — **add the `--freezeTime` flag** when running your tests:
 
 ```bash
-keploy test -c "<appCmd>" --freezeTime
+keploy test -c "APP_COMMAND" --freezeTime
 ```
 
-This covers Go apps too: Keploy patches the Go binary that `<appCmd>` starts, including one started after `NAME=value`, `env` or `sudo -E`, and builds and patches the program of a `go run` command.
+This covers Go apps too: Keploy patches the Go binary that `APP_COMMAND` starts, including one started after `NAME=value`, `env` or `sudo -E`, and builds and patches the program of a `go run` command.
 
-Start the Go binary itself in `<appCmd>`. When the command starts a shell, `make` or a shell script (`sh -c ./server`, `./start.sh`, `make run`), Keploy loads its clock library into that program and doesn't look at the programs it starts, so a Go program among them runs on the real clock. The replay log warns about it: `Time freezing: keploy's clock shim loaded in sh, which the app's command runs; keploy did not look at the programs it starts.`
+Start the Go binary itself in `APP_COMMAND`. When the command starts a shell, `make` or a shell script (`sh -c ./server`, `./start.sh`, `make run`), Keploy loads its clock library into that program and doesn't look at the programs it starts, so a Go program among them runs on the real clock. The replay log warns about it: `Time freezing: keploy's clock shim loaded in sh, which the app's command runs; keploy did not look at the programs it starts.`
 
 ### Running natively on macOS or Windows 🍎💻
 
@@ -65,15 +71,17 @@ To freeze time on these platforms, run your application with Docker as described
 For apps that run with `docker run` or `docker compose`, also **add the `--freezeTime` flag**, with no change to your Dockerfile:
 
 ```bash
-keploy test -c "docker compose up" --container-name "<containerName>" --freezeTime
+keploy test -c "docker compose up" --container-name "CONTAINER_NAME" --freezeTime
 ```
+
+Replace `CONTAINER_NAME` with your app's container name.
 
 ### For Golang(Go) Applications -
 
 Keploy patches the app's Go binary at replay, with no rebuild: it reads the binary from the image, patches a copy of it on the host, and mounts the copy over the original in the container. When the image's entrypoint is a script, Keploy finds the Go binaries in the image and patches them.
 
 - Keploy pulls the image when it isn't on the Docker daemon yet, with the Docker CLI's credentials, so a private image works too.
-- Keploy builds a compose service that has `build:` the way `docker compose up` would, when its image isn't built yet, and then patches it. It does so when `<appCmd>` runs `docker compose up` itself, not through a script or `make`. Keploy patches the image it finds before `up` starts, so don't have `up` build or pull the app's image again: no `--build`, `pull_policy: build` or `pull_policy: always`.
+- Keploy builds a compose service that has `build:` the way `docker compose up` would, when its image isn't built yet, and then patches it. It does so when `APP_COMMAND` runs `docker compose up` itself, not through a script or `make`. Keploy patches the image it finds before `up` starts, so don't have `up` build or pull the app's image again: no `--build`, `pull_policy: build` or `pull_policy: always`.
 - Run the app's binary in the image, not `go run`: Keploy doesn't patch the Go toolchain, so a program it builds as it runs reads the real clock. A compose service that mounts its own file over the Go binary runs that file, unpatched.
 - Use a local Docker daemon that shares its filesystem with Keploy's host. A remote daemon, or one that runs in a VM without the host's temporary directory shared (Docker Desktop without file sharing, colima, lima, podman machine), can't mount the patched copy.
 - Build the app with Go 1.20 or later, for linux/amd64 or linux/arm64.
@@ -86,7 +94,7 @@ Keploy adds its `LD_PRELOAD` clock library to the container. You don't need to a
 
 When Keploy doesn't patch a Go binary, it logs one `time-freeze[go]` line that names the binary, says why, and says what to do:
 
-```text
+```output
 time-freeze[go]: <binary>: not patched (<reason>); runs on the real clock. <what to do>
 ```
 

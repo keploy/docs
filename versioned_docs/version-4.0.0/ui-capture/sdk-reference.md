@@ -2,7 +2,7 @@
 id: sdk-reference
 title: "@keploy/capture-sdk reference: options and API"
 sidebar_label: SDK options and API
-description: Every export of the Keploy capture SDK 3.2.0, the KeployCapture methods, each init option and privacy option, the error classes and what a batch carries.
+description: Every export of the Keploy capture SDK 3.3.3, the KeployCapture methods, each init option and privacy option, the error classes and what a batch carries.
 tags:
   - UI testing
   - UI capture
@@ -22,7 +22,7 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-The public API of `@keploy/capture-sdk` 3.2.0: the files the package ships, the methods of `KeployCapture`, every option `init` takes, the errors `onError` receives, and what each batch carries. The guides explain each one in context: [Install the SDK](./install-sdk.md), [Sessions and sampling](./sessions-and-sampling.md), [Privacy and masking](./privacy.md) and [Network calls and bodies](./network-and-bodies.md).
+The public API of `@keploy/capture-sdk` 3.3.3: the files the package ships, the methods of `KeployCapture`, every option `init` takes, the errors `onError` receives, and what each batch carries. The guides explain each one in context: [Install the SDK](./install-sdk.md), [Sessions and sampling](./sessions-and-sampling.md), [Privacy and masking](./privacy.md) and [Network calls and bodies](./network-and-bodies.md).
 
 ## Entry points {#entry-points}
 
@@ -40,7 +40,7 @@ You import the package by its name. Which file that loads depends on how your bu
 
 The SDK loads its other files itself, when a capture needs them: `@keploy/capture-sdk/request-term`, `/strict-attributes`, `/body-redact`, `/body-worker-start`, and the body worker `dist/body-worker.js`. Your bundler emits each as a file of your build, where it can: [Bundlers and frameworks](./bundlers.md#where-there-is-no-body-worker) says where the worker is missing. For bundlers that ignore the `exports` map, the package also ships `request-term/package.json`, `strict-attributes/package.json`, `body-redact/package.json` and `body-worker-start/package.json`. [Bundlers and frameworks](./bundlers.md) says what each setup needs, and [Content-Security-Policy and workers](./csp-and-workers.md#what-the-sdk-loads-and-sends) when each file loads.
 
-There is no script-tag build: the only way in is an `import`. The package's only dependency is `rrweb`, `^2.1.6`.
+There is no script-tag build: the only way in is an `import`. The package's only dependency is `rrweb`, `^2.2.2`.
 
 ## KeployCapture {#keploycapture}
 
@@ -166,13 +166,13 @@ A `secretRoutes` or `keepRoutes` entry that is not a valid route refuses the cap
 | `DomRecorderRefusal`      | `KUI_E_DOM_RECORDER_UNAVAILABLE`                                                                                  | `reason`                                                                               |
 | `StrictAttributesRefusal` | `KUI_E_STRICT_ATTRIBUTES_UNAVAILABLE`                                                                             | `reason`                                                                               |
 | `PrivacyRouteRefusal`     | `KUI_E_PRIVACY_ROUTE_INVALID`                                                                                     | `option`, `received`, `rule`                                                           |
-| `CaptureDeclined`         | `KUI_E_CAPTURE_DECLINED`                                                                                          | `signal`: `"doNotTrack"` or `"globalPrivacyControl"`                                   |
+| `CaptureDeclined`         | `KUI_E_CAPTURE_DECLINED`                                                                                          | `signal`: `"doNotTrack"`, `"globalPrivacyControl"` or `"keploy-ui-replay"`             |
 | `PrivacyConflict`         | `KUI_E_PRIVACY_CONFLICT`                                                                                          | `privacyMode`, `option`                                                                |
 
 Warnings are not errors: the capture goes on, `onError` is not called, and the SDK writes one `console.warn` line with the code. Two tables list every code with its summary, its `remedy` and its evidence fields:
 
 - `SDK_ERRORS`: the ten error codes above.
-- `SDK_WARNINGS`: the six warning codes, `KUI_E_EVENT_UNSERIALISABLE`, `KUI_E_EVENT_OVERSIZED`, `KUI_E_EVENT_OVERSIZED_SCRUBBING`, `KUI_E_NAVIGATION_UNWRAPPED`, `KUI_E_REQUEST_TERM_FAILED` and `KUI_E_BODY_WORKER_UNAVAILABLE`.
+- `SDK_WARNINGS`: the eight warning codes, `KUI_E_EVENT_UNSERIALISABLE`, `KUI_E_EVENT_OVERSIZED`, `KUI_E_EVENT_OVERSIZED_SCRUBBING`, `KUI_E_NAVIGATION_UNWRAPPED`, `KUI_E_REQUEST_TERM_FAILED`, `KUI_E_BODY_WORKER_UNAVAILABLE`, `KUI_E_FALLBACKS_UNAVAILABLE` and `KUI_E_INPUT_LINK_UNAVAILABLE`.
 
 Two helpers read an ingest server's answer as the SDK does: `codeForStatus(status)` returns the code a status ends the capture with, or `null` for a `2xx`, a `429` or a `5xx`, which are not errors; `parseServerError(body)` returns the server's sentence and its `issues`.
 
@@ -185,7 +185,7 @@ The package also exports these, by name:
 - **Capture identity:** `CaptureIdentityBuilder`, `mintSessionNonce` and `currentOrigin`.
 - **The parts `KeployCapture` is built from:** `KeployCaptureRecorder`, `NetworkInterceptor` and `Transport`.
 - **A helper:** `describeValue`.
-- **Types:** `CaptureConfig`, `PrivacyConfig`, `PiiPattern`, `SessionEvent`, `SessionEventType`, `NetworkEvent`, `NetworkRequestType`, `SessionMetadata`, `CaptureSession`, `TransportPayload`, `TransportConfig`, `EventCallback`, `NetworkEventCallback`, `RecorderState`, `OnEventCallback`, `OnSessionEndCallback`, `CaptureIdentity`, `IdentityRefusal`, and the error types `AnyCaptureError`, `CaptureErrorCode`, `CaptureWarningCode`, `CaptureRemedy`, `CaptureEvidence`, `CaptureWarningEvidence`, `IngestEvidence`, `SessionIdEvidence`, `DomRecorderEvidence`, `PrivacyRouteEvidence`, `CaptureDeclinedEvidence`, `PrivacyConflictEvidence`, `PrivacySignal`, `ServerAnsweredCode`, `ServerError` and `ServerIssue`.
+- **Types:** `CaptureConfig`, `PrivacyConfig`, `PiiPattern`, `SessionEvent`, `SessionEventType`, `NetworkEvent`, `NetworkRequestType`, `SessionMetadata`, `CaptureSession`, `TransportPayload`, `TransportConfig`, `EventCallback`, `NetworkEventCallback`, `RecorderState`, `OnEventCallback`, `OnSessionEndCallback`, `CaptureIdentity`, `IdentityRefusal`, and the error types `AnyCaptureError`, `CaptureErrorCode`, `CaptureWarningCode`, `CaptureRemedy`, `CaptureEvidence`, `CaptureWarningEvidence`, `IngestEvidence`, `SessionIdEvidence`, `DomRecorderEvidence`, `PrivacyRouteEvidence`, `CaptureDeclinedEvidence`, `CaptureDeclineSignal`, `PrivacyConflictEvidence`, `PrivacySignal`, `ServerAnsweredCode`, `ServerError` and `ServerIssue`.
 
 ## What a batch carries {#what-a-batch-carries}
 
@@ -197,14 +197,14 @@ Each request the SDK posts to `endpoint` has the ingest key in its `X-API-Key` h
 | `batchId`         | The batch's own id, minted once and sent unchanged with the same events on every retry, so a batch sent twice is stored once.                                                            |
 | `events`          | The batch's events, each a `SessionEvent`: `id`, `sessionId`, `timestamp` (Unix milliseconds), `type` (`"dom"`, `"network"` or `"custom"`), `data`, and `seq`, its place in the session. |
 | `metadata`        | The page's `url`, `userAgent`, `viewport`, `referrer`, `language`, `devicePixelRatio` and the `timestamp` the session started.                                                           |
-| `sdk`             | `{name, version}`: `version` is the SDK's, such as `3.2.0`.                                                                                                                              |
+| `sdk`             | `{name, version}`: `version` is the SDK's, such as `3.3.3`.                                                                                                                              |
 | `captureIdentity` | The [capture identity](#getcaptureidentity), or `null` when the capture cannot be joined.                                                                                                |
 
-A `"dom"` event's `data` is an rrweb event. A `"network"` event's `data` is a `NetworkEvent`: `method`, `url`, `requestHeaders`, `requestBody`, `responseHeaders`, `responseBody`, `statusCode`, `duration` (milliseconds), `type` (`"fetch"` or `"xhr"`) and `requestTerm` (see [GraphQL](./network-and-bodies.md#graphql)), every value masked as [Privacy and masking](./privacy.md) describes. [What leaves the browser](./privacy.md#what-leaves-the-browser) says what else the SDK sends, and to whom.
+A `"dom"` event's `data` is an rrweb event. A `"network"` event's `data` is a `NetworkEvent`: `method`, `url`, `requestHeaders`, `requestBody`, `responseHeaders`, `responseBody`, `statusCode`, `duration` (milliseconds), `type` (`"fetch"` or `"xhr"`), `requestTerm` (see [GraphQL](./network-and-bodies.md#graphql)), and `optional` (`true` when re-emitted from a continuous capture's boot reads; served if requested at replay, never required), every value masked as [Privacy and masking](./privacy.md) describes. [What leaves the browser](./privacy.md#what-leaves-the-browser) says what else the SDK sends, and to whom.
 
 ## Version differences {#version-differences}
 
-This page describes 3.2.0. Its public API is unchanged from 3.1.0; the [3.2.0 release notes](./capture-sdk-3-2-0-release-notes.md) cover synchronous early network capture before rrweb loads, deferred body-worker preparation and clean teardown if `init()` throws. 3.0.1 has no `continuous`, `honorPrivacySignals`, `privacy.secretRoutes` or `privacy.keepRoutes`, its `remedy` has no `docs`, and it raises fewer codes: the note at the top of [UI Capture errors and warnings](./errors.md) lists them. The [3.1.0 release notes](./capture-sdk-3-1-0-release-notes.md) list everything 3.1.0 changed from 3.0.1, and the TypeScript changes that can stop a 3.0.1 handler from compiling are in [its section 7](./capture-sdk-3-1-0-release-notes.md#7-typescript-handlers-written-for-301-may-not-compile).
+This page describes 3.3.3. Its public API is unchanged from 3.1.0 but for two changes: since 3.3.0 a `NetworkEvent` re-sent from a continuous capture's boot reads carries `optional: true` (and `NetworkEventCallback` accepts a trailing monotonic `asked?: number` argument), and since 3.3.1 `CaptureError`'s protected constructor takes `(code, message, evidence, status?, server?)`. The [3.3.3 release notes](./capture-sdk-3-3-3-release-notes.md), [3.3.2 release notes](./capture-sdk-3-3-2-release-notes.md), [3.3.1 release notes](./capture-sdk-3-3-1-release-notes.md), [3.3.0 release notes](./capture-sdk-3-3-0-release-notes.md), and [3.2.0 release notes](./capture-sdk-3-2-0-release-notes.md) cover fast-skip credential matching, ignored-request body-worker fixes, Firefox linear-time URL redaction and anchored refusal backoff, `data-keploy-mask` stamping, continuous boot-read retention, `rrweb` `^2.2.2`, and synchronous early network capture before rrweb loads. 3.0.1 has no `continuous`, `honorPrivacySignals`, `privacy.secretRoutes` or `privacy.keepRoutes`, its `remedy` has no `docs`, and it raises fewer codes: the note at the top of [UI Capture errors and warnings](./errors.md) lists them. The [3.1.0 release notes](./capture-sdk-3-1-0-release-notes.md) list everything 3.1.0 changed from 3.0.1, and the TypeScript changes that can stop a 3.0.1 handler from compiling are in [its section 7](./capture-sdk-3-1-0-release-notes.md#7-typescript-handlers-written-for-301-may-not-compile).
 
 ## Related
 

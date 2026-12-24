@@ -1,7 +1,7 @@
 ---
 id: rename-testcases
 title: Rename Default Test-names
-sidebar_label: Rename Testname
+sidebar_label: Rename tests
 description: This section documents how to rename testcases & testsets
 tags:
   - rename testcases

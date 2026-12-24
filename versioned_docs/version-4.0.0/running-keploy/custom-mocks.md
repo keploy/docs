@@ -1,8 +1,8 @@
 ---
 id: custom-mocks
-title: Adding a custom Mock to the Keploy Mock File
-sidebar_label: Custom HTTP Mocks
-description: This section documents how to use custom http mocks with keploy test cases
+title: Custom HTTP mocks
+sidebar_label: Custom HTTP mocks
+description: Write an HTTP mock by hand and add it to a Keploy test set's mocks.yaml, with the format and rules that make it replay.
 tags:
   - mocks
   - custom mocks
@@ -19,56 +19,60 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" />
 
-If you can't run a dependency service and want to mock it, keploy supports adding manually written mocks.
+When you can't run a dependency, or never recorded a call to it, you can write an HTTP mock by hand and add it to a test set's `mocks.yaml`. This page shows the mock format and a minimal mock that replays.
 
-When adding a mock to the Keploy mock file, it's crucial to ensure that all fields are accurately filled out and that the **timestamps align with the request and response timestamps** of the mock's respective test case.
-This document provides a schema and guidelines to assist you in this process.
+## Mock format
 
-## Mocks Schema
+Each mock is one YAML document in `keploy/<test-set>/mocks.yaml`. Separate documents with `---`.
 
 ```yaml
-- version: api.keploy.io/v1beta1
-  kind: Http
-  name: <mock_name>
-  spec:
-      request:
-          method: <HTTP_method>
-          proto_major: 1
-          proto_minor: 1
-          url: <request_url>
-          header: <request_headers>
-          body: <request_body>
-          timestamp: <request_timestamp>
-      response:
-          status_code: <response_status_code>
-          header: <response_headers>
-          body: <response_body>
-          timestamp: <response_timestamp>
-___
+---
+version: api.keploy.io/v1beta1
+kind: Http
+name: <mock_name>
+spec:
+  req:
+    method: <HTTP_method>
+    proto_major: 1
+    proto_minor: 1
+    url: <request_url>
+    header: <request_headers>
+    body: <request_body>
+    timestamp: <request_timestamp>
+  resp:
+    status_code: <response_status_code>
+    header: <response_headers>
+    body: <response_body>
+    timestamp: <response_timestamp>
 ```
 
-### Field Descriptions
+:::warning
+Use `req` and `resp`, not `request` and `response`. With `request`/`response`, Keploy finds no matching mock and the test fails with `match stopped at: no_schema_candidates`.
+:::
 
-- `version`: `api.keploy.io/v1beta1`
-- `kind`: Since custom mocks are HTTP mocks, the kind is `Http`.
-- `name`: The name of the mock needs to be **unique**.
-- `request`: The request details.
-  - `method`: The HTTP method (e.g., GET, POST).
-  - `url`: The URL of the request.
-  - `header`: The array of request headers.
-  - `body`: The request body.
-  - `timestamp`: The timestamp of the request, which must match the timestamp of the request in the associated test case.
-- `response`: The response details.
-  - `status_code`: The HTTP status code of the response.
-  - `header`: The response headers.
-  - `body`: The response body.
-  - `timestamp`: The timestamp of the response, which must match the timestamp of the response in the associated test case.
+### Fields
 
-## Guidelines for Adding a Mock
+- `version`: `api.keploy.io/v1beta1`.
+- `kind`: `Http` for HTTP mocks.
+- `name`: a name that is unique in the file.
+- `req`: the request your app sends.
+  - `method`: the HTTP method, such as `GET` or `POST`.
+  - `url`: the request URL.
+  - `header`: a map of header name to value.
+  - `body`: the request body, as a string.
+  - `timestamp`: when the request was sent. Keep it inside the time window of the test case that uses the mock.
+- `resp`: the response the mock returns.
+  - `status_code`: the HTTP status code.
+  - `header`: a map of header name to value. Include `Content-Length`.
+  - `body`: the response body, as a string.
+  - `timestamp`: when the response was received. Keep it inside the test case's time window.
 
-1. **Ensure Unique Name**: Each mock must have a unique `name` to avoid conflicts.
-2. **Match Timestamps**: The `timestamp` fields in both the request and response sections must be within the associated testcase timestamps. This ensures that the mock is accurately linked to the correct point in the test case's execution.
-3. **Provide Accurate Details**: Ensure that the method, URL, headers, and body accurately reflect the request and response you intend to mock.
+## Rules for a mock that replays
+
+1. **Use a unique `name`.**
+2. **Keep the timestamps inside the test case's window.** Set `req.timestamp` and `resp.timestamp` between the request and response timestamps of the test case that uses the mock. Keploy drops a per-test mock whose request timestamp falls outside the test's window.
+3. **Set `Content-Length` in the response headers**, matching the body length. Without it, the app can wait for more of the body until `test.apiTimeout` (5 seconds by default) runs out, and the test fails.
+4. **Describe the real request.** Make the method, URL, headers and body reflect the request your app sends.
 
 ## Example
 
@@ -85,49 +89,40 @@ spec:
     url: http://localhost:9966/petclinic/api/owners
     header:
       Accept: application/json, text/plain, */*
-      Accept-Encoding: gzip, deflate, br
-      Accept-Language: en-GB,en-US;q=0.9,en;q=0.8
-      Connection: keep-alive
-      Content-Length: "128"
+      Content-Length: "118"
       Content-Type: application/json
       Host: localhost:9966
-      Origin: http://localhost:4200
-      Referer: http://localhost:4200/
-      Sec-Ch-Ua: '"Not A(Brand";v="99", "Google Chrome";v="121", "Chromium";v="121"'
-      Sec-Ch-Ua-Mobile: ?0
-      Sec-Ch-Ua-Platform: '"macOS"'
-      Sec-Fetch-Dest: empty
-      Sec-Fetch-Mode: cors
-      Sec-Fetch-Site: same-site
-      User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36
     body: '{"id":null,"firstName":"Bugs","lastName":"Bunny","address":"Rabbit Hole","city":"California","telephone":"9911229933"}'
     timestamp: 2024-02-19T13:14:27.885643357Z
-
   resp:
     status_code: 201
     header:
-      Access-Control-Allow-Origin: "*"
-      Access-Control-Expose-Headers: errors, content-type
-      Cache-Control: no-cache, no-store, max-age=0, must-revalidate
-      Connection: keep-alive
+      Content-Length: "123"
       Content-Type: application/json
-      Date: Mon, 19 Feb 2024 13:14:28 GMT
-      Expires: "0"
-      Keep-Alive: timeout=60
       Location: /api/owners/1
-      Pragma: no-cache
-      Vary: Origin,Access-Control-Request-Method,Access-Control-Request-Headers
-      X-Content-Type-Options: nosniff
-      X-Frame-Options: DENY
-      X-Xss-Protection: "0"
     body: '{"firstName":"Jhon","lastName":"Doe","address":"Rabbit Hole","city":"California","telephone":"9911229933","id":1,"pets":[]}'
     timestamp: 2024-02-19T13:14:28.145240844Z
----
 ```
+
+## Keep your edit when you're signed in
+
+After a passing run, Keploy uploads the test set's mocks to the mock registry and pins them by hash in the set's `config.yaml`. The next `keploy test` downloads the registry copy again, **over your hand-edited `mocks.yaml`**. To keep an edit:
+
+1. Replay with your local file: `keploy test -c "<command that starts your app>" --useLocalMock`.
+2. When it passes, upload the edited mocks with `keploy mock upload`, so the registry copy and the pinned hash match your file.
+
+## How recorded mocks differ
+
+Mocks that `keploy record` writes carry more fields than you need by hand:
+
+- a `spec.metadata` block, with fields such as `type: HTTP_CLIENT` and `destAddr` (the address the call went to);
+- `req.timestamp` and `resp.timestamp` set to `0001-01-01T00:00:00Z`, with the real times in `spec.reqTimestampMock` and `spec.resTimestampMock`.
+
+Keploy also writes `keploy/<test-set>/mappings.yaml`, which links each test case to the mocks it used.
 
 ## Related
 
-- [Configuration File](/docs/running-keploy/configuration-file/) — configure mock paths and bypass rules.
-- [Keploy Passthrough](/docs/running-keploy/keploy-passthrough/) — skip mocking for specific ports.
-- [Keploy CLI Commands](/docs/running-keploy/cli-commands/) — record commands that generate mock files.
-- [Keploy Templatize](/docs/running-keploy/keploy-templatize/) — templatize dynamic values in mocks.
+- [Configuration file](/docs/running-keploy/configuration-file/): bypass rules and other keys.
+- [Keploy passthrough](/docs/running-keploy/keploy-passthrough/): skip mocking for some ports.
+- [Keploy CLI commands](/docs/running-keploy/cli-commands/): record commands that write mock files.
+- [Keploy templatize](/docs/running-keploy/keploy-templatize/): templatize values that change between runs.

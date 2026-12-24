@@ -1,7 +1,7 @@
 ---
 id: deduplication
-title: Dynamic Deduplication
-sidebar_label: Dynamic Deduplication
+title: Dynamic deduplication (local CLI)
+sidebar_label: Dynamic deduplication (local CLI)
 description: "Use Keploy dynamic deduplication to identify redundant test cases and save time and resources."
 tags:
   - explanation
@@ -22,120 +22,95 @@ import ProductTier from '@site/src/components/ProductTier';
 
 <ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
 
-## Why Dynamic Deduplication? ❄️
+Dynamic deduplication finds recorded test cases that run the same code and removes the extra ones, so your test suite stays small without losing coverage. It works for Go and Java apps.
 
-When developing or maintaining a software, it is common for test suites to grow in size. This often results in redundancy, as many test cases cover the same functions or scenarios. This is where Test Deduplication comes into play.
+This page is for the `keploy` CLI on your machine. For a recording from Kubernetes, it's a switch in the Console: see [Dynamic deduplication in Traffic Replay](/docs/traffic-replay/record-traffic/dynamic-deduplication/).
 
-It simplifies the testing process by identifying redundant test cases, which saves time and resources while keeping the testcases that add value to the overall coverage of the application.
+## How it works
 
-## Usage 🛠️
-
-To collect coverage for dynamic deduplication, run:
+1. Run `keploy test --dedup`. Keploy collects code coverage for each test case and saves it in `dedupData.yaml`.
+2. Run `keploy dedup`. Keploy groups test cases that ran the same lines and returned the same status code, and lists the extra ones in `duplicates.yaml`.
+3. Run `keploy dedup --rm` to move the duplicates out of your test sets.
 
 ```bash
-keploy test -c "docker compose up" --containerName containerName --dedup
+keploy test -c "docker compose up" --container-name CONTAINER_NAME --dedup
 ```
 
-### For Golang Applications
+Replace `CONTAINER_NAME` with your app's container name.
 
-#### 1. Pre-requisite
+## Go apps
 
-Install the `keploy/go-sdk/v3/keploy` : -
+### 1. Add the Keploy Go SDK
+
+Install `github.com/keploy/go-sdk/v3`. Safe duplicate removal needs **v3.4.1 or later**:
 
 ```bash
-go get github.com/keploy/go-sdk/v3/keploy
+go get github.com/keploy/go-sdk/v3@latest
 ```
 
-Add the following on top of your main application file : -
+Check that your `go.mod` resolves `github.com/keploy/go-sdk/v3` to `v3.4.1` or newer.
 
-```bash
+Add this blank import to your `main` package:
+
+```go
 import _ "github.com/keploy/go-sdk/v3/keploy"
 ```
 
-#### 2. Build Configuration
+### 2. Build with coverage
 
-Update the `go build` command in your Dockerfile (or native build script) to include coverage flags. These are required for deduplication to calculate coverage accurately.
-
-```bash
-RUN go build -cover -covermode=atomic -coverpkg=./... -o /app/main .
-```
-
-#### 3. Dockerfile Configuration (Important for Docker Users)
-
-If you are using a multi-stage Docker build (e.g., building in one stage and running in a slim image), you **must** ensure the Go toolchain and `go.mod` files are preserved in the final runtime image. The deduplication feature requires access to the Go runtime to map coverage data correctly.
-
-Update your final runtime stage in the `Dockerfile` to include the following:
-
-```dockerfile
-# ... inside your final runtime stage ...
-
-# 1. Copy Go toolchain from the builder stage
-COPY --from=builder /usr/local/go /usr/local/go
-
-# 2. Set Go environment variables so the app can use internal go tools
-ENV GOROOT=/usr/local/go
-ENV PATH=/usr/local/go/bin:${PATH}
-
-# 3. Copy go.mod and go.sum (Required for dependency resolution during coverage)
-COPY --from=builder /src/go.mod /src/go.sum /app/
-
-# 4. Set the GOMOD environment variable
-ENV GOMOD=/app/go.mod
-
-# ... rest of your dockerfile ...
-```
-
-> **Note:** If you face issues with toolchain downloads in restricted environments, you may also need to set `ENV GOTOOLCHAIN=local` and configure your `GOPROXY` in the Dockerfile.
-
-#### 4. Run Deduplication
-
-For Docker, run:
+Add the coverage flags to the `go build` command in your Dockerfile or build script. Deduplication needs them to measure coverage:
 
 ```bash
-keploy test -c "docker compose up" --containerName containerName --dedup
+go build -cover -covermode=atomic -coverpkg=./... -o /app/main .
 ```
 
-For Native, run:
+### 3. Docker: keep /tmp writable
+
+The runtime image needs no Go toolchain, so a distroless image works. Keploy shares coverage data through `/tmp`, so keep `/tmp` writable in the app container.
+
+### 4. Find and remove duplicates
+
+Run the tests with `--dedup`. For Docker:
+
+```bash
+keploy test -c "docker compose up" --container-name CONTAINER_NAME --dedup
+```
+
+For a native app:
 
 ```bash
 keploy test -c ./main --dedup
 ```
 
-This will generate a `dedupData.yaml` file.
-
-After this, run:
+Keploy writes `dedupData.yaml`. Then run:
 
 ```bash
 keploy dedup
 ```
 
-This command will create a `duplicates.yaml` file which will contain all the test cases which were found to be duplicate.
+Keploy writes `duplicates.yaml`, which lists the test cases it found to be duplicates. See [Remove the duplicates](#remove-the-duplicates).
 
-In order to remove all the duplicate test cases, run the following command:
+:::note
+If the test run logs `dynamic dedup: tests of this test set were not measured`, Keploy collected no coverage and writes no `dedupData.yaml`, so `keploy dedup` has nothing to read. Check that the app imports `go-sdk/v3/keploy` and was built with the flags above. Native Go dynamic deduplication can fail to write `dedupData.yaml` on macOS (seen with CLI 3.9.31); run in Linux or Docker if coverage is not measured.
+:::
 
-```bash
-keploy dedup --rm
-```
+## Java apps
 
-### For Java Applications
+### 1. Get the Keploy Java agent
 
-#### 1. Pre-requisite
+Java dynamic deduplication requires **`io.keploy:keploy-sdk` `>= 2.3.0`** (current release: **`2.4.0`**).
 
-Java dynamic deduplication uses JaCoCo runtime coverage. Attach the Keploy Java agent to emit per-test coverage signals, and attach the JaCoCo runtime agent so the SDK can read the coverage data. The Java agent is framework-agnostic across Spring Boot, Dropwizard/Jersey, plain executable jars, classpath-based apps, servlet/WAR archives, etc.
+`keploy-sdk.jar` bundles the JaCoCo runtime agent (`0.8.16` in `2.4.0`, supporting bytecode up to Java 27) and starts it automatically scoped to your application's own classes. It works with apps that serve HTTP through Tomcat (8.5 to 11), Jetty (9.4 to 12.1) or Undertow (2.2 and 2.3), such as Spring Boot MVC and Dropwizard, as an executable jar, from a classpath or as a WAR (a WAR deployed in an external Tomcat or Jetty needs `KEPLOY_JAVA_CLASS_DIRS`). On other servers, such as Netty (Spring WebFlux), gRPC, Vert.x or Micronaut, Keploy keeps every test case.
 
-Both agents attach at JVM startup via `-javaagent:`. They do not modify your application bytecode either at compile time or while classes load, so no source code or `pom.xml` changes are required to enable dedup.
+> **Important:** Attach **only** `-javaagent:.../keploy-sdk.jar`. Do **not** download or attach a separate `-javaagent:.../jacocoagent.jar` alongside it — adding a duplicate JaCoCo agent overrides the SDK's scoped embedded agent and can mismatch JaCoCo versions; Keploy then doesn't measure the run's code coverage. Also do not add `io.keploy:keploy-sdk` under `<dependencies>`.
 
-You only need `keploy-sdk.jar` and `jacocoagent.jar` available on disk wherever you reference them with `-javaagent:` at runtime. Fetch them in whichever way fits your workflow:
+You only need `keploy-sdk.jar` available on disk wherever you reference it with `-javaagent:` at runtime. Fetch it in whichever way fits your workflow:
 
 **Option A**, one-off fetch with the Maven CLI:
 
 ```bash
 mvn dependency:copy \
-  -Dartifact=io.keploy:keploy-sdk:2.0.6 \
-  -DoutputDirectory=target -Dmdep.stripVersion=true
-
-mvn dependency:copy \
-  -Dartifact=org.jacoco:org.jacoco.agent:0.8.12:jar:runtime \
+  -Dartifact=io.keploy:keploy-sdk:2.4.0 \
   -DoutputDirectory=target -Dmdep.stripVersion=true
 ```
 
@@ -145,13 +120,10 @@ mvn dependency:copy \
 mkdir -p target
 
 curl -L -o target/keploy-sdk.jar \
-  https://repo.maven.apache.org/maven2/io/keploy/keploy-sdk/2.0.6/keploy-sdk-2.0.6.jar
-
-curl -L -o target/jacocoagent.jar \
-  https://repo.maven.apache.org/maven2/org/jacoco/org.jacoco.agent/0.8.12/org.jacoco.agent-0.8.12-runtime.jar
+  https://repo.maven.apache.org/maven2/io/keploy/keploy-sdk/2.4.0/keploy-sdk-2.4.0.jar
 ```
 
-**Option C**, let your Maven build copy them automatically. If you'd rather Maven fetch the agents during your normal build, add the following plugin block to your `pom.xml`. It runs at the `package` phase and only copies the two JARs alongside your app jar; it does not alter the compile classpath, your application bytecode, or any source file:
+**Option C**, let your Maven build copy it automatically. If you'd rather Maven fetch the agent during your normal build, add the following plugin block to your `pom.xml`. It runs at the `package` phase and only copies `keploy-sdk.jar` alongside your app jar; it does not alter the compile classpath, your application bytecode, or any source file:
 
 ```xml
 <plugin>
@@ -168,27 +140,9 @@ curl -L -o target/jacocoagent.jar \
           <artifactItem>
             <groupId>io.keploy</groupId>
             <artifactId>keploy-sdk</artifactId>
-            <version>2.0.6</version>
+            <version>2.4.0</version>
             <outputDirectory>${project.build.directory}</outputDirectory>
             <destFileName>keploy-sdk.jar</destFileName>
-          </artifactItem>
-        </artifactItems>
-      </configuration>
-    </execution>
-    <execution>
-      <id>copy-jacoco-agent</id>
-      <phase>package</phase>
-      <goals><goal>copy</goal></goals>
-      <configuration>
-        <artifactItems>
-          <artifactItem>
-            <groupId>org.jacoco</groupId>
-            <artifactId>org.jacoco.agent</artifactId>
-            <version>0.8.12</version>
-            <classifier>runtime</classifier>
-            <type>jar</type>
-            <outputDirectory>${project.build.directory}</outputDirectory>
-            <destFileName>jacocoagent.jar</destFileName>
           </artifactItem>
         </artifactItems>
       </configuration>
@@ -197,16 +151,15 @@ curl -L -o target/jacocoagent.jar \
 </plugin>
 ```
 
-Run the app with both agents attached:
+Run the app with the Keploy Java agent attached:
 
 ```bash
 java \
   -javaagent:target/keploy-sdk.jar \
-  -javaagent:target/jacocoagent.jar \
   -jar target/app.jar
 ```
 
-#### 2. Build Configuration
+### 2. Build the app
 
 Build the application before running Keploy so the Java class files are available for coverage analysis:
 
@@ -216,38 +169,36 @@ mvn clean package -DskipTests
 
 By default, the SDK scans Maven `target/classes`, Gradle `build/classes/java/main`, executable jars, Spring Boot `BOOT-INF/classes`, servlet `WEB-INF/classes`, and runtime classpath archives. For custom layouts or restricted Docker images, set `KEPLOY_JAVA_CLASS_DIRS` to the class directories or archives that should be analyzed. For shaded or uber-jar Docker images, copy the compiled application classes into the image and point `KEPLOY_JAVA_CLASS_DIRS` at that directory so dependency classes do not participate in dedup signatures.
 
-#### 3. Dockerfile Configuration (Important for Docker Users)
+### 3. Docker: copy the agent into the image
 
-When you use Docker or Docker Compose, copy four artifacts into the runtime image and attach both agents in the entrypoint:
+When you use Docker or Docker Compose, copy your app jar, `keploy-sdk.jar`, and compiled classes into the runtime image, and attach only `keploy-sdk.jar` in the entrypoint:
 
 ```dockerfile
 COPY target/app.jar           /app/app.jar
 COPY target/keploy-sdk.jar    /app/keploy-sdk.jar
-COPY target/jacocoagent.jar   /app/jacocoagent.jar
 COPY target/classes           /app/classes
 
 ENV KEPLOY_JAVA_CLASS_DIRS=/app/classes
 
 ENTRYPOINT ["java", \
   "-javaagent:/app/keploy-sdk.jar", \
-  "-javaagent:/app/jacocoagent.jar", \
   "-jar", "/app/app.jar"]
 ```
 
 Keploy injects a shared `keploy-sockets-vol:/tmp` mount into both the application container and the Keploy agent container at replay time so the dedup sockets are visible on both sides. Keep `/tmp` writable in the container; do not add a conflicting `/tmp` bind mount or `tmpfs`. Restricted containers (non-root user, read-only root filesystem, dropped capabilities) work as long as `/tmp` stays writable.
 
-#### 4. Run Deduplication
+### 4. Find and remove duplicates
 
 For Docker, run:
 
 ```bash
-keploy test -c "docker compose up" --container-name containerName --dedup --language java
+keploy test -c "docker compose up" --container-name CONTAINER_NAME --dedup --language java
 ```
 
 For Native, run:
 
 ```bash
-keploy test -c "java -javaagent:target/keploy-sdk.jar -javaagent:target/jacocoagent.jar -jar target/app.jar" --dedup --language java
+keploy test -c "java -javaagent:target/keploy-sdk.jar -jar target/app.jar" --dedup --language java
 ```
 
 This produces `dedupData.yaml`, a per-testcase coverage map (`testSetID/testCaseID` to executed lines per source file) Keploy uses to compute redundancy.
@@ -256,15 +207,32 @@ This produces `dedupData.yaml`, a per-testcase coverage map (`testSetID/testCase
 keploy dedup
 ```
 
-This reads `dedupData.yaml` and writes `duplicates.yaml`, listing the testcases that dedup marked redundant (grouped by test-set). To remove those testcases from the local Keploy test set:
+This reads `dedupData.yaml` and writes `duplicates.yaml`, listing the test cases that are duplicates, grouped by test set.
+
+## Remove the duplicates
 
 ```bash
 keploy dedup --rm
 ```
 
+`keploy dedup` keeps up to 3 test cases of each group of duplicates and lists the others in `duplicates.yaml`. To keep another number, run `keploy dedup --keep N` (1 to 10) before `keploy dedup --rm`: `--rm` itself doesn't use `--keep`. `--rm` moves the listed test cases into a `dedupDropped/` folder in your project. You can restore them for 30 days.
+
+| Flag        | What it does                                                                                                               |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `--rm`      | Move the duplicates into `dedupDropped/`.                                                                                  |
+| `--keep`    | How many passing test cases to keep in each group of duplicates (1 to 10). Keploy keeps the most different requests first. |
+| `--restore` | Move the test cases in `dedupDropped/` back into their test sets.                                                          |
+| `--purge`   | Delete the test cases in `dedupDropped/` for good.                                                                         |
+
+## On Kubernetes
+
+Turn on **Dynamic deduplication** on the **Record config** step of the **Start Recording** dialog. Keploy removes duplicates during auto-replay. Removed test cases can't be restored. See [Dynamic deduplication in Traffic Replay](/docs/traffic-replay/record-traffic/dynamic-deduplication/).
+
+- **Java**: change nothing in your app. Keploy adds its coverage agent to the replay pod. Don't add `keploy-sdk.jar` or a JaCoCo agent to your image. The app must be compiled for Java 26 or below (Java 27 from k8s-proxy 3.9.0).
+- **Go**: build the image as in [Go apps](#go-apps), with `-cover -covermode=atomic`. Your admin sets `dedupCoverage.language: go` in the k8s-proxy Helm values. The setting is for the whole installation: Java or Go.
+
 ## Related
 
-- [Static Deduplication](/docs/keploy-cloud/static-deduplication/) — drop duplicate shapes at record time.
-- [Auto Test Generation](/docs/keploy-cloud/auto-test-generation/) — generate tests from an OpenAPI schema.
-- [Cloud Replay Command Reference](/docs/keploy-cloud/cloud-replay/) — replay with the `--dedup` flag.
-- [LLM Workflow (Smart Tests)](/docs/keploy-cloud/smart-set-agent/) — deduplicated smart-set workflow.
+- [Static deduplication](/docs/keploy-cloud/static-deduplication/): drop duplicate request shapes while recording.
+- [`keploy cloud replay` reference](/docs/traffic-replay/cli-keploy-cloud/#keploy-cloud-replay): replay with the `--dedup` flag.
+- [LLM workflow (smart tests)](/docs/keploy-cloud/smart-set-agent/): the deduplicated smart-set workflow.

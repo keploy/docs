@@ -21,6 +21,8 @@ keywords:
 
 # Use the Universal Mocker with a coding agent
 
+This page is about mocking your test suite. To connect an agent to Keploy in general (skills, sign-in and MCP), see [Use Keploy with AI coding agents](/docs/running-keploy/use-with-ai-agents/). For tests recorded from Kubernetes, see [Use with coding agents](/docs/traffic-replay/coding-agents/).
+
 Keploy's **mocking skill** teaches your coding agent how to set up and keep up
 Keploy mocking for your tests. With it, you can ask your agent to "set up
 Keploy mocking for this project's tests", and it records and replays your
@@ -35,9 +37,7 @@ needs comes from the CLI.
 The skill works with Claude Code, Cursor, Codex, GitHub Copilot and
 Antigravity.
 
-:::tip Using VS Code?
-
-The [Keploy VS Code extension](../walkthroughs/vscode.md#step-4-hand-the-setup-to-your-coding-agent)
+**Using VS Code?** The [Keploy VS Code extension](/docs/universal-mocker/vscode/set-up-with-agent/)
 installs the skill and hands the setup to your agent for you: Claude Code
 (either its VS Code extension's chat or the `claude` CLI in an integrated
 terminal), GitHub Copilot, or Cursor's agent. When both the Claude Code
@@ -46,8 +46,6 @@ extension and the `claude` CLI are installed, it asks once whether to use
 for the workspace; with no Claude Code installed, it asks once per workspace
 and never silently hands a Claude Code user off to GitHub Copilot. Read on to
 do the same from a terminal, or to see what the agent does.
-
-:::
 
 Every output here is from Keploy 3.9.4 on Linux, in a Go repository at
 `/home/you/shop`. The output is trimmed: timestamps and long lines are cut
@@ -64,7 +62,7 @@ Every output here is from Keploy 3.9.4 on Linux, in a Go repository at
 
    Output:
 
-   ```text
+   ```output
    ✓ installed "mock" skill for claude-code → /home/you/shop/.claude/skills/keploy-mocking/SKILL.md
    ```
 
@@ -90,7 +88,7 @@ To see what an install would write without writing anything, add `--dry-run`:
 keploy skill install mock --agent claude-code --project --dry-run
 ```
 
-```text
+```output
 [dry-run] would install "mock" skill for claude-code → /home/you/shop/.claude/skills/keploy-mocking/SKILL.md (new file)
 ```
 
@@ -134,7 +132,7 @@ hand: an install overwrites your edits.
 The skill tells the agent to start with `keploy mock status`, run from the
 repository's root. In a repository with no recording yet, it prints:
 
-```text
+```output
 === KEPLOY NEXT ===
 phase:    uninitialized
 summary:  Keploy is not recording this repo's dependency calls yet.
@@ -183,7 +181,7 @@ reasons are about the run.
 `keploy mock status --json` prints the same block as one JSON object, plus the
 state of every recording:
 
-```json
+```output
 {
   "flow": "mock",
   "phase": "uninitialized",
@@ -238,7 +236,7 @@ With `KEPLOY_PROVEN=1` in the environment your agent's commands run with,
 every block names `KEPLOY_PROVEN=1` in its commands, and the agent records and
 checks each test on its own. The first block then reads:
 
-```text
+```output
 === KEPLOY NEXT ===
 phase:    uninitialized
 summary:  Keploy is not recording this repo's dependency calls yet.
@@ -269,7 +267,7 @@ regression, and the agent tells you.
 
 ## Related
 
-- [VS Code walkthrough](../walkthroughs/vscode.md): the extension installs the
+- [VS Code walkthrough](/docs/universal-mocker/vscode/): the extension installs the
   skill and hands the setup to your agent.
 - [Mock your tests](../mock-your-tests.md): the commands the agent runs, in
   full.

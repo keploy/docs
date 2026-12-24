@@ -105,7 +105,7 @@ const softwareApplicationNode = {
   operatingSystem: "Linux, macOS, Windows",
   softwareHelp: DOCS_URL,
   codeRepository: "https://github.com/keploy/keploy",
-  downloadUrl: `${DOCS_URL}server/installation/`,
+  downloadUrl: `${DOCS_URL}server/install/`,
   isAccessibleForFree: true,
   url: SITE_URL,
   featureList: [

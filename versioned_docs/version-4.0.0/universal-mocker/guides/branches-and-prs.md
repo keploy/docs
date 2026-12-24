@@ -27,13 +27,13 @@ its own recordings, a pull request shows which tests it re-records, and merging
 the pull request in git merges its recordings. There is no separate merge step
 in Keploy.
 
-| In git                    | What Keploy does                                                                                                                          |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| A commit                  | A replay of the commit serves the recordings its `keploy.lock` pins.                                                                      |
-| A branch                  | A record on the branch lists its `keploy.lock` under a Keploy branch of the same name, for the dashboard's Recordings and Branch reviews. |
-| A pull request            | `keploy mock diff --markdown` prints the tests the pull request re-records, for a comment on it.                                          |
-| A merge                   | git merges `keploy.lock` like any other file.                                                                                             |
-| A push to the main branch | A green replay of main lists main's `keploy.lock` as Keploy main, and names the branches it brings into main.                             |
+| In git                    | What Keploy does                                                                                                                        |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| A commit                  | A replay of the commit serves the recordings its `keploy.lock` pins.                                                                    |
+| A branch                  | A record on the branch lists its `keploy.lock` under a Keploy branch of the same name, for the Console's Recordings and Branch reviews. |
+| A pull request            | `keploy mock diff --markdown` prints the tests the pull request re-records, for a comment on it.                                        |
+| A merge                   | git merges `keploy.lock` like any other file.                                                                                           |
+| A push to the main branch | A green replay of main lists main's `keploy.lock` as Keploy main, and names the branches it brings into main.                           |
 
 Every output here is from Keploy 3.9.4 on Linux, with the recordings in Keploy
 Cloud. The output is trimmed: timestamps, run folders and lines that don't
@@ -53,7 +53,7 @@ matter are cut.
   KEPLOY_PROVEN=1 keploy mock pin on
   ```
 
-  ```text
+  ```output
   The pin of app <app id> is on: Keploy Cloud now serves its Keploy branches only to a replay that names one (--branch), so every other keploy mock replay of it reads the project's keploy.lock, and a keploy too old to read keploy.lock fails instead of replaying a branch.
   Warning: keploy.lock does not exist, so every replay of this app here fails until one is committed: make it with KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock, then commit it.
   ```
@@ -93,7 +93,7 @@ merges into it.
    The record checks each test with the dependencies off, uploads the
    recordings, writes `keploy.lock`, and lists it under the branch:
 
-   ```text
+   ```output
    keploy: judging round F (go test -p 1 -count=1 -json ./...): 2 passed, 0 failed, 0 skipped by the test, 0 skipped by keploy
    keploy: judging round C (go test -p 1 -count=1 -json ./...): 2 passed, 0 failed, 0 skipped by the test, 0 skipped by keploy
    keploy: keploy.lock: re-recorded .::.::TestTotalInEUR, .::.::TestTotalInUSD (2), kept 0, start-up re-recorded; recordings 3 uploaded, 0 already on the server; packs 3 uploaded, 0 already on the server
@@ -115,7 +115,7 @@ merges into it.
 A record on main records and writes `keploy.lock` too, but it lists nothing.
 It says why:
 
-```text
+```output
 keploy: keploy.lock is not listed in Keploy Cloud: main is the repository's default branch; keploy lists the lock of a branch that merges into it, never its own
 ```
 
@@ -132,7 +132,7 @@ prints a table for a comment on the pull request:
 KEPLOY_PROVEN=1 keploy mock diff --markdown
 ```
 
-```text
+```output
 **e2e tests** keploy.lock vs 6588fe9b5567, the merge base with origin/main — 0 changed, 2 added, 0 removed
 | set | test | status | cases | mocks |
 |---|---|---|---|---|
@@ -173,7 +173,7 @@ replay of main lists it.
   KEPLOY_PROVEN=1 keploy mock replay --list-main on
   ```
 
-  ```text
+  ```output
   keploy: orders: 2 test(s) ran: 2 passed, 0 failed (0 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
   VERDICT  passed
   keploy: listed keploy.lock of commit ea106ef6f0e1 as Keploy main in Keploy Cloud (3 recorded, 0 removed, 0 unchanged); now in main, as main's keploy.lock holds or held each one's own recording of every test it changed: add-lock: https://app.keploy.io/recordings?appId=<app id>&view=e2e
@@ -186,7 +186,7 @@ replay of main lists it.
 It takes the same checks. CI's read-scoped key, app admins and admins can run
 it:
 
-```text
+```output
 keploy: listed keploy.lock of commit ea106ef6f0e1 as Keploy main in Keploy Cloud (0 recorded, 0 removed, 3 unchanged): https://app.keploy.io/recordings?appId=<app id>&view=e2e
 ```
 
@@ -199,13 +199,13 @@ nothing was listed:
 - `HEAD` isn't the tip of `origin`'s default branch, for example with a local
   commit not pushed yet:
 
-  ```text
+  ```output
   keploy: did not list keploy.lock as Keploy main in Keploy Cloud: HEAD is commit cf7bb0906f2e, not commit ea106ef6f0e1 at the tip of origin's default branch main, so this keploy.lock is not the one git main holds: list it from a checkout of that tip (git fetch origin main && git checkout --detach FETCH_HEAD), or let a green CI replay of a push to main list it
   ```
 
 - `origin` names no default branch that has a commit:
 
-  ```text
+  ```output
   keploy: did not list keploy.lock as Keploy main in Keploy Cloud: origin's HEAD names no default branch with a commit (git ls-remote --symref origin HEAD), so keploy cannot check that HEAD is its tip
   ```
 
@@ -224,7 +224,7 @@ main at the same commit:
   KEPLOY_PROVEN=1 keploy mock record -c 'go test -p 1 -count=1 -json -run TestTotalInGBP ./...'
   ```
 
-  ```text
+  ```output
   keploy: keploy.lock: re-recorded .::.::TestTotalInGBP (1), kept 3, start-up kept; recordings 1 uploaded, 0 already on the server; packs 1 uploaded, 0 already on the server
   keploy: commit keploy.lock with your change
   keploy: listed keploy.lock in Keploy Cloud under branch add-gbp (4 recorded, 0 removed, 0 unchanged): https://app.keploy.io/recordings?appId=<app id>&view=e2e&branch=add-gbp
@@ -237,7 +237,7 @@ main at the same commit:
   KEPLOY_PROVEN=1 keploy mock record -c 'go test -p 1 -count=1 -json -run TestTotalInEUR ./...'
   ```
 
-  ```text
+  ```output
   keploy: keploy.lock: re-recorded .::.::TestTotalInEUR (1), kept 2, start-up kept; recordings 1 uploaded, 0 already on the server; packs 1 uploaded, 0 already on the server
   keploy: commit keploy.lock with your change
   keploy: listed keploy.lock in Keploy Cloud under branch price-order-3 (3 recorded, 0 removed, 0 unchanged): https://app.keploy.io/recordings?appId=<app id>&view=e2e&branch=price-order-3
@@ -245,14 +245,14 @@ main at the same commit:
 
 Each branch's `keploy mock diff --markdown` shows only its own test:
 
-```text
+```output
 **e2e tests** keploy.lock vs ea106ef6f0e1, the merge base with origin/main — 0 changed, 1 added, 0 removed
 | set | test | status | cases | mocks |
 |---|---|---|---|---|
 | . | .::TestTotalInGBP | added | +0 -0 ~0 | +3 -0 ~0 |
 ```
 
-```text
+```output
 **e2e tests** keploy.lock vs ea106ef6f0e1, the merge base with origin/main — 1 changed, 0 added, 0 removed
 | set | test | status | cases | mocks |
 |---|---|---|---|---|
@@ -268,12 +268,14 @@ A teammate who checks out the branch replays the recordings that branch's
 `keploy.lock` pins. They need no flag and no database:
 
 ```bash
-git clone <your repository> orders && cd orders
+git clone REPOSITORY_URL orders && cd orders
 git switch add-gbp
 KEPLOY_PROVEN=1 keploy mock replay
 ```
 
-```text
+Replace `REPOSITORY_URL` with your repository's clone URL.
+
+```output
 INFO  pulled set "orders" pinned by /work/mate/orders/keploy.lock: 3 tests, 0 cases; recordings 4 fetched, 0 cached, 0 skipped by keploy.lock and not fetched; packs 4 fetched, 0 cached
 keploy: orders: 3 test(s) ran: 3 passed, 0 failed (0 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
 VERDICT  passed
@@ -282,7 +284,7 @@ VERDICT  passed
 Back on main, the same command replays main's two tests, because main's
 `keploy.lock` doesn't pin `TestTotalInGBP` yet:
 
-```text
+```output
 INFO  pulled set "orders" pinned by /work/mate/orders/keploy.lock: 2 tests, 0 cases; recordings 0 fetched, 3 cached, 0 skipped by keploy.lock and not fetched; packs 0 fetched, 3 cached
 keploy: orders: 2 test(s) ran: 2 passed, 0 failed (0 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
 VERDICT  passed
@@ -293,7 +295,7 @@ VERDICT  passed
 The two branches changed different tests, so git merges `keploy.lock` with no
 conflict:
 
-```text
+```output
 $ git merge --no-ff add-gbp
 Merge made by the 'ort' strategy.
  gbp_test.go | 20 ++++++++++++++++++++
@@ -308,7 +310,7 @@ Merge made by the 'ort' strategy.
 Main's `keploy.lock` now pins all three tests, each with its newest recording.
 After the push, main's replay lists it and names both branches:
 
-```text
+```output
 keploy: orders: 3 test(s) ran: 3 passed, 0 failed (0 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
 VERDICT  passed
 keploy: listed keploy.lock of commit 5e29c2e25a63 as Keploy main in Keploy Cloud (2 recorded, 0 removed, 2 unchanged); now in main, as main's keploy.lock holds or held each one's own recording of every test it changed: add-gbp, price-order-3: https://app.keploy.io/recordings?appId=<app id>&view=e2e
@@ -319,7 +321,7 @@ keploy: listed keploy.lock of commit 5e29c2e25a63 as Keploy main in Keploy Cloud
 Every recording has its own digest, so two branches that both re-record a test
 change the same line of `keploy.lock`. The second merge then conflicts:
 
-```text
+```output
 $ git merge --no-ff usd-b
 Auto-merging keploy.lock
 CONFLICT (content): Merge conflict in keploy.lock
@@ -338,7 +340,7 @@ Automatic merge failed; fix conflicts and then commit the result.
 Keploy won't replay or record from a `keploy.lock` with conflict markers in
 it. Both commands stop and say what to do:
 
-```text
+```output
 Error: /work/orders/keploy.lock cannot be read: it holds git conflict markers: resolve the conflict first. Keep both sides' entries of different tests; for a test both sides re-recorded, keep one, or record it again
 ```
 
@@ -360,7 +362,7 @@ To resolve it:
    KEPLOY_PROVEN=1 keploy mock replay
    ```
 
-   ```text
+   ```output
    keploy: orders: 3 test(s) ran: 3 passed, 0 failed (0 held by keploy), 0 skipped by the test; 0 quarantined (skipped by keploy)
    VERDICT  passed
    ```

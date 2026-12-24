@@ -134,7 +134,7 @@ Some CI systems don’t have `/sys/kernel/debug` and `/sys/kernel/tracing` by de
 
 We would output something like below:-
 
-```sh
+```output
 Started by `user admin`
 
 ...

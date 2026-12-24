@@ -35,7 +35,7 @@ Run `keploy mock status` after any record or replay. It reads the files under
 `keploy/` and prints a block that says where the project is and what to run
 next:
 
-```text
+```output
 $ keploy mock status
 === KEPLOY NEXT ===
 phase:    verified_red
@@ -81,7 +81,7 @@ Your test fails in a replay, and Keploy prints `no recorded mock matched an
 outgoing call`. Here a test was added after the last record, and its call to
 `/rates?from=EUR&to=GBP` isn't in the recording:
 
-```text
+```output
 $ keploy mock replay --local -c "go test -count=1 ./..."
 🐰 Keploy(agent): WARN  mock mismatch: no matching mock for outgoing call  {"protocol": "HTTP", "destination": "{}:8090 #…", "call": "GET /{}", "path_tag": "#…", "match_phase": "no_schema_candidates", "candidates": 1, "closest": "mock-0", "next_step": "Only values drifted (query.to). …"}
 --- FAIL: TestEURGBP (0.00s)
@@ -117,7 +117,7 @@ code. If you did, record the new call:
    keploy mock record --local -c "go test -count=1 ./..."
    ```
 
-   ```text
+   ```output
    ok  	example.com/rates	0.008s
    🐰 Keploy: INFO  recorded mocks  {"mocks": 2, "mock-set": "default"}
    🐰 Keploy: INFO  test command finished successfully  {"phase": "record"}
@@ -129,7 +129,7 @@ code. If you did, record the new call:
    keploy mock replay --local -c "go test -count=1 ./..."
    ```
 
-   ```text
+   ```output
    ok  	example.com/rates	0.149s
    🐰 Keploy: INFO  mock replay summary  {"loaded": 2, "consumed": 2, "missed": 0}
    🐰 Keploy: INFO  this replay ran with every dependency answered from the recording  {"mock-set": "default", "served": 2}
@@ -142,7 +142,7 @@ dependencies up and `--on-miss record` instead of step 2:
 keploy mock replay --local --on-miss record -c "go test -count=1 ./..."
 ```
 
-```text
+```output
 🐰 Keploy(agent): INFO  on-miss: served an unrecorded call from the real dependency  {"Type": "http", …, "policy": "record"}
 ok  	example.com/rates	0.158s
 🐰 Keploy: INFO  appended new dependency calls to the mock set (--on-miss record)  {"new": 1, "mock-set": "default", "next_step": "review the added mocks and commit them; the next replay serves them without the real dependency"}
@@ -160,7 +160,7 @@ make a failing replay pass. Both hide the call that changed.
 Every call fails in a replay, and Keploy warns first that the mock set is
 empty:
 
-```text
+```output
 $ keploy mock replay --local -c "go test -count=1 ./..."
 🐰 Keploy: WARN  the mock set is empty; the runner will hit a miss on every dependency call  {"mock-set": "default", "next_step": "record it first with: keploy mock record -c <the same test command> --name default"}
 --- FAIL: TestEURUSD (0.00s)
@@ -184,7 +184,7 @@ The replay found no recording of the set it names. Check these, in order:
 
 The test command passes, but the replay exits `1`:
 
-```text
+```output
 $ keploy mock replay --local -c "go test -count=1 -run NoSuchTest ./..."
 ok  	example.com/rates	0.142s [no tests to run]
 🐰 Keploy: INFO  mock replay summary  {"loaded": 1, "consumed": 0, "missed": 0}
@@ -202,7 +202,7 @@ recorded. Replay with the same test command that you recorded with.
 A record runs your tests against the real dependencies. If they aren't up, the
 tests fail, and Keploy keeps nothing:
 
-```text
+```output
 $ keploy mock record --local -c "go test -count=1 ./..."
 🐰 Keploy(agent): INFO  a dependency did not accept the application's connection; the application's connect failed the same way, as it would without keploy …, and nothing is recorded for that attempt  {"destination": "127.0.0.1:8090", "answer": "refuse", "error": "dial tcp 127.0.0.1:8090: connect: connection refused"}
 --- FAIL: TestEURUSD (0.00s)
@@ -217,7 +217,7 @@ again. A record whose tests fail never replaces the recording you already have.
 
 ## Keploy says a port is taken
 
-```text
+```output
 🐰 Keploy(agent): WARN  the proxy's port 16789 is taken by pid 26793 (python3); the proxy listens on port 63298 instead
 ```
 
@@ -228,7 +228,7 @@ runs as usual.
 
 ### Not signed in
 
-```text
+```output
 $ CI=true keploy mock replay -c "go test -count=1 ./..."
 Error: not signed in: CI is set and stdin is not a terminal, so nobody here can approve a sign-in; set KEPLOY_API_KEY to an API key from the Keploy dashboard, or sign in with `keploy login --no-wait` and `keploy login --finish`
 ```
@@ -236,7 +236,7 @@ Error: not signed in: CI is set and stdin is not a terminal, so nobody here can 
 The command exits `5`. Without `--local`, a replay reads the recordings from
 Keploy Cloud, and in CI nobody can sign in:
 
-- If the recordings are in Keploy Cloud, add a CI key from the Keploy dashboard
+- If the recordings are in Keploy Cloud, add a CI key from the Keploy Console
   to the job as the `KEPLOY_API_KEY` secret.
   [Run the replay in CI](./guides/ci.md) shows a whole job.
 - If the recordings are in the repository, pass `--local`, as you did on your
@@ -282,7 +282,7 @@ record runs your tests against the real dependencies and keeps the recording
 in the local folder, but doesn't publish it. It logs this error and exits
 `1`:
 
-```text
+```output
 🐰 Keploy: ERROR  the recording was not published; it remains in the local folder  {"mock-set": "default", "error": "…"}
 ```
 
@@ -293,7 +293,7 @@ with Keploy Cloud's reason: for a key whose role is `CI`, that is
 With `KEPLOY_PROVEN=1`, Keploy 3.9.4 stops a record before it starts when the
 key's role is `CI`, and says:
 
-```text
+```output
 keploy mock record was not started: this run is signed in with a CI key, and Keploy Cloud refuses the recordings a CI key uploads (CI keys can replay but not publish), so the record would be thrown away after it ran; record with a user's key instead: set KEPLOY_API_KEY to an API key a user made (not a CI key), or unset it and run `keploy login`; CI keeps its key for `keploy mock replay`
 ```
 
@@ -308,7 +308,7 @@ Record on your machine, signed in as yourself, and keep CI for replays.
 
 Each run prints where its full log is, under the Keploy banner:
 
-```text
+```output
 Keploy: 3.9.4
 logs: /tmp/keploy-logs-2951337140.txt
 ```

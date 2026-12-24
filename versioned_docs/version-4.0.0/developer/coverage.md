@@ -18,7 +18,7 @@ keywords:
 
 import ProductTier from '@site/src/components/ProductTier';
 
-<ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
 <div className="developer-doc" hidden />
 
@@ -47,6 +47,8 @@ To increase coverage, [record](/docs/developer/record/) traffic that reaches the
 ## Check code coverage (Java)
 
 Code coverage is available only for Java apps recorded with **Dynamic deduplication** turned on, on the **Record config** step of the **Start Recording** dialog.
+
+Keploy adds its coverage agent to the replay pod by itself. Don't add `keploy-sdk.jar` or a JaCoCo agent to your image.
 
 When the recording ends, Keploy calculates code coverage for each test set. On the **Recordings** page, select a test set to see the percentage of **lines covered** and **branches covered**. Until the numbers are ready, the panel shows **Calculating…**.
 

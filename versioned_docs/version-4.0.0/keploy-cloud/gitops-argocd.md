@@ -1,7 +1,9 @@
 ---
 id: gitops-argocd
 title: Deploy Keploy with ArgoCD
-sidebar_label: ArgoCD
+sidebar_label: Argo CD
+displayed_sidebar: trafficReplay
+sidebar_parent: /traffic-replay/connect-cluster/
 description: "Deploy Keploy k8s-proxy with ArgoCD GitOps on Kubernetes — Helm chart setup with Contour ingress controller."
 tags:
   - explanation
@@ -21,14 +23,15 @@ keywords:
 
 import ProductTier from '@site/src/components/ProductTier';
 
-<ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
 This guide walks you through deploying **Keploy's `k8s-proxy`** using **ArgoCD** (GitOps) on a Kubernetes cluster, with **Contour** as the ingress controller.
 
 If you already use ArgoCD to manage your applications, adding Keploy requires **just two files**—an ArgoCD Application YAML and a Contour HTTPProxy YAML. No changes to your existing app code or manifests.
 
-> [!NOTE]
-> This guide assumes you have already completed the [Kubernetes Setup](/docs/keploy-cloud/kubernetes) and have a running Kind cluster with Keploy connected.
+:::note
+This guide assumes you have already completed the [Kubernetes Setup](/docs/keploy-cloud/kubernetes) and have a running Kind cluster with Keploy connected.
+:::
 
 ---
 
@@ -39,7 +42,7 @@ Ensure you have the following before you begin:
 1. **A running Kubernetes cluster** (Kind, EKS, GKE, AKS)
 2. **ArgoCD** installed on the cluster
 3. **kubectl** and **Helm** installed
-4. **Keploy account on the Enterprise plan** (with an access key)
+4. **Keploy account** (any plan, including Free, with an access key)
 
 ---
 
@@ -103,8 +106,9 @@ kubectl patch svc envoy -n projectcontour --type='json' -p='[
 
 This puts the **HTTPS listener on NodePort 30080** (mapped to the host) and the HTTP listener on 30081.
 
-> [!TIP]
-> For cloud clusters (EKS/GKE/AKS), skip this patch. The default LoadBalancer type works—your cloud provider assigns an external IP automatically.
+:::tip
+For cloud clusters (EKS/GKE/AKS), skip this patch. The default LoadBalancer type works: your cloud provider assigns an external IP automatically.
+:::
 
 ### 2.3 Verify Contour
 
@@ -135,8 +139,9 @@ kubectl -n keploy create secret generic keploy-credentials \
   --from-literal=access-key="<YOUR_ACCESS_KEY>"
 ```
 
-> [!WARNING]
-> Never commit access keys to Git. Use `existingSecret` in Helm values or a secrets manager (Sealed Secrets, Vault, External Secrets Operator).
+:::warning
+Never commit access keys to Git. Use `existingSecret` in Helm values or a secrets manager (Sealed Secrets, Vault, External Secrets Operator).
+:::
 
 ---
 
@@ -251,8 +256,9 @@ k8s-proxy (port 8080)        ← terminates TLS itself
 
 Envoy looks at the **SNI** (Server Name Indication)—the hostname in the TLS Client Hello—to decide where to route the connection. It then passes the encrypted bytes straight through to the `k8s-proxy` without inspecting them. This is why the `fqdn` in the HTTPProxy must match the hostname the client uses.
 
-> [!NOTE]
-> SNI matching means you **must** access the `k8s-proxy` using the hostname (e.g. `https://your-host:30080`), not the raw IP address. Add an `/etc/hosts` entry if needed.
+:::note
+SNI matching means you **must** access the `k8s-proxy` using the hostname (e.g. `https://your-host:30080`), not the raw IP address. Add an `/etc/hosts` entry if needed.
+:::
 
 ---
 
@@ -326,4 +332,4 @@ Your existing application code, manifests, and ArgoCD Applications remain **comp
 - [Deploy Keploy with Flux CD](/docs/keploy-cloud/gitops-flux/) — the same deployment with Flux GitOps.
 - [Kubernetes Setup](/docs/keploy-cloud/kubernetes/) — prerequisite cluster and k8s-proxy setup.
 - [Kubernetes Local Setup (Kind)](/docs/keploy-cloud/kubernetes-local-setup/) — spin up a local Kind cluster.
-- [Install Keploy](/docs/server/installation/) — install Keploy and sign in.
+- [Install Keploy](/docs/server/install/) — install Keploy and sign in.

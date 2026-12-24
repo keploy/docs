@@ -2,6 +2,8 @@
 id: gitops-flux
 title: Deploy Keploy with Flux CD
 sidebar_label: Flux CD
+displayed_sidebar: trafficReplay
+sidebar_parent: /traffic-replay/connect-cluster/
 description: "Deploy Keploy k8s-proxy with Flux CD GitOps on Kubernetes — HelmRelease setup with Contour ingress controller."
 tags:
   - explanation
@@ -21,14 +23,15 @@ keywords:
 
 import ProductTier from '@site/src/components/ProductTier';
 
-<ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
 This guide walks you through deploying **Keploy's `k8s-proxy`** using **Flux CD** (GitOps) on a Kubernetes cluster, with **Contour** as the ingress controller.
 
 Flux watches your Git repository and automatically applies changes to the cluster. Adding Keploy requires a **HelmRelease** for the `k8s-proxy` and an **HTTPProxy** for Contour routing.
 
-> [!NOTE]
-> This guide assumes you have already completed the [Kubernetes Setup](/docs/keploy-cloud/kubernetes) and have a running Kind cluster with Keploy connected. For Contour setup details, see the [ArgoCD guide](/docs/keploy-cloud/gitops-argocd#2-deploy-contour-ingress-controller)—the Contour steps are identical.
+:::note
+This guide assumes you have already completed the [Kubernetes Setup](/docs/keploy-cloud/kubernetes) and have a running Kind cluster with Keploy connected. For Contour setup details, see the [ArgoCD guide](/docs/keploy-cloud/gitops-argocd#2-deploy-contour-ingress-controller), the Contour steps are identical.
+:::
 
 ---
 
@@ -40,7 +43,7 @@ Ensure you have the following before you begin:
 2. **Flux CLI** installed ([installation guide](https://fluxcd.io/flux/installation/))
 3. **kubectl** and **Helm** installed
 4. **A Git repository** (GitHub, GitLab, Bitbucket) for Flux to watch
-5. **Keploy account on the Enterprise plan** (with an access key)
+5. **Keploy account** (any plan, including Free, with an access key)
 6. **Contour** deployed ([see step 2 in the ArgoCD guide](/docs/keploy-cloud/gitops-argocd#2-deploy-contour-ingress-controller))
 
 ---
@@ -83,8 +86,9 @@ kubectl -n keploy create secret generic keploy-credentials \
   --from-literal=access-key="<YOUR_ACCESS_KEY>"
 ```
 
-> [!WARNING]
-> Never commit access keys to Git. For production, use [Flux SOPS](https://fluxcd.io/flux/guides/mozilla-sops/) or [Sealed Secrets](https://fluxcd.io/flux/guides/sealed-secrets/) to encrypt secrets in your repository.
+:::warning
+Never commit access keys to Git. For production, use [Flux SOPS](https://fluxcd.io/flux/guides/mozilla-sops/) or [Sealed Secrets](https://fluxcd.io/flux/guides/sealed-secrets/) to encrypt secrets in your repository.
+:::
 
 ---
 
@@ -181,8 +185,9 @@ spec:
 
 Replace `<YOUR_INGRESS_HOST>` with the same hostname used in `keploy.ingressUrl`.
 
-> [!NOTE]
-> TLS passthrough is required because the `k8s-proxy` serves HTTPS natively. Envoy forwards the encrypted connection directly to the `k8s-proxy` without terminating TLS. See the [ArgoCD guide](/docs/keploy-cloud/gitops-argocd#5-create-the-httpproxy-for-tls-passthrough) for a detailed explanation.
+:::note
+TLS passthrough is required because the `k8s-proxy` serves HTTPS natively. Envoy forwards the encrypted connection directly to the `k8s-proxy` without terminating TLS. See the [ArgoCD guide](/docs/keploy-cloud/gitops-argocd#5-create-the-httpproxy-for-tls-passthrough) for a detailed explanation.
+:::
 
 ---
 
@@ -264,4 +269,4 @@ Your existing application manifests and Flux configurations remain **completely 
 - [Deploy Keploy with ArgoCD](/docs/keploy-cloud/gitops-argocd/) — the same deployment with ArgoCD GitOps.
 - [Kubernetes Setup](/docs/keploy-cloud/kubernetes/) — prerequisite cluster and k8s-proxy setup.
 - [Kubernetes Local Setup (Kind)](/docs/keploy-cloud/kubernetes-local-setup/) — spin up a local Kind cluster.
-- [Install Keploy](/docs/server/installation/) — install Keploy and sign in.
+- [Install Keploy](/docs/server/install/) — install Keploy and sign in.

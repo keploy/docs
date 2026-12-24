@@ -120,10 +120,10 @@ MinAlertLevel = error
 
 ### Running Vale
 
-1. Linting Documentation: To check all markdown files in versioned_docs/version-3.0.0/ for errors, run:
+1. Linting Documentation: To check all markdown files in versioned_docs/version-4.0.0/ (the current docs) for errors, run:
 
 ```bash
-vale versioned_docs/version-3.0.0/**/*.md
+vale versioned_docs/version-4.0.0/**/*.md
 ```
 
 2. Review Errors:
@@ -194,3 +194,9 @@ Reach out to us. We're here to help!
 ### 💖 Let's Build Together!
 
 Whether you're a newbie coder or a wizard 🧙‍♀️, your perspective is golden. Take a peek at our:
+
+## License
+
+The documentation content in this repository (under `docs/`, `versioned_docs/`, `content/` and `static/`) is licensed under the [Keploy Documentation License](./LICENSE) ([web version](https://keploy.io/docs/documentation-license/)). You may read, use, share and republish it with attribution, but you may not use it to reverse engineer Keploy or to build competing products. Automated access is governed by the [AI & Automated Access Policy](https://keploy.io/docs/ai-access-policy/).
+
+Code samples inside the documentation, and the source code of this website, are licensed under the [Apache License 2.0](./LICENSE-APACHE-2.0).

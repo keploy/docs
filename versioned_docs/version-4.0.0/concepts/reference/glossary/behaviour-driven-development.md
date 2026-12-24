@@ -259,7 +259,7 @@ BDD scenarios capture the behavior a team intends to build. They do not capture 
 
 Keploy fills that gap for APIs. It records real API traffic and turns it into test cases along with mocks for databases and downstream services, so you get a regression suite based on how the system is actually used. Teams can keep BDD for defining and agreeing on new behavior, and use Keploy to protect existing behavior from regressions without writing and maintaining that coverage manually.
 
-To generate API tests from real traffic, see the [Keploy API test generator guide](/docs/running-keploy/test-generate/), or [install Keploy for integration testing](/docs/server/installation/).
+To generate API tests from real traffic, see the [Keploy API test generator guide](/docs/running-keploy/test-generate/), or [install Keploy for integration testing](/docs/server/install/).
 
 ## Related terms
 

@@ -18,12 +18,13 @@ keywords:
 
 import ProductTier from '@site/src/components/ProductTier';
 
-<ProductTier tiers="Enterprise" offerings="Self-Hosted, Dedicated" />
+<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
 This guide walks you through creating a local **Kind** Kubernetes cluster and connecting it to **Keploy** using a **NodePort** (example: `30080`) so you can **live record and replay traffic** for Pods.
 
-> [!NOTE]
-> This documentation covers **local Kind cluster** setup. Documentation for **hosted cluster** setup is coming soon.
+:::note
+This documentation covers **local Kind cluster** setup. To connect a hosted cluster, see [Connect a cluster](/docs/traffic-replay/connect-cluster/).
+:::
 
 ---
 
@@ -31,7 +32,7 @@ This guide walks you through creating a local **Kind** Kubernetes cluster and co
 
 Ensure you have the following before you begin:
 
-1. **Keploy account on the Enterprise plan** (with an access key)
+1. **Keploy account** (any plan, including Free, with an access key)
 2. **kubectl** configured to access your Kubernetes cluster
 3. **Helm** installed
 4. **Kind** installed
@@ -105,10 +106,11 @@ local-path-storage   local-path-provisioner-67b8995b4b-csn49           1/1     R
    - **Cluster Name**
    - **Ingress URL**: Use `http://localhost:30080`
 
-> [!NOTE]
-> This setup has been tested with **Google Chrome**. Browsers treat `localhost` as a secure context, which allows features that would otherwise require HTTPS. If you use an IP address instead, HTTPS would be required with a properly signed TLS certificate.
->
-> If your cluster is running on a VM, see [SSH Port Forwarding](#23-optional-ssh-port-forwarding-access-keploy-nodeport-from-your-laptop) to access it via `localhost` from your laptop.
+:::note
+This setup has been tested with **Google Chrome**. Browsers treat `localhost` as a secure context, which allows features that would otherwise require HTTPS. If you use an IP address instead, HTTPS would be required with a properly signed TLS certificate.
+
+If your cluster is running on a VM, see [SSH Port Forwarding](#23-optional-ssh-port-forwarding-access-keploy-nodeport-from-your-laptop) to access it via `localhost` from your laptop.
+:::
 
 4. Click **Connect**
 
@@ -200,8 +202,9 @@ Common fixes:
 
 - **If you're running Kind inside Docker on the VM**, ensure your Kind config includes the `extraPortMappings` and that `hostPort: 30080` is mapped correctly (as shown in this document).
 
-> [!TIP]
-> If the VM's IP changes or you want the command to fail fast, add `-o ExitOnForwardFailure=yes`.
+:::tip
+If the VM's IP changes or you want the command to fail fast, add `-o ExitOnForwardFailure=yes`.
+:::
 
 ---
 
@@ -241,4 +244,4 @@ kube-system          coredns-7d764666f9-r82lr                          1/1     R
 - [Kubernetes Setup](/docs/keploy-cloud/kubernetes/) — full cluster setup including ingress and GitOps.
 - [Deploy Keploy with ArgoCD](/docs/keploy-cloud/gitops-argocd/) — deploy the k8s-proxy declaratively with ArgoCD.
 - [Deploy Keploy with Flux CD](/docs/keploy-cloud/gitops-flux/) — deploy the k8s-proxy declaratively with Flux.
-- [Install Keploy](/docs/server/installation/) — install Keploy and sign in.
+- [Install Keploy](/docs/server/install/) — install Keploy and sign in.

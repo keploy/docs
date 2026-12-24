@@ -71,7 +71,7 @@ A strict recording also replays with less of the page's look. CSS keyed on a `da
 
 ## Mask, unmask and block elements {#mask-unmask-and-block-elements}
 
-- **`maskSelectors`** masks the text of the elements its CSS selectors match, and of everything below them.
+- **`maskSelectors`** masks the text of the elements its CSS selectors match, and of everything below them. Since SDK 3.3.0, elements with `[data-keploy-mask]` (except exact `data-keploy-mask="false"`) or `[data-clarity-mask]` are masked by default, and the SDK stamps `data-keploy-mask` onto elements matched by `maskSelectors` (and onto `html` and `a` under `"strict"`).
 - **`unmaskSelectors`** keeps the text below the elements it matches in the clear, overriding `maskSelectors` and `"strict"`.
 - **`privacy.blockSelectors`** keeps the elements it matches out of the recording altogether. rrweb records an empty box of the same size in their place, so use it for a video, a chat widget or a list of customers' names. The network calls the blocked element's code makes are still recorded.
 
@@ -209,9 +209,9 @@ Each request the SDK sends to your `endpoint` carries:
 
 Each request also carries the ingest key in its `X-API-Key` header and a random `batchId`. The metadata and the capture identity ride on every batch. A batch is gzipped when the browser has `CompressionStream` and gzip makes it smaller. Each recorded input event also says whether the visitor made it (`userTriggered: true`) or the page's script wrote the value. The SDK sends nothing to anyone but your `endpoint`, and keeps nothing in cookies, `localStorage` or `sessionStorage`: it carries no identity of the visitor from one page load to the next.
 
-## What the dashboard, REST and MCP show {#what-the-dashboard-rest-and-mcp-show}
+## What the Keploy Console, REST and MCP show {#what-the-dashboard-rest-and-mcp-show}
 
-- **The dashboard** shows a flow to everyone who can view its app. A flow's page lists its steps, with a typed value as it was recorded (a masked one as asterisks), and its network calls with their method, recorded URL, status and time. The page shows no headers or bodies, but Keploy stores each call's headers and bodies, as the SDK recorded them, with its flow, because a replay serves them, and anyone who can view the app can read them through the dashboard's own API.
+- **The Keploy Console** shows a flow to everyone who can view its app. A flow's page lists its steps, with a typed value as it was recorded (a masked one as asterisks), and its network calls with their method, recorded URL, status and time. The page shows no headers or bodies, but Keploy stores each call's headers and bodies, as the SDK recorded them, with its flow, because a replay serves them, and anyone who can view the app can read them through the Console's own API.
 - **The REST API and MCP** return less, because their answers go into an AI agent's context: no typed values, no headers or bodies, no query strings, fragments or credentials in URLs, and a path segment that reads as a secret or a person's data replaced with `REDACTED`. [What an agent sees](./agents.md#what-an-agent-sees) lists the rules.
 
 ## Recognition, not a guarantee {#recognition-not-a-guarantee}

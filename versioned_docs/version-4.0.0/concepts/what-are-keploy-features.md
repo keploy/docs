@@ -1,7 +1,7 @@
 ---
 id: what-are-keploy-features
 title: Keploy Features
-sidebar_label: Keploy Features
+sidebar_label: Key features
 description: Keploy features include automatic test generation from real traffic, production-like sandboxes, dependency (service) virtualization, AI-powered flaky test elimination, infrastructure mocking, legacy application testing, migration regression testing, continuous validation, and CI/CD integration — all without code changes.
 tags:
   - explanation
@@ -28,78 +28,109 @@ keywords:
   - mock mutations
 ---
 
-Keploy's key features include automatic test generation from real user traffic, [production-like sandbox environments](https://keploy.io/blog/community/sandbox-testing), dependency virtualization ([service virtualization](https://keploy.io/blog/community/service-virtualization)) for databases and external services, AI-powered noise detection for flaky test elimination, infrastructure mocking for message queues and APIs, legacy application testing without code changes, migration regression testing against production baselines, continuous validation in CI/CD pipelines, and Time Freezing for deterministic replay — enabling teams to ship with AI-driven code velocity while maintaining release confidence.
+import {FlowDiagram, NoiseDiagram, CoverageDiagram, RecordToCIDiagram, KubernetesDiagram} from '@site/src/components/KeployDiagrams';
 
-## Key Features
+Keploy turns the traffic your app already handles into tests, and the calls your app makes into mocks. The features below cover the three things that make that useful: capturing real behaviour without touching your code, trusting the results, and reusing them everywhere you test.
 
-Keploy is built for a wide variety of use-cases, however, to kick things off, let's dive into some key features that
-make Keploy stand out from the rest of the testing platforms out there.
+:::tip Ready to try it?
 
-## 🧩 Combined Test Coverage in CI/CD:
+[Record and replay your app](/docs/server/install/) in about five minutes: install the CLI, record a few requests, and replay them as tests.
 
-#### Run Tests with Mocks Anywhere You Like
+:::
 
-Keploy has [native integrations](/concepts/general-glossary.md#4-interoperability) with your unit-testing libraries
-like `go-test`, `jUnit`, `jest`, `pyTest`. Keploy gives combined test-coverage and can also be integrated in existing CI
-pipelines easily within `go-test`, `jUnit`, `jest`, `pyTest` workflows.
+| Feature                                                      | What you get                                                                                 |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| [No code changes](#no-code-changes)                          | Keploy hooks your app from outside: no SDK, no annotations, no test code to write.           |
+| [Multi-step flows, with every dependency](#multi-step-flows) | Real request sequences become tests; the database and API calls your app makes become mocks. |
+| [Live traffic from Kubernetes](#kubernetes)                  | Record a deployment in your cluster and replay it anywhere.                                  |
+| [Noise detection](#noise-detection)                          | Timestamps and generated IDs are learned and ignored, so tests don't flake.                  |
+| [Time freezing](#time-freezing)                              | Tokens and time-based values recorded yesterday still pass today.                            |
+| [Fewer duplicate tests](#deduplication)                      | Keploy keeps a few tests per request shape instead of thousands.                             |
+| [Same mocks everywhere](#same-mocks-everywhere)              | Your machine, a teammate's and CI replay against the same pinned mocks.                      |
+| [Combined coverage](#combined-coverage)                      | See what Keploy's tests cover, merged with your unit tests.                                  |
+| [Mocks you can edit](#mocks-you-can-edit)                    | Change recorded data, or write a mock by hand.                                               |
+| [Works with coding agents](#coding-agents)                   | Every run ends with a NEXT block an agent can act on.                                        |
 
-<video autoPlay loop muted playsInline width="800" height="450" style={{width:'80%',height:'auto'}} aria-label="Keploy Integration with Testing Libraries" poster="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/gif/replay-tc-poster.webp"><source src="/docs/gif/replay-tc.mp4" type="video/mp4" /></video>
+## Capture real behaviour
 
-Run tests with mocks anywhere you like—**locally on the CLI**, in your **CI pipeline**, or even across a **Kubernetes
-cluster**. It's testing wherever you want it! 🌍
+### No code changes {#no-code-changes}
 
-## 📽️ Works for Complex API Flows
+Most test tools ask you to change your app: add an SDK, wrap clients, write fixtures. Keploy doesn't. It hooks your app at the network layer, with eBPF on Linux and in user space on macOS and Windows, so you run your app exactly as you do today and Keploy sees every request it serves and every call it makes.
 
-#### Can easily record complex API flows and replay them as tests and stubs.
+On Linux and with Docker this works for any language. Natively on macOS and Windows it covers Go, Node.js, Python and Java apps. See [Architecture](/docs/keploy-explained/how-keploy-works/) for how the hooks and proxy fit together.
 
-With Keploy, you can effortlessly record and replay intricate, distributed API flows as mocks and stubs. It's like
-having a time machine for your tests! ⏳
+### Multi-step flows, with every dependency {#multi-step-flows}
 
-Keploy will record all API calls and their subsequent network traffic served by the application. You can utilize your
-favorite API management tools like Postman or even Curl to generate test cases.
+Real bugs live in sequences: log in, create something, read it back. Hand-written mocks rarely capture that order, and data dumps go stale. Keploy records the flow as it happens. Each request you send becomes a test case, and each call your app makes to answer it (a database query, a call to Twilio, Stripe or another service) becomes a mock, including writes. [Platform requirements](/docs/concepts/platform-requirements/) lists which protocols replay on each platform. On replay the calls are answered in the same order, so a read after a write returns what was written, with no database running.
 
-Keploy automatically [mocks](/concepts/general-glossary.md#1-api-data-mocking) network/external dependencies for **all
-CRUD operations** with correct responses.
+<FlowDiagram />
 
-<video autoPlay loop muted playsInline width="800" height="348" style={{width:'80%',height:'auto'}} aria-label="API Tools" poster="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/gif/record-replay-poster.webp"><source src="/docs/gif/record-replay.mp4" type="video/mp4" /></video>
+<details>
+<summary>When a value flows from one request into the next</summary>
 
-Once recorded, you have the flexibility to replay and simulate the same flow with mutations/write calls locally or
-within your CI environment without needing to connect to external services/dependencies.
+A token or an ID that one response returns and a later request sends changes on every run. `keploy templatize` finds those values and replaces them with templates, so the later request sends whatever the app returned this time. See [Templatize tests](/docs/running-keploy/keploy-templatize/).
 
-No more data dumps, stubs, or mocks for dependencies like DBs, internal services, or third-party services like twilio,
-shopify, or stripe are required anymore. 💡
+</details>
 
-<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/mock-dependencies.webp" width="50%" alt="Mock Application Dependencies" style={{backgroundColor: '#EDEDED'}}/>
+### Live traffic from Kubernetes {#kubernetes}
 
-[Idempotency](/concepts/general-glossary.md#2-idempotency) guarantees are also **not required** in the application.
-Multiple Reads after write operations can be replicated automatically too. 🔄
+Production-like traffic is the best source of tests. With the Keploy K8s proxy you record a deployment's live traffic inside your cluster, from the Console or with `keploy k8s record`, and replay the tests locally, in CI or back in the cluster.
 
-[//]: # '<img src="/docs/img/record-api.gif?raw=true" width="80%" alt="API Tools"/>'
+<KubernetesDiagram />
 
-## ♻️ Multi-Purpose Mocks
+See [Traffic Replay](/docs/traffic-replay/overview/) for the setup, and [DaemonSet vs sidecar](/docs/traffic-replay/connect-cluster/capture-mode/) for the capture modes.
 
-#### Re-Use Mocks for Testing Servers
+## Trust the results
 
-Keploy generated dependency mocks can also be used as test case for the server. These tests can be used for use-cases
-like chaos testing, e2e testing, integration testing, api and regression testing. 🌟
+### Noise detection {#noise-detection}
 
-## 🌐 Code-less Instrumentation
+A test that fails because a timestamp moved teaches you to ignore failures. Right after `keploy record` stops, Keploy replays what it just recorded once. Fields whose values differ between the two runs, such as `createdAt` or a request ID, are saved as noise in the test case. Later runs ignore those fields and compare everything else, so a real change still fails the test.
 
-#### Network Layer Integration makes it Light-Weight
+<NoiseDiagram />
 
-Keploy's secret sauce is intercepting traffic at the network layer — with eBPF on Linux, and in user space on macOS and Windows — which makes integration code-less and oh-so-lightweight. 🍲 On Linux, and with Docker, it's language agnostic; natively on macOS and Windows it covers Go, Node.js, Python and Java apps.
+<details>
+<summary>Mark fields as noise yourself</summary>
 
-## 🔍 Accurate Noise Detection
+Add rules for all test sets, or for one test set, under `test.globalNoise` in `keploy.yml`. See [Configuration file](/docs/running-keploy/configuration-file/#ignore-noisy-fields).
 
-#### Eliminates random fields for Assertion
+</details>
 
-Keploy identifies [noisy fields](/concepts/general-glossary.md#3-noisy-field) in the responses accurately like (
-timestamps, random values) to ensure high quality tests.
+### Time freezing {#time-freezing}
 
-As the application serves the API, Keploy re-run that API request with the captured dependency mocks.
+A JWT recorded yesterday is expired today, so the replayed request is refused. Time freezing replays each test with the app's clock set to the moment it was recorded, so tokens, expiries and other time-based values behave as they did during recording. In Traffic Replay it's on by default, on every plan: see [Time freezing in Traffic Replay](/docs/traffic-replay/auto-replay/time-freezing/). For the `keploy` CLI on your machine, see [Time freezing (local CLI)](/docs/keploy-cloud/time-freezing/).
 
-[//]: # '<img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/noise-filtration.webp" alt="Keploy noise filtration" width="2162" height="686" />'
+### Fewer duplicate tests {#deduplication}
 
-Keploy identifies differences in API responses, marking them as random/noisy fields. 🧐✅
+Recording real traffic for an hour can produce thousands of near-identical requests. With static deduplication on, Keploy keeps up to three test cases for requests with the same shape (`dedup.keep` in `keploy.yml`). It's on by default for a Kubernetes recording, and off by default for `keploy record`: turn it on there with `--static-dedup`. Dynamic deduplication can drop tests that add no new code coverage. See [Deduplication](/docs/keploy-cloud/deduplication/) and [Static deduplication](/docs/keploy-cloud/static-deduplication/) for setup and current platform limits.
 
-Hope this helps you out, if you still have any questions, reach out to us .
+## Reuse it everywhere
+
+### Same mocks everywhere {#same-mocks-everywhere}
+
+A test is only useful if it runs the same way for everyone. When a replay passes, Keploy uploads the test set's mocks to your Keploy account and pins them by hash in the set's `config.yaml`. You commit the tests and `config.yaml`; a teammate's machine or a CI job downloads the exact same mocks by that hash. No shared database, no data dump.
+
+<RecordToCIDiagram />
+
+See [Run Keploy in CI](/docs/ci-cd/overview/) for tests recorded on your machine, [Run on every pull request](/docs/traffic-replay/run-in-ci/) for tests recorded from Kubernetes, and [Mock Registry](/docs/keploy-cloud/mock-registry/).
+
+### Combined coverage {#combined-coverage}
+
+Keploy's tests exercise your app through its API, so they reach code your unit tests often miss. Run `keploy test` against an app built with coverage on, and merge the result with your unit-test coverage in one report: `go tool covdata` for Go, `nyc` for JavaScript, `coverage combine --append` for Python.
+
+<CoverageDiagram />
+
+See [Test coverage](/docs/quickstart/code-coverage/) for each language.
+
+### Mocks you can edit {#mocks-you-can-edit}
+
+Recorded data isn't frozen. Edit a test case or a mock in the Console or in the YAML, delete tests that no longer apply, or write an HTTP mock by hand for a call you can't record. See [Edit test cases and mocks](/docs/developer/edit-test-data/) and [Custom HTTP mocks](/docs/running-keploy/custom-mocks/).
+
+### Works with coding agents {#coding-agents}
+
+Every `keploy record`, `keploy test` and `keploy status` ends with a NEXT block: where your tests stand, what to ask you, and the next command to run. Coding agents read it and continue the loop. Connect your agent with `keploy mcp-install`. See [Use with AI agents](/docs/running-keploy/use-with-ai-agents/).
+
+## Related
+
+- [Introduction](/docs/keploy-explained/introduction/): what Keploy records and replays.
+- [Architecture](/docs/keploy-explained/how-keploy-works/): the CLI, the agent and what leaves your machine.
+- [Record and replay your app](/docs/server/install/): try it on a sample app.

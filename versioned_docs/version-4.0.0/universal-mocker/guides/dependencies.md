@@ -21,8 +21,9 @@ keywords:
 # Notes for each dependency
 
 The [overview](../overview.md#check-what-it-supports) lists the dependencies
-Keploy records and replays on Linux and on macOS. This page says what to know
-about some of them. It describes Keploy 3.9.4, as its code is written.
+Keploy records and replays on Linux, macOS and Windows. This page says what to
+know about some of them. It describes Keploy 3.9.4, as its code is written, and
+Keploy 3.9.25 for Redis and Amazon SQS on macOS and Windows.
 
 ## How Keploy tells dependencies apart
 
@@ -37,14 +38,21 @@ about some of them. It describes Keploy 3.9.4, as its code is written.
 
 ## Encrypted connections
 
-When a connection starts a TLS handshake, Keploy answers it with a certificate
-from its own certificate authority (CA), then reads the protocol inside. This
-is how Keploy reads HTTPS calls, and any other connection that starts with
-TLS.
+On Linux and macOS, when a connection starts a TLS handshake, Keploy answers it
+with a certificate from its own certificate authority (CA), then reads the
+protocol inside. This is how Keploy reads HTTPS calls and other TLS connections
+on those platforms.
 
-You don't install or trust that CA yourself. Each run sets it up, as
+On Windows (from Keploy 3.13.0, and passively without routing Java or .NET
+connections through a proxy or adding a JDK truststore from 3.13.1), Keploy
+adds no certificate to Windows or to your JDK: Java (Java 8 or later) and .NET
+record HTTPS and TLS connections to PostgreSQL, MySQL, and MongoDB in-process
+and trust no Keploy certificate, while Node.js, Python, and Go (1.27 or later)
+record and replay outgoing HTTPS using Keploy's per-run CA.
+
+You don't install or trust a CA yourself. Keploy handles it for each run, as
 [HTTPS: do I need to trust Keploy's certificate?](/docs/keploy-explained/common-errors/#https-ca)
-explains for Linux, macOS and Java.
+explains.
 
 ## PostgreSQL
 
@@ -64,8 +72,9 @@ At replay, Keploy answers the login from the recording:
 
 ## Redis
 
-The Keploy CLI records and replays Redis on Linux. On macOS, run the tests in
-Docker, as [Platforms](../mock-your-tests.md#platforms) shows.
+The Keploy CLI records and replays Redis on Linux, and from Keploy 3.9.25 on
+macOS and Windows too. The open-source `keploy` (installed with `--oss`) doesn't,
+as [Mock your tests](../mock-your-tests.md) says.
 
 A worker that waits on a blocking pop (`BLPOP`, `BRPOP`, `BLMOVE`,
 `BRPOPLPUSH`, `BLMPOP`, `BZPOPMIN`, `BZPOPMAX`, `BZMPOP`, or `XREAD` and
@@ -80,7 +89,8 @@ A worker that waits on a blocking pop (`BLPOP`, `BRPOP`, `BLMOVE`,
 
 ## Amazon SQS
 
-On Linux, Keploy understands SQS calls. With
+Keploy understands SQS calls on Linux, and from Keploy 3.9.25 on macOS and
+Windows too. With
 [`KEPLOY_PROVEN=1`](../mock-your-tests.md#proven), a queue consumer's polls
 (`ReceiveMessage`) replay this way:
 
@@ -95,15 +105,10 @@ On Linux, Keploy understands SQS calls. With
 - A poll that delivered messages, or that got an error, is checked in the test
   that recorded it, like any other call.
 
-On macOS, Keploy records SQS calls as plain HTTPS calls, without SQS's own
-matching. A poll beyond the recorded ones then has no recording to answer it.
-Run SQS tests on Linux or in Docker, as
-[Platforms](../mock-your-tests.md#platforms) shows.
-
 ## See also
 
 - [Check what it supports](../overview.md#check-what-it-supports): each
-  dependency on Linux and macOS.
+  dependency on Linux, macOS and Windows.
 - [Network isolation in replay](./network-isolation.md): what a replay does
   with a call the recording doesn't have.
 - [Times, dates and ids that change](./changing-values.md): what a replay does

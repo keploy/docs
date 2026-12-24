@@ -36,7 +36,7 @@ visible={false}
 steps={[
 {
 name: "Install Keploy",
-text: "Install the Keploy CLI with the install script from https://keploy.io/install.sh (on Windows x86-64, keploy.exe from PowerShell: https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). Run the app locally on Linux/WSL; on macOS, or on Windows without WSL, use the Docker steps, since natively there Keploy captures PostgreSQL calls only as raw bytes that usually don't replay.",
+text: "Install the Keploy CLI with the install script from https://keploy.io/install.sh (on Windows x86-64, keploy.exe from PowerShell: https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). Run the app locally on Linux/WSL; on macOS, or on Windows without WSL, use the Docker steps.",
 },
 {
 name: "Clone the sample app",
@@ -88,7 +88,7 @@ mvn clean install -Dmaven.test.skip=true
 
 ## Instructions For Starting Using Binary
 
-This section runs the backend on Linux or WSL. On macOS, or on Windows without WSL, use the [Docker steps](#instructions-for-starting-using-docker) instead — natively there, Keploy captures PostgreSQL calls only as raw bytes, which usually don't replay.
+This section runs the backend on Linux or WSL. On macOS, or on Windows without WSL, use the [Docker steps](#instructions-for-starting-using-docker) instead.
 
 ### Setup the backend
 
@@ -150,7 +150,7 @@ curl --location --request POST 'http://localhost:8080/api/employees' \
 this will return the response or an entry. The timestamp would automatically be ignored during testing because it'll
 always be different.
 
-```bash
+```output
 {
     "id": 1,
     "firstName": "Myke",
@@ -188,9 +188,11 @@ Now, let's run the keploy in test mode: -
 keploy test -c "java -jar target/springbootapp-0.0.1-SNAPSHOT.jar" --delay 10
 ```
 
-This will run the testcases and generate the report in `keploy/reports` folder. You will see the following output:-
+This will run the testcases and generate the report in `keploy/reports` folder, and all of them should pass. Stopping `keploy record` runs an automatic replay that marks the ever-changing `timestamp` field as noise, so you don't need to ignore it yourself.
 
-````shell
+If you skipped that automatic noise check by pressing `Ctrl+C` a second time when stopping the recording, the `timestamp` shows up as a diff, like this:-
+
+````output
 🐰 Keploy: 2025-04-17T13:30:11+05:30    INFO    starting test for of    {"test case": "[test-1]", "test set": "[test-set-0]"}
 2025-04-17 13:30:11.410  INFO 28035 --- [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
 2025-04-17 13:30:11.410  INFO 28035 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
@@ -235,7 +237,7 @@ Testrun passed for testcase with id: "test-2"
 
 Did you spot that the `timestamp` is showing some differences? Yep, time has a way of doing that! 🕰️
 
-Worry not, just add the ever-changing fields (like our **ts** here) to the **noise parameter** to **dodge those assertions**.
+In that case, add the ever-changing field (like our **timestamp** here) to the **noise parameter** to **dodge those assertions**.
 
 > Pro tip: Add `body.timestamp` to noise in `keploy.yml`.
 
@@ -271,6 +273,12 @@ mvn clean install -Dmaven.test.skip=true
 
 ### Capture the testcases 🎬
 
+The `docker-compose.yaml` of this sample attaches both services to an external `keploy-network`, so create it once before recording:
+
+```bash
+docker network create keploy-network
+```
+
 ```bash
 keploy record -c "docker compose up" --container-name javaApp --build-delay 100
 ```
@@ -299,7 +307,7 @@ curl --location --request POST 'http://localhost:8080/api/employees' \
 this will return the response or an entry. The timestamp would automatically be ignored during testing because it'll
 always be different.
 
-```bash
+```output
 {
     "id": 1,
     "firstName": "Myke",
@@ -320,6 +328,8 @@ or by querying through the browser `http://localhost:8080/api/employees/1`
 Now both these API calls were captured as **editable** testcases and written to `keploy/test` folder. The keploy
 directory would also have `mock.yml` file.
 
+Once both calls are recorded, stop the recording with `Ctrl+C` in the terminal running `keploy record`.
+
 Now, let's see the magic! 🪄💫
 
 ### Running the testcases using Keploy
@@ -335,7 +345,7 @@ This is a summary of the test cases recorded
 <img src="https://keploy-devrel.s3.us-west-2.amazonaws.com/docs/webp-s3/img/keploy-testcase-employee.webp" alt="Sample Keploy Test Summary Java" width="100%" style={{ borderRadius: '5px' }} />
 
 Here `delay` is the time it takes for your application to get started, after which Keploy will start running the testcases. If your application takes longer than 10s to get started, you can change the `delay` accordingly.
-`buildDelay` is the time that it takes for the image to get built. This is useful when you are building the docker image from your docker compose file itself.
+`--build-delay` is the time that it takes for the image to get built. This is useful when you are building the docker image from your docker compose file itself.
 
 ### 🎉 Wrapping it up
 

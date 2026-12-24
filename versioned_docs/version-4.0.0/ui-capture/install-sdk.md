@@ -26,15 +26,33 @@ import TabItem from '@theme/TabItem';
 
 <ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />
 
-The Keploy capture SDK, `@keploy/capture-sdk`, records what people do in your web app and the requests the page makes, masks personal data in the browser, and posts the recording to Keploy in batches. This page adds it to your own app: install the package, call `init` once and early, keep the ingest key in your configuration, and check that recordings arrive. It describes SDK 3.2.0.
+The Keploy capture SDK, `@keploy/capture-sdk`, records what people do in your web app and the requests the page makes, masks personal data in the browser, and posts the recording to Keploy in batches. This page adds it to your own app: install the package, call `init` once and early, keep the ingest key in your configuration, and check that recordings arrive. It describes SDK 3.3.3.
 
 The code on this page comes from the three [UI capture sample shops](https://github.com/keploy/samples-typescript): one small shop built with React and Vite (`ui-capture-react-shop`), with the Next.js App Router (`ui-capture-next-shop`), and as plain HTML pages with no bundler (`ui-capture-html-shop`). Each sample's CI visits it in Chromium and checks what its SDK sent.
+
+<AgentPrompt>
+
+I want to add the Keploy capture SDK to my own web app and check that its recordings reach Keploy. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
+
+1. Check my setup before you change anything: my framework and bundler (React and Vite, Next.js App Router, plain HTML with no bundler, or another bundler), my package manager, where my app starts, and whether `@keploy/capture-sdk` is already installed. Install it yourself as a runtime dependency, not a dev one, with `npm install @keploy/capture-sdk` (or the same package with my package manager), and tell me what you installed. With no bundler, also install `rrweb` at a version inside the SDK's range (the samples pin `2.2.2`). For another bundler, read this page's Bundlers and frameworks link first.
+2. Ask me only what you can't find out yourself, and explain each choice in one line: whether I use Keploy Cloud (endpoint `https://api.keploy.io/ui/v1/ingest`) or self-host (my API server's URL followed by `/ui/v1/ingest`), and whether to keep the default `privacyMode: "balanced"` (typed values masked, visible text kept) or use `"strict"` for a public site (all visible text masked, no request or response bodies).
+3. Ask me for an ingest key for the app I want to record into: I create it in the Keploy Console under **UI Testing → UI Flows → Create ingest key**, and it is shown only once. Use one app and key per environment, so staging or CI visits stay out of production's journeys.
+4. Put the endpoint and key in my build's configuration as this page's tab for my framework shows: `VITE_KEPLOY_INGEST_ENDPOINT` and `VITE_KEPLOY_INGEST_KEY` for Vite, `NEXT_PUBLIC_KEPLOY_INGEST_ENDPOINT` and `NEXT_PUBLIC_KEPLOY_INGEST_KEY` for Next.js. Check with `git check-ignore` that git ignores the env file first.
+5. Write a capture module like this page's `src/keploy.ts`: call `KeployCapture.init` once, with `endpoint`, `apiKey`, my privacy mode and an `onError` that returns early on `KUI_E_CAPTURE_DECLINED` and logs every other code, then log `KeployCapture.getSessionId()`. In Next.js, start nothing on the server. Don't make rendering or routing wait for it.
+6. Start it before my app's own code: import it first in `src/main.tsx` for React and Vite, or from the root `instrumentation-client.ts` for the Next.js App Router. With no bundler, follow this page's Plain HTML tab (serve the whole `dist/` directory and add the import map for `rrweb`). Never call `init` in a React `useEffect`.
+7. Build and run my app yourself (rebuild after changing the env variables), and open it in a browser that sends neither Do Not Track nor Global Privacy Control. If you can't drive a browser, ask me to. Check that the console logs a session id and that the Network tab shows a `POST` to `/ui/v1/ingest` every few seconds, answered `200`.
+8. Check it worked: **Sessions received** goes up under **3. Check that sessions arrive** in the Keploy Console. If nothing is posted, look for a `KUI_E_` code in the console and explain it from the errors page; a `401` or `403` means the key is missing, unknown, expired, revoked or not an ingest key.
+9. Tell me what you did and what changed, then offer the next step: read my flows in the Keploy Console (https://keploy.io/docs/ui-capture/quickstart-dashboard/#see-your-flows), then replay journeys in CI (https://keploy.io/docs/ui-capture/ci/).
+
+Stop and ask me before you put any Keploy key other than an ingest key in my frontend, commit, push or deploy. When sign-in needs me, give me the link or command and wait: never type my password or a one-time code, and never put an API key or a CI key into a file that git tracks (an ingest key is public by design and goes where the page shows).
+
+</AgentPrompt>
 
 ## Before you begin
 
 You need an **ingest key** for the Keploy app you want to record into, and the **ingest endpoint** the SDK sends to.
 
-- In the dashboard, open **UI Testing → UI Flows** and click **Create ingest key**: see [Create an ingest key](./quickstart-dashboard.md#create-an-ingest-key).
+- In the Keploy Console, open **UI Testing → UI Flows** and click **Create ingest key**: see [Create an ingest key](./quickstart-dashboard.md#create-an-ingest-key).
 - With the REST API, `POST /client/v1/apps/<appId>/ui/ingest-keys` returns the key as `apiKey` and the `endpoint` to use; an AI agent calls the same thing as the MCP tool `uiCaptureSetup`. See [Create an ingest key](./rest-api.md#create-an-ingest-key).
 
 The endpoint is `https://api.keploy.io/ui/v1/ingest` on Keploy Cloud. When you self-host Keploy, it is your API server's URL followed by `/ui/v1/ingest`.
@@ -45,7 +63,7 @@ The endpoint is `https://api.keploy.io/ui/v1/ingest` on Keploy Cloud. When you s
 npm install @keploy/capture-sdk
 ```
 
-Install it as a runtime dependency, not a dev one: it runs in production, in your visitors' browsers. Its only dependency is `rrweb`, the library it records the page with, which your bundler resolves, and it has no peer dependencies. The package ships ES module and CommonJS builds with TypeScript types. The samples pin the exact version they are tested with, `"@keploy/capture-sdk": "3.1.0"`.
+Install it as a runtime dependency, not a dev one: it runs in production, in your visitors' browsers. Its only dependency is `rrweb`, the library it records the page with, which your bundler resolves, and it has no peer dependencies. The package ships ES module and CommonJS builds with TypeScript types. Pin the exact version you test with (for example, `"@keploy/capture-sdk": "3.3.3"`), as the sample shops do once updated for each release.
 
 There is no script-tag build: the only way in is an `import`. A page with no bundler imports it from the package's `dist/` directory, as the **Plain HTML** tab below shows.
 
@@ -109,10 +127,57 @@ export const captureStarted: Promise<void> = startCapture().catch(
 
 The Next.js and plain HTML shops make the same call; only where they read the endpoint and key differs (see the tabs below).
 
-- **As early as you can.** In SDK 3.2.0, `init()` patches `fetch` and `XMLHttpRequest` synchronously once its start checks pass, before rrweb finishes loading, and holds those events until rrweb loads. Requests your app fires right after calling `init()` are recorded; requests made _before_ `init()` is called are still missed (in SDK 3.1.0 and earlier, requests made while rrweb's chunk loaded were missed too). Starting `init()` from a module imported before your app's own code ensures early page-load requests are captured. See [Start capture before your first call](./network-and-bodies.md#start-capture-before-your-first-call).
+- **As early as you can.** In SDK 3.2.0 and later, `init()` patches `fetch` and `XMLHttpRequest` synchronously once its start checks pass, before rrweb finishes loading, and holds those events until rrweb loads. Requests your app fires right after calling `init()` are recorded; requests made _before_ `init()` is called are still missed (in SDK 3.1.0 and earlier, requests made while rrweb's chunk loaded were missed too). Starting `init()` from a module imported before your app's own code ensures early page-load requests are captured. See [Start capture before your first call](./network-and-bodies.md#start-capture-before-your-first-call).
 - **Without holding your app back.** Start `init()` and let your app go on: don't make rendering or routing wait for it. Online, an awaited `init()` resolves only once rrweb has loaded, and a refused one can resolve about 30 seconds after the call, longer in a hidden tab (see [Handle SDK errors and warnings](./errors.md#handle-sdk-errors-and-warnings)). The samples start it first and never wait for it.
 - **Once per page load, not per route.** A second `init()` returns the capture that is already running, and `KeployCapture.stop()` ends it, so that a later `init()` starts a new session. In a single-page app a session holds the page load's route changes too, up to `maxSessionDuration` (10 minutes by default): see [Single-page apps and navigation](./spa-navigation.md) and [Sessions and sampling](./sessions-and-sampling.md#what-a-session-is). On a site whose links load pages, every page load runs `init()` again and starts a session of its own.
 - **In the browser.** Call it from code that runs in the browser, not during server-side rendering. The Next.js shop's module does nothing on the server.
+
+### Avoid missing boot-time authentication calls {#boot-time-capture}
+
+:::caution Don't call `KeployCapture.init()` in a React `useEffect`
+`@keploy/capture-sdk` `3.2.0+` patches `fetch` and `XMLHttpRequest` synchronously inside `init()` once its start checks pass (privacy signals, route declarations, sampling, and `sessionIdGenerator`, with `networkCapture` enabled), before `rrweb` finishes loading. However, if you call `KeployCapture.init()` inside a React `useEffect` (or after sibling or child auth providers mount), boot-time requests such as `GET /auth/check` or `GET /api/me` fire **before** `init()` runs. Those calls are never recorded, which causes authenticated journeys to redirect to `/signin` when replayed.
+:::
+
+Always prefer a static top-level import so `KeployCapture.init()` starts before your application tree mounts (your app's network requests go out immediately and `rrweb` loads asynchronously without needing to be awaited):
+
+- **Next.js (App Router):** import your capture module from root `instrumentation-client.ts`, which runs in the browser before React hydrates.
+- **React + Vite / SPAs:** import your capture module (`import "./keploy";`) as the very first top-level import in `src/main.tsx`, before React or any auth provider mounts.
+
+#### Gate lazy-loaded capture with a fail-open boot barrier {#fail-open-boot-barrier}
+
+Prefer the static top-level import above whenever possible: `init()` patches `fetch` and `XMLHttpRequest` synchronously once its start checks pass, does not hold back your app's requests, and loads `rrweb` asynchronously.
+
+Use a boot barrier only if your app must dynamically import `@keploy/capture-sdk` after consent is **already known to be granted** (for example, a returning visitor whose stored consent preference is true) and you need boot fetches not to race ahead of that dynamic import. In that narrow case, you can optionally await a short **fail-open boot barrier** (around 250 ms) before firing initial auth/bootstrap fetches, and **skip the barrier immediately (0 ms delay)** whenever capture is disabled or consent has not yet been granted (never wait on a cookie banner):
+
+```ts title="src/boot-barrier.ts"
+let readyResolve: (() => void) | undefined;
+const captureInitReady = new Promise<void>((resolve) => {
+  readyResolve = resolve;
+});
+
+/** Call once KeployCapture.init() has been invoked, or immediately if capture will not run. */
+export function markCaptureReady(): void {
+  readyResolve?.();
+}
+
+/**
+ * Optional fail-open wait before initial auth/bootstrap fetches when dynamically
+ * importing the SDK for an already-consented visit. Skip when capture is off or
+ * consent is not yet granted.
+ */
+export function waitForCaptureBoot(
+  shouldWait: boolean,
+  timeoutMs = 250
+): Promise<void> {
+  if (!shouldWait) return Promise.resolve();
+  return Promise.race([
+    captureInitReady,
+    new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+  ]);
+}
+```
+
+In your dynamic-import path, invoke `KeployCapture.init(...)` (you do not need to await `rrweb` loading on SDK `3.2.0+`, because `fetch` and `XMLHttpRequest` are patched synchronously once start checks pass) and then call `markCaptureReady()`, which settles `captureInitReady` immediately. Note the trade-off: an uncached dynamic chunk load can take longer than `timeoutMs`, adding up to `timeoutMs` to the first auth fetch on cold loads while still missing the call if the chunk arrives late. That is another reason to prefer a static top-level import.
 
 ## Add it to your app {#add-it-to-your-app}
 
@@ -185,8 +250,8 @@ Without a bundler, serve the package's `dist/` directory as it is and import `di
     <script type="importmap">
       { "imports": { "rrweb": "/vendor/rrweb/rrweb.js" } }
     </script>
-    <!-- Keploy UI capture, on its own and async, so the page's script never waits for it: see app/keploy.js. -->
-    <script type="module" async src="/app/keploy.js"></script>
+    <!-- Keploy UI capture, before the page's script so fetch is patched before the first load request: see app/keploy.js. -->
+    <script type="module" src="/app/keploy.js"></script>
 ```
 
 `app/keploy.js` is the React shop's `src/keploy.ts` in plain JavaScript, with the SDK imported by its path:
@@ -222,7 +287,7 @@ Masking happens in the browser, before anything is sent. `privacyMode` sets how 
 
 `"strict"` also replaces every query value in a URL. Under `"balanced"` and `"off"`, a body's values under a credential's name, such as `password` or `token`, are replaced with `[REDACTED]` before it is sent.
 
-The dashboard's setup card and the REST API's `init` snippet set only `endpoint` and `apiKey`, so they record under `"balanced"`. The samples write `privacyMode: "balanced"` out, so the choice is visible in the code. Strict still records `data-testid` values as written, so never build one from user data. [Privacy and masking](./privacy.md) covers every rule, and what each mode still records.
+The Keploy Console's setup card and the REST API's `init` snippet set only `endpoint` and `apiKey`, so they record under `"balanced"`. The samples write `privacyMode: "balanced"` out, so the choice is visible in the code. Strict still records `data-testid` values as written, so never build one from user data. [Privacy and masking](./privacy.md) covers every rule, and what each mode still records.
 
 ## Keep the key in configuration {#keep-the-key-in-configuration}
 
@@ -255,7 +320,7 @@ Set `honorPrivacySignals: false` only where your site has its own lawful basis t
 
 1. **Open your app with your browser's developer tools.** `KeployCapture.getSessionId()` returns the id of the session being recorded, and `""` when no session is live; the samples log it as `[shop] Keploy UI capture is recording session <id>`.
 2. **Watch the Network tab.** While you click around, the SDK posts a batch to `/ui/v1/ingest` every few seconds (every 5 seconds by default), and each is answered `200`.
-3. **Check that sessions arrive in Keploy.** The dashboard's setup card counts them under **3. Check that sessions arrive**, and `GET /client/v1/apps/<appId>/ui/capture-status` reports the same: see [Watch the sessions arrive](./quickstart-dashboard.md#watch-the-sessions-arrive) and [Capture status](./rest-api.md#capture-status).
+3. **Check that sessions arrive in Keploy.** The Keploy Console's setup card counts them under **3. Check that sessions arrive**, and `GET /client/v1/apps/<appId>/ui/capture-status` reports the same: see [Watch the sessions arrive](./quickstart-dashboard.md#watch-the-sessions-arrive) and [Capture status](./rest-api.md#capture-status).
 
 Nothing is posted? Check the console for a `KUI_E_` code, and test in a browser that sends neither Do Not Track nor Global Privacy Control: in one that does, nothing is recorded, as above. A `401` or `403` on those posts means the key is missing, unknown, expired, revoked or not an ingest key.
 
@@ -265,7 +330,7 @@ The SDK's tests build it with webpack 4 and 5, Parcel 2, Next.js (Turbopack and 
 
 ## Related
 
-- [Dashboard quickstart](./quickstart-dashboard.md)
+- [Console quickstart](./quickstart-dashboard.md)
 - [Privacy and masking](./privacy.md)
 - [Single-page apps and navigation](./spa-navigation.md)
 - [Bundlers and frameworks](./bundlers.md)

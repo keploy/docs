@@ -15,7 +15,7 @@ import {
 // structured data; emit a WebPage, a BreadcrumbList, and an ItemList of the OS
 // install entry points the SDKs component renders.
 const PAGE_URL = `${DOCS_URL}application-development/`;
-const INSTALL_URL = `${DOCS_URL}server/installation/`;
+const INSTALL_URL = `${DOCS_URL}server/install/`;
 const PAGE_TITLE = "Keploy Application Development";
 const PAGE_DESCRIPTION =
   "Set up Keploy for application development across supported operating systems — Windows, Linux, and macOS.";

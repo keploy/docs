@@ -728,7 +728,7 @@ Keploy. The other codes are Keploy's own.
 Here is each code as Keploy 3.9.4 printed it, with `CI=true` and no
 sign-in, trimmed to the lines that matter:
 
-```text
+```output
 $ keploy mock bogus
 Error: unknown command "bogus" for "keploy mock"
 Run 'keploy mock --help' for usage.
@@ -777,7 +777,7 @@ replay whose test failed, from Keploy 3.9.4, trimmed:
 keploy mock status --json
 ```
 
-```json
+```output
 {
   "flow": "mock",
   "phase": "verified_red",
@@ -852,7 +852,7 @@ command to run next in `run` and `options`. `keploy mock status`, without
 | `below_floor`  | It was isolated, but the run covered less code than `--min-coverage`.                                     |
 | `no_coverage`  | It was isolated, and the repository sets a coverage floor, but the run wrote no coverage report.          |
 | `not_judged`   | With `KEPLOY_PROVEN=1`: some tests were left without a verdict, and none failed.                          |
-| `quarantined`  | Its tests passed, but the set's `verdicts.yaml` sets most of them aside.                                  |
+| `quarantined`  | Its tests passed, but the set's `verdicts.yaml` filters most of them.                                     |
 | `unknown`      | Keploy could not read the last replay's results. Replay again.                                            |
 
 ### The last replay

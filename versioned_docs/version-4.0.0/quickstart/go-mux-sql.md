@@ -32,7 +32,7 @@ visible={false}
 steps={[
 {
 name: "Install Keploy",
-text: "Install the Keploy CLI with the install script from https://keploy.io/install.sh (on Windows x86-64, keploy.exe from PowerShell: https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). Run the app locally on Linux/WSL; on macOS, or on Windows without WSL, use the Docker Compose steps, since natively there Keploy captures PostgreSQL calls only as raw bytes that usually don't replay.",
+text: "Install the Keploy CLI with the install script from https://keploy.io/install.sh (on Windows x86-64, keploy.exe from PowerShell: https://keploy.io/docs/installation/windows-installation/#option-1-run-keploy-natively). Run the app locally on Linux/WSL; on macOS, or on Windows without WSL, use the Docker Compose steps.",
 },
 {
 name: "Clone the sample app",
@@ -72,7 +72,17 @@ git clone https://github.com/keploy/samples-go.git && cd samples-go/mux-sql
 go mod download
 ```
 
+#### First things first, update the postgres host in main.go to postgres from localhost.
+
+The application runs in a container, where `localhost` does not reach the Postgres container. In `main.go`, change the host `"localhost"` to `"postgres"`.
+
 ### Lights, Camera, Record! 🎥
+
+The `docker-compose.yml` attaches both services to an external `keploy-network`, so create it once:
+
+```bash
+docker network create keploy-network
+```
 
 Fire up the application and Postgres instance with Keploy. Keep an eye on the two key flags:
 `-c`: Command to run the app (e.g., `docker compose up`).
@@ -103,7 +113,7 @@ curl --request POST \
 
 Here's a peek of what you get:
 
-```json
+```output
 {
   "id": 1,
   "name": "Bubbles",
@@ -214,7 +224,7 @@ curl --request GET --url http://localhost:8010/products
 
 Example response:
 
-```json
+```output
 [{"id": 1, "name": "Bubbles", "price": 123}]
 ```
 
@@ -250,7 +260,7 @@ Happy coding! ✨👩‍💻👨‍💻✨
 
 A Sample url shortener app to test Keploy integration capabilities using Mux and PostgreSQL
 
-This section runs on Linux or WSL. On macOS, or on Windows without WSL, use the [Docker Compose steps](#using-docker-compose-) instead — natively there, Keploy captures PostgreSQL calls only as raw bytes, which usually don't replay.
+This section runs on Linux or WSL. On macOS, or on Windows without WSL, use the [Docker Compose steps](#using-docker-compose-) instead.
 
 <InstallReminder />
 
@@ -263,13 +273,14 @@ go mod download
 
 We'll be running our sample application right on Linux, but just to make things a tad more thrilling, we'll have the database (Postgres) chill on Docker. Ready? Let's get the party started!🎉
 
-First things first, update the postgres host on **line 10** in `main.go` to `localhost`.
+First things first, update the postgres host on **line 18** in `main.go` to `localhost`.
 
 #### 🍃 Kickstart PostgresDB
 
-Let's breathe life into your Postgres container. A simple spell should do the trick:
+Let's breathe life into your Postgres container. The `docker-compose.yml` attaches the services to an external `keploy-network`, so create it once and then start Postgres:
 
 ```bash
+docker network create keploy-network
 docker compose up postgres
 ```
 
@@ -301,7 +312,7 @@ curl --request POST \
 
 And... voila! A Product entry appears:
 
-```json
+```output
 {
   "id": 1,
   "name": "Bubbles",
@@ -416,7 +427,7 @@ curl --request GET --url http://localhost:8010/products
 
 Example response:
 
-```json
+```output
 [{"id": 1, "name": "Bubbles", "price": 123}]
 ```
 

@@ -9,12 +9,9 @@ import WhatIsKeploy from '../concepts/what-is-keploy.md'
 
 <WhatIsKeploy/>
 
-import WhatAreKeployFeatures from '../concepts/what-are-keploy-features.md'
-
-<WhatAreKeployFeatures/>
-
 ## Related
 
+- [Keploy features](/docs/concepts/what-are-keploy-features/): what Keploy can do, feature by feature.
 - [Why Keploy?](/docs/keploy-explained/why-keploy/) — the motivation and benefits.
 - [How Keploy Works?](/docs/keploy-explained/how-keploy-works/) — the underlying mechanism.
 - [Supported Languages for Unit Testing](/docs/keploy-explained/supported-languages/) — language coverage.

@@ -20,13 +20,13 @@ import HowTo from '@site/src/components/HowTo';
 
 <HowTo
 name="Set up the Keploy Java agent for dedup and coverage"
-description="Attach the Keploy and JaCoCo Java agents, then replay with dynamic deduplication enabled."
+description="Attach the Keploy Java agent (which bundles JaCoCo automatically), then replay with dynamic deduplication enabled."
 totalTime="PT10M"
 tools={["Java", "Maven", "Keploy CLI"]}
 steps={[
-{name: "Copy the agents", text: "Use the maven-dependency-plugin to copy the Keploy Java agent and the JaCoCo agent into your build."},
-{name: "Run with both agents", text: "Start the application with the Keploy and JaCoCo javaagents attached so coverage is recorded."},
-{name: "Replay with dedup", text: "Run keploy test with dedup enabled to drop duplicate tests while replaying."},
+{name: "Copy the Keploy Java agent", text: "Use the maven-dependency-plugin to copy io.keploy:keploy-sdk (>= 2.3.0, current 2.4.0) into your build."},
+{name: "Run with keploy-sdk.jar", text: "Start the application with -javaagent:target/keploy-sdk.jar attached so coverage is recorded automatically without a separate JaCoCo agent."},
+{name: "Replay with dedup", text: "Run keploy test with --dedup, then keploy dedup to list the duplicates and keploy dedup --rm to remove them."},
 ]}
 visible={false}
 />
@@ -39,18 +39,18 @@ The Keploy Java SDK is used as a Java agent for dynamic deduplication (available
 
 The Java agent does not record API traffic or mock dependencies. Record your Keploy tests separately, commit the generated test fixtures when you use them in CI, and run Java dedup during `keploy test --dedup`.
 
-Because the SDK is a Java agent, it is framework-agnostic. It can be attached to Spring Boot apps, Dropwizard/Jersey apps, plain executable jars, classpath-based apps, servlet/WAR-style archives, and other JVM frameworks as long as the application JVM also runs the JaCoCo agent.
+It works with apps that serve HTTP through Tomcat (8.5 to 11), Jetty (9.4 to 12.1) or Undertow (2.2 and 2.3), such as Spring Boot MVC and Dropwizard, as an executable jar, from a classpath or as a WAR (a WAR deployed in an external Tomcat or Jetty needs `KEPLOY_JAVA_CLASS_DIRS`). On other servers, such as Netty (Spring WebFlux), gRPC, Vert.x or Micronaut, Keploy keeps every test case. `keploy-sdk.jar` bundles the JaCoCo runtime agent and starts it automatically scoped to your application's own classes — do **not** attach a separate `-javaagent:...jacocoagent.jar`, which overrides the SDK's scoped embedded agent; Keploy then doesn't measure the run's code coverage.
 
 ## Requirements
 
-- Java 8, 17, or 21
-- `io.keploy:keploy-sdk` `2.0.6` (or newer with Java-agent support)
-- JaCoCo runtime agent (tested with `0.8.12`)
+- JVM application compiled for Java 27 or below (tested in CI on Java 8, 11, 17, 21, and 27; `keploy-sdk` `2.4.0` bundles JaCoCo `0.8.16`)
+- `io.keploy:keploy-sdk` `>= 2.3.0` (current release: `2.4.0`) — required for safe duplicate removal
+- Do **not** attach a separate `jacocoagent.jar`
 - Keploy, signed in to an account on the Enterprise plan, with dynamic deduplication enabled
 
-## Copy the Keploy SDK and JaCoCo Agents
+## Copy the Keploy Java Agent
 
-Both jars are runtime agents. Copy them into `target/` at build time. Do not add the Keploy SDK under `<dependencies>` and do not import Keploy classes from your code.
+`keploy-sdk.jar` is a runtime Java agent. Copy it into `target/` at build time. Do not add `io.keploy:keploy-sdk` under `<dependencies>` and do not import Keploy classes from your code.
 
 ```xml
 <plugin>
@@ -67,27 +67,9 @@ Both jars are runtime agents. Copy them into `target/` at build time. Do not add
           <artifactItem>
             <groupId>io.keploy</groupId>
             <artifactId>keploy-sdk</artifactId>
-            <version>2.0.6</version>
+            <version>2.4.0</version>
             <outputDirectory>${project.build.directory}</outputDirectory>
             <destFileName>keploy-sdk.jar</destFileName>
-          </artifactItem>
-        </artifactItems>
-      </configuration>
-    </execution>
-    <execution>
-      <id>copy-jacoco-agent</id>
-      <phase>package</phase>
-      <goals><goal>copy</goal></goals>
-      <configuration>
-        <artifactItems>
-          <artifactItem>
-            <groupId>org.jacoco</groupId>
-            <artifactId>org.jacoco.agent</artifactId>
-            <version>0.8.12</version>
-            <classifier>runtime</classifier>
-            <type>jar</type>
-            <outputDirectory>${project.build.directory}</outputDirectory>
-            <destFileName>jacocoagent.jar</destFileName>
           </artifactItem>
         </artifactItems>
       </configuration>
@@ -96,14 +78,13 @@ Both jars are runtime agents. Copy them into `target/` at build time. Do not add
 </plugin>
 ```
 
-## Run with Both Agents
+## Run with the Keploy Java Agent
 
-Attach both agents in the application JVM. The Keploy agent reads coverage in-process via JaCoCo's runtime API, so order doesn't matter as long as both are present:
+Attach only `keploy-sdk.jar` in the application JVM. It starts its bundled JaCoCo agent automatically scoped to your application classes; do not add a second `-javaagent:...jacocoagent.jar`:
 
 ```bash
 java \
   -javaagent:target/keploy-sdk.jar \
-  -javaagent:target/jacocoagent.jar \
   -jar target/app.jar
 ```
 
@@ -117,7 +98,7 @@ export KEPLOY_JAVA_CLASS_DIRS=/absolute/path/to/target/classes
 
 ```bash
 keploy test \
-  -c "java -javaagent:target/keploy-sdk.jar -javaagent:target/jacocoagent.jar -jar target/app.jar" \
+  -c "java -javaagent:target/keploy-sdk.jar -jar target/app.jar" \
   --dedup \
   --language java
 ```
