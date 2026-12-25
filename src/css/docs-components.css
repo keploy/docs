@@ -2856,6 +2856,21 @@ html[data-theme="dark"] .theme-code-block.language-output {
   }
 }
 
+/* Narrow desktop: between 997px and about 1080px the product tabs plus Sign in
+   leave no room for the VS Code install count, and the tabs would wrap onto
+   two lines. Drop the count first, then the whole VS Code button below 1024px
+   (it stays in the mobile menu, which takes over under 997px). */
+@media (min-width: 997px) and (max-width: 1079px) {
+  .navbar .navbar__items--right > .header-vscode-link .kd-nav-count {
+    display: none;
+  }
+}
+@media (min-width: 997px) and (max-width: 1023px) {
+  .navbar .navbar__items--right > .header-vscode-link {
+    display: none;
+  }
+}
+
 /* Search box: neutral grey on the orange and white theme, in place of
    DocSearch's default indigo. Scoped to the navbar button, so the search
    dialog keeps its own colours. */
