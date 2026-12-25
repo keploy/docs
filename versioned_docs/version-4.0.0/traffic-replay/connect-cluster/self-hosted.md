@@ -20,7 +20,7 @@ By default, tests, mocks and reports are stored in [Keploy Cloud](/traffic-repla
 - A daily bug summary (bug counts and unsalted hash keys of pull requests, no test data). To turn the summary off, set `bugSummary.enabled=false` in the chart.
 
 :::note Enterprise plan
-Self-hosted is part of the [Enterprise plan](/traffic-replay/plans/#enterprise). [Talk to us](https://calendar.app.google/cXVaj6hbMUjvmrnt9) to set it up.
+Self-hosted needs Enterprise or an Enterprise Trial ([Enterprise plan](/traffic-replay/plans/#enterprise)). [Book a call](https://calendar.app.google/cXVaj6hbMUjvmrnt9) and we set it up with you. If your Enterprise Trial ends, your cluster keeps running and recording. Replay needs Enterprise.
 :::
 
 |                          | Keploy Cloud (default)               | Self-hosted                                                                                                                                          |
