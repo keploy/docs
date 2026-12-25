@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from "react";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import {LuCheck, LuCopy} from "react-icons/lu";
 import {SiClaude, SiGoogle, SiOpenai, SiPerplexity} from "react-icons/si";
+import {trackPromptCopied} from "@site/src/track";
 
 /*
  * The stacked icons in the actions row under a page's title. Each AI icon
@@ -86,6 +87,8 @@ export default function AskAIStack({mdUrl}) {
   const copy = async (text, key) => {
     try {
       await navigator.clipboard.writeText(text);
+      // Only the coding agent prompt; Grok's copy is a backup for its link.
+      if (key === "copy") trackPromptCopied("docs_page_actions");
       setCopied(key);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(null), 1800);

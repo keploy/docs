@@ -3,6 +3,7 @@ import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import {useLocation} from "@docusaurus/router";
 import {LuCheck, LuCircleAlert, LuCopy} from "react-icons/lu";
 import AgentLogos from "@site/src/components/AgentLogos";
+import {trackPromptCopied} from "@site/src/track";
 import DocPathContext from "./DocPathContext";
 
 /*
@@ -68,6 +69,7 @@ export function AgentPrompt({children, divider = "Or set it up manually"}) {
       await navigator.clipboard.writeText(
         `${promptText(el)}\n\nREFERENCE ${reference}`
       );
+      trackPromptCopied("docs_page_prompt");
       setState("copied");
     } catch (e) {
       setState("error");

@@ -1,0 +1,168 @@
+const {test, expect} = require("@playwright/test");
+
+// GA4 events on the built site. Every external request is aborted, so nothing
+// reaches GA4: the events are read from the dataLayer queue.
+
+const PROMPT_PAGE = "/docs/server/install/";
+
+function savedConsent(marketing) {
+  return JSON.stringify({
+    version: 1,
+    necessary: true,
+    analytics: true,
+    marketing,
+    functional: false,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+async function openPage(context, baseURL, url, {marketing}) {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: baseURL,
+  });
+  // A test server on http isn't a secure context, so stub the clipboard.
+  await context.addInitScript((consent) => {
+    localStorage.setItem("cookieConsent", consent);
+    window.__copied = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {writeText: async (text) => void window.__copied.push(text)},
+    });
+  }, savedConsent(marketing));
+  await context.route("**/*", (route) =>
+    new URL(route.request().url()).origin === new URL(baseURL).origin
+      ? route.continue()
+      : route.abort()
+  );
+  const page = await context.newPage();
+  await page.goto(url, {waitUntil: "load"});
+  await expect.poll(() => calls(page, "config")).toHaveLength(2);
+  return page;
+}
+
+// The queued gtag calls of one kind, without the command name.
+function calls(page, command) {
+  return page.evaluate(
+    (name) =>
+      (window.dataLayer || [])
+        .map((entry) => JSON.parse(JSON.stringify(Array.from(entry))))
+        .filter((args) => args[0] === name)
+        .map((args) => args.slice(1)),
+    command
+  );
+}
+
+test("copying a prompt sends one agent_prompt_copied with its placement", async ({
+  context,
+  baseURL,
+}) => {
+  const page = await openPage(context, baseURL, "/docs/", {marketing: true});
+  await page.getByRole("button", {name: "Copy the prompt"}).click();
+  await expect
+    .poll(() => calls(page, "event"))
+    .toEqual([
+      [
+        "agent_prompt_copied",
+        {cta_placement: "docs_home_hero", page_path: "/docs/"},
+      ],
+    ]);
+
+  await page.goto(PROMPT_PAGE, {waitUntil: "load"});
+  await page.getByRole("button", {name: "Copy prompt"}).first().click();
+  await expect
+    .poll(() => calls(page, "event"))
+    .toEqual([
+      [
+        "agent_prompt_copied",
+        {cta_placement: "docs_page_prompt", page_path: PROMPT_PAGE},
+      ],
+    ]);
+  expect(await page.evaluate(() => window.__copied.length)).toBe(1);
+
+  // The copy icon in the actions row under the title.
+  await page
+    .getByRole("button", {name: "Copy a prompt about this page"})
+    .click();
+  await expect
+    .poll(async () => (await calls(page, "event")).at(-1))
+    .toEqual([
+      "agent_prompt_copied",
+      {cta_placement: "docs_page_actions", page_path: PROMPT_PAGE},
+    ]);
+  expect(await calls(page, "event")).toHaveLength(2);
+});
+
+test("a blocked clipboard sends nothing", async ({context, baseURL}) => {
+  const page = await openPage(context, baseURL, "/docs/", {marketing: true});
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error("blocked"));
+  });
+  await page.getByRole("button", {name: "Copy the prompt"}).click();
+  await page.waitForTimeout(500);
+  expect(await calls(page, "event")).toEqual([]);
+});
+
+test("ads on: a booking click sends book_call_click with its placement", async ({
+  context,
+  baseURL,
+}) => {
+  const page = await openPage(context, baseURL, PROMPT_PAGE, {marketing: true});
+  await page.locator("#support a", {hasText: "book a demo"}).click();
+  await expect
+    .poll(() => calls(page, "event"))
+    .toEqual([
+      [
+        "book_call_click",
+        expect.objectContaining({
+          cta_text: "book a demo",
+          cta_placement: "docs_support",
+        }),
+      ],
+    ]);
+});
+
+test("ads on: an app link in the page text sends signup_click from docs_content", async ({
+  context,
+  baseURL,
+}) => {
+  const page = await openPage(context, baseURL, PROMPT_PAGE, {marketing: true});
+  await page
+    .locator('article a[href^="https://app.keploy.io"]:visible')
+    .first()
+    .click({modifiers: ["ControlOrMeta"]});
+  await expect
+    .poll(() => calls(page, "event"))
+    .toEqual([
+      [
+        "signup_click",
+        expect.objectContaining({cta_placement: "docs_content"}),
+      ],
+    ]);
+});
+
+test("ads off: no booking event, prompt copies still count, no ad click IDs", async ({
+  context,
+  baseURL,
+}) => {
+  const page = await openPage(
+    context,
+    baseURL,
+    `${PROMPT_PAGE}?gclid=abc&utm_source=x`,
+    {marketing: false}
+  );
+  await page.locator("#support a", {hasText: "book a demo"}).click();
+  await page.getByRole("button", {name: "Copy prompt"}).first().click();
+  await expect
+    .poll(async () => (await calls(page, "event")).map(([name]) => name))
+    .toEqual(["agent_prompt_copied"]);
+
+  // Client-side navigation reports the new page to both properties.
+  await page.locator('.pagination-nav a[href^="/docs/"]').first().click();
+  await expect.poll(() => calls(page, "config")).toHaveLength(4);
+  const configs = await calls(page, "config");
+  expect(JSON.stringify(configs)).not.toContain("gclid");
+  expect(configs[0][1].page_location).toBe(
+    `${baseURL}${PROMPT_PAGE}?utm_source=x`
+  );
+  expect(configs[3][1].page_location).toBe(page.url());
+});

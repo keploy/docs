@@ -475,6 +475,7 @@ export default function DocItem(props) {
                   "markdown",
                   "prose mx-auto my-12 px-2 md:px-6"
                 )}
+                data-cta-placement="docs_content"
               >
                 {/*
                 Title can be declared inside md content or declared through
