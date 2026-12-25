@@ -13,6 +13,7 @@ import {
   LuWrench,
 } from "react-icons/lu";
 import AgentLogos from "@site/src/components/AgentLogos";
+import {trackPromptCopied} from "@site/src/track";
 
 // The docs home (/docs/): a hero with a prompt to paste into a coding agent,
 // then the three products, each opening its quickstart. Each card opens with
@@ -113,6 +114,7 @@ function AgentPrompt() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(PROMPT_TEXT);
+      trackPromptCopied("docs_home_hero");
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch (e) {

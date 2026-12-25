@@ -16,6 +16,7 @@ export const KeployCloud = () => {
         or{" "}
         <a
           href="https://calendar.app.google/cXVaj6hbMUjvmrnt9"
+          data-cta-placement="docs_support"
           target="_blank"
           rel="noopener noreferrer"
         >

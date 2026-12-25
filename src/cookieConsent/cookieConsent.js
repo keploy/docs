@@ -243,7 +243,7 @@ export function isCategoryAllowed(category, storedOrOptions) {
 export function isAdsAllowed(storedOrOptions) {
   const opts = normalizeConsentOptions(storedOrOptions);
   if (opts.gpc || opts.doNotSell) return false;
-  return isCategoryAllowed("marketing", opts);
+  return isCategoryAllowed("marketing", storedOrOptions);
 }
 
 /**

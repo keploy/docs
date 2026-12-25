@@ -27,6 +27,7 @@ import {
   subscribeConsentChange,
   triggerRevocationReload,
 } from "./cookieConsent";
+import {stripAdClickIds} from "./adClickIds";
 
 const META_PIXEL_ID = "2006330080011702";
 const DEFAULT_GA_TRACKING_IDS = ["G-LLS95VWZPC", "G-TLL6DW2H6N"];
@@ -72,6 +73,16 @@ function appendScriptOnce(id, src, attrs = {}) {
   document.head.appendChild(el);
 }
 
+// With ads off, the page URL and referrer GA4 records must not carry ad click
+// IDs. With ads on, GA4 reads both from the page itself.
+function gaPageUrlParams(adsAllowed) {
+  if (adsAllowed) return {};
+  return {
+    page_location: stripAdClickIds(window.location.href),
+    page_referrer: stripAdClickIds(document.referrer),
+  };
+}
+
 function loadGoogleAnalytics(prefs) {
   if (state.gaLoaded || !isProductionBuild() || typeof window === "undefined") {
     return;
@@ -104,6 +115,7 @@ function loadGoogleAnalytics(prefs) {
       restricted_data_processing: true,
       allow_google_signals: adsAllowed,
       allow_ad_personalization_signals: false,
+      ...gaPageUrlParams(adsAllowed),
     });
   }
   appendScriptOnce(
@@ -334,11 +346,20 @@ export function trackRouteChange({location, previousLocation}) {
     isCategoryAllowed("analytics", prefs) &&
     typeof window.gtag === "function"
   ) {
-    const pagePath = `${location.pathname}${location.search || ""}${
+    const adsAllowed = isAdsAllowed(prefs);
+    const rawPath = `${location.pathname}${location.search || ""}${
       location.hash || ""
     }`;
+    const origin = window.location.origin;
+    const pagePath = adsAllowed
+      ? rawPath
+      : stripAdClickIds(`${origin}${rawPath}`).slice(origin.length);
     for (const id of state.gaTrackingIds) {
-      window.gtag("config", id, {page_path: pagePath, anonymize_ip: true});
+      window.gtag("config", id, {
+        page_path: pagePath,
+        anonymize_ip: true,
+        ...gaPageUrlParams(adsAllowed),
+      });
     }
   }
 
