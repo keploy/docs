@@ -28,6 +28,7 @@ import {
 import {KeployCloud} from "@site/src/components/KeployCloud";
 import {openCookiePreferences} from "@site/src/cookieConsent/cookieConsent";
 import MarkdownPageActions from "@site/src/components/MarkdownPageActions";
+import {Map as MapIcon} from "lucide-react";
 import usageNotice from "@site/content/usage-notice";
 import {PageActionsProvider} from "@site/src/components/PageActionsAfterTitle";
 import {
@@ -597,6 +598,11 @@ export default function DocItem(props) {
                     Cookie settings
                   </button>
                 </div>
+                {/* The docs map (plugins/docs-map): every page on one map. */}
+                <Link to="/map/" className="docs-inline-footer__map">
+                  <MapIcon aria-hidden="true" size={16} strokeWidth={2} />
+                  See every doc on one map
+                </Link>
               </div>
             </footer>
           </div>
