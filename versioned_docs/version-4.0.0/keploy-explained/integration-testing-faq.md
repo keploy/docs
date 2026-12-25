@@ -1,7 +1,7 @@
 ---
 id: integration-testing-faq
 title: Integration Testing FAQ
-sidebar_label: FAQs
+sidebar_label: Integration testing FAQ
 description: "Answers to common questions about Keploy integration testing: prerequisites, supported platforms and protocols, sign-in, where tests and mocks are stored, CI and code changes."
 tags:
   - explanation

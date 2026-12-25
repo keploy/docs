@@ -13,46 +13,25 @@ import {
   LuWrench,
 } from "react-icons/lu";
 import AgentLogos from "@site/src/components/AgentLogos";
+import homeData from "./docsHomeData.json";
 
 // The docs home (/docs/): a hero with a prompt to paste into a coding agent,
 // then the three products, each opening its quickstart. Each card opens with
 // the reader's situation, so they can tell which product is theirs, then says
 // what Keploy does about it.
 
-export const HOME_PRODUCTS = [
-  {
-    key: "traffic-replay",
-    Icon: LuRepeat,
-    name: "Traffic Replay",
-    description:
-      "Your services run on Kubernetes and you need API tests. Keploy captures live traffic from your cluster, replays it on every pull request, and keeps the tests up to date as your services change.",
-    action: "Kubernetes quickstart",
-    href: "/docs/traffic-replay/quickstart/kubernetes/",
-    time: "About 15 min",
-    needs: "kubectl, helm 3.8+",
-  },
-  {
-    key: "universal-mocker",
-    Icon: LuLayers,
-    name: "Universal Mocker",
-    description:
-      "You already have tests and want them to run without a real database or other services. Keploy records those calls once and replays them for your tests, locally or in CI.",
-    action: "CLI quickstart",
-    href: "/docs/server/install/",
-    time: "About 5 min",
-  },
-  {
-    key: "ui-testing",
-    Icon: LuMousePointerClick,
-    name: "UI Testing",
-    description:
-      "You want to test your web app the way real users use it. Keploy records their visits in the browser and turns the most common journeys into Playwright tests.",
-    action: "Console quickstart",
-    href: "/docs/ui-capture/quickstart-dashboard/",
-    time: "About 10 min",
-    needs: "Node.js 22.22+",
-  },
-];
+const HOME_ICONS = {
+  "traffic-replay": LuRepeat,
+  "universal-mocker": LuLayers,
+  "ui-testing": LuMousePointerClick,
+};
+
+// The words of each card live in docsHomeData.json, so the page and its
+// Markdown copy (/docs/overview.md, written by the llms plugin) say the same.
+export const HOME_PRODUCTS = homeData.products.map((product) => ({
+  ...product,
+  Icon: HOME_ICONS[product.key],
+}));
 
 const DOCS = "https://keploy.io/docs";
 

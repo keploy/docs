@@ -1,0 +1,30 @@
+{
+  "products": [
+    {
+      "key": "traffic-replay",
+      "name": "Traffic Replay",
+      "description": "Your services run on Kubernetes and you need API tests. Keploy captures live traffic from your cluster, replays it on every pull request, and keeps the tests up to date as your services change.",
+      "action": "Kubernetes quickstart",
+      "href": "/docs/traffic-replay/quickstart/kubernetes/",
+      "time": "About 15 min",
+      "needs": "kubectl, helm 3.8+"
+    },
+    {
+      "key": "universal-mocker",
+      "name": "Universal Mocker",
+      "description": "You already have tests and want them to run without a real database or other services. Keploy records those calls once and replays them for your tests, locally or in CI.",
+      "action": "CLI quickstart",
+      "href": "/docs/server/install/",
+      "time": "About 5 min"
+    },
+    {
+      "key": "ui-testing",
+      "name": "UI Testing",
+      "description": "You want to test your web app the way real users use it. Keploy records their visits in the browser and turns the most common journeys into Playwright tests.",
+      "action": "Console quickstart",
+      "href": "/docs/ui-capture/quickstart-dashboard/",
+      "time": "About 10 min",
+      "needs": "Node.js 22.22+"
+    }
+  ]
+}

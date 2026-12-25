@@ -1,7 +1,7 @@
 ---
 id: troubleshooting
 title: Troubleshoot the Universal Mocker
-sidebar_label: Troubleshooting
+sidebar_label: Mock record and replay
 description: What keploy mock record and keploy mock replay print when something goes wrong, what causes it, and how to fix it, from a call with no recording to a replay that passes on your machine but fails in CI. Every message is from Keploy 3.9.4.
 tags:
   - mocks
@@ -21,7 +21,9 @@ keywords:
 # Troubleshoot the Universal Mocker
 
 This page lists what Keploy prints when a record or a replay goes wrong, what
-causes it, and how to fix it.
+causes it, and how to fix it. For problems that aren't about `keploy mock`,
+such as a refused API key, a failed install or a slow app start, see
+[Other Keploy errors](../keploy-explained/common-errors.md).
 
 Every output here is from Keploy 3.9.4, in a Go project whose tests call a
 rates API on `localhost:8090`, with the recordings kept in the repository
