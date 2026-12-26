@@ -402,6 +402,19 @@ sessionCalls:
 
 For a call that a rule names exactly, it says that only a recording made outside every test case is served, so record again to have the test case record the call itself.
 
+## Strict mock matching
+
+By default, Keploy enforces exact mock matching and strict test-window containment during replay. To opt out and restore legacy mock selection (with a one-time notice in the replay log and report), set `test.strictMockWindow: false` in `keploy.yml` or set `KEPLOY_STRICT_MOCK_WINDOW=0` in the environment:
+
+```yaml
+test:
+  strictMockWindow: false
+```
+
+:::note
+If your keploy.yml was created in April 2026 it may contain `strictMockWindow: false`. Remove that line to get exact matching.
+:::
+
 ## Related
 
 - [Keploy CLI commands](/docs/running-keploy/cli-commands/): the flags these keys match.
