@@ -13,7 +13,7 @@ keywords:
   - keploy mock record
   - keploy mock diff
   - keploy.lock
-  - KEPLOY_PROVEN
+  - exact matching
   - service virtualization
 ---
 
@@ -23,9 +23,9 @@ A large suite can take hours to run against the real dependencies. When you add
 a test, or change what one test calls, re-record only that test. `keploy.lock`
 keeps the recordings of all the other tests as they were.
 
-Partial re-record uses `keploy.lock`, so it runs with `KEPLOY_PROVEN=1`.
-Without it, a record replaces the whole mock set: see
-[Without KEPLOY_PROVEN](#without-keploy_proven).
+Partial re-record uses `keploy.lock`. With `--local` (where recordings stay in
+the repository without `keploy.lock`), a record replaces the whole mock set:
+see [With `--local` recordings](#with-local-recordings).
 
 Every output here is from Keploy 3.9.4 on Linux, with the recordings in Keploy
 Cloud (the last section keeps them in the repository). The output is trimmed: timestamps, run folders and lines that don't
@@ -77,7 +77,7 @@ package that reads an order from PostgreSQL and a rate from a rates API on
    `go test`, that is `-run`:
 
    ```bash
-   KEPLOY_PROVEN=1 keploy mock record -c 'go test -p 1 -count=1 -json -run TestTotalInGBP ./...'
+   keploy mock record -c 'go test -p 1 -count=1 -json -run TestTotalInGBP ./...'
    ```
 
    ```output
@@ -172,7 +172,7 @@ Here `TestTotalInEUR` changes: it now adds an order and prices that one.
    recording doesn't hold the new `INSERT`:
 
    ```bash
-   KEPLOY_PROVEN=1 keploy mock replay
+   keploy mock replay
    ```
 
    ```output
@@ -182,7 +182,7 @@ Here `TestTotalInEUR` changes: it now adds an order and prices that one.
      UNCONSUMED  mock-5: recorded for this test, never called
      UNCONSUMED  mock-6: recorded for this test, never called
    VERDICT  failed: keploy held evidence against 1 test that ran: a call it could not answer or capture, or a recorded call left unmade
-   NEXT  re-record: KEPLOY_PROVEN=1 keploy mock record
+   NEXT  re-record: keploy mock record
    ```
 
    The `NEXT` line re-records the whole suite. You only need the failed test.
@@ -192,7 +192,7 @@ Here `TestTotalInEUR` changes: it now adds an order and prices that one.
 4. Re-record only `TestTotalInEUR`:
 
    ```bash
-   KEPLOY_PROVEN=1 keploy mock record -c 'go test -p 1 -count=1 -json -run TestTotalInEUR ./...'
+   keploy mock record -c 'go test -p 1 -count=1 -json -run TestTotalInEUR ./...'
    ```
 
    ```output
@@ -227,7 +227,7 @@ Here `TestTotalInEUR` changes: it now adds an order and prices that one.
    ```bash
    git add keploy.lock
    git commit -m "re-record TestTotalInEUR"
-   KEPLOY_PROVEN=1 keploy mock replay
+   keploy mock replay
    ```
 
    ```output
@@ -243,7 +243,7 @@ To replay a few tests, pass your test runner's filter in `-c`, as for the
 record:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock replay -c 'go test -p 1 -count=1 -json -run TestTotalInEUR ./...'
+keploy mock replay -c 'go test -p 1 -count=1 -json -run TestTotalInEUR ./...'
 ```
 
 ```output
@@ -256,11 +256,10 @@ VERDICT  passed
 The verdict covers only the tests that ran. A replay with no `-c`, as in CI,
 runs `mock.command`, so every test.
 
-With `KEPLOY_PROVEN=1`, `--run-only` is refused:
-
-```output
-Error: --run-only is not used with KEPLOY_PROVEN: select the tests with your own test command; keploy skips only the tests verdicts.yaml quarantines
-```
+The legacy `--run-only` flag has been removed and fails with Cobra's standard
+unknown-flag error (`Error: unknown flag: --run-only`). Select tests with your
+own test command instead; Keploy skips only the tests quarantined in
+`verdicts.yaml`.
 
 ## See what a branch re-records
 
@@ -268,7 +267,7 @@ Error: --run-only is not used with KEPLOY_PROVEN: select the tests with your own
 your branch. Here, `add-gbp` against `origin/main`:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock diff
+keploy mock diff
 ```
 
 ```output
@@ -280,7 +279,7 @@ added    ./.::TestTotalInGBP  cases +0 -0 ~0  mocks +3 -0 ~0
 `--markdown` prints the same as a table for a pull request comment:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock diff --markdown
+keploy mock diff --markdown
 ```
 
 ```output
@@ -294,11 +293,12 @@ KEPLOY_PROVEN=1 keploy mock diff --markdown
 
 `TestTotalInUSD` isn't listed: the branch kept its recording.
 
-## Without KEPLOY_PROVEN
+## With `--local` recordings {#with-local-recordings}
 
-Without `KEPLOY_PROVEN=1`, a record writes the whole mock set again: a record
-of one test leaves only that test's calls. Here the same project keeps its
-recordings in the repository (`--local`):
+Without `keploy.lock` (when keeping recordings in the repository with
+`--local`), a record writes the whole mock set again: a record of one test
+leaves only that test's calls. Here the same project keeps its recordings in
+the repository (`--local`):
 
 1. A record of the whole suite writes 10 mocks:
 
@@ -333,12 +333,12 @@ recordings in the repository (`--local`):
    🐰 Keploy: INFO  mock replay summary  {"loaded": 5, "consumed": 4, "missed": 2}
    ```
 
-In this mode, re-record the whole suite. To re-record a few tests at a time,
-use `KEPLOY_PROVEN=1` and `keploy.lock`.
+With `--local`, re-record the whole suite. To re-record a few tests at a time,
+use `keploy.lock`.
 
 ## In short
 
-| You want to                          | Run (`KEPLOY_PROVEN=1`)                                    |
+| You want to                          | Run                                                        |
 | ------------------------------------ | ---------------------------------------------------------- |
 | Record a new test                    | `keploy mock record -c '<your command, filtered to it>'`   |
 | Re-record a test whose calls changed | `keploy mock record -c '<your command, filtered to it>'`   |

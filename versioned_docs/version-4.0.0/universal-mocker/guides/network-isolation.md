@@ -33,14 +33,14 @@ this page shows them as `#…`.
 
 ## What a replay does with each call
 
-| The call                                                                                           | What the replay does                                                                                                                                                                                                                                               |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A connection the recording has: an HTTP or gRPC service, a database, a queue                       | Keploy answers it from the recording. The real service is never asked.                                                                                                                                                                                             |
-| A connection the recording doesn't have                                                            | It never reaches the real service. An HTTP call gets `502 Bad Gateway`, and the replay names the call. By default, the run fails when a test fails on that answer, or with `--strict`. See [A call the recording doesn't have](#a-call-the-recording-doesnt-have). |
-| A connection to a port on your machine that nothing listens on, and that the recording never calls | It fails with `connection refused`, as it would without Keploy.                                                                                                                                                                                                    |
-| A DNS lookup the recording has                                                                     | Keploy answers it from the recording.                                                                                                                                                                                                                              |
-| A DNS lookup the recording doesn't have                                                            | Keploy answers it itself. In a replay on your machine, the name's address is `127.0.0.1`, so a call that follows goes to Keploy, not to the real host. See [DNS lookups](#dns-lookups).                                                                            |
-| UDP that isn't DNS, ICMP (`ping`), and raw sockets                                                 | Keploy doesn't intercept them: they reach their real destination. See [What a replay doesn't intercept](#what-a-replay-doesnt-intercept).                                                                                                                          |
+| The call                                                                                           | What the replay does                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A connection the recording has: an HTTP or gRPC service, a database, a queue                       | Keploy answers it from the recording. The real service is never asked.                                                                                                                                                                              |
+| A connection the recording doesn't have                                                            | It never reaches the real service. An HTTP call gets `502 Bad Gateway`, the replay names the call, and the replay fails on every unanswered data-plane call by default. See [A call the recording doesn't have](#a-call-the-recording-doesnt-have). |
+| A connection to a port on your machine that nothing listens on, and that the recording never calls | It fails with `connection refused`, as it would without Keploy.                                                                                                                                                                                     |
+| A DNS lookup the recording has                                                                     | Keploy answers it from the recording.                                                                                                                                                                                                               |
+| A DNS lookup the recording doesn't have                                                            | Keploy answers it itself. In a replay on your machine, the name's address is `127.0.0.1`, so a call that follows goes to Keploy, not to the real host. See [DNS lookups](#dns-lookups).                                                             |
+| UDP that isn't DNS, ICMP (`ping`), and raw sockets                                                 | Keploy doesn't intercept them: they reach their real destination. See [What a replay doesn't intercept](#what-a-replay-doesnt-intercept).                                                                                                           |
 
 These flags let a call out on purpose:
 
@@ -118,22 +118,11 @@ ok  	example.com/netiso	0.194s
 🐰 Keploy: INFO  this replay did not prove the tests run with the dependencies off  {"mock-set": "default", "reason": "1 call(s) matched nothing in the recording"}
 ```
 
-The call still never reached the ledger service, and the replay names it. But
-this replay exits `0`: only its last line says it didn't prove the tests run
-with the dependencies off. To fail such a run, add `--strict`:
-
-```bash
-keploy mock replay --local --strict -c "go test -count=1 -v ./..."
-```
-
-```output
-🐰 Keploy: INFO  mock replay summary  {"loaded": 1, "consumed": 1, "missed": 1}
-…
-🐰 Keploy: ERROR  replay failed under --strict: recorded dependency calls were missed  {"missed": 1, "next_step": "a dependency contract drifted; re-record the set (keploy mock record) or add the new calls with --on-miss record"}
-🐰 Keploy: INFO  this replay did not prove the tests run with the dependencies off  {"mock-set": "default", "reason": "1 call(s) matched nothing in the recording"}
-```
-
-It exits `1`.
+The call still never reached the ledger service, and the replay names it.
+Because `keploy mock replay` fails on every unanswered data-plane call by
+default (even when the test itself swallowed the error), the replay exits
+non-zero — no `--strict` flag is needed (and the legacy `--strict` flag has
+been removed).
 
 ## Let a call out on purpose
 
@@ -361,6 +350,5 @@ them at an address on your machine while they run.
   `last-replay.yaml` and the status report.
 - [Times, dates and ids that change](./changing-values.md): what a replay
   does with a value that is new on every run.
-- [keploy.yml and keploy.lock](./keploy-yml-and-lock.md): with
-  `KEPLOY_PROVEN=1`, `mock.real` names destinations every run reaches for
-  real.
+- [keploy.yml and keploy.lock](./keploy-yml-and-lock.md): `mock.real` names
+  destinations every run reaches for real.
