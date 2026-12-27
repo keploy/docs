@@ -69,6 +69,12 @@ jobs:
         with:
           cmd: verify-linkedin-tag
 
+      # The same llms.txt check the pull request ran, now on the merged
+      # result: two pull requests that each passed alone can still clash
+      # once both are in main (one moves a page, the other links it).
+      - name: Verify llms.txt covers every page and every link resolves
+        run: yarn verify-llms-txt
+
       # create a build/docs folder and move all content from build there
       - name: Add docs subfolder
         run: |
