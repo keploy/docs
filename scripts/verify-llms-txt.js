@@ -18,6 +18,12 @@
 // Usage: node scripts/verify-llms-txt.js <build dir>
 const fs = require("fs");
 const path = require("path");
+const {
+  parseFrontMatter,
+  isDraft,
+  copyPath,
+  docId,
+} = require("./llms-doc-paths");
 
 const buildDir = process.argv[2] || "build";
 const repoRoot = path.join(__dirname, "..");
@@ -25,7 +31,13 @@ const DOCS_URL = "https://keploy.io/docs/";
 const MOVED_STUB = "# This page moved";
 
 const problems = [];
-const read = (rel) => fs.readFileSync(path.join(buildDir, rel), "utf8");
+const cache = new Map();
+const read = (rel) => {
+  if (!cache.has(rel)) {
+    cache.set(rel, fs.readFileSync(path.join(buildDir, rel), "utf8"));
+  }
+  return cache.get(rel);
+};
 const isFile = (rel) => {
   try {
     return fs.statSync(path.join(buildDir, rel)).isFile();
@@ -88,19 +100,11 @@ for (const rel of present) {
 }
 
 // The pages of the current version, from their Markdown sources: doc id
-// (as sidebars name it) and the address of its .md copy. Partials (_*.md)
-// and shared/ snippets are not pages; drafts and unlisted pages are not
-// published.
+// (Docusaurus's rule, as sidebars name it) and the address of its .md copy
+// (the plugin's rule; see scripts/llms-doc-paths.js). Partials (_*.md) and
+// shared/ snippets are not pages, and drafts are not published. Unlisted
+// pages are: the plugin writes and lists them too.
 const docsDir = path.join(repoRoot, `versioned_docs/version-${version}`);
-function frontMatter(text) {
-  const block = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  const out = {};
-  for (const line of block ? block[1].split(/\r?\n/) : []) {
-    const kv = line.match(/^(\w+):\s*(.*)$/);
-    if (kv) out[kv[1]] = kv[2].replace(/^["']|["']$/g, "").trim();
-  }
-  return out;
-}
 function sourceFiles(dir, out = []) {
   for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
     if (entry.name.startsWith("_") || entry.name === "shared") continue;
@@ -111,27 +115,27 @@ function sourceFiles(dir, out = []) {
   return out;
 }
 const docs = new Map(); // doc id -> address of its .md copy, relative to /docs/
+const copyOwners = new Map(); // lower-cased copy address -> source file
 for (const abs of sourceFiles(docsDir)) {
   const rel = path.relative(docsDir, abs).split(path.sep).join("/");
-  const fm = frontMatter(fs.readFileSync(abs, "utf8"));
-  if (fm.draft === "true" || fm.unlisted === "true") continue;
-  const dir = path.posix.dirname(rel) === "." ? "" : path.posix.dirname(rel);
-  const base = path.posix
-    .basename(rel)
-    .replace(/\.mdx?$/, "")
-    .replace(/^\d+[-_.]/, "");
-  const name = fm.id || base;
-  const id = dir ? `${dir}/${name}` : name;
-  let route;
-  if (fm.slug) route = fm.slug.startsWith("/") ? fm.slug : `${dir}/${fm.slug}`;
-  else route = /^(index|readme)$/i.test(name) && !fm.id ? dir : id;
-  route = route.replace(/^\/+|\/+$/g, "");
-  // The home page (slug /) has its copy under its id.
-  docs.set(id, `${route || name}.md`);
+  const fm = parseFrontMatter(fs.readFileSync(abs, "utf8"));
+  if (isDraft(fm)) continue;
+  const copy = copyPath(rel, fm);
+  // The plugin renames the second of two copies with one address (-2), so
+  // neither name can be relied on.
+  const owner = copyOwners.get(copy.toLowerCase());
+  if (owner) {
+    problems.push(`${rel} and ${owner} both have their .md copy at ${copy}`);
+  }
+  copyOwners.set(copy.toLowerCase(), rel);
+  docs.set(docId(rel, fm), copy);
 }
 if (docs.size === 0) problems.push(`no pages found in ${docsDir}`);
 
 // Markdown copies in the build, split into real pages and moved-page stubs.
+// A copy counts as a page when a docs source names it or the build has its
+// HTML page, so a plain .md file from static/ is neither demanded nor
+// accepted as a page.
 function findMarkdown(dir, out = []) {
   for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
     const abs = path.join(dir, entry.name);
@@ -140,6 +144,11 @@ function findMarkdown(dir, out = []) {
   }
   return out;
 }
+const htmlFor = (p) =>
+  [`${p}/index.html`, `${p}.html`].find((rel) =>
+    isFile(rel.replace(/^\//, ""))
+  );
+const sourceCopies = new Set(docs.values());
 const pages = new Set();
 const stubs = new Set();
 for (const abs of findMarkdown(buildDir)) {
@@ -147,7 +156,8 @@ for (const abs of findMarkdown(buildDir)) {
   // Versioned archives (1.0.0/, 2.0.0/) are not the current docs.
   if (/^\d+\.\d+\.\d+\//.test(rel)) continue;
   const head = fs.readFileSync(abs, "utf8").slice(0, 200);
-  (head.startsWith(MOVED_STUB) ? stubs : pages).add(rel);
+  if (head.startsWith(MOVED_STUB)) stubs.add(rel);
+  else if (sourceCopies.has(rel) || htmlFor(rel.slice(0, -3))) pages.add(rel);
 }
 
 // The .md copies an llms file links to.
@@ -210,15 +220,22 @@ for (const {dir, sidebar} of products) {
 }
 
 // 4. Every docs link in every llms file reaches a page of this build.
-const htmlFor = (p) =>
-  [`${p}/index.html`, `${p}.html`].find((rel) =>
-    isFile(rel.replace(/^\//, ""))
-  );
 const isMovedHtml = (rel) =>
   /http-equiv="refresh"/i.test(read(rel).slice(0, 4000));
+// The #fragments a page answers to: element ids (headings) and old-style
+// <a name> anchors, but not any name= (a <meta name> is no anchor). Read
+// once per page.
+const anchorCache = new Map();
 const hasAnchor = (rel, id) => {
-  const html = read(rel);
-  return html.includes(`id="${id}"`) || html.includes(`name="${id}"`);
+  if (!anchorCache.has(rel)) {
+    const html = read(rel);
+    const ids = new Set();
+    for (const m of html.matchAll(/\sid="([^"]*)"/g)) ids.add(m[1]);
+    for (const m of html.matchAll(/<a\s[^>]*?\bname="([^"]*)"/gi))
+      ids.add(m[1]);
+    anchorCache.set(rel, ids);
+  }
+  return anchorCache.get(rel).has(id);
 };
 function checkLink(file, url) {
   let p, fragment;
