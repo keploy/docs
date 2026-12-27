@@ -9,9 +9,9 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-    - uses: actions/first-interaction@v3
+    - uses: actions/first-interaction@3c71ce730280171fd1cfb57c00c774f8998586f7 # v1
       continue-on-error: true
       with:
-        repo_token: ${{ secrets.GITHUB_TOKEN }}
-        issue_message: 'Thank you and congratulations 🎉 for opening your very first issue in keploy'
-        pr_message: 'Thank you and congratulations 🎉 for opening your very first pull request in keploy'
+        repo-token: ${{ secrets.GITHUB_TOKEN }}
+        issue-message: 'Thank you and congratulations 🎉 for opening your very first issue in keploy'
+        pr-message: 'Thank you and congratulations 🎉 for opening your very first pull request in keploy'
