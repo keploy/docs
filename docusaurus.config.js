@@ -289,6 +289,8 @@ module.exports = {
       };
     },
     "docusaurus-tailwindcss-loader",
+    // VS Code extension install count for the navbar item next to GitHub.
+    path.resolve(__dirname, "plugins/vscode-installs"),
     // The docs as one graph of nodes and edges, at /docs/map/.
     [
       path.resolve(__dirname, "plugins/docs-map"),
@@ -440,6 +442,19 @@ module.exports = {
           label: "UI Testing",
           position: "left",
         },
+        // Right items render reversed (flex-row-reverse), so the first one
+        // listed shows furthest right: Sign in, then Slack, GitHub, VS Code.
+        // `ref` is an internal source tag, not UTM. data-cta and
+        // data-cta-placement are read by src/ctaClickTracker.js, which sends
+        // signin_click with cta_placement "docs_navbar".
+        {
+          href: "https://app.keploy.io/signin?ref=docs_navbar",
+          label: "Sign in",
+          position: "right",
+          className: "header-signin-link",
+          "data-cta": "signin",
+          "data-cta-placement": "docs_navbar",
+        },
         {
           href: "https://keploy.io/slack",
           position: "right",
@@ -451,6 +466,12 @@ module.exports = {
           position: "right",
           className: "header-github-link",
           "aria-label": "GitHub repository",
+        },
+        // VS Code mark and extension install count, as on keploy.io. The
+        // count is fetched at build time by plugins/vscode-installs.
+        {
+          type: "custom-vscodeInstalls",
+          position: "right",
         },
       ],
     },
