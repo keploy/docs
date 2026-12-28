@@ -13,7 +13,11 @@
 //      page in a product's sidebar from that product's llms.txt;
 //   4. a docs link in any llms file that does not reach a page of this
 //      build: no file, a moved page's redirect stub instead of the page it
-//      moved to, or a #heading the page does not have.
+//      moved to, a #heading the page does not have, or the current version
+//      linked with its version in the URL (it is served without one);
+//   5. a relative Markdown link (](/, ](./ or ](../) outside code fences:
+//      the plugin patch makes every link absolute, and a relative one would
+//      not resolve for a reader of the llms file.
 //
 // Usage: node scripts/verify-llms-txt.js <build dir>
 const fs = require("fs");
@@ -148,16 +152,22 @@ const htmlFor = (p) =>
   [`${p}/index.html`, `${p}.html`].find((rel) =>
     isFile(rel.replace(/^\//, ""))
   );
+const VERSIONED = /^\d+\.\d+\.\d+\//;
 const sourceCopies = new Set(docs.values());
 const pages = new Set();
+// Pages of the versioned archives (1.0.0/, 2.0.0/): not the current docs, so
+// not demanded in llms.txt, but a link to one is fine.
+const archivePages = new Set();
 const stubs = new Set();
 for (const abs of findMarkdown(buildDir)) {
   const rel = path.relative(buildDir, abs).split(path.sep).join("/");
-  // Versioned archives (1.0.0/, 2.0.0/) are not the current docs.
-  if (/^\d+\.\d+\.\d+\//.test(rel)) continue;
   const head = fs.readFileSync(abs, "utf8").slice(0, 200);
   if (head.startsWith(MOVED_STUB)) stubs.add(rel);
-  else if (sourceCopies.has(rel) || htmlFor(rel.slice(0, -3))) pages.add(rel);
+  else if (VERSIONED.test(rel)) {
+    if (htmlFor(rel.slice(0, -3))) archivePages.add(rel);
+  } else if (sourceCopies.has(rel) || htmlFor(rel.slice(0, -3))) {
+    pages.add(rel);
+  }
 }
 
 // The .md copies an llms file links to.
@@ -247,7 +257,16 @@ function checkLink(file, url) {
     problems.push(`${file}: ${url} is not a valid URL`);
     return;
   }
-  if (/^\d+\.\d+\.\d+\//.test(p)) return;
+  // The current version is served without a version in the URL:
+  // /docs/<page>/ is the page, /docs/<current version>/<page>/ is a 404.
+  if (p.startsWith(`${version}/`)) {
+    problems.push(
+      `${file}: ${url} names the current version ${version}, which is served without it; link ${DOCS_URL}${p.slice(version.length + 1)}`
+    );
+    return;
+  }
+  // Older versions (/docs/1.0.0/...) go through the same lookup: their
+  // pages are in the build.
   let page; // the HTML page whose #headings the fragment must match
   if (p.endsWith(".md")) {
     if (stubs.has(p)) {
@@ -256,7 +275,7 @@ function checkLink(file, url) {
       );
       return;
     }
-    if (!pages.has(p)) {
+    if (!pages.has(p) && !archivePages.has(p)) {
       problems.push(`${file}: ${url} has no Markdown copy in the build`);
       return;
     }
@@ -298,6 +317,40 @@ for (const rel of present) {
   }
 }
 
+// 5. No relative Markdown links outside code fences. The plugin patch turns
+//    every relative link in a page into a full keploy.io/docs URL; if an
+//    upgrade breaks that, the links would be dead for anyone reading the
+//    file, and the check above (full URLs only) would not see them.
+let relativeLinks = 0;
+for (const rel of present) {
+  let fence = null; // the opening ``` or ~~~ while inside a code fence
+  read(rel)
+    .split("\n")
+    .forEach((line, i) => {
+      const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
+      if (fence) {
+        if (marker && marker[0] === fence[0] && marker.length >= fence.length) {
+          fence = null;
+        }
+        return;
+      }
+      if (marker) {
+        fence = marker;
+        return;
+      }
+      for (const m of line.matchAll(/\]\((\.{0,2}\/[^)\s]*)/g)) {
+        relativeLinks++;
+        if (relativeLinks > 50) continue;
+        problems.push(
+          `${rel}:${i + 1}: relative link (${m[1]}); llms files need full ${DOCS_URL} URLs, so check the docusaurus-plugin-llms patch still makes links absolute`
+        );
+      }
+    });
+}
+if (relativeLinks > 50) {
+  problems.push(`… and ${relativeLinks - 50} more relative links`);
+}
+
 if (problems.length) {
   console.error(
     `verify-llms-txt: ${problems.length} problem(s) in ${buildDir}:`
@@ -313,5 +366,5 @@ if (problems.length) {
 console.log(
   `verify-llms-txt: ok, version ${version}, ${present.length} llms files ` +
     `(root + ${products.map((p) => p.dir).join(", ")}), ${docs.size} pages ` +
-    `all linked, ${linksChecked} docs links resolve`
+    `all linked, ${linksChecked} docs links resolve, no relative links`
 );

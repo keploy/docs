@@ -70,7 +70,14 @@ try {
 
 test(
   "the installed plugin names every copy as copyPath does",
-  {skip: plugin ? false : "docusaurus-plugin-llms is not installed"},
+  // In CI a missing plugin fails the test instead of skipping it, so a
+  // plugin upgrade that moves lib/processor cannot switch it off unseen.
+  {
+    skip:
+      plugin || process.env.CI
+        ? false
+        : "docusaurus-plugin-llms is not installed",
+  },
   async () => {
     const siteDir = fs.mkdtempSync(path.join(os.tmpdir(), "llms-doc-paths-"));
     try {
