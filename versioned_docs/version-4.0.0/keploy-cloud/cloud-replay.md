@@ -35,7 +35,7 @@ keploy cloud replay --app <namespace>.<deployment> [flags]
 Three axes determine how a run behaves:
 
 - **Where the replay runs:** locally on your machine (the default) or inside the cluster (`--trigger`). See [Trigger vs local replay](#trigger-vs-local-replay).
-- **Where the test data and cluster live:** **Keploy Cloud** (tests and mocks are downloaded from Keploy Cloud) or **self-hosted** (they're downloaded from your cluster's k8s-proxy ingress). Keploy knows which from the cluster you select; some flags (notably [`--k8s-proxy-url`](#--k8s-proxy-url)) apply only to self-hosted clusters.
+- **Where the test data and cluster live:** **Keploy Cloud** (tests and mocks are downloaded from Keploy Cloud) or **self-hosted** (they're downloaded from your cluster's k8s-proxy ingress; self-hosted needs Enterprise or an Enterprise Trial — [book a call](https://calendar.app.google/cXVaj6hbMUjvmrnt9)). Keploy knows which from the cluster you select; some flags (notably [`--k8s-proxy-url`](#--k8s-proxy-url)) apply only to self-hosted clusters.
 - **How the CLI authenticates:** directly with Keploy Cloud (the default), or **through the k8s-proxy** for offline/air-gapped self-hosted CI (set `--k8s-proxy-url`, which turns this mode on). See [Authenticating through the k8s-proxy](#authenticating-through-the-k8s-proxy).
 
 :::tip
@@ -88,6 +88,10 @@ keploy cloud replay --app prod.orders --namespace prod --deployment orders --clu
 ---
 
 ## Self-hosted ingress targeting
+
+:::note Enterprise plan
+Self-hosted needs Enterprise or an Enterprise Trial; [book a call](https://calendar.app.google/cXVaj6hbMUjvmrnt9).
+:::
 
 ### `--k8s-proxy-url`
 
