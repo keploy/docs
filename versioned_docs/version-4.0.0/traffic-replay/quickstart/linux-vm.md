@@ -4,7 +4,7 @@ title: Linux VM / EC2 quickstart
 sidebar_label: Linux VM / EC2
 pagination_label: Linux VM / EC2 quickstart
 pagination_next: traffic-replay/connect-cluster/linux-vm
-description: Install keploy-agent as a systemd service on a Linux VM or EC2 instance, record live HTTP and PostgreSQL traffic from an already-running app, and replay it in a fenced Docker container on a second VM or the same VM.
+description: Install keploy-agent as a systemd service on a Linux VM or EC2 instance, record live HTTP, TLS/HTTPS, PostgreSQL, and MongoDB traffic from an already-running app, and replay it in a fenced Docker container on a second VM or the same VM.
 keywords:
   - keploy quickstart
   - linux vm
@@ -25,7 +25,7 @@ This quickstart installs `keploy-agent` as a `systemd` service on a Linux VM or 
 
 <QuickstartSummary
 time="About 20 minutes"
-needs={<>A single-replica <code>k8s-proxy</code> control plane (<code>v3.11.9+</code>) deployed with <code>vmTarget.enabled=true</code> over CA-pinned HTTPS, an <code>amd64</code> Debian 13 or Rocky Linux 9.9 VM running a <code>systemd</code> app with TCP PostgreSQL, the Keploy agent package (<code>v3.13.18+</code>) plus <code>replay-runner</code> and <code>keploy-bin</code>, and Docker Engine (<code>23.0.11+</code>, <code>25.0.5+</code>, or <code>26.0.0+</code>) on the replay VM. See <a href="/docs/traffic-replay/connect-cluster/linux-vm/#configure-the-control-plane">Configure the control plane</a> for Helm setup.</>}
+needs={<>A single-replica <code>k8s-proxy</code> control plane (<code>v3.11.XX+</code>) deployed with <code>vmTarget.enabled=true</code> over CA-pinned HTTPS, an <code>amd64</code> Debian 13 or Rocky Linux 9.9 VM running a <code>systemd</code> app (Go, Java, or .NET), the Keploy agent package (<code>v3.13.XX+</code>) plus <code>replay-runner</code> and <code>keploy-bin</code>, and Docker Engine (<code>23.0.11+</code>, <code>25.0.5+</code>, or <code>26.0.0+</code>) on the replay VM. See <a href="/docs/traffic-replay/connect-cluster/linux-vm/#configure-the-control-plane">Configure the control plane</a> for Helm setup.</>}
 done={<><code>keploy-agent.service</code> is active on VM A, a live recording produces a test set and <code>provenance.exe_sha256</code>, and a fenced replay job completes with <code>summary_card.terminal_state: "PASSED"</code>, <code>exe_binding_verified: true</code>, and <code>egress_fence_audit.postrouting_packets: 0</code>.</>}
 />
 
@@ -35,8 +35,8 @@ done={<><code>keploy-agent.service</code> is active on VM A, a live recording pr
 
 The agent and `replay-runner` check most prerequisites on startup and fail closed if any are missing.
 
-- **Control plane (`k8s-proxy` chart `oci://docker.io/keploy/k8s-proxy-chart` `v3.11.9+`):** Deployed as a **single replica** (`replicaCount=1`, `autoscaling.enabled=false`) with `vmTarget.enabled=true`, `proxy.rbacMode=enforce`, `autoReplay.mode=runner`, `webhook.mode=static`, a real API server, L4 TCP passthrough TLS so VMs pin the CA SHA-256 (`CP_URL`, `tls/ca.pem`, `CA_SHA256`), and three distinct 32-byte (64-hex) keys in a Kubernetes Secret (`provenance-key`, `runner-jwt-key`, `agent-jwt-key`). Follow [Configure the control plane](/traffic-replay/connect-cluster/linux-vm/#configure-the-control-plane) if you have not set this up yet.
-- **Keploy agent and CLI (`v3.13.18+`):** Feature flag `KEPLOY_ENABLE_TARGET_LINUX_VM=1` set in `/etc/keploy/agent.env` and in the `replay-runner` environment. Without it, `/k8s-proxy/vm/*` endpoints return `404` and `replay-runner` refuses to start.
+- **Control plane (`k8s-proxy` chart `oci://docker.io/keploy/k8s-proxy-chart` `v3.11.XX+`):** Deployed as a **single replica** (`replicaCount=1`, `autoscaling.enabled=false`) with `vmTarget.enabled=true`, `proxy.rbacMode=enforce`, `autoReplay.mode=runner`, `webhook.mode=static`, a real API server, L4 TCP passthrough TLS so VMs pin the CA SHA-256 (`CP_URL`, `tls/ca.pem`, `CA_SHA256`), and three distinct 32-byte (64-hex) keys in a Kubernetes Secret (`provenance-key`, `runner-jwt-key`, `agent-jwt-key`). Follow [Configure the control plane](/traffic-replay/connect-cluster/linux-vm/#configure-the-control-plane) if you have not set this up yet.
+- **Keploy agent and CLI (`v3.13.XX+`):** Feature flag `KEPLOY_ENABLE_TARGET_LINUX_VM=1` set in `/etc/keploy/agent.env` and in the `replay-runner` environment. Without it, `/k8s-proxy/vm/*` endpoints return `404` and `replay-runner` refuses to start.
 - **Recording VM (VM A — Linux VM or EC2 instance):** `linux/amd64` on **Debian 13** (kernel `6.12`, AppArmor) or **Rocky Linux 9.9** (kernel `5.14` BPF backport, SELinux `Enforcing`). The default **Amazon Linux 2023 AMI is not supported yet** — on EC2, launch a Debian 13 or Rocky Linux 9.9 `amd64` AMI instead. Do not install on Kubernetes nodes. Runs one `systemd` unit per target app (this guide uses `vm-orders.service` on port `8080`) connecting to PostgreSQL over TCP (not Unix domain sockets). VM A needs **no Docker** when using Mode B.
 - **Replay VM (VM B for Mode B, or VM A for Mode A):** Host kernel `5.11` or newer (kernel `5.10` hosts such as Debian 11 or Amazon Linux 2 are currently unsupported for replay in a restricted container; see [Known limits](#known-limits)), Docker Engine `23.0.11+`, `25.0.5+`, or `26.0.0+` (including `29+`; Docker `24.x`, `<23.0.11`, `25.0.0–25.0.4`, Podman, and rootless Docker are rejected fail-closed), `nftables` (`nft`, preferred) or `iptables`, `kernel.perf_event_paranoid <= 2`, a non-overlapping replay bridge subnet (default `172.31.253.0/24`, configurable via `--vm-subnet`), a preloaded container image whose entrypoint binary matches the recorded `exe_sha256`, and `replay-runner` + `keploy-bin` staged in `/opt/keploy-runner/`.
 
@@ -61,9 +61,9 @@ VM_AGENT_JWT="$(curl -fsS --cacert tls/ca.pem \
   -X POST "${CP_URL}/k8s-proxy/vm/agent-token" \
   -d '{
     "sub": "vma-01",
-    "fleet": "alpha",
+    "fleet": "prod",
     "host": "vma-01",
-    "namespace": "vm-alpha",
+    "namespace": "vm-prod",
     "deployment": "vm-orders",
     "unit": "vm-orders.service",
     "ttl_seconds": 7200
@@ -112,12 +112,11 @@ printf '{"agent_token":"%s"}\n' "${VM_AGENT_JWT}" | sudo tee /var/lib/keploy/cre
 
 sudo tee /etc/keploy/agent.env >/dev/null <<EOF
 KEPLOY_ENABLE_TARGET_LINUX_VM=1
-KEPLOY_PROVEN=false
 KEPLOY_K8S_PROXY_URL=${CP_URL}
 KEPLOY_K8S_PROXY_CA_PATH=/etc/keploy/cp-ca.pem
 KEPLOY_K8S_PROXY_CA_SHA256=${CA_SHA256}
 KEPLOY_VM_PROVENANCE_KEY_FILE=/etc/keploy/provenance.key
-KEPLOY_VM_FLEET=alpha
+KEPLOY_VM_FLEET=prod
 KEPLOY_VM_POLL_INTERVAL=1s
 EOF
 sudo chown root:keploy /etc/keploy/agent.env
@@ -129,7 +128,7 @@ sudo systemctl is-active keploy-agent.service
 ```
 
 :::tip Automatic token refresh and the 7-day cap
-`keploy-agent` (`v3.13.18+`) automatically refreshes its `vm_agent` JWT in the background at `75%` of TTL (up to `15m` before expiry) via `POST ${CP_URL}/k8s-proxy/vm/agent-token/refresh` and atomically updates `/var/lib/keploy/credentials.json` (`0600`, `keploy:keploy`) without restarting. When the `7`-day refresh-chain cap expires (`401 REFRESH_CHAIN_EXPIRED`), mint a new `vm_agent` JWT and atomically replace `/var/lib/keploy/credentials.json` (`0600`, `keploy:keploy`) in place. **Do not restart `keploy-agent.service`** — the agent hot-reloads `credentials.json` and resumes background refresh without dropping covered database sockets.
+`keploy-agent` (`v3.13.XX+`) automatically refreshes its `vm_agent` JWT in the background at `75%` of TTL (up to `15m` before expiry) via `POST ${CP_URL}/k8s-proxy/vm/agent-token/refresh` and atomically updates `/var/lib/keploy/credentials.json` (`0600`, `keploy:keploy`) without restarting. When the `7`-day refresh-chain cap expires (`401 REFRESH_CHAIN_EXPIRED`), mint a new `vm_agent` JWT and atomically replace `/var/lib/keploy/credentials.json` (`0600`, `keploy:keploy`) in place. **Do not restart `keploy-agent.service`** — the agent hot-reloads `credentials.json` and resumes background refresh without dropping covered database sockets.
 :::
 
 ### Record an already-running app
@@ -143,7 +142,7 @@ PREFLIGHT_RESP="$(curl -fsS --cacert tls/ca.pem \
   -H "Authorization: Bearer ${OPERATOR_PAT}" \
   -H "Content-Type: application/json" \
   -X POST "${CP_URL}/k8s-proxy/vm/record/preflight" \
-  -d '{"fleet":"alpha","host":"vma-01","unit":"vm-orders.service","app_name":"vm-orders","app_port":8080}')"
+  -d '{"fleet":"prod","host":"vma-01","unit":"vm-orders.service","app_name":"vm-orders","app_port":8080}')"
 echo "${PREFLIGHT_RESP}"
 ```
 
@@ -157,12 +156,12 @@ START_RESP="$(curl -fsS --cacert tls/ca.pem \
   -H "Content-Type: application/json" \
   -X POST "${CP_URL}/k8s-proxy/vm/record/start" \
   -d '{
-    "fleet": "alpha",
+    "fleet": "prod",
     "host": "vma-01",
     "unit": "vm-orders.service",
     "app_name": "vm-orders",
     "app_port": 8080,
-    "image": "vm-orders:alpha",
+    "image": "vm-orders:v1",
     "runner_pool": "remote-vm",
     "replay_mode": "remote-vm",
     "auto_replay": false,
@@ -186,12 +185,12 @@ START_RESP="$(curl -fsS --cacert tls/ca.pem \
   -H "Content-Type: application/json" \
   -X POST "${CP_URL}/k8s-proxy/vm/record/start" \
   -d "{
-    \"fleet\": \"alpha\",
+    \"fleet\": \"prod\",
     \"host\": \"vma-01\",
     \"unit\": \"vm-orders.service\",
     \"app_name\": \"vm-orders\",
     \"app_port\": 8080,
-    \"image\": \"vm-orders:alpha\",
+    \"image\": \"vm-orders:v1\",
     \"runner_pool\": \"remote-vm\",
     \"replay_mode\": \"remote-vm\",
     \"auto_replay\": false,
@@ -244,14 +243,14 @@ sudo install -d -m 0755 /opt/keploy-runner
 # Copy tls/ca.pem from your operator machine to /opt/keploy-runner/ca.pem (chmod 0644)
 
 # Preload the operator-supplied container image matching VM A's recorded exe_sha256:
-sudo docker load -i /tmp/vm-orders-alpha.tar
+sudo docker load -i /tmp/vm-orders-v1.tar
 
 sudo install -m 0600 /dev/null /opt/keploy-runner/runner-token.jwt
 curl -fsS --cacert /opt/keploy-runner/ca.pem \
   -H "Authorization: Bearer ${OPERATOR_PAT}" \
   -H "Content-Type: application/json" \
   -X POST "${CP_URL}/k8s-proxy/vm/runner-token" \
-  -d '{"runner_id":"vmb-01","runner_pool":"remote-vm","fleet":"alpha","ttl_seconds":7200}' \
+  -d '{"runner_id":"vmb-01","runner_pool":"remote-vm","fleet":"prod","ttl_seconds":7200}' \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' \
   | sudo tee /opt/keploy-runner/runner-token.jwt >/dev/null
 
@@ -262,19 +261,19 @@ printf '%s\n' "${OPERATOR_PAT}" | sudo tee /opt/keploy-runner/api-key.txt >/dev/
 2. **Enqueue a `remote-vm` replay job** (replace `LISTEN_ADDR` and `INIT_SCHEMA` in `env` with your own application's environment variables):
 
 ```bash
-IMAGE_DIGEST="$(docker image inspect --format '{{.Id}}' vm-orders:alpha)"
+IMAGE_DIGEST="$(docker image inspect --format '{{.Id}}' vm-orders:v1)"
 
 JOB_ID="$(curl -fsS --cacert tls/ca.pem \
   -H "Authorization: Bearer ${OPERATOR_PAT}" \
   -H "Content-Type: application/json" \
   -X POST "${CP_URL}/replay-jobs" \
   -d "{
-    \"app_id\": \"vm-alpha.vm-orders\",
-    \"namespace\": \"vm-alpha\",
+    \"app_id\": \"vm-prod.vm-orders\",
+    \"namespace\": \"vm-prod\",
     \"deployment\": \"vm-orders\",
     \"record_id\": \"${RECORD_ID}\",
     \"test_set_ids\": [\"${TEST_SET_ID}\"],
-    \"image\": \"vm-orders:alpha\",
+    \"image\": \"vm-orders:v1\",
     \"expected_image_digest\": \"${IMAGE_DIGEST}\",
     \"expected_exe_sha256\": \"${RECORDED_EXE_SHA256}\",
     \"env\": {\"LISTEN_ADDR\": \"127.0.0.1:8080\", \"INIT_SCHEMA\": \"0\"},
@@ -319,14 +318,14 @@ sudo install -d -m 0755 /opt/keploy-runner
 # Copy replay-runner and keploy-bin into /opt/keploy-runner/ (chmod 0755)
 sudo install -m 0644 /etc/keploy/cp-ca.pem /opt/keploy-runner/ca.pem
 
-sudo docker load -i /tmp/vm-orders-alpha.tar
+sudo docker load -i /tmp/vm-orders-v1.tar
 
 sudo install -m 0600 /dev/null /opt/keploy-runner/runner-token.jwt
 curl -fsS --cacert /opt/keploy-runner/ca.pem \
   -H "Authorization: Bearer ${OPERATOR_PAT}" \
   -H "Content-Type: application/json" \
   -X POST "${CP_URL}/k8s-proxy/vm/runner-token" \
-  -d '{"runner_id":"vma-01","runner_pool":"same-vm","fleet":"alpha","ttl_seconds":7200}' \
+  -d '{"runner_id":"vma-01","runner_pool":"same-vm","fleet":"prod","ttl_seconds":7200}' \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' \
   | sudo tee /opt/keploy-runner/runner-token.jwt >/dev/null
 
@@ -337,19 +336,19 @@ printf '%s\n' "${OPERATOR_PAT}" | sudo tee /opt/keploy-runner/api-key.txt >/dev/
 2. **Enqueue a `same-vm` replay job** with pinned `expected_image_digest` and `expected_exe_sha256`:
 
 ```bash
-IMAGE_DIGEST="$(docker image inspect --format '{{.Id}}' vm-orders:alpha)"
+IMAGE_DIGEST="$(docker image inspect --format '{{.Id}}' vm-orders:v1)"
 
 JOB_ID="$(curl -fsS --cacert tls/ca.pem \
   -H "Authorization: Bearer ${OPERATOR_PAT}" \
   -H "Content-Type: application/json" \
   -X POST "${CP_URL}/replay-jobs" \
   -d "{
-    \"app_id\": \"vm-alpha.vm-orders\",
-    \"namespace\": \"vm-alpha\",
+    \"app_id\": \"vm-prod.vm-orders\",
+    \"namespace\": \"vm-prod\",
     \"deployment\": \"vm-orders\",
     \"record_id\": \"${RECORD_ID}\",
     \"test_set_ids\": [\"${TEST_SET_ID}\"],
-    \"image\": \"vm-orders:alpha\",
+    \"image\": \"vm-orders:v1\",
     \"expected_image_digest\": \"${IMAGE_DIGEST}\",
     \"expected_exe_sha256\": \"${RECORDED_EXE_SHA256}\",
     \"env\": {\"LISTEN_ADDR\": \"127.0.0.1:8080\", \"INIT_SCHEMA\": \"0\"},
@@ -403,9 +402,9 @@ Confirm that `summary_card.terminal_state` is `"PASSED"`, `summary_card.exe_bind
 
 **Supported:**
 
-- `linux/amd64` `systemd` services on Debian 13 (kernel `6.12`, AppArmor) and Rocky Linux 9.9 (kernel `5.14`, SELinux `Enforcing`), capturing live HTTP (including TLS/HTTPS) and TCP PostgreSQL traffic.
-- Single-replica in-cluster `k8s-proxy` (`v3.11.9+`) over CA-pinned HTTPS with scoped `vm_agent` and `replay_runner` JWTs, provenance HMAC signing, and shared PII masking.
-- Operator-confirmed **restart-once** per `(boot_id, MainPID)` to cover pre-existing pooled database connections, plus control-plane-only noise learning on a test case's first judged round.
+- `linux/amd64` `systemd` services on Debian 13 (kernel `6.12`, AppArmor) and Rocky Linux 9.9 (kernel `5.14`, SELinux `Enforcing`), validated across Go, Java (`17`/`21` with JSSE outbound HTTPS and PostgreSQL TLS `verify-ca`), and `.NET` (`8` with outbound HTTPS and PostgreSQL TLS `VerifyCA`), capturing live HTTP (including TLS/HTTPS), PostgreSQL (plaintext and TLS), MongoDB, and replay DNS routing.
+- Single-replica in-cluster or standalone `k8s-proxy` (`v3.11.XX+`) over CA-pinned HTTPS with scoped `vm_agent` and `replay_runner` JWTs, provenance HMAC signing, fail-closed TLS coverage reporting (`CAPTURE_DEGRADED` on missed encrypted calls), shared PII masking, secret protection, and static deduplication.
+- Operator-confirmed **restart-once** per `(boot_id, MainPID)` to cover pre-existing pooled database connections, automatic post-record replay (`auto_replay`), two-pass control-plane-only noise learning, set-aside test reporting, and full reports and diffs in the Keploy Console.
 - Fenced Mode B (second VM) and Mode A (same VM, staging only) container replay with outbound network isolation, pinned image digest and `exe_sha256` verification, and automatic background `vm_agent` and `replay_runner` JWT refresh up to the `7`-day refresh-chain cap.
 
 ### Known limits
