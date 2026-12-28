@@ -601,7 +601,7 @@ export default function DocItem(props) {
                 {/* The docs map (plugins/docs-map): every page on one map. */}
                 <Link to="/map/" className="docs-inline-footer__map">
                   <MapIcon aria-hidden="true" size={16} strokeWidth={2} />
-                  See every doc on one map
+                  Explore the docs as a map
                 </Link>
               </div>
             </footer>
