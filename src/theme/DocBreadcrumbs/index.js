@@ -58,7 +58,7 @@ export default function DocBreadcrumbs() {
   // anyway" so AI crawlers always get a hierarchy signal.
   const sidebarTrail = Array.isArray(breadcrumbs) ? breadcrumbs : [];
 
-  // Sidebar hrefs come without the trailing slash, and those URLs 302 on S3.
+  // Sidebar hrefs come without the trailing slash, and those URLs redirect.
   const withTrailingSlash = (path) => {
     if (siteConfig?.trailingSlash !== true) {
       return path;

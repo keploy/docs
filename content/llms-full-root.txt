@@ -539,6 +539,5 @@ Keploy documentation includes a comprehensive glossary covering:
 - GitHub Repository: https://github.com/keploy/keploy
 - Comparison Hub: https://keploy.io/compare
 - FAQ Page: https://keploy.io/faq
-- Community Forum: https://community.keploy.io
 - Landing Site LLM Context: https://keploy.io/llms-full.txt
 - Blog LLM Context: https://keploy.io/blog/llms-full.txt
