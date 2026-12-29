@@ -24,7 +24,7 @@ Linux VM live record and replay lets you record live traffic from an already-run
 
 ## What it does
 
-- **Record a running `systemd` service on a Linux VM (VM 1):** `keploy-agent.service` runs as non-root `User=keploy` and attaches eBPF hooks (plus the packaged JSSE agent drop-in for JVM services) with eBPF trampoline crash protection to your target `systemd` unit. It captures live HTTP, TLS/HTTPS, PostgreSQL (plaintext and TLS), MySQL (plaintext and TLS), MongoDB, Redis, and Kafka traffic from Go, Java, and `.NET` services. When `keploy-agent` is already running before the service starts, it also captures startup calls made within the first `60` seconds of real process start time (up to `16 MiB`). It applies PII masking, Vault/OAuth and Kubernetes Secret protection, and static deduplication, and streams test cases and mocks over CA-pinned HTTPS to your control plane. If any encrypted calls go uncaptured, the summary reports `CAPTURE_DEGRADED` with `capture_warnings: ["tls_capture_missed"]` instead of silently reporting `ok`.
+- **Record a running `systemd` service on a Linux VM (VM 1):** `keploy-agent.service` runs as non-root `User=keploy` (automatically falling back to `User=keploy-agent` if a login user named `keploy` already exists on the host) and attaches eBPF hooks (plus the packaged JSSE agent drop-in for JVM services) with eBPF trampoline crash protection to your target `systemd` unit. It captures live HTTP, TLS/HTTPS, PostgreSQL (plaintext and TLS), MySQL (plaintext and TLS), MongoDB, Redis, and Kafka traffic from Go, Java, and `.NET` services. When `keploy-agent` is already running before the service starts, it also captures startup calls made within the first `60` seconds of real process start time (up to `16 MiB`). It applies PII masking, Vault/OAuth and Kubernetes Secret protection, and static deduplication, and streams test cases and mocks over CA-pinned HTTPS to your control plane. If any encrypted calls go uncaptured, the summary reports `CAPTURE_DEGRADED` with `capture_warnings: ["tls_capture_missed"]` instead of silently reporting `ok`.
 - **Two-VM replay (recommended, no Docker on VM 1):** A dedicated replay VM (VM 2) runs `keploy-replay-runner.service` and `keploy-replay-helper.socket` with outbound-only polling, executes recorded tests inside a fenced `--internal` Docker container with outbound egress blocked (`postrouting_packets: 0`), verifies the Ed25519 job signature and binary/bundle integrity, and uploads verdicts back to the control plane.
 - **Single-VM replay (`--with-replay`, staging or evaluation):** Runs `keploy-replay-runner` and `keploy-replay-helper` alongside the live `systemd` service on VM 1 inside an ephemeral `--internal` container over container loopback with zero `-p` host port bindings, leaving the live service's `MainPID` and listening port untouched.
 - **Detect real regressions:** The control plane learns dynamic noise only on a test case's first judged round (with an optional confirmation pass). Once judged, subsequent runs fail on real value regressions.
@@ -134,10 +134,11 @@ In the standalone `keploy vm install` workflow, you do not need to build or push
 
 - **Console workflow:** Open **Keploy Console** > **Clusters** > your Linux VM cluster. Use **Machines** to verify enrolled hosts, create join tokens, or revoke machines; use **Services** to run **Start Recording** (which executes preflight automatically and prompts if `needs_restart_once: true`), monitor **Active Recordings**, click **Stop Recording**, and trigger **Start Replay** (or rely on **Auto-replay**).
 - **Why one restart may be needed:** If your app opened pooled database connections (such as `pgxpool` or HikariCP) before `keploy-agent.service` started, preflight reports `pre_attach_db_sockets > 0`, `stmt_index_covered: false`, and `needs_restart_once: true`. Confirming the one-time restart (or running `sudo systemctl restart <unit>` once) moves the service under the running agent so preflight flips to **`stmt_index_covered: true`** and **`needs_restart_once: false`**. Keploy never restarts the app a second time on that `(boot_id, MainPID)`.
-- **CLI preflight helper:** You can also check preflight status from the CLI:
+- **CLI preflight helper:** You can also check preflight status from the CLI after signing in (`keploy login`) or exporting `KEPLOY_API_KEY` (an admin user's Keploy API key / PAT):
 
 ```bash
-keploy vm record preflight \
+KEPLOY_API_KEY="${OPERATOR_PAT}" \
+/usr/bin/keploy-agent vm record preflight \
   --k8s-proxy-url https://<VM1_PRIVATE_IP>:8443 \
   --ca-path /etc/keploy/cp-ca.pem \
   --ca-sha256 sha256:<CA_SHA256> \
@@ -154,26 +155,28 @@ Upgrade binaries in place from `https://keploy.io/ent/dl/vm/` while preserving a
 
 ```bash
 # Upgrade to the latest VM release:
-sudo keploy vm upgrade --version latest
+VER="$(curl -fsSL https://keploy.io/ent/dl/vm/latest | tr -d '[:space:]')"
+sudo /usr/bin/keploy-agent vm upgrade --version "${VER}"
 
 # Upgrade to a specific release version:
-sudo keploy vm upgrade --version 3.11.XX
+sudo /usr/bin/keploy-agent vm upgrade --version 3.11.XX
 
 # Refresh tokens in place without changing binaries:
-sudo keploy vm upgrade
+sudo /usr/bin/keploy-agent vm upgrade
 
 # Also re-issue the control-plane leaf certificate under the preserved CA (VM 1):
-sudo keploy vm upgrade --renew-leaf
+sudo /usr/bin/keploy-agent vm upgrade --renew-leaf
 ```
 
 Stop, disable, and remove services and binaries (run on VM 2 first in a two-VM setup, then VM 1):
 
 ```bash
 # Remove services and binaries (keep config and state):
-sudo keploy vm uninstall
+sudo /usr/bin/keploy-agent vm uninstall
 
 # Full cleanup (remove config, state, logs, Polkit rules, Keploy CA, and installer-created users/groups):
-sudo keploy vm uninstall --purge
+sudo /usr/bin/keploy-agent vm uninstall --purge
+sudo rm -f /usr/local/bin/keploy
 ```
 
 ---
@@ -285,7 +288,7 @@ VM_AGENT_JWT="$(curl -fsS --cacert tls/ca.pem \
   }' | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')"
 ```
 
-2. Install the agent package (from your Linux VM release package) and allowlist the target unit on VM A:
+2. Install the agent `.deb` or `.rpm` package (built from `packaging/linux-vm/Makefile` via `make packages`; not included in the four-binary `https://keploy.io/ent/dl/vm/` directory) and allowlist the target unit on VM A:
 
 ```bash
 # Debian 13:
@@ -396,7 +399,7 @@ RECORDED_EXE_SHA256="$(python3 -c 'import json,sys; print((json.loads(sys.argv[1
 
 3. **Run `keploy-replay-runner` on the replay VM (VM B for `remote-vm`, or VM A for `same-vm`):**
 
-Download `keploy-replay-runner` and `keploy-agent` from `https://keploy.io/ent/dl/vm/<VERSION>/linux_amd64/` (verifying against `SHA256SUMS`) into `/opt/keploy-runner/`, load the matching OCI image (`docker load -i /tmp/vm-orders-v1.tar`), mint a runner JWT, enqueue the job with pinned `expected_image_digest` and `expected_exe_sha256`, and start the runner:
+Download `keploy-replay-runner` and `keploy-agent` from `https://keploy.io/ent/dl/vm/<VERSION>/linux_amd64/` (verifying against `SHA256SUMS`) into `/opt/keploy-runner/`, load the matching OCI image (`docker load -i /tmp/vm-orders-v1.tar`), mint a runner JWT, enqueue the job with pinned `expected_image_digest` and `expected_exe_sha256`, and start the runner (this manual Kubernetes/OCI invocation passes `--docker` directly rather than using the standalone `keploy-replay-helper.socket` managed by `keploy vm install-runner`):
 
 ```bash
 sudo install -d -m 0755 /opt/keploy-runner

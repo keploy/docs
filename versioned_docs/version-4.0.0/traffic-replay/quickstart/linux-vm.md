@@ -111,7 +111,7 @@ sudo systemctl is-active keploy-cp.service keploy-agent.service
 What this sets up on VM 1:
 
 - Generates a local control-plane CA, leaf TLS certificate (with `<VM1_PRIVATE_IP>` in SANs), Ed25519 job-signing keypair, and scoped `vm_agent` JWT.
-- Installs and starts `keploy-cp.service` (listening on `0.0.0.0:8443` by default, with outbound Keploy Cloud tunnel enabled automatically via `KEPLOY_TUNNEL_ENABLED=true`) and `keploy-agent.service` (running as non-root `User=keploy` with six Linux capabilities: `CAP_BPF`, `CAP_PERFMON`, `CAP_NET_ADMIN`, `CAP_SYS_PTRACE`, `CAP_DAC_READ_SEARCH`, and `CAP_KILL`).
+- Installs and starts `keploy-cp.service` (listening on `0.0.0.0:8443` by default, with outbound Keploy Cloud tunnel enabled automatically via `KEPLOY_TUNNEL_ENABLED=true`) and `keploy-agent.service` (running as non-root `User=keploy`, or `User=keploy-agent` if a login user named `keploy` already exists on the host, with six Linux capabilities: `CAP_BPF`, `CAP_PERFMON`, `CAP_NET_ADMIN`, `CAP_SYS_PTRACE`, `CAP_DAC_READ_SEARCH`, and `CAP_KILL`).
 - Adds a scoped Polkit rule (`--allow-restart`) allowing `keploy-agent` to perform a confirmed one-time restart of **only** `my-app.service`.
 - Prints a single-line join command for VM 2 at the end of the install output.
 
@@ -238,28 +238,30 @@ Open the completed test run in the **Keploy Console** to inspect:
 `keploy vm upgrade` downloads the requested release from `https://keploy.io/ent/dl/vm/`, verifies `SHA256SUMS` before replacing any binary, preserves all certificates, keys, tokens, and state, and defers service restarts automatically if a recording or replay job is active. Run it on VM 1 (and on VM 2 in a two-VM setup):
 
 ```bash
-# Upgrade installed VM binaries to the latest release from https://keploy.io/ent/dl/vm/latest:
-sudo keploy vm upgrade --version latest
+# Upgrade installed VM binaries to the latest VM release from https://keploy.io/ent/dl/vm/:
+VER="$(curl -fsSL https://keploy.io/ent/dl/vm/latest | tr -d '[:space:]')"
+sudo /usr/bin/keploy-agent vm upgrade --version "${VER}"
 
 # Or pin a specific release version:
-sudo keploy vm upgrade --version 3.11.XX
+sudo /usr/bin/keploy-agent vm upgrade --version 3.11.XX
 
 # Refresh agent/runner tokens without changing binaries:
-sudo keploy vm upgrade
+sudo /usr/bin/keploy-agent vm upgrade
 ```
 
-*(Pass `--renew-leaf` on VM 1 to re-issue the control-plane server leaf certificate under the preserved CA, or `--artifacts-dir /path/to/artifacts` on air-gapped VMs.)*
+*(Using `/usr/bin/keploy-agent` ensures you run the managed binary upgraded in place; pass `--renew-leaf` on VM 1 to re-issue the control-plane server leaf certificate under the preserved CA, or `--artifacts-dir /path/to/artifacts` on air-gapped VMs.)*
 
 #### Remove Keploy
 
-Run `keploy vm uninstall` on VM 2 (if present) and VM 1:
+Run `keploy-agent vm uninstall` on VM 2 (if present) and VM 1:
 
 ```bash
 # Stop, disable, and remove Keploy systemd services and binaries (keeps config and state):
-sudo keploy vm uninstall
+sudo /usr/bin/keploy-agent vm uninstall
 
 # Full cleanup (also removes config, state, logs, Polkit rules, and installer-created users/groups):
-sudo keploy vm uninstall --purge
+sudo /usr/bin/keploy-agent vm uninstall --purge
+sudo rm -f /usr/local/bin/keploy
 ```
 
 *(Add `--force` only if you need to uninstall while an active session check cannot complete.)*
