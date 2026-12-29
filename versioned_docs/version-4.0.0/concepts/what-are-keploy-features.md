@@ -123,7 +123,7 @@ See [Test coverage](/docs/quickstart/code-coverage/) for each language.
 
 ### Mocks you can edit {#mocks-you-can-edit}
 
-Recorded data isn't frozen. Edit a test case or a mock in the Console or in the YAML, delete tests that no longer apply, or write an HTTP mock by hand for a call you can't record. See [Edit test cases and mocks](/docs/developer/edit-test-data/) and [Custom HTTP mocks](/docs/running-keploy/custom-mocks/).
+Recorded data isn't frozen. Edit a test case or a mock in the Console or in the YAML, delete tests that no longer apply, or write an HTTP mock by hand for a call you can't record. See [Review test changes](/docs/traffic-replay/review-test-changes/) and [Custom HTTP mocks](/docs/running-keploy/custom-mocks/).
 
 ### Works with coding agents {#coding-agents}
 

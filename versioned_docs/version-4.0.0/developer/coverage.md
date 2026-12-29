@@ -42,7 +42,7 @@ From the test cases you record, Keploy builds an OpenAPI schema of your API, wit
 
 ![Test Coverage page showing the OpenAPI schema with coverage per field](/img/developer/coverage-schema-page.webp)
 
-To increase coverage, [record](/docs/developer/record/) traffic that reaches the **Uncovered** parts of the schema.
+To increase coverage, [record](/docs/traffic-replay/record-traffic/) traffic that reaches the **Uncovered** parts of the schema.
 
 ## Check code coverage (Java)
 

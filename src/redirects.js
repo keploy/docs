@@ -72,6 +72,90 @@ module.exports = [
     from: ["/tags/devs/", "/tags/software-quality/"],
     to: "/quickstart/code-coverage/",
   },
+  // The old Kubernetes developer guide. It was in no sidebar and repeated the
+  // Traffic Replay guides, so each page goes to the guide for the same task.
+  // The "Check coverage" page stays where it is.
+  // The developer workflow overview is now the Traffic Replay overview.
+  {from: "/developer/overview/", to: "/traffic-replay/overview/"},
+  // Installing the Keploy proxy in a cluster is now "Connect a cluster".
+  {from: "/developer/setup/", to: "/traffic-replay/connect-cluster/"},
+  // Recording a deployment's live traffic is now "Record traffic".
+  {from: "/developer/record/", to: "/traffic-replay/record-traffic/"},
+  // Replaying on every pull request is now "Run on every pull request".
+  {from: "/developer/ci/", to: "/traffic-replay/run-in-ci/"},
+  // Triaging and fixing a failed replay is now part of "Review test changes".
+  {
+    from: "/developer/fix-failing-tests/",
+    to: "/traffic-replay/review-test-changes/",
+  },
+  // Editing a recorded test now happens while reviewing a pull request's
+  // test changes, so it goes to the same page.
+  {
+    from: "/developer/edit-test-data/",
+    to: "/traffic-replay/review-test-changes/",
+  },
+  // Replaying on demand is now "Run a replay".
+  {from: "/developer/manual-replay/", to: "/traffic-replay/run-a-replay/"},
+  // Replaying new recordings on a schedule is now "Auto-replay".
+  {from: "/developer/auto-replay/", to: "/traffic-replay/auto-replay/"},
+  // Install pages that repeated the install pages in the sidebar. Each goes to
+  // the sidebar page for the same operating system.
+  {
+    from: "/server/windows/installation/",
+    to: "/installation/windows-installation/",
+  },
+  {
+    from: "/server/linux/installation/",
+    to: "/installation/linux-installation/",
+  },
+  {
+    from: "/server/macos/installation/",
+    to: "/installation/macos-installation/",
+  },
+  // The page that only asked which operating system you use. The Install page
+  // already covers all three.
+  {from: "/server/", to: "/server/install/"},
+  // The old Kubernetes setup pages. The Kubernetes quickstart now covers
+  // creating a Kind cluster and connecting it to Keploy.
+  {
+    from: "/keploy-cloud/kubernetes/",
+    to: "/traffic-replay/quickstart/kubernetes/",
+  },
+  {
+    from: "/keploy-cloud/kubernetes-local-setup/",
+    to: "/traffic-replay/quickstart/kubernetes/",
+  },
+  // API Testing pages that repeated a newer page on the same topic.
+  // AI test generation: the same steps, in the maintained guide.
+  {
+    from: "/running-keploy/test-generate/",
+    to: "/running-keploy/generate-api-tests-using-ai/",
+  },
+  // Test run reports: the maintained page covers the same report views.
+  {
+    from: "/running-keploy/test-run-reports/",
+    to: "/running-keploy/api-testing-run-report/",
+  },
+  // Short guides from the first docs, each to one feature. The page that
+  // documents that feature now takes its place.
+  {from: "/operation/web-ui-operations/", to: "/keploy-cloud/keploy-console/"},
+  {
+    from: "/operation/record-operations/",
+    to: "/traffic-replay/record-traffic/",
+  },
+  {from: "/operation/test-operations/", to: "/traffic-replay/run-a-replay/"},
+  {
+    from: "/operation/browser-extension-operations/",
+    to: "/running-keploy/api-testing-chrome-extension/",
+  },
+  // The index of those stubs has no page of its own to go to, so it goes to
+  // the docs home.
+  {from: "/operation/", to: "/"},
+  // The VS Code extension docs were merged into one section.
+  {
+    from: "/keploy-explained/integrations-vscode/",
+    to: "/universal-mocker/vscode/",
+  },
   // Old URLs that keploy.io blog and landing pages still link to.
   {from: "/introduction/", to: "/keploy-explained/introduction/"},
   {
@@ -79,7 +163,7 @@ module.exports = [
     to: "/running-keploy/keploy-templatize/",
   },
   {from: "/cli/commands/", to: "/running-keploy/cli-commands/"},
-  {from: "/features/testing/", to: "/operation/test-operations/"},
+  {from: "/features/testing/", to: "/traffic-replay/run-a-replay/"},
   {
     from: "/server/sdk-installation/typescript/",
     to: "/server/sdk-installation/javascript/",

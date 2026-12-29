@@ -70,7 +70,7 @@ Open a test from the app's **Recordings** page, then its **Noise** tab. It lists
 - Remove an entry to check that field again.
 - A header Keploy learned by its value's shape shows **If it matches**: it's ignored only while its value keeps that shape. **Always** ignores it whatever its value.
 
-Every change here is made on a Keploy branch. Auto-replay uses it once you [merge the branch](/developer/edit-test-data/#apply-your-changes-to-main). See [Add noise yourself](/traffic-replay/auto-replay/how-it-works/#add-noise-yourself).
+Every change here is made on a Keploy branch. Auto-replay uses it once you [merge the branch](/traffic-replay/keep-tests-current/#merge-by-hand). See [Add noise yourself](/traffic-replay/auto-replay/how-it-works/#add-noise-yourself).
 
 In **Auto-Replay History**, a test whose noise Keploy learned shows **✨ Detected & fixed N noisy fields**. Hover it to see the fields.
 

@@ -10,8 +10,8 @@ tags:
 
 Keploy Console consists of 2 pages majorly :
 
-1. [Test Cases](/operation/web-ui-operations/#test-cases)
-2. [Test Runs](/operation/web-ui-operations/#test-runs)
+1. [Test Cases](#test-cases)
+2. [Test Runs](#test-runs)
 
 ## Test Cases
 

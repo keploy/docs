@@ -1,5 +1,5 @@
-// Verifies that Traffic Replay plans/overview pages and live Kubernetes
-// developer/setup pages reflect full IntegrationTesting plan entitlements
+// Verifies that Traffic Replay plans/overview pages and the remaining
+// developer pages reflect full IntegrationTesting plan entitlements
 // (Free/Playground, Pro, Scale, Enterprise), state the Free plan monthly
 // allowance (10,000 tests run plus mocks used), do not claim an Enterprise-only
 // plan prerequisite, and when a Docusaurus build directory is supplied, verify
@@ -30,22 +30,10 @@ const TR_OVERVIEW_FILE = path.join(
   "traffic-replay",
   "overview.md"
 );
-const K8S_SETUP_FILES = [
-  path.join(
-    REPO_ROOT,
-    "versioned_docs",
-    "version-4.0.0",
-    "keploy-cloud",
-    "kubernetes.md"
-  ),
-  path.join(
-    REPO_ROOT,
-    "versioned_docs",
-    "version-4.0.0",
-    "keploy-cloud",
-    "kubernetes-local-setup.md"
-  ),
-];
+// The older Kubernetes setup pages (keploy-cloud/kubernetes.md and
+// kubernetes-local-setup.md) now redirect to the Traffic Replay quickstart,
+// so there is no page left here to check.
+const K8S_SETUP_FILES = [];
 
 const WANT_BADGE =
   '<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />';
@@ -54,7 +42,9 @@ const FORBID_TEXT = /Keploy account on the Enterprise plan/i;
 
 const errors = [];
 
-const EXPECTED_DEV_PAGES = 9;
+// Only the schema coverage page is left in developer/: the rest of the old
+// developer guide redirects to Traffic Replay (see src/redirects.js).
+const EXPECTED_DEV_PAGES = 1;
 let devFiles = [];
 if (!fs.existsSync(DEV_DIR)) {
   errors.push(
