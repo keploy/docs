@@ -173,11 +173,10 @@ keploy cloud replay \
   --k8s-proxy-url https://localhost:8085 \
   --app APP \
   --cluster CLUSTER_NAME \
-  --test-sets TEST_SET \
   --delay 10
 ```
 
-Replace `APP` with the app as `namespace.deployment`, such as `shop.orders`, `CLUSTER_NAME` with the cluster's name in Keploy and `TEST_SET` with the test set's name.
+Replace `APP` with the app as `namespace.deployment`, such as `shop.orders`, and `CLUSTER_NAME` with the cluster's name in Keploy. Leave out `--test-sets`: Keploy then replays the full default range back to the app's replay baseline. [Test source selection](#test-source-selection) shows how to pick a subset.
 
 Notice there is no `--k8s-proxy-auth` flag here: **setting `--k8s-proxy-url` turns k8s-proxy-auth mode on automatically**, so the URL alone enables it. `KEPLOY_API_KEY` (the API key) and `KEPLOY_TLS_SKIP_VERIFY` (needed when the proxy serves a [self-signed cert](#tls-to-a-self-signed-proxy)) are set as **environment variables**, while `--k8s-proxy-url` and the rest are passed as **flags**. Each input has both a flag and an environment-variable form (see the table above); when both are set, the flag wins.
 
@@ -190,7 +189,6 @@ export KEPLOY_K8S_PROXY_URL=https://localhost:8085
 keploy cloud replay \
   --app APP \
   --cluster CLUSTER_NAME \
-  --test-sets TEST_SET \
   --delay 10
 ```
 
@@ -245,7 +243,7 @@ A `--trigger` run uses the deployment's saved auto-replay settings, the same one
 
 ## Test source selection
 
-What the replay runs is the app's latest releases by default. Four flags change that:
+By default, replay runs the full default range back to the app's replay baseline. Four flags change that:
 
 - **Another source.** `--replay-source smart-set` replays the app's [smart test set](/docs/traffic-replay/record-traffic/record-config/#smart-test-set) (one copy of each distinct request across all recordings) instead of the test sets of the latest releases. It needs **Smart test set** turned on for the app.
 - **One release.** `--release-tag` replays only the test sets recorded for one release. Give the full image reference, such as `docker.io/org/app:1.2.3`: a bare tag like `1.2.3` matches every image that carries that tag.
