@@ -25,8 +25,8 @@ Linux VM live record and replay lets you record live traffic from an already-run
 ## What it does
 
 - **Record a running `systemd` service on a Linux VM (VM 1):** `keploy-agent.service` runs as non-root `User=keploy` (automatically falling back to `User=keploy-agent` if a login user named `keploy` already exists on the host) and attaches eBPF hooks (plus the packaged JSSE agent drop-in for JVM services) with eBPF trampoline crash protection to your target `systemd` unit. It captures live HTTP, TLS/HTTPS, PostgreSQL (plaintext and TLS), MySQL (plaintext and TLS), MongoDB, Redis, and Kafka traffic from Go, Java, and `.NET` services. When `keploy-agent` is already running before the service starts, it also captures startup calls made within the first `60` seconds of real process start time (up to `16 MiB`). It applies PII masking, Vault/OAuth and Kubernetes Secret protection, and static deduplication, and streams test cases and mocks over CA-pinned HTTPS to your control plane. If any encrypted calls go uncaptured, the summary reports `CAPTURE_DEGRADED` with `capture_warnings: ["tls_capture_missed"]` instead of silently reporting `ok`.
-- **Two-VM replay (recommended, no Docker on VM 1):** A dedicated replay VM (VM 2) runs `keploy-replay-runner.service` and `keploy-replay-helper.socket` with outbound-only polling, executes recorded tests inside a fenced `--internal` Docker container with outbound egress blocked (`postrouting_packets: 0`), verifies the Ed25519 job signature and binary/bundle integrity, and uploads verdicts back to the control plane.
-- **Single-VM replay (`--with-replay`, staging or evaluation):** Runs `keploy-replay-runner` and `keploy-replay-helper` alongside the live `systemd` service on VM 1 inside an ephemeral `--internal` container over container loopback with zero `-p` host port bindings, leaving the live service's `MainPID` and listening port untouched.
+- **Two-VM replay (recommended, no Docker on VM 1):** A dedicated replay VM (VM 2) runs `keploy-replay-runner.service` and `keploy-replay-helper.socket` with outbound-only polling, executes recorded tests inside a fenced `--internal` Docker container with outbound egress blocked, verifies the Ed25519 job signature and binary/bundle integrity, and uploads verdicts back to the control plane.
+- **Single-VM replay (`--with-replay`, staging or evaluation):** Runs `keploy-replay-runner` and `keploy-replay-helper` alongside the live `systemd` service on VM 1 inside an ephemeral `--internal` container over container loopback with zero `-p` host port bindings, leaving the live service process and listening port untouched.
 - **Detect real regressions:** The control plane learns dynamic noise only on a test case's first judged round (with an optional confirmation pass). Once judged, subsequent runs fail on real value regressions.
 
 ## Where the Linux VM packages come from
@@ -74,11 +74,11 @@ The installer, agent, and replay runner check most prerequisites at startup and 
 
 ### 1. Install on VM 1 (application VM)
 
-Store your cluster access key from **Keploy Console** > **Clusters** > **Connect New Cluster** in a mode-`0600` file, then run `keploy vm install`:
+Store your cluster access key from **Keploy Console** > **Clusters** > **Connect New Cluster** in a mode-`0600` file (after running `sudo tee`, paste your cluster access key, then press Enter and Ctrl-D), then run `keploy vm install`:
 
 ```bash
 sudo install -m 0600 /dev/null /tmp/keploy-access.key
-# Write your cluster access key into /tmp/keploy-access.key
+sudo tee /tmp/keploy-access.key >/dev/null
 
 sudo keploy vm install \
   --access-key-file /tmp/keploy-access.key \
@@ -126,18 +126,18 @@ Both `keploy-agent` and `keploy-replay-runner` automatically refresh their scope
 In the standalone `keploy vm install` workflow, you do not need to build or push Docker images manually. When recording a `systemd` unit, Keploy builds an application bundle from the service on VM 1:
 
 - Secret CLI flags are replaced with flag-bound `KEPLOY_ARG_*` placeholders in the bundle metadata.
-- Runtime-evidenced read-only secret files (`BindReadOnlyPaths` including `source:destination`, open file descriptors, and projected service-account mounts) are tracked without embedding secret values in the bundle.
+- Read-only secret files observed at runtime (`BindReadOnlyPaths` including `source:destination`, open file descriptors, and projected service-account mounts) are tracked without embedding secret values in the bundle.
 - Keploy never edits application-owned config files; strong secrets detected inside app-owned config files fail closed (naming the file and flag) until moved to environment variables, CLI flags, or sealed external secret files.
 - During fenced replay, `keploy-cp` reads sealed operator settings from `/etc/keploy-cp/app-env/<app>.settings.json` (mode `0600`, owned by `keploy-cp:keploy-cp`) and expands `KEPLOY_ARG_*` placeholders and mounted read-only secret files only inside the fenced replay container.
 
 ### 4. Preflight, one-time restart, record, and replay
 
 - **Console workflow:** Open **Keploy Console** > **Clusters** > your Linux VM cluster. Use **Machines** to verify enrolled hosts, create join tokens, or revoke machines; use **Services** to run **Start Recording** (which executes preflight automatically and prompts if `needs_restart_once: true`), monitor **Active Recordings**, click **Stop Recording**, and trigger **Start Replay** (or rely on **Auto-replay**).
-- **Why one restart may be needed:** If your app opened pooled database connections (such as `pgxpool` or HikariCP) before `keploy-agent.service` started, preflight reports `pre_attach_db_sockets > 0`, `stmt_index_covered: false`, and `needs_restart_once: true`. Confirming the one-time restart (or running `sudo systemctl restart <unit>` once) moves the service under the running agent so preflight flips to **`stmt_index_covered: true`** and **`needs_restart_once: false`**. Keploy never restarts the app a second time on that `(boot_id, MainPID)`.
-- **CLI preflight helper:** You can also check preflight status from the CLI using an admin user's Keploy API key (`KEPLOY_API_KEY`) or a prior `keploy login` session. Because `/etc/keploy` is mode `0750` (`root:keploy`) on VM 1, pass `sudo --preserve-env=KEPLOY_API_KEY` when reading `/etc/keploy/cp-ca.pem` on VM 1 (or pass `--ca-path` to a readable copy of `cp-ca.pem` from another host after `keploy login`):
+- **Why one restart may be needed:** If your app opened pooled database connections (such as `pgxpool` or HikariCP) before `keploy-agent.service` started, preflight reports `pre_attach_db_sockets > 0`, `stmt_index_covered: false`, and `needs_restart_once: true`. Confirming the one-time restart (or running `sudo systemctl restart <unit>` once) moves the service under the running agent so preflight flips to **`stmt_index_covered: true`** and **`needs_restart_once: false`**. Keploy never restarts the app a second time while that process stays running on the same boot.
+- **CLI preflight helper:** You can also check preflight status from the CLI using an admin user's Keploy API key (`KEPLOY_API_KEY`) or a prior `keploy login` session. Because `/etc/keploy` is mode `0750` (`root:keploy`) on VM 1, read the key silently into `KEPLOY_API_KEY` (so it never enters shell history; paste the key and press Enter) and pass `sudo --preserve-env=KEPLOY_API_KEY` when reading `/etc/keploy/cp-ca.pem` on VM 1 (or pass `--ca-path` to a readable copy of `cp-ca.pem` from another host after `keploy login`):
 
 ```bash
-export KEPLOY_API_KEY="<YOUR_KEPLOY_API_KEY>"
+read -rs KEPLOY_API_KEY && export KEPLOY_API_KEY
 sudo --preserve-env=KEPLOY_API_KEY /usr/bin/keploy-agent vm record preflight \
   --k8s-proxy-url https://<VM1_PRIVATE_IP>:8443 \
   --ca-path /etc/keploy/cp-ca.pem \
@@ -463,7 +463,7 @@ KEPLOY_API_KEY_FILE=/opt/keploy-runner/api-key.txt \
   --poll-interval=1
 ```
 
-Query `GET ${CP_URL}/replay-jobs/${JOB_ID}` and confirm `summary_card.terminal_state` is `"PASSED"`, `summary_card.exe_binding_verified` is `true`, `summary_card.resolved_image_digest` is populated, and `summary_card.egress_fence_audit.postrouting_packets` is `0`.
+Query `GET ${CP_URL}/replay-jobs/${JOB_ID}` and confirm `summary_card.terminal_state` is `"PASSED"`, `summary_card.exe_binding_verified` is `true`, `summary_card.resolved_image_digest` is populated, and `summary_card.egress_fence_audit` reports zero outbound packets.
 
 ---
 
@@ -473,11 +473,11 @@ Query `GET ${CP_URL}/replay-jobs/${JOB_ID}` and confirm `summary_card.terminal_s
 - Standalone control plane (`keploy-cp`) installed via `keploy vm install` from `https://keploy.io/ent/dl/vm/` with `SHA256SUMS` verification and automatic Keploy Cloud tunnel (`KEPLOY_TUNNEL_ENABLED=true`), or an in-cluster single-replica `k8s-proxy` Helm chart (`oci://docker.io/keploy/k8s-proxy-chart`, `v3.11.XX+`).
 - Separate, least-privilege credentials: a host- and unit-bound `vm_agent` JWT, a fleet- and pool-bound `replay_runner` JWT, Ed25519 job signing, and capture provenance HMAC signing. The replay container never sees your API key.
 - Fail-closed encrypted-traffic accounting: `keploy-agent` never reports `capture_status: "ok"` when encrypted connections in the target cgroup go uncaptured; missed TLS calls surface as `CAPTURE_DEGRADED` (`capture_warnings: ["tls_capture_missed"]`) naming the missed ports and counts.
-- Explicit operator-confirmed **restart-once** per `(boot_id, MainPID)` to cover pre-existing pooled stateful database connections (such as `pgxpool` and HikariCP), persisted SQL statement tracking, and explicit preflight coverage status (`stmt_index_covered: true` and `needs_restart_once: false`).
-- Shared PII masking, Vault/OAuth and Kubernetes Secret masking, static deduplication (`static_dedup`), cloud metadata-service stand-ins during replay, and (in the standalone `keploy vm install` app-bundle workflow) unified sealed app settings (`/etc/keploy-cp/app-env/<app>.settings.json`) carrying environment variables, flag-bound `KEPLOY_ARG_*` secret CLI placeholders, and runtime-evidenced read-only secret files (`BindReadOnlyPaths` including `source:destination`, with non-blocking notices for unused files and dead NFS/FUSE mount guards).
+- Explicit operator-confirmed **restart-once** per running service instance to cover pre-existing pooled stateful database connections (such as `pgxpool` and HikariCP), persisted SQL statement tracking, and explicit preflight coverage status (`stmt_index_covered: true` and `needs_restart_once: false`).
+- Shared PII masking, Vault/OAuth and Kubernetes Secret masking, static deduplication (`static_dedup`), cloud metadata-service stand-ins during replay, and (in the standalone `keploy vm install` app-bundle workflow) unified sealed app settings (`/etc/keploy-cp/app-env/<app>.settings.json`) carrying environment variables, flag-bound `KEPLOY_ARG_*` secret CLI placeholders, and read-only secret files observed at runtime (`BindReadOnlyPaths` including `source:destination`, with non-blocking notices for unused files and dead NFS/FUSE mount guards).
 - Replay shims and host safety: eBPF trampoline crash protection, PostgreSQL SCRAM `channel_binding=require` shim, OpenSSL certificate pin-bypass shim, and non-Go `LD_PRELOAD` clock-freeze shim (for dynamically linked non-Go child processes on exec-capable job directories; not Go or static binaries).
 - Automatic post-record replay (`auto_replay`), real regression detection with two-pass control-plane-only noise learning (learned only on a test case's first judged round, with an optional confirmation pass), explicit set-aside test summaries, and full test run and test case reports and diffs in the Keploy Console.
-- Two-VM (Mode B) and single-VM (Mode A, staging only) fenced replay with outbound network isolation (`postrouting_packets: 0`), stacked content-hashed AppArmor profiles (`keploy-vm-fenced-replay-<hash>` and `keploy-vm-fenced-replay-app-<hash>`) on AppArmor hosts, and automatic background JWT refresh across a sliding `7`-day maximum-absence window (`KEPLOY_VM_MAX_IDLE_TTL`) with Console revocation (`401 VM_MACHINE_REVOKED`, ending active streams and reclaiming jobs).
+- Two-VM (Mode B) and single-VM (Mode A, staging only) fenced replay with outbound network isolation, stacked content-hashed AppArmor profiles (`keploy-vm-fenced-replay-<hash>` and `keploy-vm-fenced-replay-app-<hash>`) on AppArmor hosts, and automatic background JWT refresh across a sliding `7`-day maximum-absence window (`KEPLOY_VM_MAX_IDLE_TTL`) with Console revocation (`401 VM_MACHINE_REVOKED`, ending active streams and reclaiming jobs).
 
 ## Known limits
 
@@ -498,7 +498,7 @@ The following items are known limits of Linux VM live record and replay:
 - **Machines offline past the sliding absence window:** Active `keploy-agent` and `keploy-replay-runner` instances stay logged in indefinitely by renewing before the sliding maximum-absence window (`KEPLOY_VM_MAX_IDLE_TTL`, default `7` days). If a machine stays offline past that window (`401 VM_LOGIN_IDLE_EXPIRED` / `REFRESH_CHAIN_EXPIRED`) or is revoked in the Console (`401 VM_MACHINE_REVOKED`), run `sudo /usr/bin/keploy-agent vm upgrade` on VM 1 (or re-enroll VM 2 via `sudo /usr/bin/keploy-agent vm join-command`) to refresh credentials in place.
 - **Signed streaming capture and object-storage bodies:** Open chunked `/k8s-proxy/ds/stream` capture streams use `STREAMING-UNSIGNED-PAYLOAD` (in-transit integrity relies on CA-pinned TLS), and S3/MinIO object uploads do not carry signed body digests.
 - **Unsupported targets and platforms:** Docker and Docker Compose targets, AWS ECS (EC2 and Fargate), Google Cloud Run, Windows and macOS VMs, `arm64` hosts, RHEL/Rocky/Alma 8 (kernel `4.18`), Amazon Linux 2 (kernel `4.14`), Amazon Linux 2023, Podman, rootless Docker, non-`systemd` process managers (`pm2`, `supervisord`, `nohup`, `cron`, or shared cgroups), Unix domain sockets for local databases (TCP loopback is required; Unix domain sockets emit `CAPTURE_DEGRADED`), interactive `keploy vm record start` CLI prompts, and embedded Go binary-patcher inside the replay binary.
-- **Scale and attestation boundaries:** Multi-instance VM fleets, cross-replica stream rendezvous, hosted warm-pool SaaS runners, and hardware TPM or cloud instance attestation.
+- **Scale and attestation boundaries:** Multi-instance VM fleets, multi-replica control planes, Keploy-hosted SaaS replay runners, and hardware TPM or cloud instance attestation.
 
 ## Troubleshooting
 

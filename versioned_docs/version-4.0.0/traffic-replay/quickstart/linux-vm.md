@@ -80,12 +80,11 @@ If your VMs do not have direct internet access to `keploy.io/ent/dl/vm/`, downlo
 
 ### Install Keploy with `keploy vm install`
 
-First, write your cluster access key into a mode-`0600` file on VM 1 so the secret never sits in shell history:
+First, write your cluster access key into a mode-`0600` file on VM 1 so the secret never sits in shell history (after running `sudo tee`, paste your cluster access key, then press Enter and Ctrl-D):
 
 ```bash
 sudo install -m 0600 /dev/null /tmp/keploy-access.key
-# Write your Keploy cluster access key into /tmp/keploy-access.key, for example:
-# sudo tee /tmp/keploy-access.key >/dev/null  (paste key, press Ctrl-D)
+sudo tee /tmp/keploy-access.key >/dev/null
 ```
 
 Now run `keploy vm install` for your chosen layout:
@@ -195,7 +194,7 @@ If `needs_restart_once` is `true`, restart your service **once** after `keploy-a
 sudo systemctl restart my-app.service
 ```
 
-After that single restart, preflight flips to **`stmt_index_covered: true`** and **`needs_restart_once: false`**. Keploy never restarts the application a second time on that `(boot_id, MainPID)`, and because `keploy-agent` is already running when the app boots, it also captures startup calls made during the first `60` seconds of process startup (up to `16 MiB`).
+After that single restart, preflight flips to **`stmt_index_covered: true`** and **`needs_restart_once: false`**. Keploy never restarts the application a second time while that process stays running on the same boot, and because `keploy-agent` is already running when the app boots, it also captures startup calls made during the first `60` seconds of process startup (up to `16 MiB`).
 
 :::note Keep `keploy-agent.service` running after that restart
 Automatic token renewals and `keploy vm upgrade` token refreshes update credentials in place without restarting `keploy-agent.service`. Avoid manually restarting `keploy-agent.service` while pooled database connections are open, or those sockets will become uncovered again until the application reconnects.
@@ -218,7 +217,7 @@ Automatic token renewals and `keploy vm upgrade` token refreshes update credenti
 - **Automatic replay:** If you enabled **Auto-replay** when starting the recording, Keploy immediately queues a replay job when recording stops.
 - **On-demand replay:** Open the **Services** tab, click **Start Replay**, pick the recorded test set, confirm the application port and noise/timing options (such as two-pass noise learning), and start the run.
 
-During replay, `keploy-replay-runner` polls `keploy-cp` outbound over CA-pinned HTTPS, verifies the Ed25519 job signature and application bundle, starts the application inside an ephemeral `--internal` Docker container with outbound network egress blocked (`postrouting_packets: 0`), injects any sealed runtime settings from `/etc/keploy-cp/app-env/<app>.settings.json` (`0600`, `keploy-cp:keploy-cp`) only inside the fenced container, and replays every recorded request against the recorded dependency mocks.
+During replay, `keploy-replay-runner` polls `keploy-cp` outbound over CA-pinned HTTPS, verifies the Ed25519 job signature and application bundle, starts the application inside an ephemeral `--internal` Docker container with outbound network egress blocked, injects any sealed runtime settings from `/etc/keploy-cp/app-env/<app>.settings.json` (`0600`, `keploy-cp:keploy-cp`) only inside the fenced container, and replays every recorded request against the recorded dependency mocks.
 
 *(See [App bundles and sealed replay settings](/traffic-replay/connect-cluster/linux-vm/#3-app-bundles-and-sealed-replay-settings) in the reference guide if your app needs secret environment variables, CLI flags, or read-only secret files during replay.)*
 
@@ -275,7 +274,7 @@ sudo rm -f /usr/local/bin/keploy
 - `linux/amd64` `systemd` services on Debian 13 (kernel `6.12`, AppArmor) and Rocky Linux 9.9 (kernel `5.14`, SELinux `Enforcing`), validated across Go, Java (`17`/`21`, including JSSE outbound HTTPS and PostgreSQL TLS `verify-ca`), and `.NET` (`8`, including outbound HTTPS and PostgreSQL TLS `VerifyCA`), capturing live HTTP (including TLS/HTTPS), PostgreSQL (plaintext and TLS), MySQL (plaintext and TLS, with mid-stream resync for uncompressed text queries and post-attach prepared statements), passive driver-bootstrap handshakes for MongoDB (SCRAM SASL), Redis, and Kafka, startup calls within the first `60` seconds of process start time (up to `16 MiB`, when `keploy-agent` is already running), and replay DNS routing.
 - Standalone control plane (`keploy-cp`) installed via `keploy vm install` with CA-pinned HTTPS, automatic Keploy Cloud tunnel (`KEPLOY_TUNNEL_ENABLED=true`), scoped `vm_agent` and `replay_runner` JWTs with automatic refresh across a sliding `7`-day maximum-absence window, Console machine revocation (`401 VM_MACHINE_REVOKED`), Ed25519 job signing, PII masking, static deduplication (`static_dedup`), and app-bundle replay with sealed `/etc/keploy-cp/app-env/<app>.settings.json`.
 - Replay shims and host safety: eBPF trampoline crash protection, PostgreSQL SCRAM `channel_binding=require` shim, OpenSSL certificate pin-bypass shim, and non-Go `LD_PRELOAD` clock-freeze shim (dynamically linked non-Go processes on exec-capable job directories).
-- Two-VM (recommended, no Docker on VM 1) and single-VM (`--with-replay`, staging only) fenced Docker replay with outbound network isolation (`postrouting_packets: 0`) and stacked content-hashed AppArmor profiles on AppArmor hosts.
+- Two-VM (recommended, no Docker on VM 1) and single-VM (`--with-replay`, staging only) fenced Docker replay with outbound network isolation and stacked content-hashed AppArmor profiles on AppArmor hosts.
 
 ### Known limits
 
