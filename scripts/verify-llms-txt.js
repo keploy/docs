@@ -9,20 +9,27 @@
 //      or the usage notice dropped from a file it belongs in;
 //   3. a docs page left out: every page of the current docs version, listed
 //      from the Markdown sources (not from the plugin's output, so a page
-//      the plugin skips is caught), must be linked from llms.txt, and every
-//      page in a product's sidebar from that product's llms.txt;
+//      the plugin skips is caught), must be linked from llms.txt, except
+//      the pages the plugin's indexIgnoreFiles option leaves out on
+//      purpose, and every page in a product's sidebar from that product's
+//      llms.txt;
 //   4. a docs link in any llms file that does not reach a page of this
 //      build: no file, a moved page's redirect stub instead of the page it
 //      moved to, a #heading the page does not have, or the current version
 //      linked with its version in the URL (it is served without one);
-//   5. a relative Markdown link (](/, ](./ or ](../) outside code fences:
-//      the plugin patch makes every link absolute, and a relative one would
-//      not resolve for a reader of the llms file.
+//   5. a relative link outside code: a Markdown link or image (](page.md),
+//      ](/docs/...), ](<...>)), a reference definition ([x]: /docs/...) or
+//      an HTML src, href or poster attribute. The plugin patch makes every
+//      link absolute, and a relative one would not resolve for a reader of
+//      the llms file. HTML comments are not rendered, so not checked. A
+//      code fence or comment that is never closed is an error: it would
+//      hide everything after it from this check.
 //
 // Usage: node scripts/verify-llms-txt.js <build dir>
 const fs = require("fs");
 const path = require("path");
 const {
+  isIndexIgnored,
   parseFrontMatter,
   isDraft,
   copyPath,
@@ -66,6 +73,31 @@ if (!Array.isArray(products) || products.length === 0) {
   console.error("verify-llms-txt: content/llms-products.js lists no products");
   process.exit(1);
 }
+
+// The docusaurus-plugin-llms options in docusaurus.config.js, loaded as
+// Docusaurus loads the config (jiti, from @docusaurus/utils).
+function llmsPluginOptions() {
+  const utilsDir = path.dirname(
+    require.resolve("@docusaurus/utils/package.json")
+  );
+  const jiti = require(require.resolve("jiti", {paths: [utilsDir]}));
+  const load = jiti(__filename, {interopDefault: true, cache: false});
+  const config = load(path.join(repoRoot, "docusaurus.config.js"));
+  const entry = (config.plugins || []).find((p) =>
+    String(Array.isArray(p) ? p[0] : p).includes("docusaurus-plugin-llms")
+  );
+  if (!entry) {
+    console.error(
+      "verify-llms-txt: docusaurus-plugin-llms is not in docusaurus.config.js"
+    );
+    process.exit(1);
+  }
+  return (Array.isArray(entry) && entry[1]) || {};
+}
+// Pages the plugin leaves out of llms.txt and llms-full.txt on purpose
+// (Keploy's patch): still pages, with their Markdown copy, so still fine to
+// link to, but not demanded in llms.txt.
+const indexIgnoreFiles = llmsPluginOptions().indexIgnoreFiles || [];
 
 // 1. Every llms file exists and is not trivially small.
 const llmsFiles = ["llms.txt", "llms-full.txt"];
@@ -119,6 +151,7 @@ function sourceFiles(dir, out = []) {
   return out;
 }
 const docs = new Map(); // doc id -> address of its .md copy, relative to /docs/
+const indexIgnored = new Set(); // copies indexIgnoreFiles leaves out of llms.txt
 const copyOwners = new Map(); // lower-cased copy address -> source file
 for (const abs of sourceFiles(docsDir)) {
   const rel = path.relative(docsDir, abs).split(path.sep).join("/");
@@ -133,6 +166,8 @@ for (const abs of sourceFiles(docsDir)) {
   }
   copyOwners.set(copy.toLowerCase(), rel);
   docs.set(docId(rel, fm), copy);
+  const siteRel = path.relative(repoRoot, abs).split(path.sep).join("/");
+  if (isIndexIgnored(siteRel, indexIgnoreFiles)) indexIgnored.add(copy);
 }
 if (docs.size === 0) problems.push(`no pages found in ${docsDir}`);
 
@@ -181,11 +216,12 @@ const linkedCopies = (rel) =>
   );
 
 // 3a. Every page, and every real .md copy in the build, is linked from
-//     llms.txt.
+//     llms.txt, except the pages indexIgnoreFiles leaves out.
 if (isFile("llms.txt")) {
   const listed = linkedCopies("llms.txt");
   const expected = new Set([...docs.values(), ...pages]);
   for (const md of [...expected].sort()) {
+    if (indexIgnored.has(md)) continue;
     if (!listed.has(md)) {
       problems.push(`llms.txt: does not link the page ${DOCS_URL}${md}`);
     }
@@ -261,7 +297,9 @@ function checkLink(file, url) {
   // /docs/<page>/ is the page, /docs/<current version>/<page>/ is a 404.
   if (p.startsWith(`${version}/`)) {
     problems.push(
-      `${file}: ${url} names the current version ${version}, which is served without it; link ${DOCS_URL}${p.slice(version.length + 1)}`
+      `${file}: ${url} names the current version ${version}, which is served without it; link ${DOCS_URL}${p.slice(
+        version.length + 1
+      )}`
     );
     return;
   }
@@ -317,36 +355,102 @@ for (const rel of present) {
   }
 }
 
-// 5. No relative Markdown links outside code fences. The plugin patch turns
-//    every relative link in a page into a full keploy.io/docs URL; if an
-//    upgrade breaks that, the links would be dead for anyone reading the
-//    file, and the check above (full URLs only) would not see them.
+// 5. No relative links outside code. The plugin patch turns every relative
+//    link in a page into a full keploy.io/docs URL; if an upgrade breaks
+//    that, or a page has a form the patch does not rewrite (an HTML
+//    attribute, say), the link is dead for anyone reading the file, and the
+//    check above (full URLs only) would not see it. A target counts as
+//    absolute when it has a scheme (https:, mailto:) or starts with //.
+const ABSOLUTE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
+const LINK_FORMS = [
+  // [text](target), ![alt](target) and [text](<target>)
+  ["Markdown link", /\]\(\s*<?([^)\s>]*)/g],
+  // [label]: target ([//]: # "..." is a comment, skipped below)
+  ["reference definition", /^\s{0,3}\[[^\]]+\]:\s*<?([^\s>]*)/g],
+];
+// src="..." href='...' poster="..." on an HTML or JSX tag (each attribute of
+// the tag, up to its > or the end of the line).
+const TAG = /<[A-Za-z][^<>]*/g;
+const ATTRIBUTE = /\s(?:src|href|poster)=["']([^"']*)["']/g;
 let relativeLinks = 0;
-for (const rel of present) {
+const relativeLink = (rel, line, form, target) => {
+  relativeLinks++;
+  if (relativeLinks > 50) return;
+  problems.push(
+    `${rel}:${line}: relative ${form} (${target}); llms files need full ${DOCS_URL} URLs, so make the page's link absolute or check the docusaurus-plugin-llms patch still rewrites it`
+  );
+};
+function checkRelativeLinks(rel, lines, from) {
   let fence = null; // the opening ``` or ~~~ while inside a code fence
-  read(rel)
-    .split("\n")
-    .forEach((line, i) => {
-      const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
-      if (fence) {
-        if (marker && marker[0] === fence[0] && marker.length >= fence.length) {
-          fence = null;
-        }
-        return;
+  let fenceLine = 0;
+  let comment = -1; // the line an open <!-- comment started on
+  for (let i = from; i < lines.length; i++) {
+    let line = lines[i];
+    if (comment !== -1) {
+      const end = line.indexOf("-->");
+      if (end === -1) continue;
+      line = line.slice(end + 3);
+      comment = -1;
+    }
+    const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
+    if (fence) {
+      if (marker && marker[0] === fence[0] && marker.length >= fence.length) {
+        fence = null;
       }
-      if (marker) {
-        fence = marker;
-        return;
+      continue;
+    }
+    if (marker) {
+      fence = marker;
+      fenceLine = i;
+      continue;
+    }
+    if (line.startsWith("[//]: #")) continue;
+    // Inline code spans are code too, and comments are not rendered.
+    let prose = line
+      .replace(/(`+)(?:(?!\1)[\s\S])+?\1/g, "")
+      .replace(/<!--[\s\S]*?-->/g, "");
+    const open = prose.indexOf("<!--");
+    if (open !== -1) {
+      prose = prose.slice(0, open);
+      comment = i;
+    }
+    const targets = [];
+    for (const [form, re] of LINK_FORMS) {
+      for (const m of prose.matchAll(re)) targets.push([form, m[1]]);
+    }
+    for (const tag of prose.matchAll(TAG)) {
+      for (const m of tag[0].matchAll(ATTRIBUTE)) {
+        targets.push(["HTML attribute", m[1]]);
       }
-      for (const m of line.matchAll(/\]\((\.{0,2}\/[^)\s]*)/g)) {
-        relativeLinks++;
-        if (relativeLinks > 50) continue;
-        problems.push(
-          `${rel}:${i + 1}: relative link (${m[1]}); llms files need full ${DOCS_URL} URLs, so check the docusaurus-plugin-llms patch still makes links absolute`
-        );
+    }
+    for (const [form, target] of targets) {
+      if (!ABSOLUTE.test(target)) {
+        relativeLink(rel, i + 1, form, target || "(empty)");
       }
-    });
+    }
+  }
+  // A fence never closed: an error, then the rest is checked as prose, so
+  // it cannot hide the links after it.
+  if (fence) {
+    problems.push(
+      `${rel}:${
+        fenceLine + 1
+      }: code fence ${fence} is never closed; close it in the page's source`
+    );
+    checkRelativeLinks(rel, lines, fenceLine + 1);
+  } else if (comment !== -1) {
+    problems.push(
+      `${rel}:${
+        comment + 1
+      }: HTML comment is never closed; close it in the page's source`
+    );
+    lines = [...lines];
+    const at = lines[comment].lastIndexOf("<!--");
+    lines[comment] = lines[comment].slice(0, at) + lines[comment].slice(at + 4);
+    checkRelativeLinks(rel, lines, comment);
+  }
 }
+for (const rel of present) checkRelativeLinks(rel, read(rel).split("\n"), 0);
 if (relativeLinks > 50) {
   problems.push(`… and ${relativeLinks - 50} more relative links`);
 }
@@ -366,5 +470,10 @@ if (problems.length) {
 console.log(
   `verify-llms-txt: ok, version ${version}, ${present.length} llms files ` +
     `(root + ${products.map((p) => p.dir).join(", ")}), ${docs.size} pages ` +
-    `all linked, ${linksChecked} docs links resolve, no relative links`
+    `all linked${
+      indexIgnored.size
+        ? ` (${indexIgnored.size} left out by indexIgnoreFiles)`
+        : ""
+    }, ` +
+    `${linksChecked} docs links resolve, no relative links`
 );

@@ -89,7 +89,29 @@ function docId(rel, fm = {}) {
   return dir ? `${dir}/${base}` : base;
 }
 
+// The plugin's `indexIgnoreFiles` option (Keploy's patch) leaves a page out
+// of llms.txt and llms-full.txt; its Markdown copy is still written. The
+// patch tests each pattern with minimatch (the plugin's own copy) and
+// matchBase against the source path from the site folder
+// (versioned_docs/version-<v>/...), so this does the same.
+function pluginMinimatch() {
+  const path = require("path");
+  const pluginDir = path.dirname(
+    require.resolve("docusaurus-plugin-llms/package.json")
+  );
+  const mod = require(require.resolve("minimatch", {paths: [pluginDir]}));
+  return typeof mod === "function" ? mod : mod.minimatch;
+}
+
+function isIndexIgnored(siteRel, patterns, minimatch = pluginMinimatch()) {
+  return (patterns || []).some((pattern) =>
+    minimatch(siteRel, pattern, {matchBase: true})
+  );
+}
+
 module.exports = {
+  isIndexIgnored,
+  pluginMinimatch,
   parseFrontMatter,
   isDraft,
   copyPath,

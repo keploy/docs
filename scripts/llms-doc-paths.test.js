@@ -14,6 +14,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const {
+  isIndexIgnored,
   parseFrontMatter,
   isDraft,
   copyPath,
@@ -102,6 +103,12 @@ test(
           )
         );
       }
+      // `indexIgnoreFiles` is matched against this path (the source file
+      // from the site folder), the one the llms.txt check gives
+      // isIndexIgnored.
+      fixtures.forEach(([file], i) => {
+        assert.equal(docs[i].path, `${docsDir}/${file}`, `path of ${file}`);
+      });
       const written = await plugin.generateIndividualMarkdownFiles(
         docs,
         path.join(siteDir, "build"),
@@ -130,5 +137,34 @@ test(
     } finally {
       fs.rmSync(siteDir, {recursive: true, force: true});
     }
+  }
+);
+
+test(
+  "isIndexIgnored matches indexIgnoreFiles patterns as the plugin does",
+  {
+    skip:
+      plugin || process.env.CI
+        ? false
+        : "docusaurus-plugin-llms is not installed",
+  },
+  () => {
+    const patterns = ["**/concepts/reference/glossary/**"];
+    const v = "versioned_docs/version-4.0.0";
+    assert.equal(
+      isIndexIgnored(`${v}/concepts/reference/glossary/mocks.md`, patterns),
+      true
+    );
+    assert.equal(
+      isIndexIgnored(`${v}/concepts/reference/glossary/a/b.mdx`, patterns),
+      true
+    );
+    assert.equal(
+      isIndexIgnored(`${v}/concepts/reference/index.md`, patterns),
+      false
+    );
+    assert.equal(isIndexIgnored(`${v}/operation/test.md`, []), false);
+    // matchBase: a pattern with no slash matches the file name anywhere.
+    assert.equal(isIndexIgnored(`${v}/a/b/draft-notes.md`, ["draft-*"]), true);
   }
 );
