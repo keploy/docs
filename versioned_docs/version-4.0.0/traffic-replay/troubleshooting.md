@@ -1,6 +1,7 @@
 ---
 id: troubleshooting
 title: Troubleshooting
+sidebar_label: Common problems
 description: Fixes for the problems people hit most with Keploy Traffic Replay (cluster connection, recording, CI replay, approvals and Keploy branches), plus where to see why a test failed, and debug bundles.
 keywords:
   - keploy troubleshooting

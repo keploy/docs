@@ -1,7 +1,7 @@
 ---
 id: capture-sdk-3-1-0-release-notes
 title: "@keploy/capture-sdk 3.1.0 release notes"
-sidebar_label: UI Capture SDK 3.1.0 release notes
+sidebar_label: SDK 3.1.0
 description: What changes in @keploy/capture-sdk 3.1.0, the Keploy UI Capture browser SDK, from 3.0.1 and from its release candidates, and what to check before you upgrade.
 tags:
   - UI capture

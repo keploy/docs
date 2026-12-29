@@ -1,7 +1,7 @@
 ---
 id: errors
 title: UI Capture errors and warnings
-sidebar_label: UI Capture errors
+sidebar_label: Errors and warnings
 description: What each KUI_E_ error and warning from the Keploy capture SDK and the Keploy UI tools means, its exit code, why it happens, and how to fix it.
 tags:
   - UI capture

@@ -1,7 +1,7 @@
 ---
 id: quickstart-agent
 title: "UI Testing quickstart for AI agents: set up capture from Claude Code, Cursor or Codex"
-sidebar_label: AI agent quickstart
+sidebar_label: "Quickstart: coding agent"
 description: Connect your AI coding agent to the Keploy MCP server and have it set up UI capture in your web app and read the first flows for you.
 tags:
   - UI testing

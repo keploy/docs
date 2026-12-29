@@ -1,7 +1,7 @@
 ---
 id: coding-agents
 title: Use the Universal Mocker with a coding agent
-sidebar_label: Coding agents
+sidebar_label: Mock with a coding agent
 description: Install Keploy's mocking skill for Claude Code, Cursor, Codex, GitHub Copilot or Antigravity, then let your agent record and replay your tests' dependency calls by following the NEXT block each keploy mock command prints. Every output is from Keploy 3.9.4.
 tags:
   - mocks

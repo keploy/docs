@@ -1,7 +1,7 @@
 ---
 id: keploy-console
 title: Keploy Console
-sidebar_label: Keploy Console
+sidebar_label: Console overview
 description: "Use the Keploy Console to visualize test results, debug failing tests, and manage your test suites in your browser."
 tags:
   - explanation

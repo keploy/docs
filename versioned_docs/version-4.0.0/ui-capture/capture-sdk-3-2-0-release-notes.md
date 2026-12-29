@@ -1,7 +1,7 @@
 ---
 id: capture-sdk-3-2-0-release-notes
 title: "@keploy/capture-sdk 3.2.0 release notes"
-sidebar_label: UI Capture SDK 3.2.0 release notes
+sidebar_label: SDK 3.2.0
 description: What changes in @keploy/capture-sdk 3.2.0, the Keploy UI Capture browser SDK, from 3.1.0, including synchronous network capture before rrweb loads, deferred body-worker startup, clean init error teardown and npm metadata updates.
 tags:
   - UI capture

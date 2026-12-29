@@ -1,14 +1,14 @@
 ---
 id: common-errors
 title: Keploy Troubleshooting Guide
-sidebar_label: Common errors
+sidebar_label: Other Keploy errors
 description: "Fix common Keploy problems: a refused API key, no tests recorded, flaky fields, slow app startup, MySQL handshakes, capture loss, Podman, sudo on Linux, HTTPS certificates, telemetry and go run apps on macOS."
 tags:
   - explanation
   - faq
 ---
 
-Find your symptom below. Each entry shows what you see, the cause and the fix.
+Find your symptom below. Each entry shows what you see, the cause and the fix. If the problem is a `keploy mock record` or `keploy mock replay` output, such as a call with no recording or a replay that passes only on your machine, see [Troubleshoot the Universal Mocker](../universal-mocker/troubleshooting.md).
 
 ### Keploy refuses your API key
 
