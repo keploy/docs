@@ -37,10 +37,9 @@ function findHtml(dir, out = []) {
   return out;
 }
 
-// The build inlines JSON-LD into <script type="application/ld+json">. The
-// <Head>/Helmet emitters HTML-escape entities while the raw-text body <script>
-// (remark FAQ plugin) does not, so unescape defensively before parsing --
-// unescaping already-clean JSON is a no-op here.
+// The build inlines JSON-LD into <script type="application/ld+json">. Browsers
+// and crawlers read a script body as raw text, so it is parsed as is: an
+// entity-escaped block ({&quot;@context&quot;...) must fail here too.
 const SCRIPT_RE =
   /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g;
 
@@ -52,16 +51,6 @@ const SCRIPT_RE =
 // set a cross-site canonical (e.g. to the blog), but og:url is always the
 // page's own trailing-slash URL, which is what the schema @id derives from.
 const OG_URL_RE = /<meta[^>]+property="og:url"[^>]+content="([^"]+)"/i;
-
-function unescapeHtml(s) {
-  return s
-    .replace(/&quot;/g, '"')
-    .replace(/&#x27;/g, "'")
-    .replace(/&#39;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&");
-}
 
 // Collect every node that declares an @id, and every bare {"@id"} reference.
 function walk(node, defined, referenced) {
@@ -119,7 +108,7 @@ for (const file of files) {
     blocks += 1;
     let parsed;
     try {
-      parsed = JSON.parse(unescapeHtml(match[1]));
+      parsed = JSON.parse(match[1]);
     } catch (err) {
       parseErrors += 1;
       console.error(`INVALID JSON-LD  ${file}\n  ${err.message}`);
