@@ -1,0 +1,200 @@
+// Links a "Book a call" click to the booking made on Google Calendar, the same
+// way keploy.io does (landing repo: lib/booking-intent.ts). The visitor's email,
+// consent and, when analytics is on, GA client ID go to the api-server, which
+// matches the booking by email and sends GA4 `call_booked`.
+import {
+  isAdsAllowed,
+  isCategoryAllowed,
+  isDoNotSellOrShareEnabled,
+  isGlobalPrivacyControlEnabled,
+  readStoredConsent,
+} from "./cookieConsent/cookieConsent.js";
+
+const API_BASE_URL = "https://api.keploy.io";
+export const BOOKING_INTENT_URL = `${API_BASE_URL}/public/booking-intent`;
+// keploy.io route (landing repo) that forwards the email to Google Chat and
+// holds the webhook secret. Same origin as the docs in production.
+export const BOOKING_LEAD_PATH = "/book-a-call/submit";
+export const CONSENT_CHOICE_URL = `${API_BASE_URL}/public/consent-choice`;
+
+// localStorage keys shared with keploy.io (same origin). keploy.io retries a
+// pending refusal on its next page load, and withdraws a booking intent when
+// Global Privacy Control is turned on after it.
+export const BOOKING_INTENT_AT_KEY = "keploy_booking_intent_at";
+export const PENDING_CONSENT_KEY = "keploy_pending_consent_choice";
+// How long the api-server keeps a booking intent.
+const BOOKING_INTENT_TTL_MS = 8 * 24 * 60 * 60 * 1000;
+
+// keploy.io's GA4 property, G-TLL6DW2H6N.
+const GA_SESSION_COOKIE = "_ga_TLL6DW2H6N";
+const AD_CLICK_FIELDS = ["fbclid", "fbc", "gclid", "gbraid", "wbraid"];
+
+export function readCookie(cookies, name) {
+  for (const part of (cookies || "").split(";")) {
+    const eq = part.indexOf("=");
+    if (eq <= 0 || part.slice(0, eq).trim() !== name) continue;
+    const value = part.slice(eq + 1).trim();
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  }
+  return "";
+}
+
+// "GA1.1.123.456" -> "123.456"
+export function gaClientId(cookies) {
+  const match = /^GA\d+\.\d+\.(\d{1,20}\.\d{1,20})$/.exec(
+    readCookie(cookies, "_ga")
+  );
+  return match ? match[1] : "";
+}
+
+// "GS1.1.<id>.…" or "GS2.1.s<id>$…" -> "<id>"
+export function gaSessionId(cookies) {
+  const match =
+    /^(?:GS1\.\d+\.|GS2\.\d+\.(?:[^$]*\$)*?s)(\d{1,20})(?=[.$]|$)/.exec(
+      readCookie(cookies, GA_SESSION_COOKIE)
+    );
+  return match ? match[1] : "";
+}
+
+// The campaign visits keploy.io stored in kp_attr: {first, last}.
+function campaignTouches(cookies, withAdClickIds) {
+  let stored;
+  try {
+    stored = JSON.parse(readCookie(cookies, "kp_attr"));
+  } catch {
+    return {};
+  }
+  const touches = {};
+  for (const key of ["first", "last"]) {
+    const touch = stored?.[key];
+    if (!touch || typeof touch !== "object" || Array.isArray(touch)) continue;
+    const copy = {...touch};
+    if (!withAdClickIds) AD_CLICK_FIELDS.forEach((field) => delete copy[field]);
+    if (Object.keys(copy).length > 0) touches[key] = copy;
+  }
+  return touches;
+}
+
+export function buildBookingIntent(
+  email,
+  {
+    cookies = document.cookie,
+    stored = readStoredConsent(),
+    gpc = isGlobalPrivacyControlEnabled(),
+    doNotSell = isDoNotSellOrShareEnabled(),
+  } = {}
+) {
+  const consent = {stored, gpc, doNotSell};
+  const analytics = isCategoryAllowed("analytics", consent);
+  const ads = isAdsAllowed(consent);
+  // Keploy's own visitor ID, always sent so a later opt-out can find this
+  // record. It is never passed to a third party.
+  const visitorId = readCookie(cookies, "kp_vid");
+
+  const attribution = {};
+  if (analytics) {
+    Object.assign(attribution, campaignTouches(cookies, ads));
+    const clientId = gaClientId(cookies);
+    const sessionId = gaSessionId(cookies);
+    if (clientId) attribution.gaClientId = clientId;
+    if (sessionId) attribution.gaSessionId = sessionId;
+  }
+  const fbp = ads ? readCookie(cookies, "_fbp") : "";
+  if (fbp) attribution.fbp = fbp;
+
+  return {
+    email: email.trim(),
+    analyticsConsent: analytics,
+    marketingConsent: ads,
+    source: stored ? "choice" : "default",
+    ...(doNotSell ? {doNotSellOrShare: true} : {}),
+    ...(gpc ? {gpc: true} : {}),
+    ...(visitorId ? {visitorId} : {}),
+    ...(Object.keys(attribution).length > 0 ? {attribution} : {}),
+  };
+}
+
+// keepalive lets the request finish while the page navigates or reloads.
+function post(url, body) {
+  return fetch(url, {
+    method: "POST",
+    credentials: "include",
+    keepalive: true,
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body),
+  });
+}
+
+// Not awaited, and never throws: a failed request must not stop the booking.
+export function sendBookingIntent(email) {
+  try {
+    post(BOOKING_INTENT_URL, buildBookingIntent(email)).catch(() => {});
+    window.localStorage.setItem(BOOKING_INTENT_AT_KEY, String(Date.now()));
+  } catch {
+    // Attribution is best effort.
+  }
+}
+
+// Alerts the team's Google Chat space. Separate from sendBookingIntent, so
+// either can fail without affecting the other or the booking.
+export function notifyBookingLead(email) {
+  try {
+    post(BOOKING_LEAD_PATH, {
+      email: email.trim(),
+      page: window.location.pathname,
+    }).catch(() => {});
+  } catch {
+    // The alert is best effort.
+  }
+}
+
+// Kept in localStorage until the api-server confirms it: turning a category off
+// reloads the page, which usually loses the reply.
+function sendRefusal(store, pending) {
+  post(CONSENT_CHOICE_URL, JSON.parse(pending).body)
+    .then((res) => {
+      if (res.ok && store.getItem(PENDING_CONSENT_KEY) === pending) {
+        store.removeItem(PENDING_CONSENT_KEY);
+      }
+    })
+    .catch(() => {});
+}
+
+// A visitor who gave their email and then turns Analytics or Marketing off in
+// the docs: tell the api-server, so it stops using that booking intent. Only
+// refusals are sent, so this can never undo an opt-out made elsewhere.
+export function withdrawBookingIntent(choices, now = Date.now()) {
+  try {
+    const store = window.localStorage;
+    const body = {};
+    if (choices?.analytics === false) body.analytics = false;
+    if (choices?.marketing === false) body.marketing = false;
+    if (Object.keys(body).length === 0) {
+      // Opted back in: an older refusal must not be retried over this choice.
+      store.removeItem(PENDING_CONSENT_KEY);
+      return;
+    }
+    const sentAt = Number(store.getItem(BOOKING_INTENT_AT_KEY));
+    if (!sentAt || now - sentAt > BOOKING_INTENT_TTL_MS) return;
+    const pending = JSON.stringify({id: `docs-${now}`, body});
+    store.setItem(PENDING_CONSENT_KEY, pending);
+    sendRefusal(store, pending);
+  } catch {
+    // Storage may be blocked.
+  }
+}
+
+// On page load: resend a refusal the docs saved but never saw confirmed.
+export function retryWithdrawal() {
+  try {
+    const store = window.localStorage;
+    const pending = store.getItem(PENDING_CONSENT_KEY);
+    if (pending?.startsWith('{"id":"docs-')) sendRefusal(store, pending);
+  } catch {
+    // Storage may be blocked.
+  }
+}

@@ -151,6 +151,7 @@ test("ads off: no booking event, prompt copies still count, no ad click IDs", as
     {marketing: false}
   );
   await page.locator("#support a", {hasText: "book a demo"}).click();
+  await page.keyboard.press("Escape"); // Close the booking dialog.
   await page.getByRole("button", {name: "Copy prompt"}).first().click();
   await expect
     .poll(async () => (await calls(page, "event")).map(([name]) => name))

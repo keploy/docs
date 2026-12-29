@@ -1,5 +1,6 @@
 import React, {useEffect} from "react";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
+import BookingDialog from "../components/BookingDialog";
 import CookieConsentBanner from "../components/CookieConsentBanner";
 import {
   configureTrackers,
@@ -19,6 +20,7 @@ export default function Root({children}) {
     <>
       {children}
       <CookieConsentBanner />
+      <BookingDialog />
     </>
   );
 }

@@ -14,7 +14,7 @@
     "verify-developer-plan-badges": "node scripts/verify-developer-plan-badges.js build",
     "verify-moved-urls": "node scripts/verify-moved-urls.js build",
     "verify-callouts": "node scripts/verify-callouts.js",
-    "test:cookie-consent": "node --test src/cookieConsent/cookieConsent.test.mjs",
+    "test:cookie-consent": "node --test src/cookieConsent/cookieConsent.test.mjs src/bookingIntent.test.mjs",
     "test:analytics": "node --test src/track.test.mjs src/ctaClickClassify.test.mjs",
     "test:e2e:consent": "npm --prefix tests/e2e test",
     "swizzle": "docusaurus swizzle",
