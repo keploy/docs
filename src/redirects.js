@@ -85,19 +85,28 @@ module.exports = [
     to: "/server/sdk-installation/javascript/",
   },
   {from: "/ci-cd/", to: "/ci-cd/overview/"},
-  // Old URLs Search Console still reports as 404 (14 Dec 2026). The 1.0.0
-  // SDK pages lived at the top level before docs were versioned.
-  {from: "/go/installation/", to: "/1.0.0/go/installation/"},
-  {from: "/java/installation/", to: "/1.0.0/java/installation/"},
-  {from: "/typescript/installation/", to: "/1.0.0/typescript/installation/"},
+  // Old URLs Search Console still reports as 404 (14 Dec 2026). They go to the
+  // current pages: the 1.0.0 originals are noindexed and their install
+  // commands no longer work.
   {
-    from: "/server/server-installation/",
-    to: "/1.0.0/server/server-installation/",
+    from: [
+      "/go/installation/",
+      "/java/installation/",
+      "/server/server-installation/",
+    ],
+    to: "/server/install/",
   },
-  {from: "/keploy-explained/faq/", to: "/1.0.0/keploy-explained/faq/"},
+  {
+    from: "/typescript/installation/",
+    to: "/server/sdk-installation/javascript/",
+  },
+  {
+    from: "/keploy-explained/faq/",
+    to: "/keploy-explained/api-testing-faq/",
+  },
   {
     from: "/java/run-your-first-app-tutorial/",
-    to: "/1.0.0/java/quickstart/",
+    to: "/quickstart/samples-java/",
   },
   {from: "/keploy-explained/coverage/", to: "/developer/coverage/"},
   {
