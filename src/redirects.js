@@ -113,8 +113,11 @@ module.exports = [
     from: "/hacktoberfest/non-code/",
     to: "/hacktoberfest/no-code-contribution/",
   },
-  // MCP setup is on this page.
-  {from: "/keploy-cloud/mcp/", to: "/running-keploy/agent-test-generation/"},
+  // MCP setup is a section of this page.
+  {
+    from: "/keploy-cloud/mcp/",
+    to: "/running-keploy/agent-test-generation/#mcp-server-recommended-for-ai-agents",
+  },
   {
     from: "/api-testing/chrome-extension/",
     to: "/running-keploy/api-testing-chrome-extension/",
