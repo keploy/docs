@@ -74,15 +74,17 @@ function appendScriptOnce(id, src, attrs = {}) {
 }
 
 // With ads off, the page URL and referrer GA4 records must not carry ad click
-// IDs. With ads on, GA4 reads both from the page itself. `referrer` is the
+// IDs. With ads on they are sent as they are. `referrer` is the
 // page the visitor came from: document.referrer on the first load, and the
 // previous route on client-side navigation (document.referrer never changes
 // there).
+// Both are always sent: GA4 keeps `config` parameters, so a value stripped
+// while ads were off would otherwise stay after the visitor turns Marketing on.
 function gaPageUrlParams(adsAllowed, referrer = document.referrer) {
-  if (adsAllowed) return {};
+  const strip = adsAllowed ? (url) => url : stripAdClickIds;
   return {
-    page_location: stripAdClickIds(window.location.href),
-    page_referrer: stripAdClickIds(referrer),
+    page_location: strip(window.location.href),
+    page_referrer: strip(referrer),
   };
 }
 

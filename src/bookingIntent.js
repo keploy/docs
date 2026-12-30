@@ -17,6 +17,7 @@ export const BOOKING_INTENT_URL = `${API_BASE_URL}/public/booking-intent`;
 // is relative on purpose: an absolute URL would need CORS. On previews and
 // `yarn serve` the route does not exist and the alert is skipped.
 export const BOOKING_LEAD_PATH = "/book-a-call/submit";
+const DOCS_PENDING_PREFIX = '{"id":"docs-';
 export const CONSENT_CHOICE_URL = `${API_BASE_URL}/public/consent-choice`;
 
 // localStorage keys shared with keploy.io (same origin). keploy.io retries a
@@ -156,10 +157,20 @@ export function notifyBookingLead(email) {
 
 // Kept in localStorage until the api-server confirms it: turning a category off
 // reloads the page, which usually loses the reply.
+// Also dropped on a 4xx the server will never accept, so it is not resent on
+// every page load. A 408 or 429 is retried.
 function sendRefusal(store, pending) {
   post(CONSENT_CHOICE_URL, JSON.parse(pending).body)
     .then((res) => {
-      if (res.ok && store.getItem(PENDING_CONSENT_KEY) === pending) {
+      const rejected =
+        res.status >= 400 &&
+        res.status < 500 &&
+        res.status !== 408 &&
+        res.status !== 429;
+      if (
+        (res.ok || rejected) &&
+        store.getItem(PENDING_CONSENT_KEY) === pending
+      ) {
         store.removeItem(PENDING_CONSENT_KEY);
       }
     })
@@ -175,13 +186,20 @@ export function withdrawBookingIntent(choices, now = Date.now()) {
     const body = {};
     if (choices?.analytics === false) body.analytics = false;
     if (choices?.marketing === false) body.marketing = false;
+    // The key is shared with keploy.io: only touch it when it is empty or the
+    // docs wrote it, so a refusal keploy.io has not sent yet is kept.
+    const existing = store.getItem(PENDING_CONSENT_KEY);
+    const ownsKey = !existing || existing.startsWith(DOCS_PENDING_PREFIX);
     if (Object.keys(body).length === 0) {
       // Opted back in: an older refusal must not be retried over this choice.
-      store.removeItem(PENDING_CONSENT_KEY);
+      if (ownsKey) store.removeItem(PENDING_CONSENT_KEY);
       return;
     }
+    if (!ownsKey) return;
     const sentAt = Number(store.getItem(BOOKING_INTENT_AT_KEY));
     if (!sentAt || now - sentAt > BOOKING_INTENT_TTL_MS) return;
+    // The id only marks the record as the docs' own (see DOCS_PENDING_PREFIX);
+    // it is not sent to the api-server.
     const pending = JSON.stringify({id: `docs-${now}`, body});
     store.setItem(PENDING_CONSENT_KEY, pending);
     sendRefusal(store, pending);
@@ -195,7 +213,7 @@ export function retryWithdrawal() {
   try {
     const store = window.localStorage;
     const pending = store.getItem(PENDING_CONSENT_KEY);
-    if (pending?.startsWith('{"id":"docs-')) sendRefusal(store, pending);
+    if (pending?.startsWith(DOCS_PENDING_PREFIX)) sendRefusal(store, pending);
   } catch {
     // Storage may be blocked.
   }

@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from "react";
-import {BOOKING_LINK} from "../ctaClickClassify";
+import {BOOKING_LINK, isBookingLink} from "../ctaClickClassify";
 import {
   openCookiePreferences,
   subscribeConsentChange,
@@ -30,7 +30,7 @@ export default function BookingDialog() {
       const link = event.target?.closest?.("a[href]");
       // An SVG <a> has no string href, so only handle HTML links.
       if (!(link instanceof HTMLAnchorElement)) return;
-      if (!link.href.startsWith(BOOKING_LINK)) return;
+      if (!isBookingLink(link.href)) return;
       // Skip link, or a click that opens a background tab: go straight there.
       if (link.dataset.bookingDirect) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -134,8 +134,8 @@ export default function BookingDialog() {
             placeholder="jane@company.com"
           />
           <p className="kbd-note">
-            Optional: enter your work email so our team can follow up and we can
-            tell which campaign brought you here. If your choices allow, we also
+            Enter your work email so our team can follow up and we can tell
+            which campaign brought you here. If your choices allow, we also
             report the booked demo to our ad partners. Or skip below.{" "}
             <a
               href="https://keploy.io/legal/privacy-policy"

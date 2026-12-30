@@ -76,3 +76,11 @@ test("params skip empty values", () => {
     {cta_placement: "footer", page_path: "/docs/x", ref: "nav"}
   );
 });
+
+test("another calendar whose ID starts with the demo ID is not the booking link", () => {
+  assert.equal(classifyCta({href: `${BOOKING_LINK}-other`}), null);
+  assert.equal(isBookingLink(`${BOOKING_LINK}-other`), false);
+  assert.equal(isBookingLink(`${BOOKING_LINK}/`), true);
+  assert.equal(isBookingLink(`${BOOKING_LINK}?ref=docs`), true);
+  assert.equal(isBookingLink("not a url"), false);
+});

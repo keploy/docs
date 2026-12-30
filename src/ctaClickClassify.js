@@ -13,10 +13,27 @@ export const APP_HOST = "app.keploy.io";
 const APP_ENTRY_PATHS = ["/", "/signin"];
 // Only the demo booking calendar; other calendars are excluded.
 export const BOOKING_LINK = "https://calendar.app.google/cXVaj6hbMUjvmrnt9";
-const BOOKING_HOST_PATH = BOOKING_LINK.replace(/^https?:\/\//, "");
+const BOOKING_URL = new URL(BOOKING_LINK);
 // Fallback for sign-in links that lack data-cta="signin".
 const SIGNIN_TEXT = /^(sign|log)\s?in$/i;
 export const MAX_TEXT = 60;
+
+// Same host and exact path, so another calendar whose ID merely starts with
+// the demo calendar's ID is not matched. A trailing slash is allowed.
+function isBookingUrl(url) {
+  return (
+    url.hostname === BOOKING_URL.hostname &&
+    url.pathname.replace(/(.)\/$/, "$1") === BOOKING_URL.pathname
+  );
+}
+
+export function isBookingLink(href) {
+  try {
+    return isBookingUrl(new URL(href));
+  } catch {
+    return false;
+  }
+}
 
 // href must be absolute (an anchor's resolved .href). marker is the nearest
 // data-cta value, if any.
@@ -36,9 +53,7 @@ export function classifyCta({href, text = "", marker}) {
       ? "signin_click"
       : "signup_click";
   }
-  if (`${url.hostname}${url.pathname}`.startsWith(BOOKING_HOST_PATH)) {
-    return "book_call_click";
-  }
+  if (isBookingUrl(url)) return "book_call_click";
   return null;
 }
 
