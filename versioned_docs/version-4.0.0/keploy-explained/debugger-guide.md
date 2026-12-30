@@ -93,7 +93,7 @@ Let's take a closer look at some important key-value pairs in our JSON file:
 
 You can either add more objects in the "configurations" array or modify the "args" property within a single object to add more commands.
 
-> **Note**: By default, the keploy tests and reports will be generated in the keploy directory. You can change this by creating the [generate-config](https://keploy.io/docs/running-keploy/cli-commands/#config) and specifying the desired path.
+> **Note**: By default, the keploy tests and reports will be generated in the keploy directory. You can change this by creating [a `keploy.yml` (`keploy config --generate`)](https://keploy.io/docs/running-keploy/cli-commands/#config) and specifying the desired path.
 
 ## Running the Debugger
 
