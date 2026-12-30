@@ -53,5 +53,5 @@ No matter the language, Keploy helps you create _meaningful_, _maintainable_ tes
 ## Related
 
 - [What is Keploy?](/docs/keploy-explained/introduction/) — project overview.
-- [Best practices for unit testing and UTG?](/docs/keploy-explained/utg-best-practices/) — get the most per language.
+- [Mock your own tests](/docs/universal-mocker/mock-your-tests/) — unit testing with the Universal Mocker.
 - [Testing Guide](/docs/keploy-explained/testing-guide/) — testing concepts and workflow.

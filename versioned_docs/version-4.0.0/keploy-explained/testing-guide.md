@@ -149,5 +149,5 @@ Hope this helps you out, if you still have any questions, reach out to us .
 ## Related
 
 - [What is Keploy?](/docs/keploy-explained/introduction/) — project overview.
-- [Best practices for unit testing and UTG?](/docs/keploy-explained/utg-best-practices/) — practical guidance.
+- [Mock your own tests](/docs/universal-mocker/mock-your-tests/) — unit testing with the Universal Mocker.
 - [Supported Languages for Unit Testing](/docs/keploy-explained/supported-languages/) — language coverage.

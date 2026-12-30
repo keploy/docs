@@ -156,6 +156,45 @@ module.exports = [
     from: "/keploy-explained/integrations-vscode/",
     to: "/universal-mocker/vscode/",
   },
+  // Unit Test Generator (UTG) pages. UTG is a different product (an AI PR
+  // agent that writes new unit tests), but its URLs are kept alive by sending
+  // them to the Universal Mocker, Keploy's route for unit tests. Each goes to
+  // the closest page, and to the overview where nothing is close.
+  {
+    // Unit testing basics: Universal Mocker is the route for unit tests.
+    from: "/running-keploy/about-unit-testing/",
+    to: "/universal-mocker/overview/",
+  },
+  {
+    // The UTG introduction: the Universal Mocker overview is its replacement.
+    from: "/running-keploy/unit-test-generator/",
+    to: "/universal-mocker/overview/",
+  },
+  {
+    // How UTG works, matched with how the Universal Mocker works.
+    from: "/running-keploy/unit-test-architecture/",
+    to: "/universal-mocker/how-it-works/",
+  },
+  {
+    // The PR Agent runs on pull requests: closest is the pull request page.
+    from: "/running-keploy/utg-pr-agent/",
+    to: "/universal-mocker/guides/branches-and-prs/",
+  },
+  {
+    // PR Agent source control integrations: same pull request page.
+    from: "/keploy-explained/integrations-pr-agent/",
+    to: "/universal-mocker/guides/branches-and-prs/",
+  },
+  {
+    // UTG FAQ has no matching page, so it goes to the overview.
+    from: "/keploy-explained/unit-testing-faq/",
+    to: "/universal-mocker/overview/",
+  },
+  {
+    // Best practices for unit testing: closest is mocking your own tests.
+    from: "/keploy-explained/utg-best-practices/",
+    to: "/universal-mocker/mock-your-tests/",
+  },
   // Old URLs that keploy.io blog and landing pages still link to.
   {from: "/introduction/", to: "/keploy-explained/introduction/"},
   {

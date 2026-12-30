@@ -1021,23 +1021,6 @@
       "className": "sidebar-group"
     }
   ],
-  "unitTesting": [
-    "running-keploy/about-unit-testing",
-    {
-      "type": "category",
-      "label": "Integration",
-      "items": [
-        "running-keploy/utg-pr-agent",
-        "keploy-explained/integrations-pr-agent"
-      ],
-      "collapsed": false
-    },
-    {
-      "type": "doc",
-      "label": "FAQs",
-      "id": "keploy-explained/unit-testing-faq"
-    }
-  ],
   "apiReference": ["running-keploy/public-api", "running-keploy/k8s-proxy-api"],
   "sidebarContributionGuide": [
     {
