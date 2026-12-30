@@ -236,3 +236,26 @@ test("a truncated docs record is removed instead of failing on every load", (t) 
   assert.equal(requests.length, 0);
   assert.ok(!data.has(PENDING_CONSENT_KEY));
 });
+
+test("marketing off: every click ID GA4 strips is dropped from the touches too", () => {
+  const touch = {utm_source: "li", msclkid: "m", ttclid: "t", li_fat_id: "l"};
+  const cookies = `kp_vid=vid-1; kp_attr=${encodeURIComponent(
+    JSON.stringify({first: touch})
+  )}`;
+  const intent = buildBookingIntent("jane@acme.com", {
+    ...ALLOWED,
+    cookies,
+    stored: choice(true, false),
+  });
+  assert.deepEqual(intent.attribution.first, {utm_source: "li"});
+});
+
+test("a 422 on the late GPC withdrawal is not resent on every load", async (t) => {
+  const {data, requests} = browser(t, {ok: false, status: 422});
+  data.set(BOOKING_INTENT_AT_KEY, String(Date.now()));
+  document.cookie = `${COOKIES}; keploy_sec_gpc=1`;
+  withdrawOnLateGpc();
+  await settle();
+  withdrawOnLateGpc();
+  assert.equal(requests.length, 1);
+});

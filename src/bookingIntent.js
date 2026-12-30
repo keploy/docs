@@ -9,6 +9,7 @@ import {
   isGlobalPrivacyControlEnabled,
   readStoredConsent,
 } from "./cookieConsent/cookieConsent.js";
+import {AD_CLICK_ID_KEYS} from "./cookieConsent/adClickIds.js";
 
 const API_BASE_URL = "https://api.keploy.io";
 export const BOOKING_INTENT_URL = `${API_BASE_URL}/public/booking-intent`;
@@ -30,7 +31,8 @@ const BOOKING_INTENT_TTL_MS = 8 * 24 * 60 * 60 * 1000;
 
 // keploy.io's GA4 property, G-TLL6DW2H6N.
 const GA_SESSION_COOKIE = "_ga_TLL6DW2H6N";
-const AD_CLICK_FIELDS = ["fbclid", "fbc", "gclid", "gbraid", "wbraid"];
+// The same click IDs GA4 strips, plus Meta's `fbc` cookie value.
+const AD_CLICK_FIELDS = [...AD_CLICK_ID_KEYS, "fbc"];
 
 export function readCookie(cookies, name) {
   for (const part of (cookies || "").split(";")) {
@@ -262,7 +264,10 @@ export function withdrawOnLateGpc(now = Date.now()) {
     if (store.getItem(GPC_MIRRORED_KEY) === sentAt) return;
     post(CONSENT_CHOICE_URL, {marketing: false})
       .then((res) => {
-        if (res.ok) store.setItem(GPC_MIRRORED_KEY, sentAt);
+        // A 400 or 422 will never be accepted: do not resend it every load.
+        if (res.ok || res.status === 400 || res.status === 422) {
+          store.setItem(GPC_MIRRORED_KEY, sentAt);
+        }
       })
       .catch(() => {});
   } catch {
