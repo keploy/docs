@@ -213,6 +213,8 @@ export function withdrawBookingIntent(choices, now = Date.now()) {
       // body. Add the docs refusal to that body and send it now, so neither is
       // lost. A record the docs do not recognise is left alone (keploy.io
       // owns it): the refusal is sent directly and nothing is written.
+      // That refusal is not retried, so if keploy.io changes its record format
+      // (landing repo: lib/booking-intent.ts), change this check with it.
       try {
         const parsed = JSON.parse(existing);
         if (parsed && typeof parsed.body === "object" && parsed.body) {
