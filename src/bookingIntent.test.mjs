@@ -227,6 +227,7 @@ test("GPC turned on after a booking withdraws the ads consent once", async (t) =
 
   withdrawOnLateGpc();
   assert.equal(requests.length, 1);
+});
 
 test("a truncated docs record is removed instead of failing on every load", (t) => {
   const {data, requests} = browser(t);
