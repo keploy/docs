@@ -5,6 +5,7 @@ import {
   classifyCta,
   ctaText,
   getCtaClickParams,
+  isBookingLink,
 } from "./ctaClickClassify.js";
 
 const APP = "https://app.keploy.io";
