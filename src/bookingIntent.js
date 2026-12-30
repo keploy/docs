@@ -195,7 +195,19 @@ export function withdrawBookingIntent(choices, now = Date.now()) {
       if (ownsKey) store.removeItem(PENDING_CONSENT_KEY);
       return;
     }
-    if (!ownsKey) return;
+    if (!ownsKey) {
+      // keploy.io's record is waiting to be sent, and it retries only its own
+      // body. Add the docs refusal to that body and send it now, so neither is
+      // lost.
+      const theirs = JSON.parse(existing);
+      const merged = JSON.stringify({
+        ...theirs,
+        body: {...theirs.body, ...body},
+      });
+      store.setItem(PENDING_CONSENT_KEY, merged);
+      sendRefusal(store, merged);
+      return;
+    }
     const sentAt = Number(store.getItem(BOOKING_INTENT_AT_KEY));
     if (!sentAt || now - sentAt > BOOKING_INTENT_TTL_MS) return;
     // The id only marks the record as the docs' own (see DOCS_PENDING_PREFIX);

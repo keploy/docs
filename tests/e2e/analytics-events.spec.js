@@ -4,6 +4,9 @@ const {test, expect} = require("@playwright/test");
 // reaches GA4: the events are read from the dataLayer queue.
 
 const PROMPT_PAGE = "/docs/server/install/";
+// One `config` call per GA ID: G-LLS95VWZPC and G-TLL6DW2H6N
+// (gaTrackingIds in docusaurus.config.js).
+const GA_ID_COUNT = 2;
 
 function savedConsent(marketing) {
   return JSON.stringify({
@@ -36,7 +39,7 @@ async function openPage(context, baseURL, url, {marketing}) {
   );
   const page = await context.newPage();
   await page.goto(url, {waitUntil: "load"});
-  await expect.poll(() => calls(page, "config")).toHaveLength(2);
+  await expect.poll(() => calls(page, "config")).toHaveLength(GA_ID_COUNT);
   return page;
 }
 
@@ -98,7 +101,14 @@ test("a blocked clipboard sends nothing", async ({context, baseURL}) => {
     navigator.clipboard.writeText = () => Promise.reject(new Error("blocked"));
   });
   await page.getByRole("button", {name: "Copy the prompt"}).click();
-  await page.waitForTimeout(500);
+  // The copy handler runs in the click task: yield a frame and a timer so a
+  // late event would already be queued before asserting there is none.
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => setTimeout(resolve, 100))
+      )
+  );
   expect(await calls(page, "event")).toEqual([]);
 });
 
@@ -159,7 +169,8 @@ test("ads off: no booking event, prompt copies still count, no ad click IDs", as
 
   // Client-side navigation reports the new page to both properties.
   await page.locator('.pagination-nav a[href^="/docs/"]').first().click();
-  await expect.poll(() => calls(page, "config")).toHaveLength(4);
+  // The page load and one route change, each with one call per GA ID.
+  await expect.poll(() => calls(page, "config")).toHaveLength(GA_ID_COUNT * 2);
   const configs = await calls(page, "config");
   expect(JSON.stringify(configs)).not.toContain("gclid");
   expect(configs[0][1].page_location).toBe(

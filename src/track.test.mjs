@@ -88,6 +88,15 @@ test("stripAdClickIds drops only ad click IDs", () => {
     stripAdClickIds("https://keploy.io/docs/?gclid=1&utm_source=x&FBCLID=2#a"),
     "https://keploy.io/docs/?utm_source=x#a"
   );
+  // The other parameters keep their encoding (no %20 -> +).
+  assert.equal(
+    stripAdClickIds("https://keploy.io/docs/?q=a%20b&gclid=1&x=a~b"),
+    "https://keploy.io/docs/?q=a%20b&x=a~b"
+  );
+  assert.equal(
+    stripAdClickIds("https://keploy.io/docs/?gclid=1"),
+    "https://keploy.io/docs/"
+  );
   const untouched = "https://keploy.io/docs/?q=a%20b";
   assert.equal(stripAdClickIds(untouched), untouched);
   assert.equal(stripAdClickIds(""), "");

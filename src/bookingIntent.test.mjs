@@ -171,3 +171,16 @@ test("a failed opt-out is retried until the visitor opts back in", async (t) => 
   retryWithdrawal();
   assert.equal(requests.length, 2);
 });
+
+test("a refusal is merged into keploy.io's pending record, not dropped", async (t) => {
+  const {data, requests} = browser(t);
+  data.set(BOOKING_INTENT_AT_KEY, String(Date.now()));
+  data.set(
+    PENDING_CONSENT_KEY,
+    JSON.stringify({id: "abc-123", body: {analytics: false}})
+  );
+  withdrawBookingIntent(choice(true, false));
+  await settle();
+  assert.deepEqual(requests[0].body, {analytics: false, marketing: false});
+  assert.ok(!data.has(PENDING_CONSENT_KEY));
+});

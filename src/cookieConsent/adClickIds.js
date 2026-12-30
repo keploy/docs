@@ -8,11 +8,22 @@ export function stripAdClickIds(url) {
   if (!url) return url;
   try {
     const parsed = new URL(url);
-    const keys = [...parsed.searchParams.keys()].filter((key) =>
-      AD_CLICK_ID_KEYS.has(key.toLowerCase())
-    );
-    if (keys.length === 0) return url;
-    keys.forEach((key) => parsed.searchParams.delete(key));
+    if (!parsed.search) return url;
+    // Filter the raw pairs: re-serializing through URLSearchParams would
+    // turn %20 into + and re-encode other characters.
+    const pairs = parsed.search.slice(1).split("&");
+    const kept = pairs.filter((pair) => {
+      const raw = pair.split("=")[0];
+      let key = raw;
+      try {
+        key = decodeURIComponent(raw.replace(/\+/g, " "));
+      } catch {
+        // Keep the raw key when it is not valid percent-encoding.
+      }
+      return !AD_CLICK_ID_KEYS.has(key.toLowerCase());
+    });
+    if (kept.length === pairs.length) return url;
+    parsed.search = kept.join("&");
     return parsed.toString();
   } catch {
     return url;

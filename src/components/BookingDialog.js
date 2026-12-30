@@ -41,7 +41,8 @@ export default function BookingDialog() {
       event.preventDefault();
       setGate({
         href: link.href,
-        newTab: link.target === "_blank",
+        // Any named target (_blank, _top, a frame) opens elsewhere, not here.
+        newTab: Boolean(link.target) && link.target !== "_self",
         openedAt: Date.now(),
       });
     };
