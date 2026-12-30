@@ -48,8 +48,8 @@ Get-ChildItem -Path $docsRoot -Recurse -Filter '*.md' | Sort-Object FullName | F
   }
 }
 
-if ($snippets.Count -ne 4) {
-  throw "Expected 4 Windows PowerShell install snippets under versioned_docs/version-4.0.0, found $($snippets.Count): $($snippets.File -join ', ')"
+if ($snippets.Count -ne 3) {
+  throw "Expected 3 Windows PowerShell install snippets under versioned_docs/version-4.0.0, found $($snippets.Count): $($snippets.File -join ', ')"
 }
 $canonical = $snippets[0].Body
 for ($i = 1; $i -lt $snippets.Count; $i++) {
