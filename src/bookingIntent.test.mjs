@@ -187,14 +187,14 @@ test("a refusal is merged into keploy.io's pending record, not dropped", async (
   assert.ok(!data.has(PENDING_CONSENT_KEY));
 });
 
-test("an unreadable keploy.io record is replaced, and a 404 keeps the refusal", async (t) => {
+test("an unrecognised keploy.io record is left alone and the refusal is sent directly", async (t) => {
   const {data, requests} = browser(t, {ok: false, status: 404});
   data.set(BOOKING_INTENT_AT_KEY, String(Date.now()));
   data.set(PENDING_CONSENT_KEY, "{not json");
   withdrawBookingIntent(choice(true, false));
   await settle();
   assert.deepEqual(requests[0].body, {marketing: false});
-  assert.ok(data.has(PENDING_CONSENT_KEY), "a 404 is retried, not dropped");
+  assert.equal(data.get(PENDING_CONSENT_KEY), "{not json", "left untouched");
 });
 
 test("a refusal the api-server rejects is dropped; 429 is retried", async (t) => {

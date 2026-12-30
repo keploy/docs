@@ -211,14 +211,19 @@ export function withdrawBookingIntent(choices, now = Date.now()) {
     if (!ownsKey) {
       // keploy.io's record is waiting to be sent, and it retries only its own
       // body. Add the docs refusal to that body and send it now, so neither is
-      // lost. A record that cannot be read is replaced by the docs' own.
+      // lost. A record the docs do not recognise is left alone (keploy.io
+      // owns it): the refusal is sent directly and nothing is written.
       try {
         const parsed = JSON.parse(existing);
         if (parsed && typeof parsed.body === "object" && parsed.body) {
           theirs = parsed;
         }
       } catch {
-        // Fall through to the docs' own record.
+        // Not JSON: treated as unrecognised below.
+      }
+      if (!theirs) {
+        post(CONSENT_CHOICE_URL, body).catch(() => {});
+        return;
       }
     }
     // The id only marks the record as the docs' own (see DOCS_PENDING_PREFIX);
