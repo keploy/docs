@@ -139,7 +139,11 @@ sudo systemctl is-active keploy-agent.service
 
 ### Record an already-running app
 
-Keploy attaches directly to the running `systemd` unit without restarting it when no pre-existing database sockets predate the agent. If the app already holds pooled database connections (such as `pgxpool` or HikariCP) opened before the agent started, Keploy restarts the app **once** per `(boot_id, MainPID)` — only after your explicit confirmation — to arm full prepared-statement capture.
+To replay a recording, Keploy needs the calls your application makes when it starts (such as secret-store login, configuration fetches, database index setup, and prepared statements). Whenever `keploy-agent` has not observed the current process start (for example, on first attach, after a `keploy-agent` upgrade or restart, or if the startup buffer was truncated), or when uncovered pre-existing database sockets predate the agent, preflight sets `needs_restart_once: true` and shows:
+
+> **Restart your app once, then record.**
+
+Restart the systemd unit once yourself before recording, or confirm the one-time restart during `/vm/record/start` (only after your explicit confirmation). Once `keploy-agent` has observed a clean start for that process, subsequent recordings attach directly without restarting the app.
 
 1. **Run preflight** to check unit status, current `main_pid`, and whether a one-time restart is needed:
 
@@ -152,7 +156,7 @@ PREFLIGHT_RESP="$(curl -fsS --cacert tls/ca.pem \
 echo "${PREFLIGHT_RESP}"
 ```
 
-Inspect `needs_restart_once`, `main_pid`, `pre_attach_db_sockets`, `estimated_downtime_seconds`, and `blocked_reason`.
+Inspect `needs_restart_once`, `confirmation_message`, `main_pid`, `pre_attach_db_sockets`, `estimated_downtime_seconds`, and `blocked_reason`.
 
 2. **Start recording** (defaults to `"confirm_restart_once": false` so copy-pasting never restarts a pooled app unreviewed):
 
@@ -181,7 +185,7 @@ RECORD_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["record_
 TEST_SET_ID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["test_set_id"])' "$START_RESP")"
 ```
 
-If preflight reports `"needs_restart_once": true` and you have reviewed `pre_attach_db_sockets` and `estimated_downtime_seconds`, extract `main_pid` from `PREFLIGHT_RESP` and pass **both** `"confirm_restart_once": true` and `"expected_pre_restart_pid"` so the control plane enforces the PID-staleness guard (`409 STALE_PRE_RESTART_PID` if the unit restarted in between):
+If preflight reports `"needs_restart_once": true` (for example, `"Restart your app once, then record"` because `keploy-agent` did not see this process start, the startup buffer was truncated, or uncovered pre-attach DB sockets exist) and you have reviewed `confirmation_message`, `pre_attach_db_sockets`, and `estimated_downtime_seconds`, extract `main_pid` from `PREFLIGHT_RESP` and pass **both** `"confirm_restart_once": true` and `"expected_pre_restart_pid"` so the control plane enforces the PID-staleness guard (`409 STALE_PRE_RESTART_PID` if the unit restarted in between):
 
 ```bash
 MAIN_PID="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["main_pid"])' "$PREFLIGHT_RESP")"
