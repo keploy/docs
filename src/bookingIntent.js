@@ -13,7 +13,9 @@ import {
 const API_BASE_URL = "https://api.keploy.io";
 export const BOOKING_INTENT_URL = `${API_BASE_URL}/public/booking-intent`;
 // keploy.io route (landing repo) that forwards the email to Google Chat and
-// holds the webhook secret. Same origin as the docs in production.
+// holds the webhook secret. Same origin as the docs in production, so the path
+// is relative on purpose: an absolute URL would need CORS. On previews and
+// `yarn serve` the route does not exist and the alert is skipped.
 export const BOOKING_LEAD_PATH = "/book-a-call/submit";
 export const CONSENT_CHOICE_URL = `${API_BASE_URL}/public/consent-choice`;
 

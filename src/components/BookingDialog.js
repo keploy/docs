@@ -28,7 +28,9 @@ export default function BookingDialog() {
   useEffect(() => {
     const onClick = (event) => {
       const link = event.target?.closest?.("a[href]");
-      if (!link?.href.startsWith(BOOKING_LINK)) return;
+      // An SVG <a> has no string href, so only handle HTML links.
+      if (!(link instanceof HTMLAnchorElement)) return;
+      if (!link.href.startsWith(BOOKING_LINK)) return;
       // Skip link, or a click that opens a background tab: go straight there.
       if (link.dataset.bookingDirect) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;

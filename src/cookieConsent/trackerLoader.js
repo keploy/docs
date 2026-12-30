@@ -74,12 +74,15 @@ function appendScriptOnce(id, src, attrs = {}) {
 }
 
 // With ads off, the page URL and referrer GA4 records must not carry ad click
-// IDs. With ads on, GA4 reads both from the page itself.
-function gaPageUrlParams(adsAllowed) {
+// IDs. With ads on, GA4 reads both from the page itself. `referrer` is the
+// page the visitor came from: document.referrer on the first load, and the
+// previous route on client-side navigation (document.referrer never changes
+// there).
+function gaPageUrlParams(adsAllowed, referrer = document.referrer) {
   if (adsAllowed) return {};
   return {
     page_location: stripAdClickIds(window.location.href),
-    page_referrer: stripAdClickIds(document.referrer),
+    page_referrer: stripAdClickIds(referrer),
   };
 }
 
@@ -354,11 +357,14 @@ export function trackRouteChange({location, previousLocation}) {
     const pagePath = adsAllowed
       ? rawPath
       : stripAdClickIds(`${origin}${rawPath}`).slice(origin.length);
+    const previousUrl = `${origin}${previousLocation.pathname}${
+      previousLocation.search || ""
+    }${previousLocation.hash || ""}`;
     for (const id of state.gaTrackingIds) {
       window.gtag("config", id, {
         page_path: pagePath,
         anonymize_ip: true,
-        ...gaPageUrlParams(adsAllowed),
+        ...gaPageUrlParams(adsAllowed, previousUrl),
       });
     }
   }
