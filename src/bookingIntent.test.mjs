@@ -4,6 +4,7 @@ import {
   BOOKING_INTENT_AT_KEY,
   BOOKING_INTENT_URL,
   CONSENT_CHOICE_URL,
+  GPC_MIRRORED_KEY,
   PENDING_CONSENT_KEY,
   buildBookingIntent,
   gaClientId,
@@ -11,6 +12,7 @@ import {
   retryWithdrawal,
   sendBookingIntent,
   withdrawBookingIntent,
+  withdrawOnLateGpc,
 } from "./bookingIntent.js";
 
 const attr = {
@@ -193,4 +195,36 @@ test("an unreadable keploy.io record is replaced, and a 404 keeps the refusal", 
   await settle();
   assert.deepEqual(requests[0].body, {marketing: false});
   assert.ok(data.has(PENDING_CONSENT_KEY), "a 404 is retried, not dropped");
+});
+
+test("a refusal the api-server rejects is dropped; 429 is retried", async (t) => {
+  for (const [status, kept] of [
+    [400, false],
+    [429, true],
+  ]) {
+    await t.test(String(status), async (t) => {
+      const {data} = browser(t, {ok: false, status});
+      data.set(BOOKING_INTENT_AT_KEY, String(Date.now()));
+      withdrawBookingIntent(choice(false, true));
+      await settle();
+      assert.equal(data.has(PENDING_CONSENT_KEY), kept);
+    });
+  }
+});
+
+test("GPC turned on after a booking withdraws the ads consent once", async (t) => {
+  const {data, requests} = browser(t);
+  data.set(BOOKING_INTENT_AT_KEY, String(Date.now()));
+  withdrawOnLateGpc();
+  assert.equal(requests.length, 0, "GPC is off");
+
+  document.cookie = `${COOKIES}; keploy_sec_gpc=1`;
+  withdrawOnLateGpc();
+  await settle();
+  assert.equal(requests[0].url, CONSENT_CHOICE_URL);
+  assert.deepEqual(requests[0].body, {marketing: false});
+  assert.equal(data.get(GPC_MIRRORED_KEY), data.get(BOOKING_INTENT_AT_KEY));
+
+  withdrawOnLateGpc();
+  assert.equal(requests.length, 1);
 });

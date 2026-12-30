@@ -77,7 +77,7 @@ test("copying a prompt sends one agent_prompt_copied with its placement", async 
     .toEqual([
       [
         "agent_prompt_copied",
-        {cta_placement: "docs_page_prompt", page_path: PROMPT_PAGE},
+        {cta_placement: "docs_page_prompt_test_suite", page_path: PROMPT_PAGE},
       ],
     ]);
   expect(await page.evaluate(() => window.__copied.length)).toBe(1);
@@ -176,5 +176,44 @@ test("ads off: no booking event, prompt copies still count, no ad click IDs", as
   expect(configs[0][1].page_location).toBe(
     `${baseURL}${PROMPT_PAGE}?utm_source=x`
   );
-  expect(configs[3][1].page_location).toBe(page.url());
+  expect(configs.at(-1)[1]).toMatchObject({
+    page_location: page.url(),
+    // The page just left, and the ads settings are sent again.
+    page_referrer: `${baseURL}${PROMPT_PAGE}?utm_source=x`,
+    allow_google_signals: false,
+    restricted_data_processing: true,
+    allow_ad_personalization_signals: false,
+  });
+});
+
+test("turning ads on or off after GA has loaded updates its ad consent", async ({
+  context,
+  baseURL,
+}) => {
+  const page = await openPage(context, baseURL, PROMPT_PAGE, {
+    marketing: false,
+  });
+  const updates = async () =>
+    (await calls(page, "consent"))
+      .filter(([kind]) => kind === "update")
+      .map(([, params]) => params.ad_storage);
+  expect(await updates()).toEqual([]);
+
+  // Saved with Marketing on, as the Cookie settings dialog does.
+  await page.evaluate((consent) => {
+    localStorage.setItem("cookieConsent", consent);
+    window.dispatchEvent(
+      new CustomEvent("keploy:cookie-consent-changed", {
+        detail: JSON.parse(consent),
+      })
+    );
+  }, savedConsent(true));
+  await expect.poll(updates).toEqual(["granted"]);
+
+  // Do Not Sell set on another page: picked up on the next navigation.
+  await page.evaluate(() => {
+    document.cookie = "keploy_do_not_sell_share=1; path=/";
+  });
+  await page.locator('.pagination-nav a[href^="/docs/"]').first().click();
+  await expect.poll(updates).toEqual(["granted", "denied"]);
 });

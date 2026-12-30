@@ -25,6 +25,9 @@ import DocPathContext from "./DocPathContext";
  * this page's Markdown twin (the same <page>.md the "Copy as Markdown" button
  * uses), so the agent can read the full page.
  *
+ * `placement` is the cta_placement GA4 gets with a copy. Set it when a page has
+ * more than one card, so reports can tell them apart.
+ *
  * `divider` changes the text under the card; `divider={false}` drops it.
  */
 
@@ -51,7 +54,11 @@ export function promptText(root) {
   return blocks.join("\n\n");
 }
 
-export function AgentPrompt({children, divider = "Or set it up manually"}) {
+export function AgentPrompt({
+  children,
+  divider = "Or set it up manually",
+  placement = "docs_page_prompt",
+}) {
   const bodyRef = useRef(null);
   const timer = useRef(null);
   const {siteConfig} = useDocusaurusContext();
@@ -69,7 +76,7 @@ export function AgentPrompt({children, divider = "Or set it up manually"}) {
       await navigator.clipboard.writeText(
         `${promptText(el)}\n\nREFERENCE ${reference}`
       );
-      trackPromptCopied("docs_page_prompt");
+      trackPromptCopied(placement);
       setState("copied");
     } catch (e) {
       setState("error");

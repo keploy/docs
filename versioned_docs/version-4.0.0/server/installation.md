@@ -92,7 +92,7 @@ This page is the whole path: install the CLI on your platform, sign in, record, 
 
 <TestSuite>
 
-<AgentPrompt>
+<AgentPrompt placement="docs_page_prompt_test_suite">
 
 I want my existing test suite to run with its databases, queues and APIs switched off, using Keploy's Universal Mocker. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
 
@@ -112,7 +112,7 @@ Stop and ask me before you sign in to Keploy, stop my services, or commit. When 
 
 <RunningApp>
 
-<AgentPrompt>
+<AgentPrompt placement="docs_page_prompt_running_app">
 
 I want Keploy installed on this machine, my app's API calls recorded as tests and mocks with `keploy record`, and those tests replayed with `keploy test` with every dependency mocked. Do it for me, step by step. Read the Keploy page in the REFERENCE line at the end first, and follow it.
 

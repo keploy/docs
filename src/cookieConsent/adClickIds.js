@@ -1,6 +1,16 @@
 // Ad click IDs that must not reach GA4 when advertising signals are off.
-// Same list as keploy.io (landing repo: AD_CLICK_ID_KEYS in lib/track.ts).
-const AD_CLICK_ID_KEYS = new Set(["gclid", "fbclid", "gbraid", "wbraid"]);
+// Keep in step with keploy.io (landing repo: AD_CLICK_ID_KEYS in lib/track.ts).
+const AD_CLICK_ID_KEYS = new Set([
+  "gclid",
+  "fbclid",
+  "gbraid",
+  "wbraid",
+  "dclid",
+  "gclsrc",
+  "gad_source",
+  "gad_campaignid",
+  "_gl",
+]);
 
 // Drops ad click IDs from an absolute URL. A URL without any, or one that
 // can't be parsed, comes back unchanged.

@@ -21,9 +21,9 @@ const DOCS_PENDING_PREFIX = '{"id":"docs-';
 export const CONSENT_CHOICE_URL = `${API_BASE_URL}/public/consent-choice`;
 
 // localStorage keys shared with keploy.io (same origin). keploy.io retries a
-// pending refusal on its next page load, and withdraws a booking intent when
-// Global Privacy Control is turned on after it.
+// pending refusal on its next page load.
 export const BOOKING_INTENT_AT_KEY = "keploy_booking_intent_at";
+export const GPC_MIRRORED_KEY = "keploy_booking_intent_gpc_mirrored_at";
 export const PENDING_CONSENT_KEY = "keploy_pending_consent_choice";
 // How long the api-server keeps a booking intent.
 const BOOKING_INTENT_TTL_MS = 8 * 24 * 60 * 60 * 1000;
@@ -233,6 +233,27 @@ export function retryWithdrawal() {
       return;
     }
     sendRefusal(store, pending);
+  } catch {
+    // Storage may be blocked.
+  }
+}
+
+// On page load: Global Privacy Control turned on after the visitor gave their
+// email withdraws the ads consent sent with it. Same as keploy.io's
+// mirrorLateGpcIfPendingBookingIntent, and marked done in the same key, so
+// whichever site loads first sends it, once.
+export function withdrawOnLateGpc(now = Date.now()) {
+  try {
+    if (!isGlobalPrivacyControlEnabled()) return;
+    const store = window.localStorage;
+    const sentAt = store.getItem(BOOKING_INTENT_AT_KEY);
+    if (!Number(sentAt) || now - Number(sentAt) > BOOKING_INTENT_TTL_MS) return;
+    if (store.getItem(GPC_MIRRORED_KEY) === sentAt) return;
+    post(CONSENT_CHOICE_URL, {marketing: false})
+      .then((res) => {
+        if (res.ok) store.setItem(GPC_MIRRORED_KEY, sentAt);
+      })
+      .catch(() => {});
   } catch {
     // Storage may be blocked.
   }

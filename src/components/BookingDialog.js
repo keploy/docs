@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from "react";
-import {BOOKING_LINK, isBookingLink} from "../ctaClickClassify";
+import {isBookingLink} from "../ctaClickClassify";
 import {
   openCookiePreferences,
   subscribeConsentChange,
@@ -9,6 +9,7 @@ import {
   retryWithdrawal,
   sendBookingIntent,
   withdrawBookingIntent,
+  withdrawOnLateGpc,
 } from "../bookingIntent";
 import "./CookieConsent.css";
 import "./BookingDialog.css";
@@ -49,6 +50,7 @@ export default function BookingDialog() {
     };
     document.addEventListener("click", onClick, true);
     retryWithdrawal();
+    withdrawOnLateGpc();
     const unsubscribe = subscribeConsentChange((choices, source) => {
       if (source === "custom") withdrawBookingIntent(choices);
     });

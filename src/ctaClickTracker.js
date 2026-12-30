@@ -2,7 +2,9 @@
 // keploy.io, so a docs click lands in the same journey:
 //   - signin_click:    a sign-in link into the app (returning users)
 //   - signup_click:    any other link to the app entry page (app.keploy.io)
-//   - book_call_click: any link to the demo booking calendar
+//   - book_call_click: any link to the demo booking calendar. It counts the
+//                      click that opens the booking dialog, not a finished
+//                      booking (that is call_booked, sent by the api-server)
 //
 // One delegated capture-phase click listener (plus auxclick for middle-click)
 // covers every link, including ones in markdown. It only reads the click (no

@@ -469,7 +469,7 @@ module.exports = {
         </svg></a>
         </div>
      <div className="footer__icons footer">
-    <a class="footer__link-item" href="https://calendar.app.google/cXVaj6hbMUjvmrnt9" target="_blank" rel="noopener noreferrer"> Have a Keploy use-case? Let's Talk!</a> 
+    <a class="footer__link-item" href="https://calendar.app.google/cXVaj6hbMUjvmrnt9" data-cta-placement="docs_footer" target="_blank" rel="noopener noreferrer"> Have a Keploy use-case? Let's Talk!</a> 
     </div> 
       <div class="footer__copyright"><span class="footer__block">© ${new Date().getFullYear()} Keploy Inc. All rights reserved.</span></div>
       <p class="footer__legal">${usageNotice.NOTICE}</p>

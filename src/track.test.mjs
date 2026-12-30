@@ -97,6 +97,12 @@ test("stripAdClickIds drops only ad click IDs", () => {
     stripAdClickIds("https://keploy.io/docs/?gclid=1"),
     "https://keploy.io/docs/"
   );
+  assert.equal(
+    stripAdClickIds(
+      "https://keploy.io/docs/?dclid=1&gclsrc=2&gad_source=3&gad_campaignid=4&_gl=5&ref=nav"
+    ),
+    "https://keploy.io/docs/?ref=nav"
+  );
   const untouched = "https://keploy.io/docs/?q=a%20b";
   assert.equal(stripAdClickIds(untouched), untouched);
   assert.equal(stripAdClickIds(""), "");
