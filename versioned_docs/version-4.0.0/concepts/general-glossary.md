@@ -38,3 +38,46 @@ the same result.
 Deduplication is a data compression technique wherein redundant copies of the same data are identified and eliminated.
 This process involves hash functions or similarity analysis to compare data chunks, enabling the storage system to store
 only one instance of each unique data segment, thereby optimizing storage efficiency and reducing redundancy.
+
+## Testing term guides
+
+Longer guides to common software testing terms:
+
+- [Acceptance testing](reference/glossary/acceptance-testing.md)
+- [Agile testing](reference/glossary/agile-testing.md)
+- [AI test completion](reference/glossary/ai-test-completion.md)
+- [Behaviour-driven development (BDD)](reference/glossary/behaviour-driven-development.md)
+- [Beta testing](reference/glossary/beta-testing.md)
+- [Black box testing](reference/glossary/black-box-testing.md)
+- [Code coverage](reference/glossary/code-coverage.md)
+- [Component testing](reference/glossary/component-testing.md)
+- [Continuous integration](reference/glossary/continuous-integration.md)
+- [Cucumber testing](reference/glossary/cucumber-testing.md)
+- [Data driven testing](reference/glossary/data-driven-testing.md)
+- [Defect management](reference/glossary/defect-management.md)
+- [End-to-end testing](reference/glossary/end-to-end-testing.md)
+- [Error guessing](reference/glossary/error-guessing.md)
+- [Functional testing](reference/glossary/functional-testing.md)
+- [Grey box testing](reference/glossary/grey-box-testing.md)
+- [gRPC](reference/glossary/grpc.md)
+- [Idempotency](reference/glossary/idempotency.md)
+- [Integration testing](reference/glossary/integration-testing.md)
+- [JUnit](reference/glossary/junit.md)
+- [Load testing](reference/glossary/load-testing.md)
+- [Manual testing](reference/glossary/manual-testing.md)
+- [Microservice testing](reference/glossary/microservice-testing.md)
+- [Mocks](reference/glossary/mocks.md)
+- [Negative testing](reference/glossary/negative-testing.md)
+- [Observability testing](reference/glossary/observability-testing.md)
+- [Performance testing](reference/glossary/performance-testing.md)
+- [QA automation](reference/glossary/qa-automation.md)
+- [Regression testing](reference/glossary/regression-testing.md)
+- [Reliability testing](reference/glossary/reliability-testing.md)
+- [Software testing life cycle (STLC)](reference/glossary/software-testing-life-cycle.md)
+- [Stubs](reference/glossary/stubs.md)
+- [Test data generation](reference/glossary/test-data-generation.md)
+- [Test-driven development (TDD)](reference/glossary/test-driven-development.md)
+- [Unit test automation](reference/glossary/unit-test-automation.md)
+- [Unit testing](reference/glossary/unit-testing.md)
+- [Visual regression testing](reference/glossary/visual-regression-testing.md)
+- [White box testing](reference/glossary/white-box-testing.md)

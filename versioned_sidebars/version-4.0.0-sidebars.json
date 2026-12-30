@@ -237,7 +237,8 @@
                 "quickstart/openhospital",
                 "quickstart/pet-clinic",
                 "quickstart/samples-java",
-                "quickstart/java-spring-boot-xml"
+                "quickstart/java-spring-boot-xml",
+                "quickstart/java-spring-boot-mongo"
               ]
             },
             {
@@ -255,7 +256,9 @@
                 "quickstart/samples-redis",
                 "quickstart/samples-mux",
                 "quickstart/samples-mysql",
-                "quickstart/samples-fasthttp"
+                "quickstart/samples-fasthttp",
+                "quickstart/samples-gin",
+                "quickstart/samples-sse"
               ]
             },
             {
@@ -273,7 +276,9 @@
                 "quickstart/flask-redis",
                 "quickstart/samples-microservices",
                 "quickstart/samples-fastapi",
-                "quickstart/samples-fastapi-twilio"
+                "quickstart/samples-fastapi-twilio",
+                "quickstart/samples-flask",
+                "quickstart/sanic-mongo"
               ]
             },
             {
@@ -290,7 +295,27 @@
                 "quickstart/samples-nextjs",
                 "quickstart/samples-node-jwt",
                 "quickstart/express-postgresql-prisma",
-                "quickstart/samples-typescript"
+                "quickstart/samples-typescript",
+                "quickstart/crud-nodejs",
+                "quickstart/samples-nodejs",
+                "quickstart/express-mongoose-application",
+                "quickstart/samples-bunjs"
+              ]
+            },
+            {
+              "type": "category",
+              "label": "Rust",
+              "collapsible": true,
+              "collapsed": false,
+              "items": [
+                {
+                  "type": "doc",
+                  "id": "quickstart/rust-filter",
+                  "label": "Overview"
+                },
+                "quickstart/sample-rust-crud-mongo",
+                "quickstart/samples-rust",
+                "quickstart/samples-rust-wrap"
               ]
             },
             {
@@ -484,6 +509,23 @@
           "id": "keploy-cloud/cloud-replay",
           "label": "Cloud replay command"
         },
+        {
+          "type": "category",
+          "label": "Supported dependencies",
+          "collapsible": true,
+          "collapsed": true,
+          "link": {
+            "type": "doc",
+            "id": "dependencies/index"
+          },
+          "items": [
+            "dependencies/postgres",
+            "dependencies/mongo",
+            "dependencies/redis",
+            "dependencies/http"
+          ]
+        },
+        "concepts/platform-requirements",
         "concepts/keploy-terms",
         "concepts/versions-and-compatibility"
       ],
@@ -534,6 +576,7 @@
             "keploy-explained/introduction",
             "concepts/what-are-keploy-features",
             "keploy-explained/how-keploy-works",
+            "concepts/what-is-keploy-ebpf",
             "keploy-explained/why-keploy"
           ]
         }
@@ -663,10 +706,27 @@
         "running-keploy/cli-commands",
         "running-keploy/configuration-file",
         {
+          "type": "category",
+          "label": "Supported dependencies",
+          "collapsible": true,
+          "collapsed": true,
+          "link": {
+            "type": "doc",
+            "id": "dependencies/index"
+          },
+          "items": [
+            "dependencies/postgres",
+            "dependencies/mongo",
+            "dependencies/redis",
+            "dependencies/http"
+          ]
+        },
+        {
           "type": "doc",
           "id": "keploy-cloud/cloud-installation",
           "label": "Enterprise plan setup"
         },
+        "concepts/platform-requirements",
         "concepts/keploy-terms",
         "concepts/versions-and-compatibility"
       ],
@@ -986,7 +1046,40 @@
       "collapsible": true,
       "items": [
         "keploy-explained/contribution-guide",
-        "keploy-explained/docs-dev-guide"
+        "keploy-explained/docs-dev-guide",
+        {
+          "type": "category",
+          "label": "Work on Keploy itself",
+          "collapsible": true,
+          "collapsed": false,
+          "items": [
+            "keploy-explained/testing-guide",
+            "keploy-explained/debugger-guide"
+          ]
+        },
+        {
+          "type": "category",
+          "label": "Contributor programs",
+          "collapsible": true,
+          "collapsed": false,
+          "items": [
+            "gsoc/contribution-guide",
+            {
+              "type": "category",
+              "label": "Hacktoberfest",
+              "collapsible": true,
+              "collapsed": true,
+              "link": {
+                "type": "doc",
+                "id": "hacktoberfest/contribution-guide"
+              },
+              "items": [
+                "hacktoberfest/code-contribution",
+                "hacktoberfest/no-code-contribution"
+              ]
+            }
+          ]
+        }
       ],
       "collapsed": false
     }
