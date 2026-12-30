@@ -157,16 +157,13 @@ export function notifyBookingLead(email) {
 
 // Kept in localStorage until the api-server confirms it: turning a category off
 // reloads the page, which usually loses the reply.
-// Also dropped on a 4xx the server will never accept, so it is not resent on
-// every page load. A 408 or 429 is retried.
+// Dropped on success, or on a 400 or 422: the body itself is rejected, so
+// resending can never work. Any other failure (404 mid-deploy, 403 from a
+// WAF, 5xx) keeps the refusal, so an opt-out is not lost.
 function sendRefusal(store, pending) {
   post(CONSENT_CHOICE_URL, JSON.parse(pending).body)
     .then((res) => {
-      const rejected =
-        res.status >= 400 &&
-        res.status < 500 &&
-        res.status !== 408 &&
-        res.status !== 429;
+      const rejected = res.status === 400 || res.status === 422;
       if (
         (res.ok || rejected) &&
         store.getItem(PENDING_CONSENT_KEY) === pending
@@ -195,24 +192,27 @@ export function withdrawBookingIntent(choices, now = Date.now()) {
       if (ownsKey) store.removeItem(PENDING_CONSENT_KEY);
       return;
     }
+    const sentAt = Number(store.getItem(BOOKING_INTENT_AT_KEY));
+    if (!sentAt || now - sentAt > BOOKING_INTENT_TTL_MS) return;
+    let theirs = null;
     if (!ownsKey) {
       // keploy.io's record is waiting to be sent, and it retries only its own
       // body. Add the docs refusal to that body and send it now, so neither is
-      // lost.
-      const theirs = JSON.parse(existing);
-      const merged = JSON.stringify({
-        ...theirs,
-        body: {...theirs.body, ...body},
-      });
-      store.setItem(PENDING_CONSENT_KEY, merged);
-      sendRefusal(store, merged);
-      return;
+      // lost. A record that cannot be read is replaced by the docs' own.
+      try {
+        const parsed = JSON.parse(existing);
+        if (parsed && typeof parsed.body === "object" && parsed.body) {
+          theirs = parsed;
+        }
+      } catch {
+        // Fall through to the docs' own record.
+      }
     }
-    const sentAt = Number(store.getItem(BOOKING_INTENT_AT_KEY));
-    if (!sentAt || now - sentAt > BOOKING_INTENT_TTL_MS) return;
     // The id only marks the record as the docs' own (see DOCS_PENDING_PREFIX);
     // it is not sent to the api-server.
-    const pending = JSON.stringify({id: `docs-${now}`, body});
+    const pending = theirs
+      ? JSON.stringify({...theirs, body: {...theirs.body, ...body}})
+      : JSON.stringify({id: `docs-${now}`, body});
     store.setItem(PENDING_CONSENT_KEY, pending);
     sendRefusal(store, pending);
   } catch {
@@ -225,7 +225,14 @@ export function retryWithdrawal() {
   try {
     const store = window.localStorage;
     const pending = store.getItem(PENDING_CONSENT_KEY);
-    if (pending?.startsWith(DOCS_PENDING_PREFIX)) sendRefusal(store, pending);
+    if (!pending?.startsWith(DOCS_PENDING_PREFIX)) return;
+    // Give up on a refusal older than the booking intent it withdraws.
+    const savedAt = Number(/^\{"id":"docs-(\d+)"/.exec(pending)?.[1]);
+    if (savedAt && Date.now() - savedAt > BOOKING_INTENT_TTL_MS) {
+      store.removeItem(PENDING_CONSENT_KEY);
+      return;
+    }
+    sendRefusal(store, pending);
   } catch {
     // Storage may be blocked.
   }

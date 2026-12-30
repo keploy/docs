@@ -24,6 +24,7 @@ export default function BookingDialog() {
   const [gate, setGate] = useState(null);
   const dialogRef = useRef(null);
   const inputRef = useRef(null);
+  const pressedOnBackdrop = useRef(false);
 
   useEffect(() => {
     const onClick = (event) => {
@@ -100,9 +101,16 @@ export default function BookingDialog() {
           event.stopPropagation();
         }
       }}
+      onPointerDown={(event) => {
+        pressedOnBackdrop.current = event.target === event.currentTarget;
+      }}
       onClick={(event) => {
         // The dialog has no padding, so only the backdrop targets it directly.
-        if (event.target === event.currentTarget) close();
+        // Close only when the press began there too: dragging out of the
+        // input over the backdrop must not discard the typed email.
+        if (event.target === event.currentTarget && pressedOnBackdrop.current) {
+          close();
+        }
       }}
     >
       <div className="kbd-body">

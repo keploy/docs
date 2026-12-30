@@ -98,7 +98,7 @@ test("Do Not Sell or GPC: keeps the GA ID, drops ad click IDs", () => {
   }
 });
 
-function browser(t, {ok = true} = {}) {
+function browser(t, {ok = true, status} = {}) {
   const data = new Map();
   const requests = [];
   globalThis.window = {
@@ -112,7 +112,7 @@ function browser(t, {ok = true} = {}) {
   t.mock.method(globalThis, "fetch", async (url, init) => {
     requests.push({url, ...init, body: JSON.parse(init.body)});
     if (ok === "blocked") throw new TypeError("blocked");
-    return {ok};
+    return {ok, status: status ?? (ok === true ? 200 : 500)};
   });
   t.after(() => {
     delete globalThis.window;
@@ -183,4 +183,14 @@ test("a refusal is merged into keploy.io's pending record, not dropped", async (
   await settle();
   assert.deepEqual(requests[0].body, {analytics: false, marketing: false});
   assert.ok(!data.has(PENDING_CONSENT_KEY));
+});
+
+test("an unreadable keploy.io record is replaced, and a 404 keeps the refusal", async (t) => {
+  const {data, requests} = browser(t, {ok: false, status: 404});
+  data.set(BOOKING_INTENT_AT_KEY, String(Date.now()));
+  data.set(PENDING_CONSENT_KEY, "{not json");
+  withdrawBookingIntent(choice(true, false));
+  await settle();
+  assert.deepEqual(requests[0].body, {marketing: false});
+  assert.ok(data.has(PENDING_CONSENT_KEY), "a 404 is retried, not dropped");
 });
