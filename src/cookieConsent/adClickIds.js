@@ -10,6 +10,9 @@ const AD_CLICK_ID_KEYS = new Set([
   "gad_source",
   "gad_campaignid",
   "_gl",
+  "msclkid",
+  "ttclid",
+  "li_fat_id",
 ]);
 
 // Drops ad click IDs from an absolute URL. A URL without any, or one that
