@@ -35,7 +35,13 @@ export default function BookingDialog() {
       if (!isBookingLink(link.href)) return;
       // Skip link, or a click that opens a background tab: go straight there.
       if (link.dataset.bookingDirect) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      // Not the primary button, already handled by another listener, or a
+      // download: leave the link alone.
+      if (event.button !== 0 || event.defaultPrevented) return;
+      if (link.hasAttribute("download")) return;
       // Browsers without <dialog> keep the plain link.
       if (typeof window.HTMLDialogElement?.prototype.showModal !== "function") {
         return;

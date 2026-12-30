@@ -161,7 +161,18 @@ export function notifyBookingLead(email) {
 // resending can never work. Any other failure (404 mid-deploy, 403 from a
 // WAF, 5xx) keeps the refusal, so an opt-out is not lost.
 function sendRefusal(store, pending) {
-  post(CONSENT_CHOICE_URL, JSON.parse(pending).body)
+  let body;
+  try {
+    body = JSON.parse(pending).body;
+  } catch {
+    // A truncated record can never be sent: remove it, or it is parsed (and
+    // fails) on every page load.
+    if (store.getItem(PENDING_CONSENT_KEY) === pending) {
+      store.removeItem(PENDING_CONSENT_KEY);
+    }
+    return;
+  }
+  post(CONSENT_CHOICE_URL, body)
     .then((res) => {
       const rejected = res.status === 400 || res.status === 422;
       if (
