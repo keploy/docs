@@ -10,6 +10,7 @@ import {
   isCategoryAllowed,
 } from "./cookieConsent/cookieConsent.js";
 import {getCtaClickParams} from "./ctaClickClassify.js";
+import {stripAdClickIds} from "./cookieConsent/adClickIds.js";
 
 // Key events in the keploy.io GA4 property that Google Ads can import.
 export const ADS_LINKED_EVENTS = new Set(["signup_click", "book_call_click"]);
@@ -20,8 +21,14 @@ export function track(event, params = {}) {
       return;
     }
     if (!isCategoryAllowed("analytics")) return;
-    if (ADS_LINKED_EVENTS.has(event) && !isAdsAllowed()) return;
-    window.gtag("event", event, params);
+    const adsAllowed = isAdsAllowed();
+    if (ADS_LINKED_EVENTS.has(event) && !adsAllowed) return;
+    // With ads off, the destination URL must not carry ad click IDs either.
+    const sent =
+      !adsAllowed && typeof params.link_url === "string"
+        ? {...params, link_url: stripAdClickIds(params.link_url)}
+        : params;
+    window.gtag("event", event, sent);
   } catch {
     // Analytics must never break the page.
   }

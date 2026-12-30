@@ -26,6 +26,7 @@ export default function BookingDialog() {
   const dialogRef = useRef(null);
   const inputRef = useRef(null);
   const pressedOnBackdrop = useRef(false);
+  const submitted = useRef(false);
 
   useEffect(() => {
     const onClick = (event) => {
@@ -47,6 +48,7 @@ export default function BookingDialog() {
         return;
       }
       event.preventDefault();
+      submitted.current = false; // a new opening can submit again
       setGate({
         href: link.href,
         // Any named target (_blank, _top, a frame) opens elsewhere, not here.
@@ -79,6 +81,9 @@ export default function BookingDialog() {
 
   const onSubmit = (event) => {
     event.preventDefault();
+    // Enter pressed twice, or a double click, must not send or open twice.
+    if (submitted.current) return;
+    submitted.current = true;
     sendBookingIntent(inputRef.current.value);
     notifyBookingLead(inputRef.current.value);
     // Open in the same click, or the browser blocks the new tab. "noopener"

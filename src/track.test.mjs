@@ -108,3 +108,15 @@ test("stripAdClickIds drops only ad click IDs", () => {
   assert.equal(stripAdClickIds(""), "");
   assert.equal(stripAdClickIds("not a url"), "not a url");
 });
+
+test("with ads off, link_url loses ad click IDs; with ads on it is untouched", () => {
+  const url = "https://app.keploy.io/signin?gclid=xyz&ref=docs";
+  saveConsent({analytics: true, marketing: false});
+  track("signin_click", {link_url: url});
+  assert.equal(sent[0][2].link_url, "https://app.keploy.io/signin?ref=docs");
+
+  sent = [];
+  saveConsent({analytics: true, marketing: true});
+  track("signin_click", {link_url: url});
+  assert.equal(sent[0][2].link_url, url);
+});
