@@ -30,7 +30,7 @@ This guide walks you through deploying **Keploy's `k8s-proxy`** using **Flux CD*
 Flux watches your Git repository and automatically applies changes to the cluster. Adding Keploy requires a **HelmRelease** for the `k8s-proxy` and an **HTTPProxy** for Contour routing.
 
 :::note
-This guide assumes you have already completed the [Kubernetes quickstart](/docs/traffic-replay/quickstart/kubernetes/) and have a running Kind cluster with Keploy connected. For Contour setup details, see the [ArgoCD guide](/docs/keploy-cloud/gitops-argocd#2-deploy-contour-ingress-controller), the Contour steps are identical.
+This guide assumes a running Kubernetes cluster. For a local trial, create the Kind cluster in the prerequisites below. To connect a hosted cluster, see [Connect a cluster](/docs/traffic-replay/connect-cluster/). For Contour setup details, see the [ArgoCD guide](/docs/keploy-cloud/gitops-argocd#2-deploy-contour-ingress-controller), the Contour steps are identical.
 :::
 
 ---
@@ -45,6 +45,29 @@ Ensure you have the following before you begin:
 4. **A Git repository** (GitHub, GitLab, Bitbucket) for Flux to watch
 5. **Keploy account** (any plan, including Free, with an access key)
 6. **Contour** deployed ([see step 2 in the ArgoCD guide](/docs/keploy-cloud/gitops-argocd#2-deploy-contour-ingress-controller))
+
+
+### Local Kind cluster (for a local trial)
+
+Kind only maps host ports you list when the cluster is created. Create it with a mapping for NodePort `30080`, which the ingress URL below uses.
+
+```yaml title="kind-cluster.yaml"
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 30080
+        protocol: TCP
+```
+
+```bash
+kind create cluster --config kind-cluster.yaml
+kubectl get pods --all-namespaces
+```
+
+Wait until the `kube-system` pods are `Running`. Hosted clusters (EKS, GKE, AKS) do not need this step.
 
 ---
 
@@ -75,7 +98,7 @@ flux check
 
 ## 2) Create the Keploy access key secret
 
-> Skip if you already created this during the [Kubernetes quickstart](/docs/traffic-replay/quickstart/kubernetes/).
+> Skip if you already created this when you connected your cluster (see [Connect a cluster](/docs/traffic-replay/connect-cluster/)).
 
 Go to the Keploy UI → **Clusters** → **Connect New Cluster**. Enter your cluster name and ingress URL (e.g. `https://your-host:30080`). Click **Connect** to get your access key.
 

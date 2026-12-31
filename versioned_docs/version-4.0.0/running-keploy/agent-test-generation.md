@@ -433,6 +433,6 @@ Without an OpenAPI spec, you can still run tests and sync results. The Keploy pl
 ## Related
 
 - [Generate API Tests using AI](/docs/running-keploy/generate-api-tests-using-ai/) — generate API tests with AI.
-- [Generate API Tests using AI](/docs/running-keploy/generate-api-tests-using-ai/) — AI-powered test generation workflow.
+- [Generate API Tests using AI](/docs/running-keploy/generate-api-tests-using-ai/): AI-powered test generation workflow.
 - [Run AI-Generated API Tests](/docs/running-keploy/run-ai-generated-api-tests/) — run the generated tests.
 - [API Test Generator](/docs/running-keploy/api-test-generator/) — how AI test generation works.

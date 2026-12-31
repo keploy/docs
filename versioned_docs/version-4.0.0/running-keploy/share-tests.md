@@ -35,4 +35,4 @@ New users must **accept the invite** to gain access.
 
 - [Sharing Reports](/docs/running-keploy/api-testing-sharing-reports/) — share run results, not just suites.
 - [Test Run Reports](/docs/running-keploy/api-testing-run-report/) — read the reports you share.
-- [Test Run Reports](/docs/running-keploy/api-testing-run-report/) — report internals and history.
+- [Test Run Reports](/docs/running-keploy/api-testing-run-report/): report internals and history.

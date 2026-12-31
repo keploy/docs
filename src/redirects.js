@@ -116,7 +116,8 @@ module.exports = [
   // already covers all three.
   {from: "/server/", to: "/server/install/"},
   // The old Kubernetes setup pages. The Kubernetes quickstart now covers
-  // creating a Kind cluster and connecting it to Keploy.
+  // connecting a cluster to Keploy. The local Kind cluster steps moved into
+  // the ArgoCD and Flux guides.
   {
     from: "/keploy-cloud/kubernetes/",
     to: "/traffic-replay/quickstart/kubernetes/",

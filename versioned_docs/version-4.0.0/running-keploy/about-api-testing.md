@@ -69,5 +69,5 @@ APIs act as the _bridge_ between different software systems — enabling communi
 
 - [API Test Architecture](/docs/running-keploy/api-test-architecture/) — how Keploy generates API tests.
 - [API Test Generator](/docs/running-keploy/api-test-generator/) — generate API test suites with AI.
-- [Universal Mocker](/docs/universal-mocker/overview/) — mock dependencies for the tests you already have.
+- [Universal Mocker](/docs/universal-mocker/overview/): mock dependencies for the tests you already have.
 - [Best Practices for API testing](/docs/running-keploy/best-practices-api-testing/) — recommended API testing practices.
