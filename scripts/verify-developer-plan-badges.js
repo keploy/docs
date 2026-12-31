@@ -192,6 +192,6 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `OK: ${allChecked.length} Kubernetes badge pages + Traffic Replay plans/overview verified` +
+  `OK: ${allChecked.length} developer pages + Traffic Replay plans/overview verified` +
     (buildDir ? ` (source + built HTML in ${buildDir})` : " (source)")
 );

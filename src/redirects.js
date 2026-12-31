@@ -88,11 +88,11 @@ module.exports = [
     from: "/developer/fix-failing-tests/",
     to: "/traffic-replay/review-test-changes/",
   },
-  // Editing a recorded test now happens while reviewing a pull request's
-  // test changes, so it goes to the same page.
+  // Hand-editing recorded tests is no longer documented. The page that covers
+  // keeping tests correct (delete and re-record) is the closest match.
   {
     from: "/developer/edit-test-data/",
-    to: "/traffic-replay/review-test-changes/",
+    to: "/traffic-replay/keep-tests-current/",
   },
   // Replaying on demand is now "Run a replay".
   {from: "/developer/manual-replay/", to: "/traffic-replay/run-a-replay/"},
@@ -176,14 +176,14 @@ module.exports = [
     to: "/universal-mocker/how-it-works/",
   },
   {
-    // The PR Agent runs on pull requests: closest is the pull request page.
+    // No Universal Mocker page covers the PR Agent, so it goes to the overview.
     from: "/running-keploy/utg-pr-agent/",
-    to: "/universal-mocker/guides/branches-and-prs/",
+    to: "/universal-mocker/overview/",
   },
   {
-    // PR Agent source control integrations: same pull request page.
+    // PR Agent source control integrations: same, no matching page.
     from: "/keploy-explained/integrations-pr-agent/",
-    to: "/universal-mocker/guides/branches-and-prs/",
+    to: "/universal-mocker/overview/",
   },
   {
     // UTG FAQ has no matching page, so it goes to the overview.
