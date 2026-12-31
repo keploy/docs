@@ -296,7 +296,7 @@ When a test is unreplayable only because of a field that really does change on e
 - **List the field and record again.** In **Start Recording**, add it under [Noise options](/traffic-replay/auto-replay/noise/#three-places-to-set-it): **Per endpoint noise** for a body field, **Global noise: headers** for a header. The new recording's tests are replayed with it. For an array that changes length, list the array's own path, such as `data.items`: everything under it is ignored. For a JSON API that sends an `ETag`, as Express does by default, list `ETag` too: Keploy then learns the body fields itself.
 - **Add it to the test you already have.** Edits to a test are made on a Keploy branch, and auto-replay uses them once the branch is merged:
   1. In the test's **Noise** tab, click **Add noise** and pick the field. If you're on main, **Create a branch to continue** opens first.
-  2. [Commit, review and merge the branch](/developer/fix-failing-tests/#commit-review-and-merge).
+  2. [Merge the branch](/traffic-replay/keep-tests-current/#merge-by-hand).
   3. [Retry the auto-replay](#after-you-fix-the-cause).
 
 ## Network isolation

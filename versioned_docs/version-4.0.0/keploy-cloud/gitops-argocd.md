@@ -30,7 +30,7 @@ This guide walks you through deploying **Keploy's `k8s-proxy`** using **ArgoCD**
 If you already use ArgoCD to manage your applications, adding Keploy requires **just two files**—an ArgoCD Application YAML and a Contour HTTPProxy YAML. No changes to your existing app code or manifests.
 
 :::note
-This guide assumes you have already completed the [Kubernetes Setup](/docs/keploy-cloud/kubernetes) and have a running Kind cluster with Keploy connected.
+This guide assumes a running Kubernetes cluster. For a local trial, create the Kind cluster in the prerequisites below. To connect a hosted cluster, see [Connect a cluster](/docs/traffic-replay/connect-cluster/).
 :::
 
 ---
@@ -43,6 +43,28 @@ Ensure you have the following before you begin:
 2. **ArgoCD** installed on the cluster
 3. **kubectl** and **Helm** installed
 4. **Keploy account** (any plan, including Free, with an access key)
+
+### Local Kind cluster (for a local trial)
+
+Kind only maps host ports you list when the cluster is created. Create it with a mapping for NodePort `30080`, which the ingress URL below uses.
+
+```yaml title="kind-cluster.yaml"
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 30080
+        protocol: TCP
+```
+
+```bash
+kind create cluster --config kind-cluster.yaml
+kubectl get pods --all-namespaces
+```
+
+Wait until the `kube-system` pods are `Running`. Hosted clusters (EKS, GKE, AKS) do not need this step.
 
 ---
 
@@ -128,7 +150,7 @@ envoy     NodePort   10.96.65.35   <none>        80:30081/TCP,443:30080/TCP   2m
 
 ## 3) Create the Keploy access key secret
 
-> Skip if you already created this during the [Kubernetes Setup](/docs/keploy-cloud/kubernetes).
+> Skip if you already created this when you connected your cluster (see [Connect a cluster](/docs/traffic-replay/connect-cluster/)).
 
 Go to the Keploy UI → **Clusters** → **Connect New Cluster**. Enter your cluster name and ingress URL (e.g. `https://your-host:30080`). Click **Connect** to get your access key.
 
@@ -330,6 +352,5 @@ Your existing application code, manifests, and ArgoCD Applications remain **comp
 ## Related
 
 - [Deploy Keploy with Flux CD](/docs/keploy-cloud/gitops-flux/) — the same deployment with Flux GitOps.
-- [Kubernetes Setup](/docs/keploy-cloud/kubernetes/) — prerequisite cluster and k8s-proxy setup.
-- [Kubernetes Local Setup (Kind)](/docs/keploy-cloud/kubernetes-local-setup/) — spin up a local Kind cluster.
+- [Kubernetes quickstart](/docs/traffic-replay/quickstart/kubernetes/): the prerequisite cluster (including a local Kind cluster) and the k8s-proxy setup.
 - [Install Keploy](/docs/server/install/) — install Keploy and sign in.

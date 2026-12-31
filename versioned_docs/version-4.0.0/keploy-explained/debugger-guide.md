@@ -106,4 +106,4 @@ Hope this helps you out, if you still have any questions, reach out to us .
 - [Testing Guide](/docs/keploy-explained/testing-guide/) — how Keploy's test bench works.
 - [Contribution Guide](/docs/keploy-explained/contribution-guide/) — set up Keploy locally for development.
 - [Keploy Troubleshooting Guide](/docs/keploy-explained/common-errors/) — resolve common errors while debugging.
-- [IDE Integrations — VS Code](/docs/keploy-explained/integrations-vscode/) — Keploy inside VS Code.
+- [VS Code extension](/docs/universal-mocker/vscode/): Keploy inside VS Code.

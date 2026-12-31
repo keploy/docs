@@ -482,10 +482,6 @@ For current, publicly substantiated security, privacy, and compliance informatio
 - VS Code Extension (Keploy: API Testing, Mocks & Service Virtualization): installs the Keploy CLI, signs you in, and hands the `keploy mock` setup of your tests to your coding agent (Claude Code, GitHub Copilot or Cursor), which records the API and database calls your tests make so they replay offline. It also writes a GitHub Actions workflow that replays the recording on every pull request. It does not generate unit tests. See the Marketplace for current installs.
 - URL: https://keploy.io/docs/universal-mocker/vscode/
 
-### PR Agent Integration
-Automated test suggestions on GitHub pull requests. Analyzes PR diffs and generates targeted tests for changed code paths.
-- URL: https://keploy.io/docs/keploy-explained/integrations-pr-agent/
-
 ### AI Agent Integration (MCP)
 MCP (Model Context Protocol) endpoint for AI coding agents (Claude Code, Cursor, Antigravity, GitHub Copilot) to generate tests via structured tool calls.
 - URL: https://keploy.io/docs/running-keploy/agent-test-generation/

@@ -590,5 +590,5 @@ Leave `watchNamespace` unset to run cluster-wide. Cluster-wide mode requires Dep
 - [Static Deduplication](/docs/keploy-cloud/static-deduplication/)—drop duplicate traffic at record time using the `static_dedup` field.
 - [Remove Duplicate Tests](/docs/keploy-cloud/deduplication/)—coverage-based dedup at replay time (`keploy dedup`).
 - [Public REST API](/docs/running-keploy/public-api/)—Keploy Cloud control plane (apps, suites, jobs).
-- [Kubernetes installation](/docs/keploy-cloud/kubernetes/)—install and configure the Kubernetes Proxy.
+- [Kubernetes quickstart](/docs/traffic-replay/quickstart/kubernetes/):install and configure the Kubernetes Proxy.
 - [GitOps with Argo CD](/docs/keploy-cloud/gitops-argocd/)—manage the proxy via GitOps, including how `/proxy/update` interacts with reverts.

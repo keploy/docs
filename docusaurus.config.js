@@ -268,8 +268,12 @@ module.exports = {
           for (const {from, to} of redirects) {
             const [toPath, fragment] = to.split("#");
             const target = toPath.replace(/^\/|\/$/g, "");
-            const md = `${site}${target}.md`;
-            const page = `${site}${target}/${fragment ? `#${fragment}` : ""}`;
+            // The docs home has no path of its own: its Markdown copy is
+            // overview.md.
+            const md = target ? `${site}${target}.md` : `${site}overview.md`;
+            const page = target
+              ? `${site}${target}/${fragment ? `#${fragment}` : ""}`
+              : `${site}${fragment ? `#${fragment}` : ""}`;
             for (const f of Array.isArray(from) ? from : [from]) {
               // Tag pages never had a Markdown copy.
               if (f.startsWith("/tags/")) continue;

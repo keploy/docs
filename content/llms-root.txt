@@ -146,11 +146,8 @@ Keploy (founded 2021) is a CNCF Landscape project and API testing platform with 
 
 ## Keploy Cloud & Integrations
 - [Enterprise plan](https://keploy.io/docs/keploy-cloud/cloud-installation.md): Getting started on the Enterprise plan: install Keploy, sign in, and the plan's features
-- [VS Code Extension](https://keploy.io/docs/keploy-explained/integrations-vscode.md): Sets up Keploy's dependency mocks for your tests through your coding agent, then records, replays and wires CI from VS Code
-- [PR Agent Integration](https://keploy.io/docs/keploy-explained/integrations-pr-agent.md): Automated test suggestions on pull requests
 
 ## FAQ
-- [Unit Testing FAQ](https://keploy.io/docs/keploy-explained/unit-testing-faq.md): Auto-generated unit tests, mock generation, coverage
 - [API Testing FAQ](https://keploy.io/docs/keploy-explained/api-testing-faq.md): Traffic-based API test generation, regression detection
 - [Integration Testing FAQ](https://keploy.io/docs/keploy-explained/integration-testing-faq.md): Dependency virtualization, production sandboxes
 - [Common Errors](https://keploy.io/docs/keploy-explained/common-errors.md): Troubleshooting guide for common issues

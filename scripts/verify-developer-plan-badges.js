@@ -1,5 +1,5 @@
-// Verifies that Traffic Replay plans/overview pages and live Kubernetes
-// developer/setup pages reflect full IntegrationTesting plan entitlements
+// Verifies that Traffic Replay plans/overview pages and the remaining
+// developer pages reflect full IntegrationTesting plan entitlements
 // (Free/Playground, Pro, Scale, Enterprise), state the Free plan monthly
 // allowance (10,000 tests run plus mocks used), do not claim an Enterprise-only
 // plan prerequisite, and when a Docusaurus build directory is supplied, verify
@@ -30,23 +30,6 @@ const TR_OVERVIEW_FILE = path.join(
   "traffic-replay",
   "overview.md"
 );
-const K8S_SETUP_FILES = [
-  path.join(
-    REPO_ROOT,
-    "versioned_docs",
-    "version-4.0.0",
-    "keploy-cloud",
-    "kubernetes.md"
-  ),
-  path.join(
-    REPO_ROOT,
-    "versioned_docs",
-    "version-4.0.0",
-    "keploy-cloud",
-    "kubernetes-local-setup.md"
-  ),
-];
-
 const WANT_BADGE =
   '<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />';
 const WANT_CHIPS = ["Playground", "Pro", "Scale", "Enterprise"];
@@ -54,7 +37,9 @@ const FORBID_TEXT = /Keploy account on the Enterprise plan/i;
 
 const errors = [];
 
-const EXPECTED_DEV_PAGES = 9;
+// Only the schema coverage page is left in developer/: the rest of the old
+// developer guide redirects to Traffic Replay (see src/redirects.js).
+const EXPECTED_DEV_PAGES = 1;
 let devFiles = [];
 if (!fs.existsSync(DEV_DIR)) {
   errors.push(
@@ -78,7 +63,7 @@ if (!fs.existsSync(DEV_DIR)) {
   }
 }
 
-const allChecked = [...devFiles, ...K8S_SETUP_FILES];
+const allChecked = devFiles;
 
 for (const file of allChecked) {
   const rel = path.relative(REPO_ROOT, file);
@@ -202,6 +187,6 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `OK: ${allChecked.length} Kubernetes badge pages + Traffic Replay plans/overview verified` +
+  `OK: ${allChecked.length} developer pages + Traffic Replay plans/overview verified` +
     (buildDir ? ` (source + built HTML in ${buildDir})` : " (source)")
 );

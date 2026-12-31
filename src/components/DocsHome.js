@@ -226,6 +226,9 @@ export default function DocsHome() {
           )
         )}
       </nav>
+      <p className="kd-home__more">
+        Looking for definitions? See <Link to="/docs/concepts/">Concepts</Link>.
+      </p>
     </div>
   );
 }

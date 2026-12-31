@@ -58,5 +58,4 @@ Yes. Keploy works with a free account; free-tier runs have a usage allowance, an
 ## Related
 
 - [API Testing FAQ](/docs/keploy-explained/api-testing-faq/)
-- [Unit Testing FAQ](/docs/keploy-explained/unit-testing-faq/)
 - [Troubleshooting](/docs/keploy-explained/common-errors/)

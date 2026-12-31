@@ -1,7 +1,7 @@
 ---
 id: crud-nodejs
 title: Node.js MongoDB Sample
-sidebar_label: NodeJS - Express + Mongoose
+sidebar_label: Node.js + MongoDB (CRUD)
 hide_title: true
 description: Record and replay API tests for a Node.js + MongoDB CRUD app with Keploy — capture real traffic and generate testcases with mocks.
 tags:

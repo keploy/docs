@@ -411,7 +411,7 @@ keploy k8s connect --context kind-keploy
 keploy k8s record start --app default.orders --confirm
 ```
 
-See [Set up](/docs/developer/setup/) for the Console flow.
+See [Connect a cluster](/docs/traffic-replay/connect-cluster/) for the Console flow.
 
 ## cloud
 

@@ -108,7 +108,7 @@ Keploy's PR Agent generates unit tests for the code you change in a pull request
 - **Enhanced Coverage**: Automatically generate tests for various scenarios, improving code reliability.
 - **Focus on Quality**: Spend more time writing high-quality code while ensuring thorough validation.
 
-Get started with the [PR Agent](/docs/running-keploy/utg-pr-agent/) and boost your development workflow today!
+To keep the tests you already have fast and repeatable, see the [Universal Mocker](/docs/universal-mocker/overview/), which records the calls your tests make and replays them without the real dependencies.
 
 ### pytest (Python)
 
