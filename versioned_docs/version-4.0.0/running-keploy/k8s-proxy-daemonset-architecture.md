@@ -138,6 +138,7 @@ kubectl get configmaps -n keploy \
 
 ## Related
 
+- [Linux VM live record and replay](/traffic-replay/connect-cluster/linux-vm/): the same two-binary pair (`k8s-proxy` + `keploy-agent`) deployed directly on Linux VMs without Kubernetes.
 - [DaemonSet vs sidecar](/docs/traffic-replay/connect-cluster/capture-mode/): the two capture modes, and how each works.
 - [Connect a cluster](/docs/traffic-replay/connect-cluster/): install k8s-proxy and choose where your data is stored.
 - [Kubernetes Proxy REST API](/docs/running-keploy/k8s-proxy-api/): drive recording and replay through REST.

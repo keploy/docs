@@ -3,7 +3,7 @@ id: self-hosted
 title: Self-hosted install
 sidebar_label: Self-hosted
 pagination_label: Self-hosted install
-description: "Keep Keploy's test data in your own network: a self-hosted k8s-proxy with your database and object storage, the Helm values it needs, and how the CLI reaches it."
+description: "Keep Keploy's test data in your own network: a self-hosted k8s-proxy on Kubernetes or Linux VMs with your database and object storage, and how the Console and CLI reach it."
 keywords:
   - self-hosted keploy
   - k8s-proxy helm
@@ -27,7 +27,7 @@ Self-hosted needs Enterprise or an Enterprise Trial ([Enterprise plan](/traffic-
 | ------------------------ | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tests, mocks, reports    | In Keploy Cloud                      | In your database and object storage                                                                                                                  |
 | Reaching the cluster     | Keploy tunnel or ingress URL         | Ingress URL only                                                                                                                                     |
-| Install with             | `keploy k8s connect`, or the Console | The Console's Helm command                                                                                                                           |
+| Install with             | `keploy k8s connect`, `keploy vm install`, or the Console | Helm command (Kubernetes) or `keploy vm install --self-hosted` (Linux VMs)                                                                             |
 | What leaves your network | Recorded test data                   | Sign-in, heartbeats, usage metering, and a daily bug summary (unless `bugSummary.enabled=false`), all sent to `keploy.apiServerUrl` (see list above) |
 
 ## Set it up in the Console
@@ -74,6 +74,43 @@ With `objectStorage.provider=minio` and no endpoint, the chart deploys a bundled
 For GitOps (Argo CD, Flux), create a Secret yourself and point the chart at it with `keploy.existingSecret=<secret-name>`. The key name defaults to `access-key`; change it with `keploy.existingSecretKey`.
 :::
 
+## Self-hosted on Linux VMs
+
+Linux VMs run the exact same `k8s-proxy` and `keploy-agent` binaries as Kubernetes without a cluster. Pass `--self-hosted` together with your MySQL DSN, S3-compatible object storage (such as AWS S3, MinIO, or local SeaweedFS), public HTTPS URL, and Console CORS origin to `keploy vm install`:
+
+```bash
+# Write secrets into mode-0600 files so they never sit in shell history:
+#   /tmp/sql.dsn  (e.g. keploy:<PASS>@tcp(127.0.0.1:3306)/keploy?parseTime=true)
+#   /tmp/s3.ak    (S3 access key)
+#   /tmp/s3.sk    (S3 secret key)
+
+sudo keploy vm install \
+  --self-hosted \
+  --with-replay \
+  --cluster-name my-selfhosted-vm \
+  --fleet prod \
+  --unit my-app.service \
+  --allow-restart \
+  --public-base-url https://vm-cp.internal.example.com \
+  --cors-origin https://app.keploy.io \
+  --sql-dsn-file /tmp/sql.dsn \
+  --s3-endpoint 127.0.0.1:8333 \
+  --s3-bucket keploy-mocks \
+  --s3-access-key-file /tmp/s3.ak \
+  --s3-secret-key-file /tmp/s3.sk
+
+sudo rm -f /tmp/sql.dsn /tmp/s3.ak /tmp/s3.sk
+```
+
+What `keploy vm install --self-hosted` configures:
+
+- Sets `SELF_HOSTED=true`, `KEPLOY_VM_PUBLIC_BASE_URL`, and `KEPLOY_VM_CORS_ORIGIN` in `/etc/keploy-cp/cp.env` and keeps the outbound Keploy Cloud tunnel disabled (`--access-key` is optional).
+- Writes database and object-storage credentials to root-owned mode-`0600` `/etc/keploy-cp/self-hosted-storage.env` and mounts it via the systemd drop-in `/etc/systemd/system/keploy-cp.service.d/20-self-hosted.conf`.
+- Runs `/usr/bin/k8s-proxy migrate-sql` automatically before starting `keploy-cp.service`.
+- Enables credentialed CORS (`Access-Control-Allow-Credentials: true`) strictly for the explicit `--cors-origin` origin (wildcard `*` is rejected).
+
+See the [Linux VM live record and replay reference](/traffic-replay/connect-cluster/linux-vm/) for two-VM replay setup, upgrades, and troubleshooting.
+
 ## Point the CLI at it
 
 The CLI reaches a self-hosted cluster through its proxy, not through Keploy Cloud. Wherever you run `keploy cloud` commands, CI included:
@@ -97,6 +134,7 @@ Keploy checks the key at that proxy and saves the key and the URL in `~/.keploy/
 
 ## Related
 
+- [Linux VM live record and replay](/traffic-replay/connect-cluster/linux-vm/): two-binary Linux VM architecture, standalone install, and troubleshooting.
 - [Tunnel or ingress URL](/traffic-replay/connect-cluster/tunnel-or-ingress/): exposing the proxy.
 - [Helm values](/traffic-replay/helm-values/): every value, with its default.
 - [GitOps with Flux](/keploy-cloud/gitops-flux/) and [Argo CD](/keploy-cloud/gitops-argocd/).

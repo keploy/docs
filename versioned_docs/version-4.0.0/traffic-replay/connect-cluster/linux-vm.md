@@ -19,7 +19,7 @@ The ephemeral replay container runs the replayed application with elevated host 
 
 Linux VM live record and replay lets you record live traffic from an already-running `systemd` service on a Linux VM and replay those recorded tests in a fenced Docker container.
 
-- **No Kubernetes required (default):** Use `keploy vm install` to deploy the standalone control plane (`keploy-cp`) and capture agent (`keploy-agent`) directly on your Linux VM, optionally join a dedicated second replay VM (`keploy vm install-runner`), and drive recording and replay from the Keploy Console.
+- **No Kubernetes required (default):** Use `keploy vm install` to deploy the same **two binaries as Kubernetes** -- `keploy-agent` (capture/replay engine and CLI) and `k8s-proxy` (control plane, replay runner, and privilege helper) -- directly on your Linux VM, optionally join a dedicated second replay VM (`keploy vm install-runner`), and drive recording and replay from the Keploy Console (Keploy Cloud or self-hosted).
 - **Existing Kubernetes deployment:** If you already run Keploy's `k8s-proxy` Helm chart in Kubernetes, see [If you already run Keploy in Kubernetes](#if-you-already-run-keploy-in-kubernetes) below.
 
 ## What it does
@@ -33,8 +33,19 @@ Linux VM live record and replay lets you record live traffic from an already-run
 
 Keploy publishes immutable, versioned Linux VM release sets at:
 
-- **Latest version pointer:** `https://keploy.io/ent/dl/vm/latest` (plain text release version, for example `3.11.XX`).
-- **Release directory:** `https://keploy.io/ent/dl/vm/<VERSION>/linux_amd64/` containing all four binaries (`keploy-agent`, `keploy-cp`, `keploy-replay-runner`, and `keploy-replay-helper`) and a `SHA256SUMS` manifest (published last).
+- **Latest version pointer:** `https://keploy.io/ent/dl/vm/latest` (plain text release version, for example `3.13.XX`).
+- **Release directory:** `https://keploy.io/ent/dl/vm/<VERSION>/linux_amd64/` containing **two binaries** (`keploy-agent` and `k8s-proxy`, matching Kubernetes) and a `SHA256SUMS` manifest (published last).
+
+### Two-binary architecture and systemd privilege boundaries
+
+All Linux VM daemons share just two binaries while preserving strict per-service `systemd` user and capability isolation:
+
+| Service unit | Binary & `ExecStart` | Linux user | Privilege / sandbox boundary |
+| --- | --- | --- | --- |
+| `keploy-agent.service` | `/usr/bin/keploy-agent ...` | `keploy` (or `keploy-agent`) | Ambient `CAP_BPF`, `CAP_PERFMON`, `CAP_NET_ADMIN`, `CAP_SYS_PTRACE`, `CAP_DAC_READ_SEARCH`, `CAP_KILL` |
+| `keploy-cp.service` | `/usr/bin/k8s-proxy` | `keploy-cp` | Zero capabilities (`CapabilityBoundingSet=`), `ProtectSystem=strict`, `ReadWritePaths=/var/lib/keploy-cp` |
+| `keploy-replay-runner.service` | `/usr/bin/k8s-proxy replay-runner ...` | `keploy-runner` | Zero capabilities, `NoNewPrivileges=yes`, not in `docker` group |
+| `keploy-replay-helper.service` | `/usr/bin/k8s-proxy replay-helper ...` | `root` | Socket-activated (`keploy-replay-helper.socket`), `IPAddressDeny=any`, root-first subcommand dispatch before any controller/TLS init |
 
 To bootstrap the `keploy` CLI (`keploy-agent`) on a Linux VM with checksum verification:
 
@@ -49,7 +60,7 @@ VER="$(curl -fsSL https://keploy.io/ent/dl/vm/latest | tr -d '[:space:]')" &&
   sudo install -m 0755 "$TMP/keploy-agent" /usr/local/bin/keploy
 ```
 
-On a fresh install, `keploy vm install` and `keploy vm install-runner` resolve `https://keploy.io/ent/dl/vm/latest` by default (or use a pinned `--version <VERSION>`), download only the binaries needed for that host from `https://keploy.io/ent/dl/vm/<VERSION>/linux_amd64/`, and verify every file against `SHA256SUMS` over HTTPS before replacing anything on disk. For upgrades, pass `--version <VERSION>` to `/usr/bin/keploy-agent vm upgrade` to download and verify a new release (running `/usr/bin/keploy-agent vm upgrade` without `--version` refreshes tokens without changing binaries). For offline or air-gapped VMs, download all four binaries plus `SHA256SUMS` into a local directory, verify them with `sha256sum -c SHA256SUMS`, and pass `--artifacts-dir /path/to/artifacts`.
+On a fresh install, `keploy vm install` and `keploy vm install-runner` resolve `https://keploy.io/ent/dl/vm/latest` by default (or use a pinned `--version <VERSION>`), download only `keploy-agent` and `k8s-proxy` from `https://keploy.io/ent/dl/vm/<VERSION>/linux_amd64/`, and verify both files against `SHA256SUMS` over HTTPS before replacing anything on disk. For upgrades, pass `--version <VERSION>` to `/usr/bin/keploy-agent vm upgrade` to download and verify a new release (upgrading legacy 4-binary hosts to `/usr/bin/k8s-proxy` in place and removing superseded legacy binaries only after post-restart health verification; running `/usr/bin/keploy-agent vm upgrade` without `--version` refreshes tokens without changing binaries). For offline or air-gapped VMs, download both binaries (`keploy-agent` and `k8s-proxy`) plus `SHA256SUMS` into a local directory, verify them with `sha256sum -c SHA256SUMS`, and pass `--artifacts-dir /path/to/artifacts`.
 
 ## Requirements
 
@@ -96,9 +107,9 @@ Key flags supported by `keploy vm install`:
 
 - `--with-replay`: Also install `keploy-replay-runner.service` and `keploy-replay-helper.socket` on VM 1 for a single-VM staging/evaluation setup (requires Docker Engine).
 - `--advertise-ip` / `--advertise-dns` / `--listen-addr`: Control-plane HTTPS listen address (default `0.0.0.0:8443`) and SANs advertised to VM 2.
-- `--self-hosted --api-server-url <URL>`: Configure standalone `keploy-cp` for a self-hosted Console (`SELF_HOSTED=true`, outbound cloud tunnel disabled).
+- `--self-hosted`: Configure standalone `keploy-cp` for self-hosted operation (`SELF_HOSTED=true`, outbound cloud tunnel disabled, `--access-key` optional). Pair with `--public-base-url <HTTPS_URL>`, `--cors-origin <ORIGIN>` (explicit browser origin such as `https://app.keploy.io`; wildcard `*` is rejected for credentialed CORS), `--sql-dsn-file <PATH>` (writes mode-`0600` `/etc/keploy-cp/self-hosted-storage.env`, installs `20-self-hosted.conf`, and runs `/usr/bin/k8s-proxy migrate-sql` automatically), and `--s3-endpoint` / `--s3-bucket` / `--s3-access-key-file` / `--s3-secret-key-file`. See [Self-hosted on Linux VMs](/traffic-replay/connect-cluster/self-hosted/#self-hosted-on-linux-vms).
 - `--https-proxy` / `--no-proxy`: Write corporate proxy settings into `/etc/keploy-cp/cp.env` (`127.0.0.1` and `localhost` are always included in `NO_PROXY`).
-- `--version <VERSION>` / `--artifacts-dir <DIR>` / `--download-base-url <URL>`: Pin a release version from `https://keploy.io/ent/dl/vm/` or install from a local checksum-verified directory.
+- `--version <VERSION>` / `--artifacts-dir <DIR>` / `--download-base-url <URL>` / `--k8s-proxy-bin <PATH>`: Pin a release version from `https://keploy.io/ent/dl/vm/` or install from a local checksum-verified directory containing `keploy-agent` and `k8s-proxy`.
 - `--use-join-token`: Emit a short-lived single-use `--join-token` (`15m` default, `1h` max) instead of a scoped `--runner-token` JWT in the printed VM 2 join command.
 
 ### 2. Join VM 2 (dedicated replay VM)
@@ -288,7 +299,7 @@ VM_AGENT_JWT="$(curl -fsS --cacert tls/ca.pem \
   }' | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')"
 ```
 
-2. Install the agent `.deb` or `.rpm` package (built from `packaging/linux-vm/Makefile` via `make packages`; not included in the four-binary `https://keploy.io/ent/dl/vm/` directory) and allowlist the target unit on VM A:
+2. Install the agent `.deb` or `.rpm` package (built from `packaging/linux-vm/Makefile` via `make packages`; not included in the two-binary `https://keploy.io/ent/dl/vm/` directory) and allowlist the target unit on VM A:
 
 ```bash
 # Debian 13:
@@ -397,13 +408,13 @@ SUMMARY_JSON="$(curl -fsS --cacert tls/ca.pem \
 RECORDED_EXE_SHA256="$(python3 -c 'import json,sys; print((json.loads(sys.argv[1]).get("provenance") or {}).get("exe_sha256",""))' "$SUMMARY_JSON")"
 ```
 
-3. **Run `keploy-replay-runner` on the replay VM (VM B for `remote-vm`, or VM A for `same-vm`):**
+3. **Run `k8s-proxy replay-runner` on the replay VM (VM B for `remote-vm`, or VM A for `same-vm`):**
 
-Download `keploy-replay-runner` and `keploy-agent` from `https://keploy.io/ent/dl/vm/<VERSION>/linux_amd64/` (verifying against `SHA256SUMS`) into `/opt/keploy-runner/`, load the matching OCI image (`docker load -i /tmp/vm-orders-v1.tar`), mint a runner JWT, enqueue the job with pinned `expected_image_digest` and `expected_exe_sha256`, and start the runner (this manual Kubernetes/OCI invocation passes `--docker` directly rather than using the standalone `keploy-replay-helper.socket` managed by `keploy vm install-runner`):
+Download `k8s-proxy` and `keploy-agent` from `https://keploy.io/ent/dl/vm/<VERSION>/linux_amd64/` (verifying against `SHA256SUMS`) into `/opt/keploy-runner/`, load the matching OCI image (`docker load -i /tmp/vm-orders-v1.tar`), mint a runner JWT, enqueue the job with pinned `expected_image_digest` and `expected_exe_sha256`, and start the runner (this manual Kubernetes/OCI invocation passes `--docker` directly rather than using the standalone `keploy-replay-helper.socket` managed by `keploy vm install-runner`):
 
 ```bash
 sudo install -d -m 0755 /opt/keploy-runner
-# Place verified keploy-replay-runner, keploy-agent (chmod 0755), and ca.pem (chmod 0644) in /opt/keploy-runner/
+# Place verified k8s-proxy, keploy-agent (chmod 0755), and ca.pem (chmod 0644) in /opt/keploy-runner/
 sudo docker load -i /tmp/vm-orders-v1.tar
 
 sudo install -m 0600 /dev/null /opt/keploy-runner/runner-token.jwt
@@ -448,7 +459,7 @@ JOB_ID="$(curl -fsS --cacert tls/ca.pem \
 ```bash
 KEPLOY_ENABLE_TARGET_LINUX_VM=1 \
 KEPLOY_API_KEY_FILE=/opt/keploy-runner/api-key.txt \
-/opt/keploy-runner/keploy-replay-runner \
+/opt/keploy-runner/k8s-proxy replay-runner \
   --vm-mode \
   --runner-pool=remote-vm \
   --runner-id=vmb-01 \
@@ -504,7 +515,7 @@ The following items are known limits of Linux VM live record and replay:
 
 | Symptom or error | Cause | Resolution |
 | --- | --- | --- |
-| `keploy vm install` or `upgrade` fails downloading or verifying checksums | Network cannot reach `https://keploy.io/ent/dl/vm/`, or local `--artifacts-dir` is missing a binary or `SHA256SUMS`. | Verify outbound HTTPS to `https://keploy.io/ent/dl/vm/latest` (or configure `--https-proxy`), or pre-download all four binaries plus `SHA256SUMS`, verify with `sha256sum -c SHA256SUMS`, and pass `--artifacts-dir`. |
+| `keploy vm install` or `upgrade` fails downloading or verifying checksums | Network cannot reach `https://keploy.io/ent/dl/vm/`, or local `--artifacts-dir` is missing a binary or `SHA256SUMS`. | Verify outbound HTTPS to `https://keploy.io/ent/dl/vm/latest` (or configure `--https-proxy`), or pre-download both binaries (`keploy-agent` and `k8s-proxy`) plus `SHA256SUMS`, verify with `sha256sum -c SHA256SUMS`, and pass `--artifacts-dir`. |
 | `keploy-agent.service` exits immediately on startup | Installed on a Kubernetes node, or missing/invalid CA pin or credentials. | Never install `keploy-agent` on Kubernetes nodes. Check `journalctl -u keploy-agent.service` and confirm `/etc/keploy/agent.env`, `/etc/keploy/cp-ca.pem`, and mode-`0600` `/var/lib/keploy/credentials.json`. |
 | `503 tunnel_not_connected` on preflight or start (Keploy Cloud) | Standalone `keploy-cp` has not connected its outbound tunnel to Keploy Cloud. | Verify `KEPLOY_TUNNEL_ENABLED=true` in `/etc/keploy-cp/cp.env` (set automatically for Keploy Cloud by `keploy vm install`), confirm outbound HTTPS connectivity to `api.keploy.io`, and inspect `journalctl -u keploy-cp.service`. |
 | `409 UNIT_STATUS_UNKNOWN` on preflight or start | Control plane has not received a unit-status report from the VM agent. | Verify `keploy-agent.service` is active and that `(fleet, host, unit)` matches your agent configuration. |

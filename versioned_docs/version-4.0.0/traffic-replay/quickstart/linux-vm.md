@@ -21,7 +21,7 @@ import TabItem from "@theme/TabItem";
 The ephemeral replay container runs the replayed application with elevated host privileges inside a fenced Docker network with outbound egress blocked. Do not run untrusted workloads in the replay container (see [Known limits](#known-limits)).
 :::
 
-This quickstart sets up Keploy directly on **one or two Linux VMs or Amazon EC2 instances without Kubernetes**. Using `keploy vm install`, you install the standalone control plane (`keploy-cp`) and capture agent (`keploy-agent`), optionally join a second VM as a dedicated replay runner (`keploy vm install-runner`), record live traffic from an already-running `systemd` service from the Keploy Console, and replay those recorded tests in an isolated Docker container.
+This quickstart sets up Keploy directly on **one or two Linux VMs or Amazon EC2 instances without Kubernetes**. Linux VMs ship the **same two binaries as Kubernetes** -- `keploy-agent` (capture/replay engine and CLI) and `k8s-proxy` (control plane, replay runner, and privilege helper). Using `keploy vm install`, you install the standalone control plane (`keploy-cp.service`, backed by `/usr/bin/k8s-proxy`) and capture agent (`keploy-agent.service`), optionally join a second VM as a dedicated replay runner (`keploy vm install-runner`), record live traffic from an already-running `systemd` service from the Keploy Console, and replay those recorded tests in an isolated Docker container.
 
 Already running Keploy's `k8s-proxy` control plane in Kubernetes? Jump to [If you already run Keploy in Kubernetes](/traffic-replay/connect-cluster/linux-vm/#if-you-already-run-keploy-in-kubernetes) in the full reference guide.
 
@@ -57,7 +57,7 @@ Verify these host prerequisites (the installer checks them and fails closed if a
 
 ### Download the Linux VM package and verify its checksum
 
-Keploy publishes immutable, versioned Linux VM release sets at **`https://keploy.io/ent/dl/vm/<VERSION>/linux_amd64/`**, with **`https://keploy.io/ent/dl/vm/latest`** pointing to the current release version. Each release directory contains all four binaries (`keploy-agent`, `keploy-cp`, `keploy-replay-runner`, and `keploy-replay-helper`) and a `SHA256SUMS` manifest published last.
+Keploy publishes immutable, versioned Linux VM release sets at **`https://keploy.io/ent/dl/vm/<VERSION>/linux_amd64/`**, with **`https://keploy.io/ent/dl/vm/latest`** pointing to the current release version. Each release directory contains **two binaries** (`keploy-agent` and `k8s-proxy`, matching Kubernetes) and a `SHA256SUMS` manifest published last. On a replay or control-plane VM, `/usr/bin/k8s-proxy` powers `keploy-cp.service`, `keploy-replay-runner.service` (`k8s-proxy replay-runner`), and `keploy-replay-helper.service` (`k8s-proxy replay-helper`) under their separate `systemd` users and capability boundaries.
 
 Run the following on VM 1 (and on VM 2 in a two-VM setup) to download the `keploy` CLI binary (`keploy-agent`), verify its SHA-256 checksum against `SHA256SUMS`, and install it to `/usr/local/bin/keploy`:
 
@@ -72,10 +72,10 @@ VER="$(curl -fsSL https://keploy.io/ent/dl/vm/latest | tr -d '[:space:]')" &&
   sudo install -m 0755 "$TMP/keploy-agent" /usr/local/bin/keploy
 ```
 
-On a fresh install, `keploy vm install` and `keploy vm install-runner` resolve `https://keploy.io/ent/dl/vm/latest` by default (or use a pinned `--version <VER>`), download only the binaries needed for that host from `https://keploy.io/ent/dl/vm/<VER>/linux_amd64/`, and verify every binary against `SHA256SUMS` over HTTPS before replacing anything on disk. For upgrades, pass `--version <VER>` to `/usr/bin/keploy-agent vm upgrade` to download and verify a new release (running `/usr/bin/keploy-agent vm upgrade` without `--version` refreshes tokens without changing binaries).
+On a fresh install, `keploy vm install` and `keploy vm install-runner` resolve `https://keploy.io/ent/dl/vm/latest` by default (or use a pinned `--version <VER>`), download only the two binaries (`keploy-agent` and `k8s-proxy`) from `https://keploy.io/ent/dl/vm/<VER>/linux_amd64/`, and verify every binary against `SHA256SUMS` over HTTPS before replacing anything on disk. For upgrades, pass `--version <VER>` to `/usr/bin/keploy-agent vm upgrade` to download and verify a new release (running `/usr/bin/keploy-agent vm upgrade` without `--version` refreshes tokens without changing binaries).
 
 :::tip Air-gapped or offline VMs
-If your VMs do not have direct internet access to `keploy.io/ent/dl/vm/`, download all four binaries (`keploy-agent`, `keploy-cp`, `keploy-replay-runner`, `keploy-replay-helper`) and `SHA256SUMS` from `https://keploy.io/ent/dl/vm/<VER>/linux_amd64/` onto a staging host, verify them with `sha256sum -c SHA256SUMS`, copy that directory to each VM, and pass `--artifacts-dir /path/to/artifacts` to `keploy vm install`, `keploy vm install-runner`, and `keploy vm upgrade`.
+If your VMs do not have direct internet access to `keploy.io/ent/dl/vm/`, download both binaries (`keploy-agent` and `k8s-proxy`) and `SHA256SUMS` from `https://keploy.io/ent/dl/vm/<VER>/linux_amd64/` onto a staging host, verify them with `sha256sum -c SHA256SUMS`, copy that directory to each VM, and pass `--artifacts-dir /path/to/artifacts` to `keploy vm install`, `keploy vm install-runner`, and `keploy vm upgrade`.
 :::
 
 ### Install Keploy with `keploy vm install`
@@ -115,7 +115,7 @@ What this sets up on VM 1:
 - Adds a scoped Polkit rule (`--allow-restart`) allowing `keploy-agent` to perform a confirmed one-time restart of **only** `my-app.service`.
 - Prints a single-line join command for VM 2 at the end of the install output.
 
-*(Connecting to a self-hosted Console instead of Keploy Cloud? Add `--self-hosted --api-server-url https://your-console.example.com`. Behind a corporate proxy? Add `--https-proxy` and `--no-proxy`.)*
+*(Running self-hosted with your own MySQL and S3-compatible object storage instead of Keploy Cloud? Add `--self-hosted --public-base-url https://vm-cp.example.com --cors-origin https://app.keploy.io --sql-dsn-file /tmp/sql.dsn --s3-endpoint 127.0.0.1:8333 --s3-access-key-file /tmp/s3.ak --s3-secret-key-file /tmp/s3.sk`; `--access-key` is optional in self-hosted mode and the installer runs `/usr/bin/k8s-proxy migrate-sql` automatically. See [Self-hosted on Linux VMs](/traffic-replay/connect-cluster/self-hosted/#self-hosted-on-linux-vms). Behind a corporate proxy? Add `--https-proxy` and `--no-proxy`.)*
 
 </TabItem>
 <TabItem value="one-vm" label="One VM (staging / evaluation)">
