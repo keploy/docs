@@ -30,11 +30,6 @@ const TR_OVERVIEW_FILE = path.join(
   "traffic-replay",
   "overview.md"
 );
-// The older Kubernetes setup pages (keploy-cloud/kubernetes.md and
-// kubernetes-local-setup.md) now redirect to the Traffic Replay quickstart,
-// so there is no page left here to check.
-const K8S_SETUP_FILES = [];
-
 const WANT_BADGE =
   '<ProductTier tiers="Free, Teams, Scale, Enterprise" offerings="Self-Hosted, Dedicated" />';
 const WANT_CHIPS = ["Playground", "Pro", "Scale", "Enterprise"];
@@ -68,7 +63,7 @@ if (!fs.existsSync(DEV_DIR)) {
   }
 }
 
-const allChecked = [...devFiles, ...K8S_SETUP_FILES];
+const allChecked = devFiles;
 
 for (const file of allChecked) {
   const rel = path.relative(REPO_ROOT, file);

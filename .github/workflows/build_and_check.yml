@@ -69,7 +69,7 @@ jobs:
       - name: Verify every docs link the UI Capture SDK ships
         run: yarn verify-ui-capture-sdk-links
 
-      - name: Verify Kubernetes developer plan badges
+      - name: Verify developer plan badges
         run: yarn verify-developer-plan-badges
 
       - name: Verify callouts render
