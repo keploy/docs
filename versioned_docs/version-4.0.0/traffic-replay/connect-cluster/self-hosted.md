@@ -13,11 +13,17 @@ keywords:
 
 By default, tests, mocks and reports are stored in [Keploy Cloud](/traffic-replay/connect-cluster/#choose-where-the-data-lives). A **self-hosted** install keeps them in your network: the proxy stores metadata in a database you run and recordings in your object storage. The Keploy Console (in your browser) and CI talk to the proxy directly.
 
-**What still goes to the configured API server.** The proxy sends four things to `keploy.apiServerUrl` (`https://api.keploy.io` by default, or your own self-hosted API server when configured):
+**What still goes to the configured API server.** Even in self-hosted mode, the proxy sends three categories of operational telemetry to `keploy.apiServerUrl` (`https://api.keploy.io` by default, or your own self-hosted API server when configured):
 
-- Its sign-in and heartbeats.
-- Usage metering for each recording and replay: namespace, deployment, pod and node names, test and mock counts, resource use, and the recorded endpoint paths (URL paths and gRPC method names, no bodies).
-- A daily bug summary (bug counts and unsalted hash keys of pull requests, no test data). To turn the summary off, set `bugSummary.enabled=false` in the chart.
+- **Sign-in and heartbeats:** Cluster name, timestamp, status, configured ingress/public URL (`ingress_url`), proxy and agent versions/image tags, metadata backend type (`mongo` or `sql`), encryption/KMS readiness flags (plus a generic status code when unavailable), and tunnel enabled state. Never includes database DSNs, object-storage credentials, or cluster shared secrets.
+- **Usage metering (`POST /usage/metrics` for each recording, footprint window, and replay):**
+  - *Topology and run identifiers:* `appId`, `namespace`, `deployment`, `pod`, `node`, capture mode, phase, source, trigger (`auto` or `manual`), `sessionId`, `runId`, and window timestamps.
+  - *Recording metrics (`kind=record`):* Test, test-set, mock (total and by protocol kind), and noise counts, captured byte volume, duration, run `status`, **recorded URL paths and gRPC method names (`endpointKeys`, sent as cleartext paths — up to 10,000 keys, 1,024 bytes per key, 976 KiB total — used to count distinct endpoints across runs)**, and **recording error messages (`failureReason`, sent as the raw error text on the wire when a recording fails and mapped by the API server to a fixed error enum or `other` on ingest)**. Usage metrics relayed from `keploy record` CLI runs carry the same fields.
+  - *Replay metrics (`kind=replay` / `replay_run`):* Tests run, passed, failed, noisy, test-set count, mocks consumed, coverage percentage, duration, run `status`, set-aside counts by kind, and CI provider name only (no user/actor identity, repo URL, branch name, commit SHA, or PR number).
+  - *Resource footprint (`kind=footprint`):* Covered node, pod, and agent counts; CPU and RAM requests, limits, and usage; cumulative disk, socket network, and captured-traffic byte and frame counters.
+- **Daily bug summary (optional):** Bug counts and unsalted hash keys of pull requests (no test data). To turn the summary off, set `bugSummary.enabled=false` in the chart.
+
+**What never leaves your network:** Recorded request and response bodies, HTTP headers, query parameter values, captured mocks, test payloads, replay diffs, database DSNs, object-storage credentials, and encryption keys.
 
 :::note Enterprise plan
 Self-hosted needs Enterprise or an Enterprise Trial ([Enterprise plan](/traffic-replay/plans/#enterprise)). [Book a call](https://calendar.app.google/cXVaj6hbMUjvmrnt9) and we set it up with you. If your Enterprise Trial ends, your cluster keeps running and recording. Replay needs Enterprise.
