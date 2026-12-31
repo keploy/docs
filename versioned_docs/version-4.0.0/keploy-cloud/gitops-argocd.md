@@ -44,7 +44,6 @@ Ensure you have the following before you begin:
 3. **kubectl** and **Helm** installed
 4. **Keploy account** (any plan, including Free, with an access key)
 
-
 ### Local Kind cluster (for a local trial)
 
 Kind only maps host ports you list when the cluster is created. Create it with a mapping for NodePort `30080`, which the ingress URL below uses.

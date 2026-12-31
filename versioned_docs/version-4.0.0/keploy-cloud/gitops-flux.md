@@ -46,7 +46,6 @@ Ensure you have the following before you begin:
 5. **Keploy account** (any plan, including Free, with an access key)
 6. **Contour** deployed ([see step 2 in the ArgoCD guide](/docs/keploy-cloud/gitops-argocd#2-deploy-contour-ingress-controller))
 
-
 ### Local Kind cluster (for a local trial)
 
 Kind only maps host ports you list when the cluster is created. Create it with a mapping for NodePort `30080`, which the ingress URL below uses.
