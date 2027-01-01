@@ -686,6 +686,7 @@ module.exports = {
             "/docs/2.0.0/**",
             "/docs/concepts/reference/glossary/black-box-testing/",
             "/docs/concepts/reference/glossary/continuous-integration/",
+            "/docs/concepts/reference/glossary/load-testing/",
             "/docs/concepts/reference/glossary/regression-testing/",
             "/docs/concepts/reference/glossary/white-box-testing/",
             "/tags/**",
