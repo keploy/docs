@@ -322,19 +322,9 @@ module.exports = {
         // Keploy's patch: one llms.txt and llms-full.txt per product, built
         // from that product's sidebar.
         sidebarsFile: `versioned_sidebars/version-${CURRENT_DOCS_VERSION}-sidebars.json`,
-        productFiles: [
-          {
-            dir: "traffic-replay",
-            sidebar: "trafficReplay",
-            title: "Traffic Replay",
-          },
-          {
-            dir: "universal-mocker",
-            sidebar: "universalMocker",
-            title: "Universal Mocker",
-          },
-          {dir: "ui-testing", sidebar: "uiTesting", title: "UI Testing"},
-        ],
+        // The products, in content/llms-products.js (also read by
+        // scripts/verify-llms-txt.js).
+        productFiles: require("./content/llms-products"),
       },
     ],
   ],

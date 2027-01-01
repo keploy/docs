@@ -69,6 +69,29 @@ jobs:
         with:
           cmd: verify-linkedin-tag
 
+      # The same llms.txt check the pull request ran, now on the merged
+      # result: two pull requests that each passed alone can still clash
+      # once both are in main (one moves a page, the other links it).
+      #
+      # Warn only for now: main has no required status checks, so a pull
+      # request with a red deploy-preview can still merge, and a hard stop
+      # here would then block every deploy until the link is fixed. Remove
+      # continue-on-error (and the ::warning:: wrapper, back to a plain
+      # `yarn verify-llms-txt`) once deploy-preview is a required check.
+      - name: Verify llms.txt covers every page and every link resolves
+        continue-on-error: true
+        run: |
+          if ! out=$(yarn --silent verify-llms-txt 2>&1); then
+            printf '%s\n' "$out"
+            summary=$(printf '%s\n' "$out" | grep -E 'problem\(s\)|^  - ' | head -n 11 || true)
+            summary=${summary//'%'/'%25'}
+            summary=${summary//$'\r'/'%0D'}
+            summary=${summary//$'\n'/'%0A'}
+            echo "::warning title=verify-llms-txt failed (deploy not blocked)::${summary:-verify-llms-txt failed, see the log above}"
+            exit 1
+          fi
+          printf '%s\n' "$out"
+
       # create a build/docs folder and move all content from build there
       - name: Add docs subfolder
         run: |

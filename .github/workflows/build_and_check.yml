@@ -5,6 +5,7 @@ on:
     types:
       - opened
       - synchronize
+      - reopened
       - closed
 
 jobs:
@@ -68,6 +69,23 @@ jobs:
 
       - name: Verify every docs link the UI Capture SDK ships
         run: yarn verify-ui-capture-sdk-links
+
+      # llms.txt, llms-full.txt and the per-product pairs are written by
+      # docusaurus-plugin-llms on every build, so they cannot be committed
+      # stale. This fails the pull request when the build writes them wrong:
+      # a file missing, the curated content/llms-*.txt or the usage notice
+      # dropped, a page of the current version (listed from its source)
+      # left out of llms.txt, a product's sidebar page left out of that
+      # product's llms.txt, or a docs link that reaches no page, a moved
+      # page's redirect stub, or a #heading the page does not have.
+      - name: Verify llms.txt covers every page and every link resolves
+        run: yarn verify-llms-txt
+
+      # The check above names each page's .md copy by the plugin's rules
+      # (scripts/llms-doc-paths.js); this test holds those rules to what the
+      # installed plugin does.
+      - name: Test llms.txt copy naming against the plugin
+        run: yarn test:llms-doc-paths
 
       - name: Verify Kubernetes developer plan badges
         run: yarn verify-developer-plan-badges
