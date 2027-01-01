@@ -30,7 +30,7 @@
 /server        /server/introduction
 /server-introduction         /server/introduction
 /server-installation         /server/introduction
-/sdk-installation        /server/sdk-installation
+/sdk-installation        /quickstart/code-coverage
 
 #
 # Dev tools redirects

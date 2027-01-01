@@ -510,7 +510,7 @@ Capture API calls directly from browser interactions for test generation.
 - Keploy is a GSoC mentoring organization with project ideas for students
 
 ### Hacktoberfest
-- Code contributions: https://keploy.io/docs/hacktoberfest/code-contribution/
+- Code contributions: https://keploy.io/docs/keploy-explained/contribution-guide/
 - Non-code contributions: https://keploy.io/docs/hacktoberfest/no-code-contribution/
 
 ---
