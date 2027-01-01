@@ -74,6 +74,12 @@ module.exports = [
   },
   // Old URLs that keploy.io blog and landing pages still link to.
   {from: "/introduction/", to: "/keploy-explained/introduction/"},
+  // Short pages nothing linked to, covered by the page each one goes to.
+  {from: "/server/sdk-installation/", to: "/quickstart/code-coverage/"},
+  {
+    from: "/hacktoberfest/code-contribution/",
+    to: "/keploy-explained/contribution-guide/",
+  },
   {
     from: "/advanced/test-templatisation/",
     to: "/running-keploy/keploy-templatize/",
