@@ -86,11 +86,14 @@ What it means for you:
 
 **Enterprise plan.** Self-hosted is part of the [Enterprise plan](/traffic-replay/plans/#enterprise). [Talk to us](https://calendar.app.google/cXVaj6hbMUjvmrnt9) to set it up.
 
-Your tests, mocks and reports stay in your network. The proxy stores metadata in a database you run and recordings in your object storage. The Keploy Console (in your browser) and CI talk to the proxy directly. The proxy sends four things to its configured API server (`keploy.apiServerUrl`, `https://api.keploy.io` by default or your own self-hosted API server):
+Your tests, mocks and reports stay in your network. The proxy stores metadata in a database you run and recordings in your object storage. The Keploy Console (in your browser) and CI talk to the proxy directly. The proxy sends the following metadata to its configured API server (`keploy.apiServerUrl`, `https://api.keploy.io` by default or your own self-hosted API server):
 
-- Its sign-in and heartbeats.
-- Usage metering for each recording and replay: namespace, deployment, pod and node names, test and mock counts, resource use, and the recorded endpoint paths (URL paths and gRPC method names, no bodies).
+- Sign-in, deployment-type init, key-rotation audit events, heartbeats, and feature-flag checks.
+- Always-on usage metering for recordings, replays, and resource footprints: namespace, deployment, pod and node names, test and mock counts, resource use, recorded endpoint paths (`endpointKeys`: URL paths and gRPC method names, no bodies), and recorder failure text (`failureReason`, collapsed to a closed enum on ingest).
+- App directory identity (`<namespace>.<deployment>`), token authorization checks, and feature-triggered pull request author and reviewer lookups when review workflows are used.
 - A daily bug summary (bug counts and unsalted hash keys of pull requests, no test data); set `bugSummary.enabled=false` in the chart to turn it off.
+
+Debug bundles stay in your cluster unless an operator explicitly shares them. For every outbound host, port, field, and opt-out switch (including `keploy-agent` and CLI telemetry), see [What is sent to Keploy](/traffic-replay/connect-cluster/what-is-sent-to-keploy/).
 
 What it means for you:
 
@@ -103,12 +106,12 @@ The full setup, with the Helm command and every value it takes, is in [Self-host
 </TabItem>
 </Tabs>
 
-|                          | Keploy Cloud                         | Self-hosted                                                                                                                                          |
-| ------------------------ | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests, mocks, reports    | In Keploy Cloud                      | In your database and object storage                                                                                                                  |
-| Reaching the cluster     | Keploy tunnel or ingress URL         | Ingress URL only                                                                                                                                     |
-| Install with             | `keploy k8s connect`, or the Console | The Console's Helm command                                                                                                                           |
-| What leaves your network | Recorded test data                   | Sign-in, heartbeats, usage metering, and a daily bug summary (unless `bugSummary.enabled=false`), all sent to `keploy.apiServerUrl` (see list above) |
+|                          | Keploy Cloud                         | Self-hosted                                                                                                                                                                                                                                                                                   |
+| ------------------------ | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests, mocks, reports    | In Keploy Cloud                      | In your database and object storage                                                                                                                                                                                                                                                           |
+| Reaching the cluster     | Keploy tunnel or ingress URL         | Ingress URL only                                                                                                                                                                                                                                                                              |
+| Install with             | `keploy k8s connect`, or the Console | The Console's Helm command                                                                                                                                                                                                                                                                    |
+| What leaves your network | Recorded test data                   | Sign-in, heartbeats, always-on usage metering (including `endpointKeys` and `failureReason`), app directory identity, auth/review lookups, and a daily bug summary (unless `bugSummary.enabled=false`). See [What is sent to Keploy](/traffic-replay/connect-cluster/what-is-sent-to-keploy/) |
 
 **Keep the access key out of your values file.** For GitOps (Argo CD, Flux), create a Secret yourself and point the chart at it with `keploy.existingSecret=<secret-name>`. The key name defaults to `access-key`; change it with `keploy.existingSecretKey`.
 
