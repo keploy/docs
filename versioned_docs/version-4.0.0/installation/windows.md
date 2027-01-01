@@ -101,7 +101,7 @@ From version 3.1.9, the [Keploy VS Code extension](/docs/universal-mocker/vscode
 
    **Prerequisites:** Windows 10 (version 1809 or later), Windows 11, or Windows Server 2019 or later on an x64 PC, with Windows PowerShell 5.1 or PowerShell 7+ (`pwsh`). The snippet uses only built-in .NET APIs (`GZipStream` and `Get-FileHash`) with no external tools, and `keploy update` uses Go's built-in `compress/gzip` and `crypto/sha256`.
 
-   The file is named `enterprise_windows_amd64.exe` for historical reasons — it is the `keploy` CLI, and a free account is all you need. Use this download, not the `keploy_windows_amd64` file on the GitHub releases page: that one cannot run your app natively and stops with _"not supported by this build of Keploy"_.
+   The file is named `enterprise_windows_amd64.exe` for historical reasons — it is the code-signed `keploy` CLI (signed by Keploy Inc), and a free account is all you need. Always install or update Windows builds from `https://keploy.io/ent/dl/` using the script above (or `keploy update`); Windows binaries are not published on GitHub Releases.
 
    **If Windows blocks the file.** `keploy.exe` is code-signed by Keploy Inc. If you download it in a browser instead and SmartScreen shows "Windows protected your PC" on first run, right-click the file, choose **Properties**, check that the **Digital Signatures** tab lists **Keploy Inc**, and tick **Unblock** on the **General** tab (or run `Unblock-File` on it, as the script above does).
 

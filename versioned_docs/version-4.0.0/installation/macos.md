@@ -187,14 +187,14 @@ With this option your application and Keploy's agent run in containers, driven b
 
 ```bash
 keploy record -c "docker run -p 8080:8080 --name <containerName> --network keploy-network <applicationImage>" \
---container-name "<containerName>" --buildDelay 60
+--container-name "<containerName>" --build-delay 60
 ```
 
 ### 🧪 Test
 
 ```bash
 keploy test -c "docker run -p 8080:8080 --name <containerName> --network keploy-network <applicationImage>" \
---delay 10 --buildDelay 60
+--delay 10 --build-delay 60
 ```
 
 ## 🎉 Congratulations!

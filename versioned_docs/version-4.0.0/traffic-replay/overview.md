@@ -34,7 +34,7 @@ Keploy works as a loop of four steps: **record** a service's traffic, **replay**
 
 Then follow these pages in order:
 
-1. **[Quickstart](/traffic-replay/quickstart/kubernetes/)** (Kubernetes) or **[Local quickstart](/traffic-replay/quickstart/local/)** (Linux, macOS, Windows). Connect a cluster or run on your own machine, record one service, and replay its tests against a build. You end with one recording replayed against your app.
+1. **[Quickstart](/traffic-replay/quickstart/kubernetes/)** (Kubernetes), **[Local quickstart](/traffic-replay/quickstart/local/)** (Linux, macOS, Windows), or **[Linux VM / EC2 quickstart (Beta)](/traffic-replay/quickstart/linux-vm/)**. Connect a cluster, attach to a Linux VM, or run on your own machine, record one service, and replay its tests against a build. You end with one recording replayed against your app.
 2. **[Connect a cluster](/traffic-replay/connect-cluster/).** Install k8s-proxy with Helm, and choose where your tests are stored: Keploy Cloud, or your own network (self-hosted, on the Enterprise plan).
 3. **[Record traffic](/traffic-replay/record-traffic/).** Start, watch and stop a recording of a deployment's live traffic. While it records, Keploy replays the new tests inside the cluster against the same build, which is called [auto-replay](/traffic-replay/auto-replay/), and keeps only the tests that give the same result every time.
 4. **[Run on every pull request](/traffic-replay/run-in-ci/).** Add `keploy cloud replay` to GitHub Actions, GitLab CI or Jenkins. Every pull request's build is then checked against the recorded tests.
