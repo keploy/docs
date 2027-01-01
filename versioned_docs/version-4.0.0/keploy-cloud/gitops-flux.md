@@ -30,7 +30,7 @@ This guide walks you through deploying **Keploy's `k8s-proxy`** using **Flux CD*
 Flux watches your Git repository and automatically applies changes to the cluster. Adding Keploy requires a **HelmRelease** for the `k8s-proxy` and an **HTTPProxy** for Contour routing.
 
 :::note
-This guide assumes you have already completed the [Kubernetes Setup](/docs/keploy-cloud/kubernetes) and have a running Kind cluster with Keploy connected. For Contour setup details, see the [ArgoCD guide](/docs/keploy-cloud/gitops-argocd#2-deploy-contour-ingress-controller), the Contour steps are identical.
+This guide assumes you have already completed the [Kubernetes Setup](/docs/keploy-cloud/kubernetes/) and have a running Kind cluster with Keploy connected. For Contour setup details, see the [ArgoCD guide](/docs/keploy-cloud/gitops-argocd/#2-deploy-contour-ingress-controller), the Contour steps are identical.
 :::
 
 ---
@@ -44,7 +44,7 @@ Ensure you have the following before you begin:
 3. **kubectl** and **Helm** installed
 4. **A Git repository** (GitHub, GitLab, Bitbucket) for Flux to watch
 5. **Keploy account** (any plan, including Free, with an access key)
-6. **Contour** deployed ([see step 2 in the ArgoCD guide](/docs/keploy-cloud/gitops-argocd#2-deploy-contour-ingress-controller))
+6. **Contour** deployed ([see step 2 in the ArgoCD guide](/docs/keploy-cloud/gitops-argocd/#2-deploy-contour-ingress-controller))
 
 ---
 
@@ -75,7 +75,7 @@ flux check
 
 ## 2) Create the Keploy access key secret
 
-> Skip if you already created this during the [Kubernetes Setup](/docs/keploy-cloud/kubernetes).
+> Skip if you already created this during the [Kubernetes Setup](/docs/keploy-cloud/kubernetes/).
 
 Go to the Keploy UI → **Clusters** → **Connect New Cluster**. Enter your cluster name and ingress URL (e.g. `https://your-host:30080`). Click **Connect** to get your access key.
 
@@ -186,7 +186,7 @@ spec:
 Replace `<YOUR_INGRESS_HOST>` with the same hostname used in `keploy.ingressUrl`.
 
 :::note
-TLS passthrough is required because the `k8s-proxy` serves HTTPS natively. Envoy forwards the encrypted connection directly to the `k8s-proxy` without terminating TLS. See the [ArgoCD guide](/docs/keploy-cloud/gitops-argocd#5-create-the-httpproxy-for-tls-passthrough) for a detailed explanation.
+TLS passthrough is required because the `k8s-proxy` serves HTTPS natively. Envoy forwards the encrypted connection directly to the `k8s-proxy` without terminating TLS. See the [ArgoCD guide](/docs/keploy-cloud/gitops-argocd/#5-create-the-httpproxy-for-tls-passthrough) for a detailed explanation.
 :::
 
 ---

@@ -75,11 +75,11 @@ Every test generated will include:
 
 [//]: # "## Next Steps"
 [//]: #
-[//]: # "- 👉 [Run the generated tests](/docs/running-keploy/run-ai-generated-api-tests)"
-[//]: # "- 🔁 [Self-heal for API changes](/docs/running-keploy/self-healing-ai-api-tests)"
-[//]: # "- 🧹 [Review, clean, and improve test flows](/docs/running-keploy/review-and-improve-ai-generated-tests)"
-[//]: # "- 🤝 [Share tests and test-reports with your team](/docs/running-keploy/share-tests)"
-[//]: # "- 🚀 [Integrate tests in your CI/CD pipeline](/docs/running-keploy/ci-cd-ai-gen-api-tests)"
+[//]: # "- 👉 [Run the generated tests](/docs/running-keploy/run-ai-generated-api-tests/)"
+[//]: # "- 🔁 [Self-heal for API changes](/docs/running-keploy/self-healing-ai-api-tests/)"
+[//]: # "- 🧹 [Review, clean, and improve test flows](/docs/running-keploy/review-and-improve-ai-generated-tests/)"
+[//]: # "- 🤝 [Share tests and test-reports with your team](/docs/running-keploy/share-tests/)"
+[//]: # "- 🚀 [Integrate tests in your CI/CD pipeline](/docs/running-keploy/api-testing-cicd/)"
 
 ## Related
 

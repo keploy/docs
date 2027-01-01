@@ -13,6 +13,11 @@ keywords:
   - Stress Testing
   - Scalability
   - API Load
+head:
+  - tag: meta
+    attrs:
+      name: robots
+      content: noindex, follow
 ---
 
 As businesses continue to digitize, the importance of load testing has surged, with the market witnessing a significant rise in the adoption of load testing tools.
@@ -22,6 +27,8 @@ According to a recent report, the global load testing market is expected to grow
 ## What is Load Testing?
 
 Load testing helps in identifying the maximum workload capacity of an application and any obstacles that might prevent the application from performing efficiently. Unlike other testing methods, load testing focuses on understanding how the system behaves under peak load conditions.
+
+For a full guide, see our [load testing guide](https://keploy.io/blog/community/all-about-load-testing-a-detailed-guide).
 
 ## Why is Load Testing Important?
 

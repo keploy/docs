@@ -270,6 +270,8 @@ module.exports = {
             const target = toPath.replace(/^\/|\/$/g, "");
             const md = `${site}${target}.md`;
             const page = `${site}${target}/${fragment ? `#${fragment}` : ""}`;
+            // Old versioned pages (1.0.0, 2.0.0) get no .md copy to point at.
+            const hasMd = !/^\d+\.\d+\.\d+\//.test(target);
             for (const f of Array.isArray(from) ? from : [from]) {
               // Tag pages never had a Markdown copy.
               if (f.startsWith("/tags/")) continue;
@@ -279,8 +281,9 @@ module.exports = {
               fs.writeFileSync(
                 file,
                 `# This page moved\n\n` +
-                  `Its content is now at [${md}](${md}) ` +
-                  `(web page: ${page}).\n\n` +
+                  (hasMd
+                    ? `Its content is now at [${md}](${md}) (web page: ${page}).\n\n`
+                    : `Its content is now at ${page}\n\n`) +
                   `Docs index: ${site}llms.txt\n`
               );
             }
@@ -483,7 +486,7 @@ module.exports = {
         <span class="footer__separators"> | </span>
         <a class="footer__link-item" href="/docs/llms.txt">llms.txt</a>
         <span class="footer__separators"> | </span>
-        <span class="footer__link-item footer__archived">Archived docs: <a class="footer__link-item" href="/docs/2.0.0/keploy-explained/how-keploy-works/">v2</a>, <a class="footer__link-item" href="/docs/1.0.0/keploy-explained/introduction/">v1</a></span>
+        <span class="footer__link-item footer__archived">Archived docs: <a class="footer__link-item" href="/docs/1.0.0/keploy-explained/introduction/">v1</a></span>
       </div>
       `,
     },
@@ -673,6 +676,7 @@ module.exports = {
             "/docs/2.0.0/**",
             "/docs/concepts/reference/glossary/black-box-testing/",
             "/docs/concepts/reference/glossary/continuous-integration/",
+            "/docs/concepts/reference/glossary/load-testing/",
             "/docs/concepts/reference/glossary/regression-testing/",
             "/docs/concepts/reference/glossary/white-box-testing/",
             "/tags/**",

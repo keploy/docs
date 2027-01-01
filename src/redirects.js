@@ -74,6 +74,12 @@ module.exports = [
   },
   // Old URLs that keploy.io blog and landing pages still link to.
   {from: "/introduction/", to: "/keploy-explained/introduction/"},
+  // Short pages nothing linked to, covered by the page each one goes to.
+  {from: "/server/sdk-installation/", to: "/quickstart/code-coverage/"},
+  {
+    from: "/hacktoberfest/code-contribution/",
+    to: "/keploy-explained/contribution-guide/",
+  },
   {
     from: "/advanced/test-templatisation/",
     to: "/running-keploy/keploy-templatize/",
@@ -85,6 +91,43 @@ module.exports = [
     to: "/server/sdk-installation/javascript/",
   },
   {from: "/ci-cd/", to: "/ci-cd/overview/"},
+  // Old URLs Search Console still reports as 404 (14 Dec 2026). They go to the
+  // current pages: the 1.0.0 originals are noindexed and their install
+  // commands no longer work.
+  {
+    from: [
+      "/go/installation/",
+      "/java/installation/",
+      "/server/server-installation/",
+    ],
+    to: "/server/install/",
+  },
+  {
+    from: "/typescript/installation/",
+    to: "/server/sdk-installation/javascript/",
+  },
+  {
+    from: "/keploy-explained/faq/",
+    to: "/keploy-explained/api-testing-faq/",
+  },
+  {
+    from: "/java/run-your-first-app-tutorial/",
+    to: "/quickstart/samples-java/",
+  },
+  {from: "/keploy-explained/coverage/", to: "/developer/coverage/"},
+  {
+    from: "/hacktoberfest/non-code/",
+    to: "/hacktoberfest/no-code-contribution/",
+  },
+  // MCP setup is a section of this page.
+  {
+    from: "/keploy-cloud/mcp/",
+    to: "/running-keploy/agent-test-generation/#mcp-server-recommended-for-ai-agents",
+  },
+  {
+    from: "/api-testing/chrome-extension/",
+    to: "/running-keploy/api-testing-chrome-extension/",
+  },
   // Windows local HTTPS guide moved into Traffic Replay -> Run locally.
   {
     from: "/running-keploy/windows-tls/",

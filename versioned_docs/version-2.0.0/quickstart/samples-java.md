@@ -297,6 +297,6 @@ Congrats on the journey so far! You've seen Keploy's power, flexed your coding m
 
 We got you 😎  
 Here’s how to set it up with GitHub Actions:  
-👉 [Keploy + GitHub CI/CD Guide](https://keploy.io/docs/ci-cd/github)
+👉 [Keploy + GitHub CI/CD Guide](https://keploy.io/docs/ci-cd/github/)
 
 Hope this helps you out, if you still have any questions, reach out to us .
