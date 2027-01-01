@@ -80,17 +80,22 @@ test("a prompt token goes to Keploy's telemetry with the GA IDs, not to GA4", ()
   document.cookie =
     "_ga=GA1.1.123.456; _ga_TLL6DW2H6N=GS2.1.s1767250000$o1; kp_vid=vid-1";
   trackPromptCopied("docs_home_hero", "kob_d0c500000000000000000000");
-  const params = {
-    cta_placement: "docs_home_hero",
-    page_path: "/docs/",
-    ref: "nav",
-  };
-  assert.deepEqual(sent, [["event", "agent_prompt_copied", params]]);
+  assert.deepEqual(sent, [
+    [
+      "event",
+      "agent_prompt_copied",
+      {cta_placement: "docs_home_hero", page_path: "/docs/", ref: "nav"},
+    ],
+  ]);
+  // The telemetry server rejects event names it doesn't know; cta_clicked is
+  // one it accepts.
   assert.deepEqual(first, [
     [
-      "agent_prompt_copied",
+      "cta_clicked",
       {
-        ...params,
+        cta: "agent_prompt",
+        placement: "docs_home_hero",
+        ref: "nav",
         onboarding_token: "kob_d0c500000000000000000000",
         ga_client_id: "123.456",
         ga_session_id: "1767250000",
@@ -108,8 +113,8 @@ test("a token copied before the telemetry SDK loads is queued for it", () => {
       props.onboarding_token,
     ]),
     [
-      ["agent_prompt_copied", "kob_1"],
-      ["agent_prompt_copied", "kob_2"],
+      ["cta_clicked", "kob_1"],
+      ["cta_clicked", "kob_2"],
     ]
   );
 });

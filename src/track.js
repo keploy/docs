@@ -38,7 +38,8 @@ export function track(event, params = {}) {
 // Sends an event to Keploy's own telemetry, which the docs already load when
 // analytics is on (loadKeployTelemetry in cookieConsent/trackerLoader.js). Its
 // SDK adds the visitor ID (kp_vid) and the page path. Until the SDK has loaded,
-// events wait in keployTrack.q, which it replays.
+// events wait in keployTrack.q, which it replays. The server accepts only the
+// event names it knows and rejects any other, so reuse one of those.
 function trackFirstParty(event, props) {
   try {
     if (typeof window === "undefined") return;
@@ -56,10 +57,11 @@ function trackFirstParty(event, props) {
 // A reader copied an agent prompt. placement says which card it was; token is
 // the onboarding token in the copied text (see promptToken.js), if any.
 //
-// GA4 gets the copy without the token. Keploy's telemetry gets the token too,
-// because the keploy CLI reports the same token there: that is what links the
-// visitor to their install, sign-in and first replay. The GA IDs let the GA4
-// visit be matched to the same copy.
+// GA4 gets agent_prompt_copied, without the token. Keploy's telemetry gets the
+// copy as cta_clicked with cta "agent_prompt" and the token, because the keploy
+// CLI reports the same token there: that is what links the visitor to their
+// install, sign-in and first replay. The GA IDs let the GA4 visit be matched to
+// the same copy.
 export function trackPromptCopied(placement, token) {
   if (typeof window === "undefined") return;
   const params = getCtaClickParams({
@@ -71,8 +73,10 @@ export function trackPromptCopied(placement, token) {
   if (!token) return;
   const clientId = gaClientId(document.cookie);
   const sessionId = gaSessionId(document.cookie);
-  trackFirstParty("agent_prompt_copied", {
-    ...params,
+  trackFirstParty("cta_clicked", {
+    cta: "agent_prompt",
+    placement,
+    ...(params.ref ? {ref: params.ref} : {}),
     onboarding_token: token,
     ...(clientId ? {ga_client_id: clientId} : {}),
     ...(sessionId ? {ga_session_id: sessionId} : {}),

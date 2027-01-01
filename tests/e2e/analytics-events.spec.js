@@ -110,15 +110,15 @@ test("every copied prompt carries the token its telemetry event reports", async 
   const page = await openPage(context, baseURL, "/docs/", {marketing: true});
   const tokens = [];
 
-  async function expectToken(placement, pagePath) {
+  async function expectToken(placement) {
     await expect
-      .poll(async () => (await firstPartyCalls(page)).at(-1)?.[1].cta_placement)
+      .poll(async () => (await firstPartyCalls(page)).at(-1)?.[1].placement)
       .toBe(placement);
     const [event, props] = (await firstPartyCalls(page)).at(-1);
-    expect(event).toBe("agent_prompt_copied");
+    expect(event).toBe("cta_clicked");
     expect(props).toEqual({
-      cta_placement: placement,
-      page_path: pagePath,
+      cta: "agent_prompt",
+      placement,
       onboarding_token: expect.stringMatching(/^kob_d0c5[0-9a-f]{20}$/),
       ga_client_id: "123.456",
     });
@@ -132,18 +132,18 @@ test("every copied prompt carries the token its telemetry event reports", async 
   }
 
   await page.getByRole("button", {name: "Copy the prompt"}).click();
-  await expectToken("docs_home_hero", "/docs/");
+  await expectToken("docs_home_hero");
 
   await page.goto(PROMPT_PAGE, {waitUntil: "load"});
   await page.getByRole("button", {name: "Copy prompt"}).first().click();
-  const card = await expectToken("docs_page_prompt_test_suite", PROMPT_PAGE);
+  const card = await expectToken("docs_page_prompt_test_suite");
   // The card's prompt tells the agent the REFERENCE line is at the end.
   expect(card).toMatch(/\n\nREFERENCE \S+\.md$/);
 
   await page
     .getByRole("button", {name: "Copy a prompt about this page"})
     .click();
-  await expectToken("docs_page_actions", PROMPT_PAGE);
+  await expectToken("docs_page_actions");
 
   expect(new Set(tokens).size).toBe(3);
   // GA4 never gets the token.
