@@ -255,7 +255,8 @@
                 "quickstart/samples-redis",
                 "quickstart/samples-mux",
                 "quickstart/samples-mysql",
-                "quickstart/samples-fasthttp"
+                "quickstart/samples-fasthttp",
+                "quickstart/samples-sse"
               ]
             },
             {
@@ -299,6 +300,22 @@
               "collapsible": true,
               "collapsed": false,
               "items": ["quickstart/samples-csharp"]
+            },
+            {
+              "type": "category",
+              "label": "Rust",
+              "collapsible": true,
+              "collapsed": false,
+              "items": [
+                {
+                  "type": "doc",
+                  "id": "quickstart/rust-filter",
+                  "label": "Overview"
+                },
+                "quickstart/samples-rust",
+                "quickstart/sample-rust-crud-mongo",
+                "quickstart/samples-rust-wrap"
+              ]
             }
           ]
         },
