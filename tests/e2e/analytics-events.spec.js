@@ -95,6 +95,81 @@ test("copying a prompt sends one agent_prompt_copied with its placement", async 
   expect(await calls(page, "event")).toHaveLength(2);
 });
 
+// The events queued for Keploy's telemetry SDK, which is aborted here.
+function firstPartyCalls(page) {
+  return page.evaluate(() => window.keployTrack?.q || []);
+}
+
+test("every copied prompt carries the token its telemetry event reports", async ({
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([
+    {name: "_ga", value: "GA1.1.123.456", url: baseURL},
+  ]);
+  const page = await openPage(context, baseURL, "/docs/", {marketing: true});
+  const tokens = [];
+
+  async function expectToken(placement, pagePath) {
+    await expect
+      .poll(async () => (await firstPartyCalls(page)).at(-1)?.[1].cta_placement)
+      .toBe(placement);
+    const [event, props] = (await firstPartyCalls(page)).at(-1);
+    expect(event).toBe("agent_prompt_copied");
+    expect(props).toEqual({
+      cta_placement: placement,
+      page_path: pagePath,
+      onboarding_token: expect.stringMatching(/^kob_d0c5[0-9a-f]{20}$/),
+      ga_client_id: "123.456",
+    });
+    const prompt = await page.evaluate(() => window.__copied.at(-1));
+    expect(prompt.match(/kob_[0-9a-f]+/g)).toEqual([props.onboarding_token]);
+    expect(prompt).toContain(
+      `KEPLOY_ONBOARDING_TOKEN to ${props.onboarding_token}.`
+    );
+    tokens.push(props.onboarding_token);
+    return prompt;
+  }
+
+  await page.getByRole("button", {name: "Copy the prompt"}).click();
+  await expectToken("docs_home_hero", "/docs/");
+
+  await page.goto(PROMPT_PAGE, {waitUntil: "load"});
+  await page.getByRole("button", {name: "Copy prompt"}).first().click();
+  const card = await expectToken("docs_page_prompt_test_suite", PROMPT_PAGE);
+  // The card's prompt tells the agent the REFERENCE line is at the end.
+  expect(card).toMatch(/\n\nREFERENCE \S+\.md$/);
+
+  await page
+    .getByRole("button", {name: "Copy a prompt about this page"})
+    .click();
+  await expectToken("docs_page_actions", PROMPT_PAGE);
+
+  expect(new Set(tokens).size).toBe(3);
+  // GA4 never gets the token.
+  expect(JSON.stringify(await calls(page, "event"))).not.toContain("kob_");
+});
+
+test("analytics off: the prompt has no token and nothing is sent", async ({
+  context,
+  baseURL,
+}) => {
+  const page = await openPage(context, baseURL, "/docs/", {marketing: true});
+  await page.evaluate(() => {
+    const prefs = JSON.parse(localStorage.getItem("cookieConsent"));
+    localStorage.setItem(
+      "cookieConsent",
+      JSON.stringify({...prefs, analytics: false})
+    );
+  });
+  await page.getByRole("button", {name: "Copy the prompt"}).click();
+  await expect.poll(() => page.evaluate(() => window.__copied.length)).toBe(1);
+  const prompt = await page.evaluate(() => window.__copied[0]);
+  expect(prompt).not.toMatch(/kob_|KEPLOY_ONBOARDING_TOKEN|null/);
+  expect(await calls(page, "event")).toEqual([]);
+  expect(await firstPartyCalls(page)).toEqual([]);
+});
+
 test("a blocked clipboard sends nothing", async ({context, baseURL}) => {
   const page = await openPage(context, baseURL, "/docs/", {marketing: true});
   await page.evaluate(() => {

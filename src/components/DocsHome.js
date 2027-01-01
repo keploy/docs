@@ -13,6 +13,11 @@ import {
   LuWrench,
 } from "react-icons/lu";
 import AgentLogos from "@site/src/components/AgentLogos";
+import {
+  joinPrompt,
+  newPromptToken,
+  promptTokenLine,
+} from "@site/src/promptToken";
 import {trackPromptCopied} from "@site/src/track";
 
 // The docs home (/docs/): a hero with a prompt to paste into a coding agent,
@@ -57,7 +62,7 @@ export const HOME_PRODUCTS = [
 
 const DOCS = "https://keploy.io/docs";
 
-// What the copy button puts on the clipboard (PROMPT_TEXT joins these
+// What the copy button puts on the clipboard (buildPrompt joins these
 // sections). The card shows PROMPT_VIEW, a short version of the same steps, so
 // keep the two in step.
 const PROMPT_INTRO =
@@ -100,14 +105,16 @@ Give me a short summary that helps me understand what Keploy did for me, in prod
 - The other Keploy products, one line each on what they would add for this project (Traffic Replay, Universal Mocker, UI Testing, minus the one we used), so I know what else I can try.
 End with this line, with your own name as the editor (claude-code, cursor, codex and so on): "Optional: connect Keploy to your coding agent so you can ask me about your tests, flows and reports. Run keploy mcp-install --editor <editor>." In Claude Code, add: "Then /mcp, keploy, Authenticate."`;
 
-const PROMPT_TEXT = [
-  PROMPT_INTRO,
-  PROMPT_DOCS,
-  PROMPT_PICK,
-  PROMPT_RUN,
-  PROMPT_SIGNIN,
-  PROMPT_RULES,
-].join("\n\n");
+const buildPrompt = (token) =>
+  joinPrompt(
+    PROMPT_INTRO,
+    promptTokenLine(token),
+    PROMPT_DOCS,
+    PROMPT_PICK,
+    PROMPT_RUN,
+    PROMPT_SIGNIN,
+    PROMPT_RULES
+  );
 
 // How the steps read on the page: short, with the links and names marked up.
 const PROMPT_VIEW = [
@@ -146,6 +153,10 @@ const PROMPT_VIEW = [
     Ask me before stopping my services, deleting files or committing. When the
     first tests replay, tell me what ran and the one next step.
   </>,
+  <>
+    Send Keploy the random setup ID in the copied prompt, so it can see where
+    setups get stuck. It&apos;s left out when analytics cookies are off.
+  </>,
 ];
 
 function AgentPrompt() {
@@ -153,9 +164,10 @@ function AgentPrompt() {
   const [open, setOpen] = useState(false);
 
   const copy = async () => {
+    const token = newPromptToken();
     try {
-      await navigator.clipboard.writeText(PROMPT_TEXT);
-      trackPromptCopied("docs_home_hero");
+      await navigator.clipboard.writeText(buildPrompt(token));
+      trackPromptCopied("docs_home_hero", token);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch (e) {

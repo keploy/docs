@@ -3,6 +3,11 @@ import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import {useLocation} from "@docusaurus/router";
 import {LuCheck, LuCircleAlert, LuCopy} from "react-icons/lu";
 import AgentLogos from "@site/src/components/AgentLogos";
+import {
+  joinPrompt,
+  newPromptToken,
+  promptTokenLine,
+} from "@site/src/promptToken";
 import {trackPromptCopied} from "@site/src/track";
 import DocPathContext from "./DocPathContext";
 
@@ -23,7 +28,8 @@ import DocPathContext from "./DocPathContext";
  * The prompt is not shown on the page. "Copy prompt" puts it on the clipboard
  * as plain text, numbered lists included, followed by a REFERENCE line with
  * this page's Markdown twin (the same <page>.md the "Copy as Markdown" button
- * uses), so the agent can read the full page.
+ * uses), so the agent can read the full page. When analytics is on, a line with
+ * an onboarding token comes before it (see src/promptToken.js).
  *
  * `placement` is the cta_placement GA4 gets with a copy. Set it when a page has
  * more than one card, so reports can tell them apart.
@@ -72,11 +78,16 @@ export function AgentPrompt({
   const copy = async () => {
     const el = bodyRef.current;
     if (!el) return;
+    const token = newPromptToken();
     try {
       await navigator.clipboard.writeText(
-        `${promptText(el)}\n\nREFERENCE ${reference}`
+        joinPrompt(
+          promptText(el),
+          promptTokenLine(token),
+          `REFERENCE ${reference}`
+        )
       );
-      trackPromptCopied(placement);
+      trackPromptCopied(placement, token);
       setState("copied");
     } catch (e) {
       setState("error");

@@ -2,6 +2,11 @@ import React, {useEffect, useRef, useState} from "react";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import {LuCheck, LuCopy} from "react-icons/lu";
 import {SiClaude, SiGoogle, SiOpenai, SiPerplexity} from "react-icons/si";
+import {
+  joinPrompt,
+  newPromptToken,
+  promptTokenLine,
+} from "@site/src/promptToken";
 import {trackPromptCopied} from "@site/src/track";
 
 /*
@@ -85,10 +90,14 @@ export default function AskAIStack({mdUrl}) {
     `terms, then help me follow it in this project: ${pageMd}`;
 
   const copy = async (text, key) => {
+    // Only the coding agent prompt; Grok's copy is a backup for its link.
+    const forAgent = key === "copy";
+    const token = forAgent ? newPromptToken() : null;
     try {
-      await navigator.clipboard.writeText(text);
-      // Only the coding agent prompt; Grok's copy is a backup for its link.
-      if (key === "copy") trackPromptCopied("docs_page_actions");
+      await navigator.clipboard.writeText(
+        joinPrompt(text, promptTokenLine(token))
+      );
+      if (forAgent) trackPromptCopied("docs_page_actions", token);
       setCopied(key);
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(null), 1800);

@@ -9,6 +9,7 @@ import {
   isAdsAllowed,
   isCategoryAllowed,
 } from "./cookieConsent/cookieConsent.js";
+import {gaClientId, gaSessionId} from "./bookingIntent.js";
 import {getCtaClickParams} from "./ctaClickClassify.js";
 import {stripAdClickIds} from "./cookieConsent/adClickIds.js";
 
@@ -34,15 +35,46 @@ export function track(event, params = {}) {
   }
 }
 
-// A reader copied an agent prompt. placement says which card it was.
-export function trackPromptCopied(placement) {
+// Sends an event to Keploy's own telemetry, which the docs already load when
+// analytics is on (loadKeployTelemetry in cookieConsent/trackerLoader.js). Its
+// SDK adds the visitor ID (kp_vid) and the page path. Until the SDK has loaded,
+// events wait in keployTrack.q, which it replays.
+function trackFirstParty(event, props) {
+  try {
+    if (typeof window === "undefined") return;
+    if (!isCategoryAllowed("analytics")) return;
+    if (typeof window.keployTrack !== "function") {
+      const q = [];
+      window.keployTrack = Object.assign((...args) => void q.push(args), {q});
+    }
+    window.keployTrack(event, props);
+  } catch {
+    // Analytics must never break the page.
+  }
+}
+
+// A reader copied an agent prompt. placement says which card it was; token is
+// the onboarding token in the copied text (see promptToken.js), if any.
+//
+// GA4 gets the copy without the token. Keploy's telemetry gets the token too,
+// because the keploy CLI reports the same token there: that is what links the
+// visitor to their install, sign-in and first replay. The GA IDs let the GA4
+// visit be matched to the same copy.
+export function trackPromptCopied(placement, token) {
   if (typeof window === "undefined") return;
-  track(
-    "agent_prompt_copied",
-    getCtaClickParams({
-      placement,
-      pathname: window.location.pathname,
-      search: window.location.search,
-    })
-  );
+  const params = getCtaClickParams({
+    placement,
+    pathname: window.location.pathname,
+    search: window.location.search,
+  });
+  track("agent_prompt_copied", params);
+  if (!token) return;
+  const clientId = gaClientId(document.cookie);
+  const sessionId = gaSessionId(document.cookie);
+  trackFirstParty("agent_prompt_copied", {
+    ...params,
+    onboarding_token: token,
+    ...(clientId ? {ga_client_id: clientId} : {}),
+    ...(sessionId ? {ga_session_id: sessionId} : {}),
+  });
 }
