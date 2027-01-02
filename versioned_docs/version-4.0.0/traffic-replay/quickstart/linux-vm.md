@@ -59,7 +59,7 @@ Verify these host prerequisites (the installer checks key runtime prerequisites 
 
 Keploy publishes immutable, versioned Linux VM release sets at **`https://keploy.io/ent/dl/<VERSION>/linux-vm/linux_<arch>/`** (for example `https://keploy.io/ent/dl/3.13.28/linux-vm/linux_amd64/`), with **`https://keploy.io/ent/dl/latest/release.txt`** pointing to the current release tag (updated after all binaries and `SHA256SUMS` are published). Each release directory contains **two binaries** (`keploy-agent` and `k8s-proxy`, matching Kubernetes) and a `SHA256SUMS` manifest published last. On a replay or control-plane VM, `/usr/bin/k8s-proxy` powers `keploy-cp.service`, `keploy-replay-runner.service` (`k8s-proxy replay-runner`), and `keploy-replay-helper.service` (`k8s-proxy replay-helper`) under their separate `systemd` users and capability boundaries.
 
-Run the following on VM 1 (and on VM 2 in a two-VM setup) to download the `keploy` CLI binary (`keploy-agent`), verify its SHA-256 checksum against `SHA256SUMS`, and install it to `/usr/local/bin/keploy`:
+Run the following on VM 1 (and on VM 2 in a two-VM setup) to download the `keploy` CLI binary (`keploy-agent`), verify its SHA-256 checksum against `SHA256SUMS`, install it to `/usr/local/bin/keploy`, and symlink `/usr/bin/keploy` so `sudo keploy ...` works on RHEL, Rocky Linux, and Debian/Ubuntu:
 
 ```bash
 VER="$(curl -fsSL https://keploy.io/ent/dl/latest/release.txt | tr -d '[:space:]' | sed 's|^refs/tags/||; s|^v||')" &&
@@ -69,7 +69,8 @@ VER="$(curl -fsSL https://keploy.io/ent/dl/latest/release.txt | tr -d '[:space:]
   curl -fsSL -o "$TMP/keploy-agent" "${BASE_URL}/keploy-agent" &&
   curl -fsSL -o "$TMP/SHA256SUMS" "${BASE_URL}/SHA256SUMS" &&
   (cd "$TMP" && grep '  keploy-agent$' SHA256SUMS | sha256sum -c -) &&
-  sudo install -m 0755 "$TMP/keploy-agent" /usr/local/bin/keploy
+  sudo install -m 0755 "$TMP/keploy-agent" /usr/local/bin/keploy &&
+  sudo ln -sfn /usr/local/bin/keploy /usr/bin/keploy
 ```
 
 On a fresh install, `keploy vm install` and `keploy vm install-runner` default to the installed `keploy` CLI binary's release version (or use a pinned `--version <VER>`), download only the two binaries (`keploy-agent` and `k8s-proxy`) from `https://keploy.io/ent/dl/<VER>/linux-vm/linux_<arch>/`, and verify every binary against `SHA256SUMS` over HTTPS before replacing anything on disk. For upgrades, pass `--version <VER>` to `/usr/bin/keploy-agent vm upgrade` to download and verify a new release (running `/usr/bin/keploy-agent vm upgrade` without `--version` refreshes tokens without changing binaries).
@@ -155,7 +156,7 @@ sudo /usr/bin/keploy-agent vm join-command --runner-id vm-runner-01
 
 By default, `keploy vm join-command` embeds a scoped `--runner-token` JWT (24-hour default TTL, auto-renewed in the background up to the `7`-day refresh-chain cap via `KEPLOY_VM_JWT_MAX_CHAIN_TTL`) together with VM 1's CA certificate, CA SHA-256 pin, and Ed25519 job-signing public key. Treat the printed command like a password.
 
-2. **Run the printed command on VM 2** (after installing `/usr/local/bin/keploy` on VM 2 with the checksum-verified download command above):
+2. **Run the printed command on VM 2** (after installing `/usr/local/bin/keploy` and symlinking `/usr/bin/keploy` on VM 2 with the checksum-verified download command above):
 
 ```bash
 # Paste and run the exact single-line command printed by VM 1, for example:
@@ -263,7 +264,7 @@ sudo /usr/bin/keploy-agent vm uninstall
 
 # Full cleanup (also removes config, state, logs, Polkit rules, and installer-created users/groups):
 sudo /usr/bin/keploy-agent vm uninstall --purge
-sudo rm -f /usr/local/bin/keploy
+sudo rm -f /usr/local/bin/keploy /usr/bin/keploy
 ```
 
 _(Add `--force` only if you need to uninstall while an active session check cannot complete.)_

@@ -47,7 +47,7 @@ All Linux VM daemons share just two binaries while preserving strict per-service
 | `keploy-replay-runner.service` | `/usr/bin/k8s-proxy replay-runner ...` | `keploy-runner`              | Zero capabilities, `NoNewPrivileges=yes`, not in `docker` group                                                                      |
 | `keploy-replay-helper.service` | `/usr/bin/k8s-proxy replay-helper ...` | `root`                       | Socket-activated (`keploy-replay-helper.socket`), `IPAddressDeny=any`, root-first subcommand dispatch before any controller/TLS init |
 
-To bootstrap the `keploy` CLI (`keploy-agent`) on a Linux VM with checksum verification:
+To bootstrap the `keploy` CLI (`keploy-agent`) on a Linux VM with checksum verification (the `/usr/bin/keploy` symlink ensures `sudo keploy ...` works on RHEL, Rocky Linux, and AlmaLinux where `sudo`'s default `secure_path` omits `/usr/local/bin`):
 
 ```bash
 VER="$(curl -fsSL https://keploy.io/ent/dl/latest/release.txt | tr -d '[:space:]' | sed 's|^refs/tags/||; s|^v||')" &&
@@ -57,7 +57,8 @@ VER="$(curl -fsSL https://keploy.io/ent/dl/latest/release.txt | tr -d '[:space:]
   curl -fsSL -o "$TMP/keploy-agent" "${BASE_URL}/keploy-agent" &&
   curl -fsSL -o "$TMP/SHA256SUMS" "${BASE_URL}/SHA256SUMS" &&
   (cd "$TMP" && grep '  keploy-agent$' SHA256SUMS | sha256sum -c -) &&
-  sudo install -m 0755 "$TMP/keploy-agent" /usr/local/bin/keploy
+  sudo install -m 0755 "$TMP/keploy-agent" /usr/local/bin/keploy &&
+  sudo ln -sfn /usr/local/bin/keploy /usr/bin/keploy
 ```
 
 On a fresh install, `keploy vm install` and `keploy vm install-runner` default to the installed `keploy` CLI binary's release version (or use a pinned `--version <VERSION>`), download only `keploy-agent` and `k8s-proxy` from `https://keploy.io/ent/dl/<VERSION>/linux-vm/linux_<arch>/`, and verify both files against `SHA256SUMS` over HTTPS before replacing anything on disk. For upgrades, pass `--version <VERSION>` to `/usr/bin/keploy-agent vm upgrade` to download and verify a new release (upgrading legacy 4-binary hosts to `/usr/bin/k8s-proxy` in place and removing superseded legacy binaries only after post-restart health verification; running `/usr/bin/keploy-agent vm upgrade` without `--version` refreshes tokens without changing binaries). For offline or air-gapped VMs, download both binaries (`keploy-agent` and `k8s-proxy`) plus `SHA256SUMS` into a local directory, verify them with `sha256sum -c SHA256SUMS`, and pass `--artifacts-dir /path/to/artifacts`.
@@ -121,7 +122,7 @@ sudo /usr/bin/keploy-agent vm join-command --runner-id vm-runner-01
 
 Optional `join-command` flags include `--runner-pool remote-vm`, `--cp-url <URL>`, `--ttl <duration>`, `--version <VERSION>`, and `--artifacts-dir <DIR>`.
 
-On VM 2 (after installing `/usr/local/bin/keploy` from `https://keploy.io/ent/dl/<VERSION>/linux-vm/linux_<arch>/` with checksum verification), run the printed single-line `sudo keploy vm install-runner ...` command and verify the services:
+On VM 2 (after installing `/usr/local/bin/keploy` and symlinking `/usr/bin/keploy` with the checksum-verified download command above), run the printed single-line `sudo keploy vm install-runner ...` command and verify the services:
 
 ```bash
 sudo systemctl is-active keploy-replay-runner.service keploy-replay-helper.socket
@@ -188,7 +189,7 @@ sudo /usr/bin/keploy-agent vm uninstall
 
 # Full cleanup (remove config, state, logs, Polkit rules, Keploy CA, and installer-created users/groups):
 sudo /usr/bin/keploy-agent vm uninstall --purge
-sudo rm -f /usr/local/bin/keploy
+sudo rm -f /usr/local/bin/keploy /usr/bin/keploy
 ```
 
 ---
