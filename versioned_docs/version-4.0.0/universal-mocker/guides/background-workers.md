@@ -54,6 +54,40 @@ A call that no recording answers is a miss, as
 [A call has no recording](../troubleshooting.md#a-call-has-no-recording)
 shows.
 
+## Calls that were never recorded
+
+What happens when a call was never recorded anywhere (not in any test, at
+start-up, or between tests) depends on whether a test made it or your app made
+it in the background, and which command you are running:
+
+- **A test's call:** during Pass 1 of auto-replay (or the judging pass after
+  `keploy mock record`), Keploy rejects the test and names the call — even if
+  your app still returned the expected response — and does not run the test
+  again in Pass 2. In a normal replay, Keploy refuses the call and **fails the
+  test as a new call** (naming the operation and its target), for **both reads
+  and writes**, even if the response still matches. In `keploy mock replay`,
+  every unanswered dependency call fails the run by default (`--on-miss fail`).
+- **One of the app's own background calls** (made outside any test):
+  - In `keploy mock replay`, an unrecorded dependency call still fails the run
+    by default (`--on-miss fail`). For recorded MongoDB background calls that
+    repeat on their own schedule, declare a `kind: background` rule under
+    `mock.rules` in `keploy.yml`; for an HTTP call made once per process, use
+    `kind: background` with `once: true` (no `background` rule covers a
+    repeating HTTP call — see [Rules in keploy.yml](./declared-rules.md)).
+  - In Traffic Replay (in-cluster auto-replay and `keploy cloud replay`), an
+    unrecorded background call made outside any test is refused and counted
+    without failing a test.
+- **Older recordings made before this release (`keploy test` and
+  `keploy cloud replay` only):** recordings that have not gone through the
+  two-pass auto-replay yet show an unrecorded **read** as a **warning** asking
+  you to run auto-replay once (when the response still matches and all of the
+  test's own recorded calls were made). Unrecorded writes, changed calls, and
+  wrong responses still fail right away. Once auto-replay has run once, every
+  never-recorded call fails the test. By contrast, `keploy mock replay` has no
+  warning transition and fails the run on any unanswered dependency call by
+  default. See
+  [Exact matching by default](/concepts/versions-and-compatibility/#exact-matching-by-default).
+
 ## Serve a call to every test
 
 Some HTTP calls are made once per process: your app fetches a token or reads a

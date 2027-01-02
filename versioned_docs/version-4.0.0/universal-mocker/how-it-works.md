@@ -2,7 +2,7 @@
 id: how-it-works
 title: How Universal Mocker works
 sidebar_label: How it works
-description: "Where each part of Universal Mocker runs, the local, cloud and proven paths, and the loop end to end: record the calls your tests make, replay them with the dependencies off, and replay in CI."
+description: "Where each part of Universal Mocker runs, the local and cloud paths, and the loop end to end: record the calls your tests make, replay them with the dependencies off, and replay in CI."
 keywords:
   - how keploy works
   - universal mocker architecture
@@ -47,7 +47,7 @@ By default, `keploy mock record` checks each test before keeping it: Keploy repl
 <Lifecycle steps={[
 {title: "Record", text: "your tests run against the real dependencies; Keploy saves each call"},
 {title: "Replay", text: "the tests run again with the dependencies off, answered from the recording"},
-{title: "Commit", text: "Local: keploy/<set>; Cloud: keploy.yml; Proven: keploy.yml and keploy.lock"},
+{title: "Commit", text: "Local: keploy/<set>; Cloud: keploy.yml and keploy.lock"},
 {title: "Replay in CI", text: "every pull request runs with the dependencies off"},
 ]} />
 
@@ -57,7 +57,7 @@ Run `keploy mock record --local -c "<your test command>"` (or omit `--local` onc
 
 ### Replay
 
-Run `keploy mock replay --local -c "<your test command>"` (or omit `--local` to replay from Keploy Cloud). The dependencies can be off. Keploy answers each call with its recorded answer. A call Keploy can't match to any recording gets an error instead of a real answer (`--on-miss fail`, the default), and the replay names it and fails the run on any unanswered data-plane call. See [Times, dates and ids that change](./guides/changing-values.md#a-replay-of-the-whole-run) and [Network isolation in replay](./guides/network-isolation.md).
+Run `keploy mock replay --local -c "<your test command>"` (or omit `--local` to replay from Keploy Cloud). The dependencies can be off. Keploy answers each call with its recorded answer. A call Keploy can't match to any recording gets an error instead of a real answer (`--on-miss fail`, the default), and the replay names it and fails the run on any unanswered dependency call. See [Times, dates and ids that change](./guides/changing-values.md#a-replay-of-the-whole-run) and [Network isolation in replay](./guides/network-isolation.md).
 
 ### Check every test, then share
 

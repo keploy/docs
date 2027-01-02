@@ -36,7 +36,7 @@ this page shows them as `#…`.
 | The call                                                                                           | What the replay does                                                                                                                                                                                                                                |
 | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A connection the recording has: an HTTP or gRPC service, a database, a queue                       | Keploy answers it from the recording. The real service is never asked.                                                                                                                                                                              |
-| A connection the recording doesn't have                                                            | It never reaches the real service. An HTTP call gets `502 Bad Gateway`, the replay names the call, and the replay fails on every unanswered data-plane call by default. See [A call the recording doesn't have](#a-call-the-recording-doesnt-have). |
+| A connection the recording doesn't have                                                            | It never reaches the real service. An HTTP call gets `502 Bad Gateway`, the replay names the call, and the replay fails on every unanswered dependency call by default. See [A call the recording doesn't have](#a-call-the-recording-doesnt-have). |
 | A connection to a port on your machine that nothing listens on, and that the recording never calls | It fails with `connection refused`, as it would without Keploy.                                                                                                                                                                                     |
 | A DNS lookup the recording has                                                                     | Keploy answers it from the recording.                                                                                                                                                                                                               |
 | A DNS lookup the recording doesn't have                                                            | Keploy answers it itself. In a replay on your machine, the name's address is `127.0.0.1`, so a call that follows goes to Keploy, not to the real host. See [DNS lookups](#dns-lookups).                                                             |
@@ -84,9 +84,10 @@ shows both.
 
 ### A test that doesn't fail on the answer
 
-The run fails above because `TestBalance` fails on the `502`. A test that
-doesn't check the answer passes, and by default, so does the run. Say the new
-test only logs what the ledger service answers:
+The run fails above because `TestBalance` fails on the `502`. Even if a test
+doesn't check the answer — so `go test` itself passes the test — Keploy still
+fails the replay because the call was never recorded (for reads and writes
+alike). Say the new test only logs what the ledger service answers:
 
 ```go
 func TestBalanceTolerant(t *testing.T) {
@@ -119,7 +120,7 @@ ok  	example.com/netiso	0.194s
 ```
 
 The call still never reached the ledger service, and the replay names it.
-Because `keploy mock replay` fails on every unanswered data-plane call by
+Because `keploy mock replay` fails on every unanswered dependency call by
 default (even when the test itself swallowed the error), the replay exits
 non-zero — no `--strict` flag is needed (and the legacy `--strict` flag has
 been removed).

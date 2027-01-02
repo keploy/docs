@@ -82,7 +82,7 @@ The keys under `mock:` that most projects use:
 | `name`    | The mock set to record into and replay from, as `--name` sets it.                                                               |
 | `local`   | `true` keeps the recordings in the repository, under `keploy/<set>/`, as `--local` does. No `keploy.lock` is read or written.   |
 | `branch`  | The Keploy branch to read and publish when no `keploy.lock` pins the recordings. Ignored while a lock pins them.                |
-| `onMiss`  | What to do on an unanswered data-plane call: `fail` (the default), `passthrough`, or `record`.                                  |
+| `onMiss`  | What to do on an unanswered dependency call: `fail` (the default), `passthrough`, or `record`.                                  |
 | `real`    | Destinations that every run reaches for real, never recorded and never mocked, such as `localhost:5432` or `container:redis`.   |
 
 ### Save the app's id

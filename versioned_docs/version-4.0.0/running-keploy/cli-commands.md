@@ -154,7 +154,7 @@ keploy test -c "node src/app.js" --proto-file "./protos/main.proto" --proto-incl
 
 For gRPC tests, pass `--proto-file` or `--proto-dir`. Without them, Keploy compares protobuf messages with `protoscope`, which compares repeated fields in order (including Go maps, which serialize on the wire as repeated fields in non-deterministic order).
 
-During `keploy record` and `keploy test`, Keploy uses exact mock matching with learning by default on Linux, macOS, and Windows x64. Outgoing mock misses during a test are logged at `WARN` and reported under `unmatched_calls` without failing the test verdict on their own (unconsumed recorded per-test mocks, capture loss, and response mismatches still fail); in `keploy mock replay`, every unanswered data-plane call fails the run by default (`--on-miss fail`). See [Exact matching by default (upgrade notes)](/docs/concepts/versions-and-compatibility/#exact-matching-by-default) for removed legacy flags and automatic migration of existing recordings.
+During `keploy record` and `keploy test`, Keploy uses exact mock matching with learning by default on Linux, macOS, and Windows x64. In Pass 1 of auto-replay, a test that makes a call never recorded anywhere is rejected with the call named (even if the response still matches); in a normal replay, any never-recorded call of a test — read or write — is refused and fails the test as a new call (even if the response still matches). Older recordings that have not gone through auto-replay yet show a warning asking you to run auto-replay once for unrecorded reads when the response still matches and all recorded calls were made. In `keploy mock replay`, every unanswered dependency call fails the run by default (`--on-miss fail`). See [Exact matching by default (upgrade notes)](/docs/concepts/versions-and-compatibility/#exact-matching-by-default) for removed legacy flags and upgrade behavior for older recordings.
 
 ## status
 
@@ -365,14 +365,14 @@ keploy mock status
 
 Replace `TEST_COMMAND` with the command that runs your tests.
 
-| Command                | What it does                                                                                                                                                         |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `keploy mock record`   | Runs your test command and records its outgoing calls into a mock set (`--name`, default `default`).                                                                 |
-| `keploy mock replay`   | Runs your test command with those calls answered from the mock set. `--on-miss fail` (the sole supported policy) fails the replay on any unrecorded data-plane call. |
-| `keploy mock status`   | Prints a `NEXT` block: what the recordings prove and the command to run next. `--json` prints it as JSON.                                                            |
-| `keploy mock upload`   | Uploads mocks to the Keploy mock registry.                                                                                                                           |
-| `keploy mock download` | Downloads mocks from the Keploy mock registry.                                                                                                                       |
-| `keploy mock ci`       | Prints how to replay this project's tests in CI, for the CI the repository uses.                                                                                     |
+| Command                | What it does                                                                                                                                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `keploy mock record`   | Runs your test command and records its outgoing calls into a mock set (`--name`, default `default`).                                                                                                  |
+| `keploy mock replay`   | Runs your test command with those calls answered from the mock set. `--on-miss fail` (the default; `passthrough` and `record` are also supported) fails the replay on any unrecorded dependency call. |
+| `keploy mock status`   | Prints a `NEXT` block: what the recordings prove and the command to run next. `--json` prints it as JSON.                                                                                             |
+| `keploy mock upload`   | Uploads mocks to the Keploy mock registry.                                                                                                                                                            |
+| `keploy mock download` | Downloads mocks from the Keploy mock registry.                                                                                                                                                        |
+| `keploy mock ci`       | Prints how to replay this project's tests in CI, for the CI the repository uses.                                                                                                                      |
 
 `keploy mock` also has `diff`, `patch`, `publish`, `pull` and `register`. Run `keploy mock --help` for them.
 

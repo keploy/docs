@@ -36,8 +36,8 @@ Keploy 3.9.25 for Redis and Amazon SQS on macOS and Windows.
 - A connection that matches no protocol is saved as raw bytes (generic TCP). It
   replays only when your tests send matching bytes (after any learned noise).
   On a long-lived generic TCP connection, if no single test wholly contains the
-  connection's first exchange, that exchange stays session-tier rather than
-  being scoped to and judged against an individual test.
+  connection's first exchange, that exchange stays shared across the session
+  rather than being scoped to and judged against an individual test.
 
 ## Encrypted connections
 
@@ -71,11 +71,13 @@ statements (`LIMIT 10`, `status = 'active'`) and for simple-protocol queries
 (such as `lib/pq` with no arguments or `pgx` simple mode: `SET search_path TO 'tenant_a'`, `CALL f(1)`, `INTERVAL '1' DAY`, type modifiers, typed literals,
 and `BEGIN` options). A statement whose constants differ misses instead of being
 answered from another recording, and `BEGIN` with options is answered from its
-recording rather than synthesized. Pre-upgrade recordings that do not hold those
-constants miss with a message to re-record; statements without embedded
-constants or with only plain string binds are unaffected. Statements whose SQL
-text is not valid UTF-8 are not answered because their constants cannot be
-parsed.
+recording rather than synthesized. Under `keploy mock replay` (which does not
+modify recordings in place), pre-upgrade recordings that do not hold those
+constants miss with a message to re-record with `keploy mock record`; under
+`keploy test` and `keploy record`, pre-upgrade recordings migrate automatically
+during the one-time learning pass. Statements without embedded constants or
+with only plain string binds are unaffected. Statements whose SQL text is not
+valid UTF-8 are not answered because their constants cannot be parsed.
 
 ## gRPC and protobuf
 

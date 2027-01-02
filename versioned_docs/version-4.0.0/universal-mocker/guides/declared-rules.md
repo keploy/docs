@@ -109,11 +109,14 @@ recorded:
   tell which one the clean-up's value came from, so the call is not bound to that
   test's value and stays where it was recorded.
 
-**What a `background` rule does.** One request with one answer that the app
+**What a `background` rule does.** `background` rules support **MongoDB**
+targets and, with `once: true`, **HTTP** targets (no `background` rule covers a
+repeating HTTP call). One recorded MongoDB request with one answer that the app
 makes in several windows is served in any window. A background write is required
 once in a run that reaches the test it was first recorded in. A request the set
 recorded only once is served once in the run and not required: a second call of
-it misses.
+it misses. (`background` rules only match recorded calls in the mock set; they
+do not allow calls that were never recorded.)
 
 With `once: true`, the rule covers a call your app makes once per process, such
 as fetching a token at its first use. The replay serves its recording once in

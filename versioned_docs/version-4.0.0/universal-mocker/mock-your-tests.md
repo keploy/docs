@@ -92,7 +92,7 @@ keploy mock replay -c "npm test" --name orders
 
 When an outgoing call matches no recorded mock, `--on-miss` decides what `keploy mock replay` does:
 
-- `--on-miss fail` (the default): the unanswered call gets an error instead of reaching a real service, the replay names the call, and **the run fails by default** on every unanswered data-plane call — even when the test itself passed (the legacy `--strict` flag has been removed).
+- `--on-miss fail` (the default): the unanswered call gets an error instead of reaching a real service, the replay names the call, and **the run fails by default** on every unanswered dependency call — even when the test itself passed (the legacy `--strict` flag has been removed).
 - `--on-miss passthrough`: forwards unrecorded calls to the real dependency (marks the replay non-isolated).
 - `--on-miss record`: forwards unrecorded calls to the real dependency and appends the newly captured mocks to the mock set (marks the replay non-isolated).
 - A DNS lookup with no recorded mock (Keploy answers it itself), or a connection whose client sent nothing, does not count as a miss.

@@ -256,7 +256,7 @@ VERDICT  passed
 The verdict covers only the tests that ran. A replay with no `-c`, as in CI,
 runs `mock.command`, so every test.
 
-The legacy `--run-only` flag has been removed and fails with Cobra's standard
+The legacy `--run-only` flag has been removed and fails with a standard
 unknown-flag error (`Error: unknown flag: --run-only`). Select tests with your
 own test command instead; Keploy skips only the tests quarantined in
 `verdicts.yaml`.

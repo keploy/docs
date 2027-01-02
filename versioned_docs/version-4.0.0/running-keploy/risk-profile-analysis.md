@@ -63,8 +63,6 @@ For exact-matching replays (including the [Universal Mocker](/docs/universal-moc
 - `UNMATCHED_CALL`: a call the test made got no recorded answer.
 - `CAPTURE_INCOMPLETE`: Keploy's agent couldn't capture every call while this test, or one before it in its test set, ran.
 
-Note that `k8s-proxy` does not rank `UNSTABLE_ORDER` as a failure category.
-
 When the test's placeholders didn't hold, or the test was never sent:
 
 - `TEMPLATE_VARIABLE`: a template variable in the expected response wasn't satisfied by the answer, or the test case was refused when its test set loaded, for a placeholder it can't run with.

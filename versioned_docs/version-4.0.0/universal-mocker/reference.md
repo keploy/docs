@@ -244,17 +244,17 @@ Flags:
 - `--app string`: Keploy app to upload to when keploy.yml has no mock.appId: reuses the app with this exact name, or creates it.
 - `--app-id string`: Keploy app id to use instead of the app name (default: mock.appId from keploy.yml).
 - `--branch string`: Portal branch to publish to (default: the current git branch, never main) or to replay and pull from (default: the CI branch, then the git branch, then main).
-- `-b, --build-delay uint`: Time to wait for a docker container to build. Default: `30`.
-- `--cmd-type string`: Type of command (native/docker-run/docker-start/docker-compose/from-container). Default: `native`.
+- `-b, --build-delay uint`: Time to wait for a docker container to build. Default: `30`. (Not supported on the default judged `keploy mock` path, which runs native commands only.)
+- `--cmd-type string`: Type of command. Default: `native`. (Docker values such as `docker-run`, `docker-start`, `docker-compose`, and `from-container` are refused by `keploy mock` in this release, which runs native test commands only.)
 - `-c, --command string`: Command that runs your test suite, e.g. "pytest" or "go test ./...".
 - `--config-path string`: Path to the local directory where keploy configuration file is stored. Default: `.`.
-- `--container-name string`: Name of the application's docker container (docker/compose runs).
+- `--container-name string`: Name of the application's docker container (not supported on the default judged `keploy mock` path).
 - `--debug`: debug flag for testing.
 - `--disable-ansi`: Disable ANSI colors in the output.
 - `--disable-handshake-hold`: Accept every outgoing connection at once instead of holding its handshake until the real destination answers.
 - `--dns-port uint32`: Port used by the Keploy DNS server. Default: `26789`.
 - `--enable-obfuscation`: Obfuscate detected secrets in what is recorded, published and reported (default: record.enableObfuscation from keploy.yml). Hashed secrets such as bcrypt are replaced too, so tests that check a password against a recorded hash need obfuscation off.
-- `--from-container string`: Record against an already-running container: keploy re-creates it under its own namespaces. Replaces -c.
+- `--from-container string`: Refused by `keploy mock` in this release, which runs native test commands via `-c` / `mock.command`.
 - `--k8s-proxy-auth`: Authenticate through the k8s-proxy instead of the api-server (for CI with no direct api-server/internet access). Defaults on when --k8s-proxy-url, KEPLOY_K8S_PROXY_URL or the login 'keploy login --k8s-proxy-url' saved gives a k8s-proxy URL (keploy.yml cloud.k8sProxyUrl alone does not); pass --k8s-proxy-auth=false to opt out. Requires a k8s-proxy URL and an API key (KEPLOY_API_KEY, --api-key or the saved login).
 - `--local`: Use the local file-backed mock store even when a cloud registry is configured.
 - `--manual-login`: Use manual login prompt instead of opening browser.
@@ -321,12 +321,12 @@ Flags:
 - `--app string`: Keploy app to upload to when keploy.yml has no mock.appId: reuses the app with this exact name, or creates it.
 - `--app-id string`: Keploy app id to use instead of the app name (default: mock.appId from keploy.yml).
 - `--branch string`: Portal branch to publish to (default: the current git branch, never main) or to replay and pull from (default: the CI branch, then the git branch, then main).
-- `-b, --build-delay uint`: Time to wait for a docker container to build. Default: `30`.
-- `--cmd-type string`: Type of command (native/docker-run/docker-start/docker-compose/from-container). Default: `native`.
+- `-b, --build-delay uint`: Time to wait for a docker container to build. Default: `30`. (Not supported on the default judged `keploy mock` path, which runs native commands only.)
+- `--cmd-type string`: Type of command. Default: `native`. (Docker values such as `docker-run`, `docker-start`, `docker-compose`, and `from-container` are refused by `keploy mock` in this release, which runs native test commands only.)
 - `-c, --command string`: Command that runs your test suite, e.g. "pytest" or "go test ./...".
-- `--compose-deps services`: Docker compose apps: also start the app's dependency services during the replay: every one of them, or, as `--compose-deps=<service>[,<service>...]` (the `=` is needed), only those named (by compose service name or `container_name`). By default only the app and the keploy agent run, and the app's calls to its dependencies are served from recorded mocks.
+- `--compose-deps services`: Not supported on the default judged `keploy mock` path, which runs native test commands only.
 - `--config-path string`: Path to the local directory where keploy configuration file is stored. Default: `.`.
-- `--container-name string`: Name of the application's docker container (docker/compose runs).
+- `--container-name string`: Name of the application's docker container (not supported on the default judged `keploy mock` path).
 - `--coverage-report string`: Coverage report the test command writes, when it is not a default location (coverage.out, coverage/lcov.info, coverage.xml, jacoco.xml, ...)
 - `--debug`: debug flag for testing.
 - `-d, --delay uint`: Seconds to wait for the runner to be ready before it starts issuing calls.
@@ -338,7 +338,7 @@ Flags:
 - `--enable-obfuscation`: Obfuscate detected secrets in what is recorded, published and reported (default: record.enableObfuscation from keploy.yml). Hashed secrets such as bcrypt are replaced too, so tests that check a password against a recorded hash need obfuscation off.
 - `--freeze-binary stringArray`: A Go binary built before keploy runs whose clock should be shifted too; patched for the run and restored after it (Linux). Repeatable.
 - `--freeze-time`: Shift the clock of the tests and the apps they start back to when the mocks were recorded, so recorded tokens and expiries stay valid (native commands). Default: `true`.
-- `--from-container string`: Record against an already-running container: keploy re-creates it under its own namespaces. Replaces -c.
+- `--from-container string`: Refused by `keploy mock` in this release, which runs native test commands via `-c` / `mock.command`.
 - `--k8s-proxy-auth`: Authenticate through the k8s-proxy instead of the api-server (for CI with no direct api-server/internet access). Defaults on when --k8s-proxy-url, KEPLOY_K8S_PROXY_URL or the login 'keploy login --k8s-proxy-url' saved gives a k8s-proxy URL (keploy.yml cloud.k8sProxyUrl alone does not); pass --k8s-proxy-auth=false to opt out. Requires a k8s-proxy URL and an API key (KEPLOY_API_KEY, --api-key or the saved login).
 - `--local`: Use the local file-backed mock store even when a cloud registry is configured.
 - `--manual-login`: Use manual login prompt instead of opening browser.
@@ -633,7 +633,7 @@ mock:
 | Key              | Flag                 | What it sets                                                                                   |
 | ---------------- | -------------------- | ---------------------------------------------------------------------------------------------- |
 | `name`           | `--name`             | The mock set to record into and replay from. Default: `default`.                               |
-| `onMiss`         | `--on-miss`          | What to do on an unanswered data-plane call: `fail` (the default), `passthrough`, or `record`. |
+| `onMiss`         | `--on-miss`          | What to do on an unanswered dependency call: `fail` (the default), `passthrough`, or `record`. |
 | `local`          | `--local`            | `true` keeps the recordings in the repository, under `keploy/<set>/`, with no sign-in.         |
 | `recordTimer`    | `--record-timer`     | An upper bound on a record session, such as `30s`.                                             |
 | `recordRequests` | `--record-requests`  | `false` stops a record from saving the app's incoming requests as test cases.                  |
@@ -700,7 +700,7 @@ Keploy. The other codes are Keploy's own.
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `0`                          | The test command passed.                                                                                                                                                               |
 | The test command's exit code | The test command failed, and Keploy passes its code on unchanged: `1` for a failing `go test`, `7` for a command that ends with `exit 7`.                                              |
-| `1`                          | Keploy itself failed, or the replay failed one of its own checks: a data-plane call missed its recording, or the replay served none of the recorded calls. The error message says why. |
+| `1`                          | Keploy itself failed, or the replay failed one of its own checks: a dependency call missed its recording, or the replay served none of the recorded calls. The error message says why. |
 | `2`                          | Keploy crashed. The result file below usually has `reason: keploy_error` and a message that starts with `keploy crashed:`.                                                             |
 | `3`                          | Keploy could not get the kernel privileges it needs.                                                                                                                                   |
 | `4`                          | The mode you asked for can't work on this operating system or CPU.                                                                                                                     |
@@ -861,7 +861,7 @@ command to run next in `run` and `options`. `keploy mock status`, without
 
 - `runner`: the test command failed.
 - `setup`: Keploy could not start the run, so the tests never ran.
-- `strict`: a data-plane call missed its recorded mock (or the miss list could not be read).
+- `strict`: a dependency call missed its recorded mock (or the miss list could not be read).
 - `min-coverage`: the run covered less code than `--min-coverage`, or wrote no
   coverage report.
 - `keploy`: Keploy did not finish the run.
