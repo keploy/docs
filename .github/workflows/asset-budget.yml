@@ -1,7 +1,8 @@
 name: Asset & Font Budget
 
 # Guardrails from the web-quality plan:
-#   X1 - no committed image > 500 KB
+#   X1 - new/changed raster images obey budgets.json (<= 200 KB, <= 2000x2000 px,
+#        no new GIFs) and new/changed SVGs stay <= 500 KB
 #   X3 - no new render-blocking external font stylesheets (self-host instead)
 #
 # Both checks are scoped to the files CHANGED in the PR (diff against the base
@@ -22,25 +23,25 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: New/changed images must be under 500 KB (X1)
+      - name: New/changed raster images obey budgets.json and SVGs stay under 500 KB (X1)
         run: |
           # checkout ran with fetch-depth: 0, so origin/<base> is already present
           # with full ancestry for the three-dot merge-base below.
           base="origin/${{ github.base_ref }}"
-          max=512000 # 500 KiB
+          merge_base=$(git merge-base "$base" HEAD)
+          node scripts/check-asset-budgets.js check-images "$merge_base" HEAD --budgets budgets.json
+          max=512000 # 500 KiB for SVGs
           fail=0
           while IFS= read -r f; do
             [ -z "$f" ] && continue
             [ -f "$f" ] || continue # skip deletions
             size=$(wc -c < "$f")
             if [ "$size" -gt "$max" ]; then
-              echo "::error file=$f::$f is $((size / 1024)) KB (> 500 KB). Optimize (WebP/AVIF) or convert to video before committing."
+              echo "::error file=$f::$f is $((size / 1024)) KB (> 500 KB). Optimize the SVG before committing."
               fail=1
             fi
-          done < <(git diff --name-only --diff-filter=AMR "$base"...HEAD | grep -iE '\.(png|jpe?g|gif|webp|avif|svg)$' || true)
-          # AMR, not AM: a rename (R) that also re-encodes the file larger would
-          # otherwise slip the budget entirely, since git reports it as R.
-          if [ "$fail" -eq 0 ]; then echo "All new/changed images are within the 500 KB budget."; fi
+          done < <(git diff --name-only --diff-filter=AMR "$base"...HEAD | grep -iE '\.svg$' || true)
+          if [ "$fail" -eq 0 ]; then echo "All new/changed SVGs are within the 500 KB budget."; fi
           exit "$fail"
 
       - name: Block new render-blocking font stylesheets (X3)

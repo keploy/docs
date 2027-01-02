@@ -1,0 +1,8 @@
+{
+  "name": "keploy-docs-perf-tools",
+  "private": true,
+  "description": "Pinned tools for .github/workflows/docs-performance.yml (npm ci --prefix .github/perf). Bump @lhci/cli and the workflow's CHROME_VERSION together.",
+  "dependencies": {
+    "@lhci/cli": "0.16.1"
+  }
+}
