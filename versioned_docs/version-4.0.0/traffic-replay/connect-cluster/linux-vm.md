@@ -178,7 +178,7 @@ sudo /usr/bin/keploy-agent vm upgrade
 sudo /usr/bin/keploy-agent vm upgrade --renew-leaf
 ```
 
-After upgrading `keploy-agent` with `--version`, restart your target application service once (`sudo systemctl restart <your-app.service>`) so the upgraded agent observes process startup before the next recording.
+After upgrading `keploy-agent` with `--version`, restart your target application service once (`sudo systemctl restart <your-app.service>`) so the upgraded agent observes process startup before the next recording. If the upgrade reports a deferred restart, wait for active work to finish and run the `systemctl restart` command it prints. Then restart your app once.
 
 Stop, disable, and remove services and binaries (run on VM 2 first in a two-VM setup, then VM 1):
 

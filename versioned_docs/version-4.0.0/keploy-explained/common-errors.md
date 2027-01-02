@@ -314,7 +314,7 @@ Turn it off in one of these ways:
 - `KEPLOY_DISABLETELE=true` or `DO_NOT_TRACK=1` in the environment, for example `export KEPLOY_DISABLETELE=true` in your shell profile: every Keploy command run from that shell;
 - `--disable-tele` on one command, for example `keploy mock record --disable-tele`.
 
-Any one of them covers everything above, including the agent Keploy starts, which gets your choice from the CLI even when it runs through `sudo`. Until the CLI has read your choice, it sends nothing. For the full self-hosted outbound inventory (including `k8s-proxy` and in-cluster `keploy-agent`), see [What is sent to Keploy](/docs/traffic-replay/connect-cluster/what-is-sent-to-keploy/).
+Any one of them covers everything above, including the agent Keploy starts, which gets your choice from the CLI even when it runs through `sudo`. Until the CLI has read your choice, it sends nothing. For the full self-hosted outbound inventory (including `k8s-proxy`, in-cluster and Linux VM `keploy-agent`, and replay services), see [What is sent to Keploy](/docs/traffic-replay/connect-cluster/what-is-sent-to-keploy/).
 
 The Keploy VS Code extension sends its own events. Turn them off with its `keploy.telemetry.enabled` setting or VS Code's `telemetry.telemetryLevel`; then every CLI the extension starts gets `KEPLOY_DISABLETELE=true`. See [the extension's Telemetry section](/docs/universal-mocker/vscode/commands-and-settings/#telemetry).
 

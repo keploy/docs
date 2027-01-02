@@ -190,7 +190,7 @@ Before any recording starts, Keploy runs **preflight** to check:
 - `needs_restart_once` and `confirmation_message`: whether a single restart is needed and the exact reason.
 - `pre_attach_db_sockets` and `stmt_index_covered`: how many stateful database sockets pre-date `keploy-agent` and whether prepared-statement tracking is covered.
 
-If `needs_restart_once` is `true`, restart your service **once** after `keploy-agent.service` is running -- either manually on VM 1 or via the CLI/control-plane preflight flow (`--confirm-restart-once` / `"confirm_restart_once": true`, using the `--allow-restart` Polkit rule you enabled for `--unit`):
+If `needs_restart_once` is `true`, restart your service **once** after `keploy-agent.service` is running -- either manually on VM 1 or by confirming it when you start the recording with `keploy-agent vm record start --confirm-restart-once` (or `"confirm_restart_once": true` on `/k8s-proxy/vm/record/start`, using the `--allow-restart` Polkit rule you enabled for `--unit`):
 
 ```bash
 sudo systemctl restart my-app.service
@@ -251,7 +251,7 @@ sudo /usr/bin/keploy-agent vm upgrade --version 3.13.28
 sudo /usr/bin/keploy-agent vm upgrade
 ```
 
-_(Using `/usr/bin/keploy-agent` ensures you run the managed binary upgraded in place; pass `--renew-leaf` on VM 1 to re-issue the control-plane server leaf certificate under the preserved CA, or `--artifacts-dir /path/to/artifacts` on air-gapped VMs. After upgrading `keploy-agent` with `--version`, restart your target application service once with `sudo systemctl restart my-app.service` so the upgraded agent observes process startup.)_
+_(Using `/usr/bin/keploy-agent` ensures you run the managed binary upgraded in place; pass `--renew-leaf` on VM 1 to re-issue the control-plane server leaf certificate under the preserved CA, or `--artifacts-dir /path/to/artifacts` on air-gapped VMs. After upgrading `keploy-agent` with `--version`, restart your target application service once with `sudo systemctl restart my-app.service` so the upgraded agent observes process startup. If the upgrade reports a deferred restart, wait for active work to finish and run the `systemctl restart` command it prints. Then restart your app once.)_
 
 #### Remove Keploy
 
