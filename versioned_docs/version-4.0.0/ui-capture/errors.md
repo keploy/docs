@@ -571,7 +571,7 @@ Capture continues without these links: when text typed into a masked field flows
 
 ## Handle errors from the Keploy UI tools
 
-The `keploy ui` commands and the replay engine that `keploy ui run` drives name every failure with a `KUI_E_` code too. The UI capture tools of the Keploy MCP server are not among them: they answer with the REST API's error codes, such as `INSUFFICIENT_SCOPE`, which [Errors an agent should handle](./agents.md#errors-an-agent-should-handle) lists. The `keploy ui` commands ship in the `keploy` CLI (`v3.9.24+`). A tool error carries:
+The `keploy ui` commands and the replay engine that `keploy ui run` drives name every failure with a `KUI_E_` code too. The UI capture tools of the Keploy MCP server are not among them: they answer with the REST API's error codes, such as `INSUFFICIENT_SCOPE`, which [Errors an agent should handle](./agents.md#errors-an-agent-should-handle) lists. The `keploy ui` commands ship in the Keploy CLI (`v3.9.24+`). A tool error carries:
 
 - `code`: the code. Branch on `code` and on the exit code, never on the message.
 - `severity`: `fatal`, `error` or `warning`.
@@ -587,7 +587,7 @@ How to act on one, as a person or as an AI agent:
 3. **Read the exit code before you read a run as a test result.** Only `0` and `1` are results of a run. Every other code means nothing, or nothing trustworthy, was measured.
 4. **A code marked reserved is not raised by any current build.** It documents a check that is designed but not wired yet. Do not wait for it or branch on it.
 
-A remedy names only these commands of the `keploy` binary: `keploy login` with `--no-wait`, `--json` and `--finish`, and `keploy ui --help` and `keploy ui run` (`v3.9.24+`). Any other command a remedy names, such as `npx playwright test`, is not the binary's.
+A remedy names only these commands of the keploy binary: `keploy login` with `--no-wait`, `--json` and `--finish`, and `keploy ui --help` and `keploy ui run` (`v3.9.24+`). Any other command a remedy names, such as `npx playwright test`, is not the binary's.
 
 ### Exit codes
 
