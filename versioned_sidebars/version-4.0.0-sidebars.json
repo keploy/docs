@@ -113,6 +113,11 @@
               "type": "doc",
               "id": "traffic-replay/connect-cluster/manage-cluster",
               "label": "Manage a cluster"
+            },
+            {
+              "type": "doc",
+              "id": "traffic-replay/connect-cluster/what-is-sent-to-keploy",
+              "label": "What is sent to Keploy"
             }
           ]
         },
