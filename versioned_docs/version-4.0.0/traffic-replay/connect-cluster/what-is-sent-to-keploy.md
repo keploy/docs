@@ -256,7 +256,7 @@ DO_NOT_TRACK=1
 sudo systemctl restart keploy-agent.service
 ```
 
-_(If your target application service already has open pooled database connections when you restart `keploy-agent.service`, restart that application service once afterward so pooled connections stay covered, or set these variables immediately after `keploy vm install` before the one-time app restart.)_
+_(Restart `keploy-agent.service` between recordings rather than while a recording is active; restarting the agent mid-recording stops the active recording with a failure.)_
 
 - **Optional OpenTelemetry tracing (`keploy-agent.service`):** Off by default. If you set `OTEL_EXPORTER_OTLP_ENDPOINT` in `/etc/keploy/agent.env`, `keploy-agent.service` exports trace spans exclusively to your configured collector; Keploy never receives them.
 - **`keploy-hold-guard.service`:** Runs `/usr/bin/keploy-agent host-bootstrap --vm-mode --hold-guard` to renew the eBPF exec-hold safety lease and makes **zero** network connections.
