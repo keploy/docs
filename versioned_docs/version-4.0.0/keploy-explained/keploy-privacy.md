@@ -35,6 +35,6 @@ Have questions, concerns, or requests? [Contact our team](mailto:support@keploy.
 ## Related
 
 - [Security & Compliance at Keploy](/docs/keploy-explained/keploy-security/) — the security counterpart.
-- [What is sent to Keploy (self-hosted)](/docs/traffic-replay/connect-cluster/what-is-sent-to-keploy/) — outbound data inventory for self-hosted Kubernetes, with a CLI summary.
+- [What is sent to Keploy (self-hosted)](/docs/traffic-replay/connect-cluster/what-is-sent-to-keploy/) -- outbound data inventory for self-hosted Kubernetes and Linux VMs, with a CLI summary.
 - [What is Keploy?](/docs/keploy-explained/introduction/) — project overview.
 - [Why Keploy?](/docs/keploy-explained/why-keploy/) — where privacy fits in.
