@@ -33,6 +33,10 @@ yarn-error.log*
 
 package-lock.json
 !tests/e2e/package-lock.json
+!.github/perf/package-lock.json
+/.github/perf/node_modules
+/.lighthouseci
+/.lhci-site
 /tests/e2e/node_modules
 /tests/e2e/test-results
 
