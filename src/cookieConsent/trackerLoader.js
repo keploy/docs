@@ -27,6 +27,7 @@ import {
   subscribeConsentChange,
   triggerRevocationReload,
 } from "./cookieConsent";
+import {stripAdClickIds} from "./adClickIds";
 
 const META_PIXEL_ID = "2006330080011702";
 const DEFAULT_GA_TRACKING_IDS = ["G-LLS95VWZPC", "G-TLL6DW2H6N"];
@@ -47,6 +48,7 @@ const state = {
   scrollEngaged: false,
   directEngaged: false,
   gaLoaded: false,
+  gaAdsAllowed: false,
   telemetryLoaded: false,
   clarityLoaded: false,
   metaPixelLoaded: false,
@@ -72,8 +74,56 @@ function appendScriptOnce(id, src, attrs = {}) {
   document.head.appendChild(el);
 }
 
+// With ads off, the page URL and referrer GA4 records must not carry ad click
+// IDs. With ads on they are sent as they are. `referrer` is the
+// page the visitor came from: document.referrer on the first load, and the
+// previous route on client-side navigation (document.referrer never changes
+// there).
+// Both are always sent: GA4 keeps `config` parameters, so a value stripped
+// while ads were off would otherwise stay after the visitor turns Marketing on.
+function gaPageUrlParams(adsAllowed, referrer = document.referrer) {
+  const strip = adsAllowed ? (url) => url : stripAdClickIds;
+  return {
+    page_location: strip(window.location.href),
+    page_referrer: strip(referrer),
+  };
+}
+
+// The same settings on the first load and on every route change, in case a
+// repeated `config` replaces the earlier ones.
+function gaConfig(adsAllowed, referrer) {
+  return {
+    anonymize_ip: true,
+    restricted_data_processing: true,
+    allow_google_signals: adsAllowed,
+    allow_ad_personalization_signals: false,
+    ...gaPageUrlParams(adsAllowed, referrer),
+  };
+}
+
+function gaAdConsent(adsAllowed) {
+  const adState = adsAllowed ? "granted" : "denied";
+  return {
+    ad_storage: adState,
+    ad_user_data: adState,
+    ad_personalization: adState,
+  };
+}
+
+// GA is already loaded: tell it when ads were turned on or off since, by a
+// saved choice, or by GPC or the Do Not Sell cookie set on another page.
+function updateGaAdConsent(prefs) {
+  const adsAllowed = isAdsAllowed(prefs);
+  if (adsAllowed === state.gaAdsAllowed) return;
+  state.gaAdsAllowed = adsAllowed;
+  window.gtag("consent", "update", gaAdConsent(adsAllowed));
+  window.gtag("set", "ads_data_redaction", !adsAllowed);
+}
+
 function loadGoogleAnalytics(prefs) {
-  if (state.gaLoaded || !isProductionBuild() || typeof window === "undefined") {
+  if (!isProductionBuild() || typeof window === "undefined") return;
+  if (state.gaLoaded) {
+    updateGaAdConsent(prefs);
     return;
   }
   const ids = state.gaTrackingIds.filter(Boolean);
@@ -81,7 +131,7 @@ function loadGoogleAnalytics(prefs) {
 
   state.gaLoaded = true;
   const adsAllowed = isAdsAllowed(prefs);
-  const adState = adsAllowed ? "granted" : "denied";
+  state.gaAdsAllowed = adsAllowed;
   window.dataLayer = window.dataLayer || [];
   if (typeof window.gtag !== "function") {
     window.gtag = function gtag() {
@@ -89,9 +139,7 @@ function loadGoogleAnalytics(prefs) {
     };
   }
   window.gtag("consent", "default", {
-    ad_storage: adState,
-    ad_user_data: adState,
-    ad_personalization: adState,
+    ...gaAdConsent(adsAllowed),
     analytics_storage: "granted",
   });
   if (!adsAllowed) {
@@ -99,12 +147,7 @@ function loadGoogleAnalytics(prefs) {
   }
   window.gtag("js", new Date());
   for (const id of ids) {
-    window.gtag("config", id, {
-      anonymize_ip: true,
-      restricted_data_processing: true,
-      allow_google_signals: adsAllowed,
-      allow_ad_personalization_signals: false,
-    });
+    window.gtag("config", id, gaConfig(adsAllowed));
   }
   appendScriptOnce(
     "keploy-ga-gtag",
@@ -334,11 +377,22 @@ export function trackRouteChange({location, previousLocation}) {
     isCategoryAllowed("analytics", prefs) &&
     typeof window.gtag === "function"
   ) {
-    const pagePath = `${location.pathname}${location.search || ""}${
+    const adsAllowed = isAdsAllowed(prefs);
+    const rawPath = `${location.pathname}${location.search || ""}${
       location.hash || ""
     }`;
+    const origin = window.location.origin;
+    const pagePath = adsAllowed
+      ? rawPath
+      : stripAdClickIds(`${origin}${rawPath}`).slice(origin.length);
+    const previousUrl = `${origin}${previousLocation.pathname}${
+      previousLocation.search || ""
+    }${previousLocation.hash || ""}`;
     for (const id of state.gaTrackingIds) {
-      window.gtag("config", id, {page_path: pagePath, anonymize_ip: true});
+      window.gtag("config", id, {
+        page_path: pagePath,
+        ...gaConfig(adsAllowed, previousUrl),
+      });
     }
   }
 
