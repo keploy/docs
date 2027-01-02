@@ -107,6 +107,39 @@ names them, and its `Hint` says what is different:
 | `No recorded mocks were available to match against for this protocol in the selected mock set.` | The recording has no call of this kind at all. If the replay also warns `the mock set is empty`, there is no recording: see [The mock set is empty](#the-mock-set-is-empty).                                                                                                                                                        |
 | `Each test is served the HTTP calls it recorded.`                                               | Keploy serves each test only the HTTP calls that it recorded itself. If another test recorded this call, and every test may make it, such as fetching a token, declare it as a [session call](./guides/background-workers.md#serve-a-call-to-every-test). The hint calls the file `keploy.yaml`: it is your project's `keploy.yml`. |
 
+What to expect when a call was never recorded anywhere:
+
+- **A test's call that was never recorded anywhere fails the test as a new
+  call** (naming the operation and its target), for **both reads and writes**,
+  even if your app caught the error and still returned the same response. In
+  `keploy mock replay`, every unanswered dependency call fails the run by
+  default (`--on-miss fail`), including on older recordings.
+- **Why auto-replay and judging catch this first:** during Pass 1 of
+  auto-replay (or the judging pass after `keploy mock record`), Keploy looks
+  for a call across the test's own recordings, start-up and background
+  recordings, and the rest of the set; if it was never recorded anywhere, it
+  rejects the test and names the call (even when the response matched). Seeing
+  a never-recorded call in a normal replay therefore means your code has
+  changed and is making a new dependency call.
+- **Older recordings made before this release (`keploy test` and
+  `keploy cloud replay` only):** if a test set has not gone through auto-replay
+  yet, an unrecorded **read** (when the response still matches and all of the
+  test's own recorded calls were made) is shown as a **warning** asking you to
+  run auto-replay once. Unrecorded writes, changed calls, and wrong responses
+  still fail right away. Once auto-replay has run once, every never-recorded
+  call fails the test. (`keploy mock replay` has no warning transition and
+  fails the run on any unanswered dependency call.)
+- **Background calls outside tests:** in `keploy mock replay`, an unrecorded
+  dependency call still fails the run by default (`--on-miss fail`). For
+  recorded MongoDB background calls that repeat on their own schedule, declare
+  a `kind: background` rule in `keploy.yml`; for an HTTP call made once per
+  process, use `kind: background` with `once: true` (no `background` rule
+  covers a repeating HTTP call — see
+  [Start-up calls and background work](./guides/background-workers.md#calls-that-were-never-recorded)).
+  In Traffic Replay (auto-replay and `keploy cloud replay`), an unrecorded
+  background call outside any test is refused and counted without failing a
+  test.
+
 If you didn't mean to change the call, the replay found a regression: fix the
 code. If you did, record the new call:
 
@@ -290,8 +323,7 @@ The `error` field says why. When Keploy Cloud refuses the upload, it ends
 with Keploy Cloud's reason: for a key whose role is `CI`, that is
 `CI keys can replay but not publish; record with a user key`.
 
-With `KEPLOY_PROVEN=1`, Keploy 3.9.4 stops a record before it starts when the
-key's role is `CI`, and says:
+Keploy stops a record before it starts when the key's role is `CI`, and says:
 
 ```output
 keploy mock record was not started: this run is signed in with a CI key, and Keploy Cloud refuses the recordings a CI key uploads (CI keys can replay but not publish), so the record would be thrown away after it ran; record with a user's key instead: set KEPLOY_API_KEY to an API key a user made (not a CI key), or unset it and run `keploy login`; CI keeps its key for `keploy mock replay`

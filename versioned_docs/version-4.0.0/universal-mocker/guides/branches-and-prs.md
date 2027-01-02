@@ -41,8 +41,6 @@ matter are cut.
 
 ## Before you begin
 
-- Keploy reads and writes `keploy.lock` only with `KEPLOY_PROVEN=1` set. The
-  commands below set it on each line.
 - Sign in with `keploy login`, or set `KEPLOY_API_KEY`.
 - `keploy.yml` names the app (`mock.appId`), and is committed on main. See
   [keploy.yml and keploy.lock](./keploy-yml-and-lock.md#save-the-apps-id).
@@ -50,12 +48,12 @@ matter are cut.
   key can't):
 
   ```bash
-  KEPLOY_PROVEN=1 keploy mock pin on
+  keploy mock pin on
   ```
 
   ```output
   The pin of app <app id> is on: Keploy Cloud now serves its Keploy branches only to a replay that names one (--branch), so every other keploy mock replay of it reads the project's keploy.lock, and a keploy too old to read keploy.lock fails instead of replaying a branch.
-  Warning: keploy.lock does not exist, so every replay of this app here fails until one is committed: make it with KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock, then commit it.
+  Warning: keploy.lock does not exist, so every replay of this app here fails until one is committed: make it with keploy mock record --lock keploy.lock, then commit it.
   ```
 
   Without the pin, a record doesn't list its lock under the branch. It prints
@@ -87,7 +85,7 @@ merges into it.
    project makes its `keploy.lock` with `--lock`:
 
    ```bash
-   KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock
+   keploy mock record --lock keploy.lock
    ```
 
    The record checks each test with the dependencies off, uploads the
@@ -129,7 +127,7 @@ reviewers see which tests now replay on new recordings.
 prints a table for a comment on the pull request:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock diff --markdown
+keploy mock diff --markdown
 ```
 
 ```output
@@ -170,7 +168,7 @@ replay of main lists it.
   `HEAD` is the tip of `origin`'s default branch, after a green replay:
 
   ```bash
-  KEPLOY_PROVEN=1 keploy mock replay --list-main on
+  keploy mock replay --list-main on
   ```
 
   ```output
@@ -182,7 +180,7 @@ replay of main lists it.
   The line names the branches that this lock brought into main: here,
   `add-lock`.
 
-`KEPLOY_PROVEN=1 keploy mock register --main` lists the lock without a replay.
+`keploy mock register --main` lists the lock without a replay.
 It takes the same checks. CI's read-scoped key, app admins and admins can run
 it:
 
@@ -221,7 +219,7 @@ main at the same commit:
 
   ```bash
   git switch -c add-gbp main
-  KEPLOY_PROVEN=1 keploy mock record -c 'go test -p 1 -count=1 -json -run TestTotalInGBP ./...'
+  keploy mock record -c 'go test -p 1 -count=1 -json -run TestTotalInGBP ./...'
   ```
 
   ```output
@@ -234,7 +232,7 @@ main at the same commit:
 
   ```bash
   git switch -c price-order-3 main
-  KEPLOY_PROVEN=1 keploy mock record -c 'go test -p 1 -count=1 -json -run TestTotalInEUR ./...'
+  keploy mock record -c 'go test -p 1 -count=1 -json -run TestTotalInEUR ./...'
   ```
 
   ```output
@@ -270,7 +268,7 @@ A teammate who checks out the branch replays the recordings that branch's
 ```bash
 git clone REPOSITORY_URL orders && cd orders
 git switch add-gbp
-KEPLOY_PROVEN=1 keploy mock replay
+keploy mock replay
 ```
 
 Replace `REPOSITORY_URL` with your repository's clone URL.
@@ -359,7 +357,7 @@ To resolve it:
 3. Replay to check it:
 
    ```bash
-   KEPLOY_PROVEN=1 keploy mock replay
+   keploy mock replay
    ```
 
    ```output

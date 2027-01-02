@@ -124,9 +124,9 @@ Your agent records once during setup. Record again yourself whenever you add or 
 1. Start your dependencies, such as the database and the API your tests call.
 2. Select **Record** on the **Record** card (or **Record again** from Home, or run **Keploy: Record**).
 3. On `main` or `master`, the extension offers a work branch. Select **Create keploy/_name_ and record**. Keploy never records on the default branch, so CI replays only what was reviewed.
-4. The extension runs `KEPLOY_PROVEN=1 keploy mock record --lock keploy.lock` in a terminal while the sidebar shows an elapsed run clock (and live test/dependency counters when the CLI emits progress events). From extension 3.5.1, stopping a recording or replay sends **Ctrl+C** first and shows **Stopping…** in the status bar and sidebar so mocks, tests, and reports finish saving cleanly; if a run is still stopping after 10 seconds, VS Code offers **Force stop**.
+4. The extension runs `keploy mock record --lock keploy.lock` in a terminal while the sidebar shows an elapsed run clock (and live test/dependency counters when the CLI emits progress events). From extension 3.5.1, stopping a recording or replay sends **Ctrl+C** first and shows **Stopping…** in the status bar and sidebar so mocks, tests, and reports finish saving cleanly; if a run is still stopping after 10 seconds, VS Code offers **Force stop**.
 
-   One case differs. If the project's only recordings were made without `KEPLOY_PROVEN=1` (for example, with `keploy mock record --local` typed in a terminal), the extension stays on that path: it runs `keploy mock record --local`, with no `--lock` and no `KEPLOY_PROVEN=1`. Those recordings stay on your machine, and they carry no per-test results.
+   One case differs. If the project keeps recordings locally (`mock.local: true` or existing `--local` recordings without `keploy.lock`), the extension stays on that path: it runs `keploy mock record --local`, with no `--lock`. Those recordings stay on your machine.
 
 The terminal ends with lines like these:
 

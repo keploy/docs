@@ -15,7 +15,7 @@ keywords:
   - random ids
   - token expiry
   - freeze time
-  - KEPLOY_PROVEN
+  - exact matching
   - service virtualization
 ---
 
@@ -23,9 +23,9 @@ keywords:
 
 Your tests send values that change on every run: the time, today's date, a
 random id. The recording holds the values of the run that recorded it. This
-page shows what `keploy mock replay` does when a value is new, in its two
-modes: a replay of the whole run, and a replay that checks each test on its
-own (`KEPLOY_PROVEN=1`).
+page shows what `keploy mock replay` does when a value is new: when replaying a
+whole run without per-test scoping, and when checking each test on its own with
+per-test scoping and learning (the default).
 
 Every output here is from Keploy 3.9.4 on Linux, in a Go project whose tests
 call an orders API on `localhost:8092`, with the recordings kept in the
@@ -165,10 +165,10 @@ What happened to each value:
 
 ## A replay that checks each test on its own
 
-With `KEPLOY_PROVEN=1`, Keploy knows where each test starts and ends. The
-record then replays every test before it keeps the recording, learns which
-values change, and filters a test that still fails. Each replay runs a test
-on a clock shifted back to when that test was recorded.
+By default, when each test marks where it starts and ends, `keploy mock record`
+replays every test before keeping the recording, learns which values change,
+and filters any test that still fails. Each replay runs a test on a clock
+shifted back to when that test was recorded.
 
 1. Set the project up as
    [Step 6 of the Go quickstart](../quickstarts/go.md#step-6-check-each-test-on-its-own)
@@ -186,7 +186,6 @@ on a clock shifted back to when that test was recorded.
 
    ```bash
    rm -rf keploy
-   export KEPLOY_PROVEN=1
    keploy mock record
    ```
 
@@ -295,7 +294,7 @@ A quarantined test isn't run in CI. To run the quarantined tests too, add
 `--all`:
 
 ```bash
-KEPLOY_PROVEN=1 keploy mock replay --all
+keploy mock replay --all
 ```
 
 ## Values in the answers
@@ -310,13 +309,37 @@ field into the answer. The answer to `GET /orders/{id}` held the new id, so
 `TestCreateThenGetOrder` passed. Every other value in an answer is the
 recorded one.
 
+## Changing values vs. calls that were never recorded
+
+Learning only applies to values that change inside a **recorded** call (such as
+a timestamp, request ID, or generated order ID). A call that was **never
+recorded anywhere** — not in any test, at start-up, or between tests — is never
+treated as a changing value and is never learned away:
+
+- **In auto-replay (Pass 1) or the judging pass after recording:** Keploy
+  rejects the test and names the call, even if your app still returned the
+  expected response, and does not run it again in Pass 2.
+- **In a normal replay:** Keploy refuses the call and **fails the test as a new
+  call** (naming the operation and its target), for **both reads and writes**,
+  even if the response still matches. In `keploy mock replay`, every unanswered
+  dependency call fails the run by default (`--on-miss fail`), including on
+  older recordings.
+- **On older recordings made before this release (`keploy test` and
+  `keploy cloud replay` only):** until auto-replay has run once on an older
+  recording, an unrecorded **read** (when the response still matches and all of
+  the test's own recorded calls were made) is shown as a **warning** asking you
+  to run auto-replay once; unrecorded writes, changed calls, and wrong
+  responses still fail right away. Once auto-replay has run once, every
+  never-recorded call fails the test.
+
 ## In short
 
-| Value                                                | A replay of the whole run                                          | A replay that checks each test on its own                                                              |
-| ---------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| A new time, request id or body id                    | Answered from the recording.                                       | Answered. A value the API sends back is learned at record (`echo`).                                    |
-| An id the test sends, then uses again                | Answered with the recorded call, even for a different id.          | Learned at record (`variable places`): the replay expects the new id in each call.                     |
-| A test that compares an answer's time with the clock | Reads the real clock: fails once the recorded lifetime has passed. | Runs on a clock shifted back to its recording. A test that fails in the judging rounds is quarantined. |
+| Value                                                | A replay of the whole run                                          | A replay that checks each test on its own                                                                                  |
+| ---------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| A new time, request id or body id                    | Answered from the recording.                                       | Answered. A value the API sends back is learned at record (`echo`).                                                        |
+| An id the test sends, then uses again                | Answered with the recorded call, even for a different id.          | Learned at record (`variable places`): the replay expects the new id in each call.                                         |
+| A test that compares an answer's time with the clock | Reads the real clock: fails once the recorded lifetime has passed. | Runs on a clock shifted back to its recording. A test that fails in the judging rounds is quarantined.                     |
+| A call that was never recorded anywhere              | Refused; fails the replay as a new call (reads and writes alike).  | Rejected in Pass 1 / judging (even if the response matched); refused and fails normal replay as a new call (reads/writes). |
 
 ## See also
 

@@ -15,7 +15,7 @@ keywords:
   - TestMain
   - background worker
   - poller
-  - KEPLOY_PROVEN
+  - exact matching
 ---
 
 # Start-up calls and background work
@@ -31,10 +31,9 @@ A replay of the whole run answers every call from the whole recording, as
 [Step 4 of the Go quickstart](../quickstarts/go.md#step-4-replay-with-the-dependencies-off)
 shows. Nothing on this page applies to it.
 
-Keploy splits a recording by test only when it knows where each test begins
-and ends: with [`KEPLOY_PROVEN=1`](../mock-your-tests.md#proven), or when your
-tests send the begin and end calls of
-[per-test scoping](../mock-your-tests.md#per-test-scoping-optional). Then:
+Keploy splits a recording by test whenever it knows where each test begins and
+ends (through your framework's integration or
+[per-test scoping](../mock-your-tests.md#per-test-scoping-optional)). Then:
 
 - A call made while a test is open goes to that test's recording, whoever made
   it: the test, your app's code, a background thread, or another process.
@@ -44,16 +43,50 @@ tests send the begin and end calls of
 
 ## What a replay answers each call with
 
-| The call                                                  | Without `KEPLOY_PROVEN`                               | With `KEPLOY_PROVEN=1`                                                          |
-| --------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------- |
-| A call the test recorded                                  | The test's own recording                              | The test's own recording                                                        |
-| A database connection's start-up, made outside every test | The start-up recording, in every test                 | The start-up recording, in every test                                           |
-| An HTTP call made outside every test                      | The start-up recording, in every test                 | The start-up recording, only when a `sessionCalls` entry names the call exactly |
-| An HTTP call only another test recorded                   | That recording, when a `sessionCalls` entry covers it | Never: another test's recording of a call is served to that test only           |
+| The call                                                  | What replay serves                                                              |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| A call the test recorded                                  | The test's own recording                                                        |
+| A database connection's start-up, made outside every test | The start-up recording, in every test                                           |
+| An HTTP call made outside every test                      | The start-up recording, only when a `sessionCalls` entry names the call exactly |
+| An HTTP call only another test recorded                   | Never: another test's recording of a call is served to that test only           |
 
 A call that no recording answers is a miss, as
 [A call has no recording](../troubleshooting.md#a-call-has-no-recording)
 shows.
+
+## Calls that were never recorded
+
+What happens when a call was never recorded anywhere (not in any test, at
+start-up, or between tests) depends on whether a test made it or your app made
+it in the background, and which command you are running:
+
+- **A test's call:** during Pass 1 of auto-replay (or the judging pass after
+  `keploy mock record`), Keploy rejects the test and names the call — even if
+  your app still returned the expected response — and does not run the test
+  again in Pass 2. In a normal replay, Keploy refuses the call and **fails the
+  test as a new call** (naming the operation and its target), for **both reads
+  and writes**, even if the response still matches. In `keploy mock replay`,
+  every unanswered dependency call fails the run by default (`--on-miss fail`).
+- **One of the app's own background calls** (made outside any test):
+  - In `keploy mock replay`, an unrecorded dependency call still fails the run
+    by default (`--on-miss fail`). For recorded MongoDB background calls that
+    repeat on their own schedule, declare a `kind: background` rule under
+    `mock.rules` in `keploy.yml`; for an HTTP call made once per process, use
+    `kind: background` with `once: true` (no `background` rule covers a
+    repeating HTTP call — see [Rules in keploy.yml](./declared-rules.md)).
+  - In Traffic Replay (in-cluster auto-replay and `keploy cloud replay`), an
+    unrecorded background call made outside any test is refused and counted
+    without failing a test.
+- **Older recordings made before this release (`keploy test` and
+  `keploy cloud replay` only):** recordings that have not gone through the
+  two-pass auto-replay yet show an unrecorded **read** as a **warning** asking
+  you to run auto-replay once (when the response still matches and all of the
+  test's own recorded calls were made). Unrecorded writes, changed calls, and
+  wrong responses still fail right away. Once auto-replay has run once, every
+  never-recorded call fails the test. By contrast, `keploy mock replay` has no
+  warning transition and fails the run on any unanswered dependency call by
+  default. See
+  [Exact matching by default](/concepts/versions-and-compatibility/#exact-matching-by-default).
 
 ## Serve a call to every test
 
@@ -80,40 +113,35 @@ sessionCalls:
 [Session calls section](/docs/running-keploy/configuration-file/#session-calls-section)
 has every rule of the keys.
 
-What an entry serves depends on the mode:
+Every test is served the call only from the start-up recording, and only when
+the entry names the call exactly: its `method`, and its whole path as
+`pathPrefix`. So your app must make the call outside every test, such as in
+`TestMain`, when you record. An entry with no `method`, or with only a part of
+the path, serves no start-up recording.
 
-- **Without `KEPLOY_PROVEN`:** every test is served a call the entry covers,
-  from any test's recording of it.
-- **With `KEPLOY_PROVEN=1`:** every test is served the call only from the
-  start-up recording, and only when the entry names the call exactly: its
-  `method`, and its whole path as `pathPrefix`. So your app must make the call
-  outside every test, such as in `TestMain`, when you record. An entry with no
-  `method`, or with only a part of the path, serves no start-up recording.
-
-With `KEPLOY_PROVEN=1`, `keploy mock explain` prints each entry with the one
-call it names exactly, and the start-up recording the entries serve.
+`keploy mock explain` prints each entry with the one call it names exactly, and
+the start-up recording the entries serve.
 
 ## Read a miss's next step
 
-An HTTP miss's hint says what to do: its `Hint` line, or its `next:` line with
-`KEPLOY_PROVEN=1`. The file it calls `keploy.yaml` is your project's
-`keploy.yml`. Each hint ends with the command that records the test again.
+An HTTP miss's `next:` line says what to do. The file it calls `keploy.yaml` is
+your project's `keploy.yml`. Each hint ends with the command that records the
+test again.
 
-| The hint starts with                                                                                                                                           | Mode                    | Do this                                                                                                                                              |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Each test is served the HTTP calls it recorded. If another test recorded this call and every test may make it`                                                | Without `KEPLOY_PROVEN` | Add the `sessionCalls` entry the hint quotes. Or record again with the command it names, so this test records the call.                              |
-| `Each test is served the HTTP calls it recorded. If the application made this call outside every test (in TestMain or at start-up) and every test may make it` | `KEPLOY_PROVEN=1`       | If your app makes the call at start-up, add the exact entry the hint quotes. If a test makes it, record again with the command the hint names.       |
-| `A keploy.yaml sessionCalls entry covers this call only by a path prefix or with no method.`                                                                   | `KEPLOY_PROVEN=1`       | Replace your entry with the exact one the hint quotes.                                                                                               |
-| `keploy.yaml declares this call a session call, which serves a recording of it made outside every test (in TestMain or at start-up) to every test`             | `KEPLOY_PROVEN=1`       | The call was recorded inside another test, so the entry can't serve it. Record again with the command the hint names, so this test records the call. |
+| The hint starts with                                                                                                                                           | Do this                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Each test is served the HTTP calls it recorded. If the application made this call outside every test (in TestMain or at start-up) and every test may make it` | If your app makes the call at start-up, add the exact entry the hint quotes. If a test makes it, record again with the command the hint names.       |
+| `A keploy.yaml sessionCalls entry covers this call only by a path prefix or with no method.`                                                                   | Replace your entry with the exact one the hint quotes.                                                                                               |
+| `keploy.yaml declares this call a session call, which serves a recording of it made outside every test (in TestMain or at start-up) to every test`             | The call was recorded inside another test, so the entry can't serve it. Record again with the command the hint names, so this test records the call. |
 
 ## Polls and consumers
 
-A worker that polls while a test is open records its polls in that test. With
-`KEPLOY_PROVEN=1`, a test is never answered from another test's recording. So
-a poll that a replay makes in another test, or more
-often than the recording did, misses, and fails that test like any other miss.
+A worker that polls while a test is open records its polls in that test. A test
+is never answered from another test's recording. So a poll that a replay makes
+in another test, or more often than the recording did, misses, and fails that
+test like any other miss.
 
-Keploy 3.9.4 handles two kinds of poll for you, with `KEPLOY_PROVEN=1`:
+Keploy handles two kinds of poll for you by default:
 
 - [Redis](./dependencies.md#redis): the blocking pop a worker was still
   waiting on when the recording ended stands for at most one pop at replay, in
@@ -129,7 +157,7 @@ Keploy 3.9.4 handles two kinds of poll for you, with `KEPLOY_PROVEN=1`:
 - [Times, dates and ids that change](./changing-values.md): values in a call
   that are new on every run.
 - [Rules in keploy.yml](./declared-rules.md): name the calls your app makes
-  after a test or on its own timer, with `KEPLOY_PROVEN=1`.
+  after a test or on its own timer.
 - [keploy.yml and keploy.lock](./keploy-yml-and-lock.md): the start-up entry
   of the lock.
 - [Troubleshooting](../troubleshooting.md): what a failing record or replay

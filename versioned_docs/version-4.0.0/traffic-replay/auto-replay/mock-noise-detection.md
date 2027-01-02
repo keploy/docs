@@ -8,25 +8,25 @@ keywords:
   - auto replay
 ---
 
-**Mock noise detection** is off by default. Turn it on when tests fail during auto-replay because a **mock didn't match**, and the reason is a field that changes on every call.
+Request-body noise learning is **built in by default** during Pass 1 of auto-replay as part of Keploy's exact matching and learning path. The legacy `mockNoiseDetection` / `schemaNoiseDetection` switch and `--mock-noise-detection` / `--schema-noise-detection` CLI flags have been removed because Pass 1 learns changing request fields automatically. Older configurations or API calls that still send those keys are accepted and ignored.
 
 ## What it does
 
-When your app calls a dependency during a replay, Keploy matches the outgoing request against the recorded mocks. If the request body carries a value that's different every time, such as a timestamp, a random ID or a nonce, the replayed request no longer matches the recorded one.
+When your app calls a dependency during a replay, Keploy matches the outgoing request against the recorded mocks using exact matching after applying learned and configured noise rules. If the request body carries a value that changes on every call, such as a timestamp, a random ID, or a nonce, Pass 1 of auto-replay **learns the request-body fields that change** between recording and replay and **saves them as noise on the matched mocks** so Pass 2 and later replays keep matching.
 
-With mock noise detection on, auto-replay **learns the request-body fields that drift** between the recording and the replay, and **saves them as noise on the matched mocks**. Later replays ignore those fields when matching, so the mock is still found.
+It's different from response noise: response noise makes a test's response comparison ignore a field, whereas mock noise applies to the **requests your app sends** to its dependencies.
 
-It's different from the noise auto-replay always learns: that noise is in your app's **responses**, and makes a test's comparison ignore a field. Mock noise detection is about the **requests your app sends** to its dependencies.
+## What is never learned as noise
 
-## Turn it on
+Auto-replay only learns changing values on calls that **match a recorded call**. A call that was **never recorded anywhere** (not in any test, at start-up, or between tests) is never learned or ignored as noise:
 
-In **Start Recording**, step **Auto replay**, switch on **Mock noise detection**. The Console saves it with the deployment.
+- **In Pass 1 of auto-replay:** Keploy rejects the test and names the call, even if your app still returned the expected response, and does not run the test again in Pass 2.
+- **In a normal replay:** Keploy refuses the call and **fails the test as a new call** (naming the operation and its target), for **both reads and writes**, even if the response still matches.
+- **On older recordings made before this release:** recordings that have not been through the two-pass auto-replay yet show an unrecorded **read** as a **warning** asking you to run auto-replay once (when the response still matches and all of the test's own recorded calls were made). Unrecorded writes, changed calls, and wrong responses still fail right away. Once auto-replay has run once, every never-recorded call fails the test. See [Exact matching by default](/concepts/versions-and-compatibility/#exact-matching-by-default).
 
-<Screenshot src="/img/traffic-replay/console/record-auto-replay.webp" alt="The Auto replay step of Start Recording: Initial delay, Auto replay interval of 5 minutes, Mock noise detection and Advanced settings" width="560" />
+## Manual and CI replays
 
-## Manual replays
-
-The **Replay** dialog has **Strict mock noise** instead, off by default. It goes the other way: the replay **fails** on request-body fields that drift and aren't already learned noise, instead of learning them.
+In the Console's **Replay** dialog, **Strict mock noise** (off by default, and `--mock-noise-strict` / `--schema-noise-strict` on `keploy cloud replay`) rejects any candidate mock whose outgoing request drifted on a field outside its learned or user-configured noise. The legacy auto-replay toggle flags (`--auto-replay-mock-noise-strict` and `--auto-replay-schema-noise-strict`) have been removed because Pass 1 learns changing request fields automatically and Pass 2 enforces exact matching.
 
 ## Set noise yourself
 

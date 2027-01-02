@@ -2,7 +2,7 @@
 id: declared-rules
 title: Declare in keploy.yml what your app does on its own
 sidebar_label: Rules in keploy.yml
-description: How the mock.rules of keploy.yml name the calls your app makes after a test or on its own timer, the times it reads from its clock and the ids it mints, what keploy mock record and keploy mock replay do with each rule with KEPLOY_PROVEN=1, what keploy refuses, and the lines the rules leave. Read from the Keploy 3.9.10 code.
+description: How the mock.rules of keploy.yml name the calls your app makes after a test or on its own timer, the times it reads from its clock and the ids it mints, what keploy mock record and keploy mock replay do with each rule, what keploy refuses, and the lines the rules leave.
 tags:
   - mocks
   - replay
@@ -16,7 +16,7 @@ keywords:
   - clock rule
   - minted rule
   - mock.times
-  - KEPLOY_PROVEN
+  - exact matching
   - service virtualization
 ---
 
@@ -28,9 +28,9 @@ reads them from its clock or makes them anew. This page shows how to name both
 under `mock.rules` in your project's `keploy.yml`, and what `keploy mock` does
 with each rule. It describes Keploy 3.9.10, as its code is written.
 
-Rules act with [`KEPLOY_PROVEN=1`](../mock-your-tests.md#proven): `keploy mock
-record` reads them before anything runs, and `keploy mock replay` serves and
-checks what they cover. The open-source `keploy` does not read them.
+`keploy mock record` reads these rules before anything runs, and `keploy mock
+replay` serves and checks what they cover. The open-source `keploy` does not
+read them.
 
 ## Declare the calls your app makes after a test
 
@@ -109,11 +109,14 @@ recorded:
   tell which one the clean-up's value came from, so the call is not bound to that
   test's value and stays where it was recorded.
 
-**What a `background` rule does.** One request with one answer that the app
+**What a `background` rule does.** `background` rules support **MongoDB**
+targets and, with `once: true`, **HTTP** targets (no `background` rule covers a
+repeating HTTP call). One recorded MongoDB request with one answer that the app
 makes in several windows is served in any window. A background write is required
 once in a run that reaches the test it was first recorded in. A request the set
 recorded only once is served once in the run and not required: a second call of
-it misses.
+it misses. (`background` rules only match recorded calls in the mock set; they
+do not allow calls that were never recorded.)
 
 With `once: true`, the rule covers a call your app makes once per process, such
 as fetching a token at its first use. The replay serves its recording once in

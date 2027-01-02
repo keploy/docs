@@ -22,7 +22,7 @@ Auto-replay runs each new test against the build it was recorded from, inside yo
 
 A round takes the test sets that captured new tests since the previous round, and works through them one set at a time. For each set:
 
-1. **Pass 1** replays every new test against all the mocks the set recorded. It notes which mocks each test used, learns noise, and **filters** the tests that fail for a reason noise can't explain.
+1. **Pass 1** replays every new test against all the mocks the set recorded. It notes which mocks each test used, learns noise, and **filters** the tests that fail for a reason noise can't explain — as well as any test that makes a call never recorded anywhere in the set, even if the response still matched.
 2. **Curation.** Keploy builds a smaller mock pool from what the remaining tests used.
 3. **Pass 2** replays the remaining tests on a **new replay pod**, against that smaller pool, with the noise Pass 1 learned. Its verdict is the one you see.
 4. **Save.** Keploy stores the tests that passed Pass 2 and the mocks they used. They're the suite your pull requests are checked against.
@@ -43,14 +43,17 @@ The suite you get therefore replays on its own, the way `keploy cloud replay` ru
 
 ### Pass 1
 
-Pass 1 replays every new test of the set against the set's whole recorded mock pool. A test that passes goes on to Pass 2. A test that fails goes one of two ways:
+Pass 1 replays every new test of the set against the set's whole recorded mock pool. When a test makes an outgoing call that isn't among its own recorded calls, Pass 1 looks for it in the set's start-up and background recordings first and then once across the whole recording. If it is found in another test, Pass 1 updates the mapping so this test owns it.
 
-- **Its outgoing calls went as recorded, and its differences are low-risk ones that Keploy can learn as noise,** such as a timestamp or a generated ID. Keploy learns the noise, and the test goes on to Pass 2 with it.
+A test that passes cleanly goes on to Pass 2. A test is **filtered (rejected)** in Pass 1 — even if the app still returned the expected response — whenever it makes a call that was **never recorded anywhere** in the set (not in any test, at start-up, or between tests); the rejection names that call, and nothing is learned as noise to excuse it.
+
+A test whose response differs goes one of two ways:
+
+- **Its outgoing calls all matched recorded mocks, and its differences are low-risk ones that Keploy can learn as noise,** such as a timestamp or a generated ID. Keploy learns the noise, and the test goes on to Pass 2 with it.
 - **Otherwise the test is filtered.** That happens when:
   - the status code or `Content-Type` changed, the body changed from JSON to something else or became empty (or the reverse), or the response's shape changed (a field added or removed). The build is the one that was recorded, so any change of shape counts as high-risk;
-  - one of the test's outgoing calls had no matching mock (see [When a test is missing a mock](#when-a-test-is-missing-a-mock));
+  - one of the test's outgoing calls had no matching mock — including any call (read or write) that was never recorded anywhere in the set (see [When a test is missing a mock](#when-a-test-is-missing-a-mock));
   - your app didn't make, at replay, a call recorded under the test, and the response differs (see [When a recorded call isn't made](#when-a-recorded-call-isnt-made));
-  - the test read data that no recording in the set holds;
   - something Keploy keeps checking changed, such as a protected header (see [What Keploy keeps checking](#what-keploy-keeps-checking)).
 
 Filtering a test is final for the round: the test isn't run again in Pass 2. It counts as failed, and keeps its Pass 1 reason so you can see why. It isn't deleted: pull-request runs skip it, and a [retry](#after-you-fix-the-cause) checks it again.
@@ -139,21 +142,23 @@ Each test keeps its own mocks, so two tests that read the same row at different 
 
 ### How a call is matched to a mock
 
-When your app makes a call, Keploy looks through the mocks the test is served for one whose recorded request is the same. What counts as the same depends on the protocol. For HTTP, Keploy looks at the method, the URL, the header names and the body:
+When your app makes a call, Keploy uses exact matching (after applying learned and configured noise rules) across the mocks the test is served. What counts as an exact match depends on the protocol. For HTTP, Keploy compares the method, URL, headers, and body:
 
-- Trace and request-signing headers, and fields marked as noise, don't have to match.
-- If no recording has the same URL, one whose URL differs only in a value that looks like an ID can answer: the recording of `GET /users/1` for `GET /users/3`.
-- If no recording has the same body, the one with the closest body for that method and path can answer. A JSON request must still carry every top-level field of the recorded one.
+- Trace and request-signing headers, plus learned and user-configured noise fields, are normalized before exact comparison.
+- Keploy does not serve an unverified nearest or fuzzy body match. During auto-replay, Keploy automatically learns request fields that legitimately vary between runs so exact matching continues to match on future replays.
+- For older recordings created before this release, Keploy automatically runs a one-time learning pass on first replay so existing test suites keep working without a manual re-record (see [Exact matching by default](/concepts/versions-and-compatibility/#exact-matching-by-default)).
 
-So one changed value seldom leaves an HTTP call without a mock. If a request body carries values that change on every call, turn on [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/): it learns which request-body fields to ignore.
-
-When a test makes the same HTTP call several times, it usually gets the recorded answers in the order they were recorded, then the last one again.
+When a test makes the same HTTP call several times, it gets the recorded answers in the order they were recorded, then the last one again.
 
 ### When a test is missing a mock
 
-When your app makes a call that no mock answers, that alone doesn't fail the test: if the response still matches the recording, the test passes. If the response differs, Keploy **learns no noise from the test**, and filters it. Your app built that response without the dependency, so the differences come from its error path, not from noise.
+How Keploy handles an outgoing call that was never recorded anywhere (not in any test, at start-up, or between tests) depends on the phase:
 
-Two kinds of unanswered call don't count: DNS lookups, which Keploy answers itself, and [background misses](#how-background-calls-are-replayed).
+- **In Pass 1 of auto-replay:** Keploy looks for the call in the set's start-up and background recordings first and then once across the whole recording. If it was never recorded anywhere, Keploy **rejects (filters) the test** and names the call — **even if the app still returned the expected response**. Keploy learns no noise from that test and does not run it again in Pass 2.
+- **In a normal replay** (such as `keploy cloud replay`, a manual replay, or `keploy test` on a set that has been through auto-replay): any call of a test that was never recorded anywhere — **whether a read or a write** — is refused and **the test fails as a new call**, naming the operation and its target, **even if the app still returns the same response**. Auto-replay has already sorted out tests with unrecorded calls, so hitting a never-recorded call in a normal replay means your app has changed and is making a new dependency call.
+- **On older recordings made before this release:** sets that have not been through the two-pass auto-replay yet show an unrecorded **read** as a **warning** asking you to run auto-replay once, provided the response still matches and every call recorded under the test was made. Unrecorded writes, changed calls, and wrong responses still fail right away. Once auto-replay has run on the set, the full rule applies and every never-recorded call fails the test.
+
+Two kinds of unanswered call don't fail a test: DNS lookups, which Keploy answers itself, and [background misses](#how-background-calls-are-replayed) from your app's own background work outside tests.
 
 To see the calls, open the test on the app's **Recordings** page. Under **Why is this test unreplayable?**:
 
@@ -170,13 +175,18 @@ What to do depends on the call:
 | Made on a timer, such as a poller or a heartbeat                                                                                                                                                                    | See [Background calls](#background-calls).                                                                                                                                                                                                                                                                                     |
 | Never recorded: the **Mark as worker mock** dialog says "No recording of this call in this set"                                                                                                                     | Check [Capture loss warnings](/running-keploy/capture-loss/), then record again.                                                                                                                                                                                                                                               |
 | A read that no recording in the set holds, because the app answered it from a cache it had filled before the recording started                                                                                      | Record from a fresh pod start, so the start-up capture holds the reads that fill the app's caches.                                                                                                                                                                                                                             |
-| Recorded, but with a request body that differs in a value that changes on every call, such as a timestamp or a nonce. Compare it with **View Closest**, or with the copies the **Mark as worker mock** dialog lists | Turn on [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/) and record again.                                                                                                                                                                                                                            |
+| Recorded, but with a request body that differs in a value that changes on every call, such as a timestamp or a nonce. Compare it with **View Closest**, or with the copies the **Mark as worker mock** dialog lists | Check [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/) or add explicit [Noise fields](/traffic-replay/auto-replay/noise/) and re-run auto-replay.                                                                                                                                                     |
 
 Only an org admin marks a worker mock on main. Other members choose **Mark on a new branch**, for an admin to review and merge. A retry reads main, so retry after the merge.
 
 ### When a recorded call isn't made
 
-Your app can also make fewer calls at replay than while recording: a cached value is still fresh, say, or a background call runs at another moment. The mock of such a call goes unused. If the response still matches the recording, the test passes. If the response differs, Keploy **learns no noise from the test**, and filters it. The unused mock can be:
+Your app can also make fewer calls at replay than while recording: a cached value is still fresh, say, or a background call runs at another moment. The mock of such a call goes unused.
+
+- **In Pass 1 of auto-replay:** if the response still matches the recording, an unused recorded call does not filter the test on its own. If the response differs, Keploy **learns no noise from the test**, and filters it.
+- **In normal replay (`keploy test` and `keploy cloud replay`):** per-test dependency assertion is always on, so an expected per-test recorded call that was not made during the test fails the test.
+
+The unused mock can be:
 
 - **on any protocol,** one listed under the test in the mapping;
 - **on gRPC, HTTP/2, Redis, Kafka, Memcached, Couchbase, ZooKeeper and Aerospike,** also one recorded while the test ran, if no test used it.
@@ -279,7 +289,7 @@ It learns noise when the round runs your app with the configuration the set was 
 
 ### Noise in outgoing calls
 
-All of the above is about your app's **responses**. For values that change in the **requests your app sends** to its dependencies, see [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/). It's off by default.
+All of the above is about your app's **responses**. Values that change in the **requests your app sends** to its dependencies are learned automatically during auto-replay; see [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/).
 
 ### Review and change noise
 

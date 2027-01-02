@@ -26,7 +26,7 @@ The extension writes `.github/workflows/keploy.yml`. It never writes over a file
 1. Sets up your toolchain and installs your dependencies, because the replay lets no download out:
    - **Go:** `actions/setup-go` with your `go.mod`'s Go version, then `go mod download`.
    - **Node:** `actions/setup-node`, then an install from your lockfile (`npm ci`, or pnpm's or Yarn's frozen install).
-2. Runs `keploy mock replay --lock keploy.lock --on-miss fail` with `KEPLOY_PROVEN=1`.
+2. Runs `keploy mock replay --lock keploy.lock --on-miss fail`.
 3. Comments on the pull request what its `keploy.lock` changes.
 
 For a project in a folder below the repository's root, such as `tests/e2e`, the workflow's steps run in that folder.
@@ -38,7 +38,7 @@ For Python, Java or another toolchain, and for GitLab CI, Jenkins, Bitbucket, Ci
 - **Hand CI setup to** your coding agent gives the agent the task: the detected CI, your test command and the recipe.
 - **Show me the steps** opens the same recipe, with a **Copy the steps** button.
 
-The recipe: install Keploy pinned to your version, add the `KEPLOY_API_KEY` secret, install the project's dependencies, and run `KEPLOY_PROVEN=1 KEPLOY_INVOKER=ci keploy mock replay --lock keploy.lock --on-miss fail` in the project's folder. [Other CI systems](/universal-mocker/guides/ci/#other-ci-systems) shows it for GitLab CI and Jenkins.
+The recipe: install Keploy pinned to your version, add the `KEPLOY_API_KEY` secret, install the project's dependencies, and run `KEPLOY_INVOKER=ci keploy mock replay --lock keploy.lock --on-miss fail` in the project's folder. [Other CI systems](/universal-mocker/guides/ci/#other-ci-systems) shows it for GitLab CI and Jenkins.
 
 ## Add the CI key
 
