@@ -58,7 +58,7 @@ This is also why replay belongs in the Kubernetes Proxy instead of a one-off CLI
 
 Each new test case is replayed in two passes, and only the second one's verdict is reported:
 
-- **Pass 1** replays every new test case against all the recorded mocks. It learns the fields that change on every call, such as a timestamp, a request ID or a generated UUID, as noise, and filters the test cases that fail for any other reason.
+- **Pass 1** replays every new test case against all the recorded mocks. It learns the fields that change on every call, such as a timestamp, a request ID or a generated UUID, as noise, rejects any test case whose app makes a call that was never recorded anywhere (for reads and writes alike, even when the response still matches), and filters the test cases that fail for any other reason.
 - **Pass 2** replays the rest on a fresh Pod, with only the mocks they used and the noise Pass 1 learned.
 
 A test case that passes Pass 2 is kept as a stable test. One that was filtered, or failed Pass 2, is stored as failed so you can investigate it, and replays in CI skip it. See [How auto-replay works](/docs/traffic-replay/auto-replay/how-it-works/).
@@ -69,7 +69,7 @@ The cadence is configured via `autoReplayInterval` (see [Auto-replay configurati
 
 #### A test case reported as an unrecorded read
 
-The replay Pod starts with empty in-process caches. If your app answered a read from such a cache while it was recorded, for example a configuration lookup it keeps for the life of the process, the recorded app never made that read and no mock holds it. At replay the cold Pod makes the read, nothing in the test set can answer it, and the test case fails.
+The replay Pod starts with empty in-process caches. If your app answered a read from such a cache while it was recorded, for example a configuration lookup it keeps for the life of the process, the recorded app never made that read and no mock holds it. At replay the cold Pod makes the read, nothing in the test set can answer it, and the test case is rejected in Pass 1 (and fails normal replay as a new call — for reads and writes alike, even when the response still matches). The app's own unrecorded background calls outside tests are refused and counted without failing a test.
 
 Auto-replay reports such a test case as an unrecorded read when every dependency call Keploy could not answer for it is a read, an HTTP `GET` or `HEAD` or a MongoDB `find`, that no mock anywhere in the test set records. When Keploy cannot tell, for example because a capture was lost or a recorded call to the same route went unserved, the test case keeps its usual reason. A reported test case keeps the status failed and still counts as failed. Its failure details carry the reason `UNRECORDED_READ` and lead with this line, then each read, such as `unrecorded read: GET /v1/settings`:
 
@@ -104,7 +104,7 @@ The direct user benefit is simple: this layer is meant to maintain a smart, repl
 Current auto-replay already performs the in-session curation work:
 
 - **Cross-pod uniqueness within a session.** When a Deployment with `replicas=5` records into the same session, each pod's local `test-N` counter does not collide with any other pod's. The proxy keeps them distinct so you don't end up with five different captures all named `test-1`.
-- **Noise vs. failure separation.** During auto-replay, captures that differ only in timestamp- or UUID-style values are kept in the test set with those fields saved as noise, which tells later replays to ignore them. Captures that fail for any other reason are tagged as failures.
+- **Noise vs. failure separation.** During auto-replay, captures that differ only in timestamp- or UUID-style values are kept in the test set with those fields saved as noise, which tells later replays to ignore them. Captures whose app makes a call never recorded anywhere (for reads and writes alike, even when the response still matches) are rejected in Pass 1, and captures that fail for any other reason are tagged as failures.
 - **Fresh-capture curation.** Current auto-replay curates the test sets produced by the active recording session. Historical test set consolidation support exists in the codebase, but it is not active in the current record/start path.
 
 Combined with capture-time static deduplication (benefit 2), this keeps the current replay set small, stable, and CI-gateable even when the underlying traffic is noisy.

@@ -51,7 +51,7 @@ Follow the emitted `run` commands through browser consent and `keploy ci doctor 
    ```bash
    keploy ci setup --product t2 --app <your-app-id> --auth local --write --json
    ```
-   Running `keploy ci setup` still requires an interactive CLI session and `--app` (or `appId` in `keploy.yml`), while the generated CI workflow replays committed local mocks with `KEPLOY_PROVEN=1 KEPLOY_INVOKER=ci keploy mock replay --local --on-miss fail` — zero Keploy API key or cloud auth required in CI.
+   Running `keploy ci setup` still requires an interactive CLI session and `--app` (or `appId` in `keploy.yml`), while the generated CI workflow replays committed local mocks with `KEPLOY_INVOKER=ci keploy mock replay --local --on-miss fail` — zero Keploy API key or cloud auth required in CI.
 
 ## Modes and optional features
 
@@ -64,7 +64,7 @@ Follow the emitted `run` commands through browser consent and `keploy ci doctor 
 
 ## Generated workflow behavior
 
-- Sets `KEPLOY_PROVEN=1` and `KEPLOY_INVOKER=ci`.
+- Sets `KEPLOY_INVOKER=ci` (per-test checks and exact matching are on by default; any unrecorded outbound call fails the replay even when the test itself passed).
 - Cloud auth modes run `keploy mock replay --lock keploy.lock --on-miss fail` so any unrecorded outbound dependency call fails the build deterministically.
 - Local mode runs `keploy mock replay --local --on-miss fail` using `mock.command` from `keploy.yml`.
 - Fails fast before running tests if `KEPLOY_API_KEY` is missing in key mode.

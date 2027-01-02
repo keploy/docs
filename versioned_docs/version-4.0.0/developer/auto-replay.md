@@ -36,21 +36,21 @@ The settings stay fixed while the recording runs. To change them, stop the recor
 
 - The first round starts one interval after the recording starts. Each later round starts one interval after the previous round finishes.
 - A round runs only when something new was captured. Otherwise, Keploy skips it and waits for the next interval.
-- A round replays the new test cases in two passes. The first learns noise and filters the test cases that fail for another reason; the second checks the rest, and its result is the one you see. See [How auto-replay works](/docs/traffic-replay/auto-replay/how-it-works/).
+- A round replays the new test cases in two passes. Pass 1 learns noise, rejects any test whose app makes an outgoing call that was never recorded anywhere (for reads and writes alike, even when the response still matches), and filters the test cases that fail for another reason; Pass 2 checks the rest, and its result is the one you see. See [How auto-replay works](/docs/traffic-replay/auto-replay/how-it-works/).
 - When you stop the recording, Keploy runs a final round if anything was captured since the last round.
 
 ## Auto-replay settings
 
-| Setting                        | Default                | What it does                                                                                                                                                                                         |
-| ------------------------------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Auto replay interval (minutes) | 5                      | Time between the end of one round and the start of the next. It must be at least the initial delay plus 5 seconds for each recorded pod; a shorter interval is rejected.                             |
-| Initial delay (seconds)        | 10                     | How long Keploy waits for your app to start in each replay pod before sending tests. If the app is still not accepting connections, Keploy waits longer.                                             |
-| Mock noise detection           | Off                    | Learns which request-body fields of your app's outgoing calls change between recording and replay, and saves them as noise on the matching mocks. See [Mock noise detection](#mock-noise-detection). |
-| Freeze time                    | On                     | Replays with the clock set to the recording time, so that tokens and timestamps still match. See [Time freezing](/docs/traffic-replay/auto-replay/time-freezing/).                                   |
-| Replay image (optional)        | The deployment's image | Container image for the replay pod.                                                                                                                                                                  |
-| Environment variables          | None                   | Extra environment variables for your app during replay.                                                                                                                                              |
-| Noise options                  | None                   | Response fields to ignore when comparing, for all test sets or per test set, in the same format as a manual replay's [Advanced options](/docs/developer/manual-replay/#ignore-fields-in-a-run).      |
-| API timeout (seconds)          | 10                     | Timeout for each test request.                                                                                                                                                                       |
+| Setting                        | Default                 | What it does                                                                                                                                                                                                                                                            |
+| ------------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auto replay interval (minutes) | 5                       | Time between the end of one round and the start of the next. It must be at least the initial delay plus 5 seconds for each recorded pod; a shorter interval is rejected.                                                                                                |
+| Initial delay (seconds)        | 10                      | How long Keploy waits for your app to start in each replay pod before sending tests. If the app is still not accepting connections, Keploy waits longer.                                                                                                                |
+| Mock noise detection           | Built in (on in Pass 1) | Learns which request-body fields of your app's recorded outgoing calls change between recording and replay, and saves them as noise on the matching mocks. Calls never recorded anywhere are never learned as noise. See [Mock noise detection](#mock-noise-detection). |
+| Freeze time                    | On                      | Replays with the clock set to the recording time, so that tokens and timestamps still match. See [Time freezing](/docs/traffic-replay/auto-replay/time-freezing/).                                                                                                      |
+| Replay image (optional)        | The deployment's image  | Container image for the replay pod.                                                                                                                                                                                                                                     |
+| Environment variables          | None                    | Extra environment variables for your app during replay.                                                                                                                                                                                                                 |
+| Noise options                  | None                    | Response fields to ignore when comparing, for all test sets or per test set, in the same format as a manual replay's [Advanced options](/docs/developer/manual-replay/#ignore-fields-in-a-run).                                                                         |
+| API timeout (seconds)          | 10                      | Timeout for each test request.                                                                                                                                                                                                                                          |
 
 **Freeze time**, the replay image, environment variables, noise options and the API timeout are under **Advanced settings** on the **Auto replay** step.
 
@@ -62,11 +62,11 @@ Auto-replay learns response noise by itself. In a test case's first auto-replay 
 
 ### Mock noise detection
 
-**Mock noise detection** does the same for your app's outgoing calls. It is off by default. When it's on, each auto-replay round compares the request body of each outgoing call with the recorded mock it matches. Fields whose values differ are saved as noise on that mock, so later replays accept them. Keploy still checks each field's type.
+**Mock noise detection** does the same for your app's recorded outgoing calls, and it is built into Pass 1 by default. In Pass 1, Keploy compares each outgoing call with its recorded mock and saves changing values as noise on that mock, while still checking each field's type.
 
-In the API and in older configurations, this setting is called `schemaNoiseDetection`. It is the same setting as `mockNoiseDetection`.
+A call that was **never recorded anywhere** is never learned as noise: Pass 1 rejects the test, and normal replay fails the test as a new call — for reads and writes alike, even when the response still matches. The app's own unrecorded background calls outside tests are refused and counted without failing a test. On older recordings created before this release that have not gone through two-pass auto-replay yet, an unrecorded **read** is shown as a **warning** asking you to run auto-replay once (when the response still matches and all of the test's own recorded calls were made); unrecorded writes, changed calls, and wrong responses still fail right away.
 
-Turn it on before you use [strict mock noise](/docs/developer/manual-replay/#strict-mock-noise) in manual replays, so that the fields that are expected to change are already known.
+In manual replays, exact matching already rejects any candidate mock whose outgoing request drifted on a field outside its learned or user-configured noise ([Strict mock noise](/docs/developer/manual-replay/#strict-mock-noise) is kept off by default for compatibility).
 
 ## View the results
 

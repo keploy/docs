@@ -117,7 +117,6 @@ printf '{"agent_token":"%s"}\n' "${VM_AGENT_JWT}" | sudo tee /var/lib/keploy/cre
 
 sudo tee /etc/keploy/agent.env >/dev/null <<EOF
 KEPLOY_ENABLE_TARGET_LINUX_VM=1
-KEPLOY_PROVEN=false
 KEPLOY_K8S_PROXY_URL=${CP_URL}
 KEPLOY_K8S_PROXY_CA_PATH=/etc/keploy/cp-ca.pem
 KEPLOY_K8S_PROXY_CA_SHA256=${CA_SHA256}

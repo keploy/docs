@@ -58,9 +58,9 @@ Use it when a field is noise on one endpoint but meaningful on another. Click **
 
 Set the rules for in-cluster auto-replay here, in the Console. Per-endpoint rules in `keploy.yml` (see [Endpoint noise](/running-keploy/configuration-file/#endpoint-noise)) apply to `keploy test` and to a local `keploy cloud replay`, where they apply before the Console's.
 
-## Noise in requests is a different setting
+## Noise in requests is learned in Pass 1
 
-All of the above is about your app's **responses**. When the **requests your app sends** to a dependency change on every call, the mock can't be matched. That's [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/).
+All of the above is about your app's **responses**. For the **requests your app sends** to a dependency, Pass 1 automatically learns values that change on recorded calls — while a call that was never recorded anywhere is never learned as noise (Pass 1 rejects the test, and normal replay fails it even when the response still matches). See [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/).
 
 ## Review the noise on a test
 

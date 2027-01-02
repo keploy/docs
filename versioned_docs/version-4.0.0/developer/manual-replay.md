@@ -54,16 +54,16 @@ Test cases that auto-replay already marked as failed aren't listed, and the repl
 
 ### Replay settings
 
-| Setting                 | Default                | What it does                                                                                                                                            |
-| ----------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Initial delay (seconds) | 10                     | How long Keploy waits for your app to start in the replay pod before sending tests. If the app is still not accepting connections, Keploy waits longer. |
-| API timeout (seconds)   | 10                     | Timeout for each test request. An empty field means 10 seconds.                                                                                         |
-| Strict mock noise       | Off                    | Fails an outgoing call when a value in its request body changed since recording. See [Strict mock noise](#strict-mock-noise).                           |
-| Freeze time             | On                     | Replays with the clock set to the recording time. See [Time Freezing](/docs/keploy-cloud/time-freezing/).                                               |
-| Replay image (optional) | The deployment's image | Container image for the replay pod. Use it to test a new build against the recorded traffic.                                                            |
-| Environment variables   | None                   | Extra environment variables for your app during replay.                                                                                                 |
-| Advanced options        | None                   | Response fields to ignore in this run. See [Ignore fields in a run](#ignore-fields-in-a-run).                                                           |
-| Debug Logs              | Off                    | Turns on debug logging in the replay pod.                                                                                                               |
+| Setting                 | Default                | What it does                                                                                                                                                                                                                              |
+| ----------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Initial delay (seconds) | 10                     | How long Keploy waits for your app to start in the replay pod before sending tests. If the app is still not accepting connections, Keploy waits longer.                                                                                   |
+| API timeout (seconds)   | 10                     | Timeout for each test request. An empty field means 10 seconds.                                                                                                                                                                           |
+| Strict mock noise       | Off                    | Kept for compatibility: exact matching already rejects outgoing request-body drift outside learned or configured noise. Never-recorded calls always fail the test regardless of this toggle. See [Strict mock noise](#strict-mock-noise). |
+| Freeze time             | On                     | Replays with the clock set to the recording time. See [Time Freezing](/docs/keploy-cloud/time-freezing/).                                                                                                                                 |
+| Replay image (optional) | The deployment's image | Container image for the replay pod. Use it to test a new build against the recorded traffic.                                                                                                                                              |
+| Environment variables   | None                   | Extra environment variables for your app during replay.                                                                                                                                                                                   |
+| Advanced options        | None                   | Response fields to ignore in this run. See [Ignore fields in a run](#ignore-fields-in-a-run).                                                                                                                                             |
+| Debug Logs              | Off                    | Turns on debug logging in the replay pod.                                                                                                                                                                                                 |
 
 The dialog fills in the settings from your previous replay of the same deployment. Check them before you start a new run.
 
@@ -82,12 +82,14 @@ Separate multiple entries with commas or new lines. These fields apply to this r
 
 ### Strict mock noise
 
-**Strict mock noise** decides how closely an outgoing call's request body must match a recorded mock. It is off by default. In the API and in older configurations, it is called `schemaNoiseStrict`, which is the same setting as `mockNoiseStrict`.
+**Strict mock noise** is off by default in manual replays (and `--mock-noise-strict` on `keploy cloud replay`):
 
-- **Off:** an outgoing call matches a mock by the shape of its JSON request body. Values are compared only on mocks that already have learned noise.
-- **On:** every changed value in the request body must be known noise, or Keploy rejects the mock. If no mock is left, the call isn't served and the test fails.
+- **Off (default):** an outgoing call must match a recorded mock exactly, after learned and configured noise is applied. Any value change outside learned or configured noise fails the match right away.
+- **On:** kept for compatibility. Exact matching already rejects these changes, including type changes on learned fields.
 
-Use strict mode when a changed request value would be a real bug, such as a wrong amount sent to a payment service. Before you turn it on, run a few auto-replay rounds with [mock noise detection](/docs/developer/auto-replay/#mock-noise-detection) on, so that Keploy has already learned the fields that are expected to change. Strict mock noise has no effect on auto-replay.
+Regardless of this toggle, a call that was **never recorded anywhere** is never learned as noise: in auto-replay Pass 1 rejects the test, and in a manual replay the test fails as a new call — for reads and writes alike, even when the response still matches. The app's own unrecorded background calls outside tests are refused and counted without failing a test. On older recordings created before this release that have not gone through two-pass auto-replay yet, an unrecorded **read** is shown as a **warning** asking you to run auto-replay once (when the response still matches and all of the test's own recorded calls were made); unrecorded writes, changed calls, and wrong responses still fail right away.
+
+Auto-replay learns changing request-body fields on recorded calls automatically in Pass 1 (see [Mock noise detection](/docs/developer/auto-replay/#mock-noise-detection)), so you no longer need to enable a separate detection toggle.
 
 ## Replay on your machine
 

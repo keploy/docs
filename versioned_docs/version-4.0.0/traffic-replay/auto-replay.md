@@ -3,7 +3,7 @@ id: auto-replay
 title: Auto-replay
 sidebar_label: Auto-replay
 pagination_label: Auto-replay
-description: "How Keploy re-runs new recordings inside your cluster, in two passes, to keep only the tests that replay cleanly, and every auto-replay setting: initial delay, interval, mock noise detection and advanced settings."
+description: "How Keploy re-runs new recordings inside your cluster, in two passes, to keep only the tests that replay cleanly, and every auto-replay setting: initial delay, interval, noise learning and advanced settings."
 keywords:
   - auto replay
   - noise detection
@@ -23,7 +23,7 @@ I want to check how Keploy's auto-replay went for my service, understand the res
 3. If a recording is still running, tell me when the next round comes: one interval (5 minutes by default) after the previous round ends, and one more round when the recording stops.
 4. If rounds fail or tests are unreplayable, explain why using https://keploy.io/docs/traffic-replay/auto-replay/how-it-works.md, and look at the replay pods with `kubectl get pods -n keploy` (named after the deployment, such as `orders-rpl-212fb4`; a round replaces its pod between passes). If they can't pull the app's image, explain the two fixes in one line each and ask me which fits: `autoReplay.namespace` (the image is pulled with the app's ServiceAccount cloud identity: ECR, GCR, Artifact Registry or ACR) or `autoReplay.imagePullSecrets` (a private registry).
 5. Run `keploy k8s values`, show me the exact command it prints for that value, and run it once I agree.
-6. If tests fail only on dates or expiring tokens, explain time freezing (https://keploy.io/docs/traffic-replay/auto-replay/time-freezing.md). The initial delay, interval, mock noise detection and other settings are set in the Keploy Console's **Start Recording** dialog: tell me which to change and why, and I'll set them.
+6. If tests fail only on dates or expiring tokens, explain time freezing (https://keploy.io/docs/traffic-replay/auto-replay/time-freezing.md). The initial delay, interval, and other settings are set in the Keploy Console's **Start Recording** dialog: tell me which to change and why, and I'll set them.
 7. Check it worked: after the next round, `keploy k8s status --app APP` shows the tests replayable, such as `10 replayable, 0 unreplayable. Latest auto-replay: 10 of 10 passed, 0 failed.`
 8. Tell me what you did and what changed, then offer the next step: run the stable tests on every pull request (https://keploy.io/docs/traffic-replay/run-in-ci.md).
 
@@ -46,7 +46,7 @@ A round can run for 45 minutes by default. Change that with the Helm value `auto
 
 Each new test set is replayed in **two passes**:
 
-1. **Pass 1** replays every new test against all the mocks the set recorded. It learns **noise** (fields that change on every call, such as timestamps and generated IDs), and notes which mocks each test used. A test that fails for a reason noise can't explain is **filtered**: it isn't run again.
+1. **Pass 1** replays every new test against all the mocks the set recorded. It learns **noise** (fields that change on every call, such as timestamps and generated IDs), and notes which mocks each test used. A test whose app makes an outgoing call that was never recorded anywhere is **rejected** in Pass 1 (for reads and writes alike, even when the response still matches), and a test that fails for any other reason noise can't explain is **filtered**: neither is run again.
 2. **Pass 2** replays the other tests on a **fresh replay pod**, with only the mocks they used and the noise Pass 1 learned. It learns no noise from differences. Its verdict is the one you see.
 
 That sorts each test:
@@ -66,11 +66,11 @@ Keploy learns in one replay and checks in another. Pass 1 learns the noise, and 
 
 While recording, Keploy saves each outgoing call as a **mock**. It lists the mock under a test when your app made the call **between that test's request arriving and its response going out**. Calls your app makes as it starts belong to the whole set. Pass 1 then notes which mocks each test really uses.
 
-At replay, a test is served its own mocks and the set's start-up calls, not another test's. If your app makes a call that no mock answers, or doesn't make one recorded under the test, and the response changes, the test is filtered. See [Which mocks a test gets](/traffic-replay/auto-replay/how-it-works/#which-mocks-a-test-gets), which also covers what to do about a missing mock.
+At replay, a test is served its own mocks and the set's start-up calls, not another test's. If your app makes a call that was never recorded anywhere, it is never learned as noise: Pass 1 rejects the test, and normal replay fails the test as a new call — for reads and writes alike, even when the response still matches. In Pass 1, if your app doesn't make a call recorded under the test and the response changes, the test is filtered. See [Which mocks a test gets](/traffic-replay/auto-replay/how-it-works/#which-mocks-a-test-gets), which also covers what to do about a missing mock.
 
 ### Background calls
 
-Pollers, heartbeats and cache refreshes run on your app's own schedule, so they may run more often at replay than while recording. When an HTTP, HTTP/2 or MongoDB call of that kind finds no mock left, Keploy recognises it from the copies recorded between requests, and doesn't hold it against the test it landed in. For other protocols, mark a call that always gets the same answer as a worker mock. See [Background calls](/traffic-replay/auto-replay/how-it-works/#background-calls).
+Pollers, heartbeats and cache refreshes run on your app's own schedule, so they may run more often at replay than while recording. When an HTTP, HTTP/2 or MongoDB call of that kind finds no mock left, Keploy recognises it from the copies recorded between requests, and doesn't hold it against the test it landed in. The app's own unrecorded background calls outside tests are refused and counted without failing a test. For other protocols, mark a call that always gets the same answer as a worker mock. See [Background calls](/traffic-replay/auto-replay/how-it-works/#background-calls).
 
 ### Noise
 
@@ -92,15 +92,15 @@ You set them in the **Auto replay** step of **Start Recording**. The Console sav
 
 <Screenshot src="/img/traffic-replay/console/record-auto-replay.webp" alt="The Auto replay step of Start Recording: initial delay, auto replay interval, mock noise detection and advanced settings" width="560" />
 
-| Setting                                                    | Default                | Page                                                                      |
-| ---------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------- |
-| **Initial delay** (seconds)                                | 10 (the field shows 0) | [Initial delay](/traffic-replay/auto-replay/initial-delay/)               |
-| **Auto replay interval** (minutes)                         | 5                      | [Interval](/traffic-replay/auto-replay/interval/)                         |
-| **Mock noise detection**                                   | Off                    | [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/) |
-| **Freeze time**                                            | On                     | [Time freezing](/traffic-replay/auto-replay/time-freezing/)               |
-| **API timeout** (seconds)                                  | 10                     | [API timeout](/traffic-replay/auto-replay/api-timeout/)                   |
-| **CPU and memory**                                         | Same as the recording  | [CPU and memory](/traffic-replay/auto-replay/cpu-and-memory/)             |
-| Mongo password, replay image, environment variables, noise | See the page           | [Advanced settings](/traffic-replay/auto-replay/advanced-settings/)       |
+| Setting                                                    | Default                 | Page                                                                      |
+| ---------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------- |
+| **Initial delay** (seconds)                                | 10 (the field shows 0)  | [Initial delay](/traffic-replay/auto-replay/initial-delay/)               |
+| **Auto replay interval** (minutes)                         | 5                       | [Interval](/traffic-replay/auto-replay/interval/)                         |
+| **Mock noise detection**                                   | Built in (on in Pass 1) | [Mock noise detection](/traffic-replay/auto-replay/mock-noise-detection/) |
+| **Freeze time**                                            | On                      | [Time freezing](/traffic-replay/auto-replay/time-freezing/)               |
+| **API timeout** (seconds)                                  | 10                      | [API timeout](/traffic-replay/auto-replay/api-timeout/)                   |
+| **CPU and memory**                                         | Same as the recording   | [CPU and memory](/traffic-replay/auto-replay/cpu-and-memory/)             |
+| Mongo password, replay image, environment variables, noise | See the page            | [Advanced settings](/traffic-replay/auto-replay/advanced-settings/)       |
 
 ## See the results
 

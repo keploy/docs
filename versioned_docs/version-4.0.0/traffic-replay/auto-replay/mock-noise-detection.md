@@ -26,7 +26,7 @@ Auto-replay only learns changing values on calls that **match a recorded call**.
 
 ## Manual and CI replays
 
-In the Console's **Replay** dialog, **Strict mock noise** (off by default, and `--mock-noise-strict` / `--schema-noise-strict` on `keploy cloud replay`) rejects any candidate mock whose outgoing request drifted on a field outside its learned or user-configured noise. The legacy auto-replay toggle flags (`--auto-replay-mock-noise-strict` and `--auto-replay-schema-noise-strict`) have been removed because Pass 1 learns changing request fields automatically and Pass 2 enforces exact matching.
+In manual and CI replays, exact matching already rejects any candidate mock whose outgoing request drifted on a field outside its learned or user-configured noise. **Strict mock noise** in the Console's **Replay** dialog (off by default; `--mock-noise-strict` or `--schema-noise-strict` on `keploy cloud replay`) is kept for compatibility. The legacy auto-replay toggle flags (`--auto-replay-mock-noise-strict` and `--auto-replay-schema-noise-strict`) have been removed because Pass 1 learns changing request fields automatically and Pass 2 enforces exact matching.
 
 ## Set noise yourself
 
