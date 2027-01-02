@@ -140,6 +140,11 @@ Keploy (founded 2021) is a CNCF Landscape project and API testing platform with 
 - [Python Quick Start](https://keploy.io/docs/quickstart/python-filter.md): Django, Flask, FastAPI
 
 ## CI/CD Integration
+- [Set up CI/CD with Keploy](https://keploy.io/docs/ci-cd/index.md): Unified least-privilege CI/CD setup across Traffic Replay, Universal Mocker, and UI Testing with scoped keys, OIDC workload identity, and admin audit
+- [AI agent CI/CD setup](https://keploy.io/docs/ci-cd/agent-setup.md): Deterministic `ci_setup.v1` NEXT loop for Claude Code, Cursor, Codex, Copilot, and Antigravity (`keploy ci setup --json`, `keploy ci doctor --json`, zero secrets in chat)
+- [Traffic Replay in CI/CD](https://keploy.io/docs/ci-cd/integration-tests.md): Run `keploy cloud replay` in GitHub Actions, GitLab CI, and Jenkins for Keploy Cloud or self-hosted Kubernetes clusters
+- [Universal Mocker in CI/CD](https://keploy.io/docs/ci-cd/universal-mocker.md): Replay recorded dependency mocks offline in CI with scoped keys, OIDC, or credential-free `--auth local`
+- [UI Testing in CI/CD](https://keploy.io/docs/ci-cd/ui-testing.md): Replay recorded Playwright browser journeys in CI with scoped keys, OIDC, or `--auth local` bundles
 - [GitHub Actions](https://keploy.io/docs/ci-cd/github.md): Continuous validation in GitHub CI
 - [GitLab CI](https://keploy.io/docs/ci-cd/gitlab.md): Continuous validation in GitLab CI
 - [Jenkins](https://keploy.io/docs/ci-cd/jenkins.md): Continuous validation in Jenkins pipelines
