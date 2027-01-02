@@ -193,6 +193,91 @@ keploy report -r "/home/user/my-app/keploy/reports/test-run-1/test-set-1-report.
 
 With `--format junit` or `--format json`, the report goes to stdout and the logs go to stderr, so you can pipe it, for example to `jq`.
 
+### JSON output schema (`--format json`)
+
+`--format json` emits NDJSON: one self-contained JSON object per test
+result, newline-delimited, with test sets in sorted order and tests in
+report order, so two runs over the same data produce byte-identical
+output.
+
+Every object carries a `schema_version` field. The current version is
+`"1"`. It changes only for a breaking change (a field removed,
+renamed, or given a different meaning); new optional fields are added
+within the same version and must be safe to ignore.
+
+| Field                                        | Meaning                                                                                                                                  |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `schema_version`                             | Schema version of this document (`"1"`).                                                                                                 |
+| `test_run_id`, `test_set_id`, `test_case_id` | The run, set, and case this verdict belongs to.                                                                                          |
+| `kind`                                       | Protocol kind of the test case (for example `Http`).                                                                                     |
+| `status`                                     | The test's status (`PASSED`, `FAILED`, `OBSOLETE`, `IGNORED`). Read it together with `verdict_unknown` below.                            |
+| `failure_categories`                         | Failure classifications for this test. Omitted when empty.                                                                               |
+| `template_failures`                          | Template variable places the answer did not satisfy: `where`, `placeholder`, and `why` per entry. Omitted when empty.                    |
+| `dependencies_checked`                       | Whether the per-test dependency assertion ran for this test. **Read this first** (see below).                                            |
+| `dependencies_consumed`                      | How many recorded dependencies the test exercised. Meaningful only when `dependencies_checked` is true.                                  |
+| `capture_verification`                       | Set-scoped capture outcome repeated on each verdict of the set: `incomplete` or `unverified`. Omitted when nothing was found or checked. |
+| `capture_verification_reason`                | Why capture was incomplete or unverified.                                                                                                |
+| `verdict_unknown`, `verdict_unknown_reason`  | Optional. `true` means Keploy could not judge this test (see below).                                                                     |
+| `effects`                                    | Always present (possibly empty). One entry per **failed** dependency assertion — never passing ones.                                     |
+
+Read these rules before keying automation on the output:
+
+- **`verdict_unknown` trumps `status`.** When it is `true`, Keploy
+  could not read or check something the verdict needed, and the
+  `status` beside it (which can still say `PASSED`) is no verdict.
+  The reason joins one clause per cause with `; `. The field is absent
+  for judged tests, for `FAILED` tests, and for `IGNORED` tests.
+- **`dependencies_checked: false` means "not asked", not "nothing
+  lost".** The assertion did not run for this test (for example with
+  `--base-path`, `--disable-mapping`, a set without a usable
+  `mappings.yaml`, or a failed consumed-mock fetch), and `effects`
+  is then empty. Only per-test-tier mocks are eligible for the
+  assertion: session- and connection-tier mocks and DNS are excluded,
+  so a recording whose mocks carry no per-test tier tag reports
+  `dependencies_checked: false` on every verdict. That is the honest
+  answer, not a run failure.
+- **`effects` lists only failed assertions.** Each entry has `name`,
+  `type` (a stable protocol family such as `postgres`, never a parser
+  version), `key`, `expected`, `actual`, and `matched`. Presence
+  failures use `"key": "presence"`. When more dependencies were lost
+  than the per-test cap allows individually, one overflow entry with
+  `"key": "missing_count"` stands in for the rest: key on `matched`
+  and `key`, never on parsing `name`. The documented check for "this
+  test lost a dependency" is `dependencies_checked && any(effects[].matched == false)`.
+- A lost-dependency claim means "not observed during this test's
+  window", not "never made": a call the app makes after writing its
+  response falls outside that test's window and is attributed to
+  the next test when one follows. After the final test's response
+  there is no next window, so the call is outside every test
+  window and attributed to no test — the final test's claim is
+  unchanged ("not observed in its window").
+
+Example object:
+
+```json
+{
+  "schema_version": "1",
+  "test_run_id": "test-run-3",
+  "test_set_id": "test-set-0",
+  "test_case_id": "test-1",
+  "kind": "Http",
+  "status": "FAILED",
+  "failure_categories": ["DEPENDENCY_MISSING"],
+  "dependencies_checked": true,
+  "dependencies_consumed": 7,
+  "effects": [
+    {
+      "name": "deps[0] postgres PostgreSQL INSERT (presence)",
+      "type": "postgres",
+      "key": "presence",
+      "expected": "consumed",
+      "actual": "not consumed",
+      "matched": false
+    }
+  ]
+}
+```
+
 ## normalize
 
 Updates the expected responses of failed test cases to what your app returned in a test run. Use it after an intended change to your API.
