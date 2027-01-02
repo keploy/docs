@@ -180,7 +180,7 @@ keploy report [flags]
 | `--test-case` (alias `--tc`) | Only these test case IDs.                                                           |
 | `--summary`                  | Print only the totals and a table per test set.                                     |
 | `--full`                     | Show full expected and actual bodies (colored for JSON) instead of the short diff.  |
-| `--format`                   | `text` (default), `junit` or `json`. `json` prints one JSON object per test result. |
+| `--format`                   | `text` (default), `junit`, `json` or `github`. `json` prints one JSON object per test result; `github` shapes the report for GitHub Actions (below). |
 | `-r, --report-path`          | Absolute path to one report file to read instead of the latest run.                 |
 | `-p, --path`                 | Folder that holds the `keploy` folder. Default: the current folder.                 |
 
@@ -192,6 +192,14 @@ keploy report -r "/home/user/my-app/keploy/reports/test-run-1/test-set-1-report.
 ```
 
 With `--format junit` or `--format json`, the report goes to stdout and the logs go to stderr, so you can pipe it, for example to `jq`.
+
+With `--format github`, the report is shaped for GitHub Actions instead of piping: a Markdown job summary (per-test-set table, totals with success rate, and every failed or not-judged case with its one-line reason) is appended to `$GITHUB_STEP_SUMMARY` when set and printed to stdout otherwise, and failed or not-judged cases also emit `::error` annotations (obsolete cases emit `::warning`, capped at 10 lines) pointing at the case file. Unlike `junit`/`json` it is not a machine-readable format, so no log suppression applies.
+
+```yaml
+- run: keploy test -c "<your app>" --delay 10
+- if: always()
+  run: keploy report --format github
+```
 
 ## normalize
 
