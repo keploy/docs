@@ -64,7 +64,7 @@ Replace `APP_COMMAND` with the command that starts your app.
 
 `--delay` is how many seconds Keploy waits for the app to start before it sends the first test. The command exits non-zero if any test fails, which fails the job.
 
-To generate a workflow, run `keploy ci setup`. GitHub Actions is supported directly (`--provider github_actions`); GitLab CI, Jenkins and other providers need `--experimental-provider`. `keploy ci doctor` checks a workflow's syntax, secrets and key expiry.
+To generate a workflow across Traffic Replay, Universal Mocker, and UI Testing, run `keploy ci setup` (see [Set up CI/CD with Keploy](/docs/ci-cd/)). GitHub Actions (`--provider github_actions`), GitLab CI (`--provider gitlab_ci`) and Jenkins (`--provider jenkins`) are supported directly on Enterprise CLI `>= v3.13.24` (`v3.13.22`–`v3.13.23` need `--experimental-provider` for GitLab CI and Jenkins); other providers need `--experimental-provider`. `keploy ci doctor` checks a workflow's syntax, secrets and key expiry.
 
 ## Set up your provider
 

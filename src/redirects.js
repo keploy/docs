@@ -90,7 +90,6 @@ module.exports = [
     from: "/server/sdk-installation/typescript/",
     to: "/server/sdk-installation/javascript/",
   },
-  {from: "/ci-cd/", to: "/ci-cd/overview/"},
   // Old URLs Search Console still reports as 404 (14 Dec 2026). They go to the
   // current pages: the 1.0.0 originals are noindexed and their install
   // commands no longer work.
