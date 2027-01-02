@@ -98,6 +98,9 @@ jobs:
           mv  ./build build-old
           mkdir -p build/docs
           mv build-old/* build/docs
+          # Copy 404.html to the bucket root so S3 static website hosting finds
+          # its custom error document while keeping docs/404.html intact.
+          cp build/docs/404.html build/404.html
 
       - name: Deploy
         env:
