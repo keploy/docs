@@ -86,13 +86,15 @@ Linux VMs run the exact same `k8s-proxy` and `keploy-agent` binaries as Kubernet
 
 ```bash
 # Write secrets into mode-0600 files so they never sit in shell history:
-#   /tmp/sql.dsn  (e.g. keploy:<PASS>@tcp(127.0.0.1:3306)/keploy?parseTime=true)
-#   /tmp/s3.ak    (S3 access key)
-#   /tmp/s3.sk    (S3 secret key)
+#   /tmp/keploy-access.key  (cluster access key from the Keploy Console)
+#   /tmp/sql.dsn            (e.g. keploy:<PASS>@tcp(127.0.0.1:3306)/keploy?parseTime=true)
+#   /tmp/s3.ak              (S3 access key)
+#   /tmp/s3.sk              (S3 secret key)
 
 sudo keploy vm install \
   --self-hosted \
   --with-replay \
+  --access-key-file /tmp/keploy-access.key \
   --cluster-name my-selfhosted-vm \
   --fleet prod \
   --unit my-app.service \
@@ -105,12 +107,12 @@ sudo keploy vm install \
   --s3-access-key-file /tmp/s3.ak \
   --s3-secret-key-file /tmp/s3.sk
 
-sudo rm -f /tmp/sql.dsn /tmp/s3.ak /tmp/s3.sk
+sudo rm -f /tmp/keploy-access.key /tmp/sql.dsn /tmp/s3.ak /tmp/s3.sk
 ```
 
 What `keploy vm install --self-hosted` configures:
 
-- Sets `SELF_HOSTED=true`, `KEPLOY_VM_PUBLIC_BASE_URL`, and `KEPLOY_VM_CORS_ORIGIN` in `/etc/keploy-cp/cp.env` and keeps the outbound Keploy Cloud tunnel disabled (`--access-key` is optional; pass `--api-server-url <URL>` to point at a self-hosted API server/Console instead of `https://api.keploy.io`, and set `KEPLOY_BUG_SUMMARY=false` in `/etc/keploy-cp/cp.env` followed by `sudo systemctl restart keploy-cp.service` to keep daily bug summaries explicitly disabled). See [What is sent to Keploy](/traffic-replay/connect-cluster/what-is-sent-to-keploy/#what-a-self-hosted-linux-vm-install-sends) for the full Linux VM outbound inventory and `/etc/keploy/agent.env` telemetry opt-out.
+- Sets `SELF_HOSTED=true`, `KEPLOY_VM_PUBLIC_BASE_URL`, and `KEPLOY_VM_CORS_ORIGIN` in `/etc/keploy-cp/cp.env` and keeps the outbound Keploy Cloud tunnel disabled (both `--access-key` / `--access-key-file` (`KEPLOY_ACCESS_KEY`) and `KEPLOY_API_SERVER_URL` -- `https://api.keploy.io` by default, or `--api-server-url <URL>` for a self-hosted API server/Console -- are required for `keploy-cp.service` to start; set `KEPLOY_BUG_SUMMARY=false` in `/etc/keploy-cp/cp.env` followed by `sudo systemctl restart keploy-cp.service` to keep daily bug summaries explicitly disabled). See [What is sent to Keploy](/traffic-replay/connect-cluster/what-is-sent-to-keploy/#what-a-self-hosted-linux-vm-install-sends) for the full Linux VM outbound inventory and `/etc/keploy/agent.env` telemetry opt-out.
 - Writes database and object-storage credentials to root-owned mode-`0600` `/etc/keploy-cp/self-hosted-storage.env` (using `METADATA_BACKEND=sql` and `OBJECT_STORAGE_PROVIDER=minio`, which works with MinIO, SeaweedFS, and S3-compatible endpoints; pass `--s3-use-ssl` for HTTPS endpoints and `--s3-region` if not `us-east-1`) and mounts it via the systemd drop-in `/etc/systemd/system/keploy-cp.service.d/20-self-hosted.conf`. Native IAM-role Amazon S3 without an explicit `--s3-endpoint` is not configured by `keploy vm install --self-hosted` yet.
 - Runs `/usr/bin/k8s-proxy migrate-sql` automatically before starting `keploy-cp.service`.
 - Enables credentialed CORS (`Access-Control-Allow-Credentials: true`) strictly for the explicit `--cors-origin` origin (wildcard `*` is rejected).
